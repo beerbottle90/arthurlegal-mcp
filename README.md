@@ -7,20 +7,21 @@ Kingdom - European Union - Japan - Azerbaijan - Germany - legal scholarship -
 signed resource contracts - GLEIF entity identity - Turkish land registry (TKGM) -
 Turkish fee calculator cards.
 
-132 tools, one hosted endpoint, no authentication:
+133 tools on `/mcp` (132 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
 The same server also answers at `/directory/mcp` with the 107 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
-Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa` and the desk hand-over tools `al_masada_basla` /
-`al_masaya_yaz`. See
+Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
+`al_masaya_yaz` and the desk's file builder `al_dosya`. See
 [Claude connector directory](#claude-connector-directory).
 
 ArthurLegal's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet):
-the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 127 tools (126 the model sees, plus
+`al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
 found by province, district, neighbourhood, block and parcel. Only the desk and the answer hand-over open a view, and
@@ -169,7 +170,7 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 
 Every research tool carries its jurisdiction or source as a prefix -- `tr_` `nl_` `pl_` `at_` `ie_` `fi_`
 `es_` `uk_` `eu_` `jp_` `gleif_` `tkgm_` `hesap_` `az_` `de_` `scholar_` `contracts_`. `status` and the desk
-tools (`al_masasi`, `al_masada_basla`, `al_masaya_yaz`) belong to the endpoint itself. Across the underlying servers
+tools (`al_masasi`, `al_masada_basla`, `al_masaya_yaz`, `al_dosya`) belong to the endpoint itself. Across the underlying servers
 `get_act` means six different things and `search_legislation` four, so the
 prefix is what keeps a Spanish question from being answered with Finnish law.
 
@@ -209,16 +210,20 @@ tools below and a one-line step for the rest. `/directory/mcp` keeps the two car
   modules that run on the lawyer's computer (memory, masking, UYAP) are shown as desktop-only;
   on `/directory/mcp` land registry is shown that way too. The desk keeps its history (searches, fetched articles, answers) for 90
   days in its own storage on the device, across chats and updates; nothing is written to the server.
-- `al_masada_basla` (`/mcp` only): puts the question on the desk as soon as Claude starts, before the
+- `al_masada_basla` (`/mcp` and `/openai/mcp`): puts the question on the desk as soon as Claude starts, before the
   research; the steps and the answer then join it.
-- `al_masaya_yaz` (`/mcp` only): while the desk is full screen the chat transcript sits behind it and
+- `al_masaya_yaz` (`/mcp` and `/openai/mcp`): while the desk is full screen the chat transcript sits behind it and
   the desk cannot read it, so Claude hands its answer over with this tool (question, steps, Markdown
   answer, sources). The host reopens the desk with the tool's input and the answer streams in as it is
   written; the desk then checks the answer's statutory citations against the official text. The server
   stores nothing and echoes nothing back. The order (start, research, hand over; a two or three sentence summary in
   the chat, since 23.11.2026 so that an answer is never lost when the desk is not in view) is part of this endpoint's instructions, near the top. Neither tool is on `/directory/mcp`,
   whose descriptions give no instructions; there the answer stays in the chat. The MCP screen lists connected servers and their
-  status (Claude reports them when it opens the desk), not their tools.
+  status (Claude reports them when it opens the desk), not their tools. When the lawyer asks for a file (Word, Excel,
+  CSV), Claude puts its content in the `dosyalar` field; the desk offers it for download.
+- `al_dosya` (`/mcp` and `/openai/mcp`, visible to the desk only, never to the model): the desk sends a file's content
+  back with `islem=uret` and gets the built file, which goes straight to the desk. This endpoint stores no file;
+  only `islem=uret` works here. Not on `/directory/mcp`.
 
 The views are in `arayuz/` (served as `ui://arthurlegal/...`). Light theme by default, dark and
 automatic on request; the device's system font; the only origin the sandbox allows is unpkg, for
@@ -377,6 +382,18 @@ comes from a 120-query known-item measurement over the six local indexes
 (2026-10-09). `mode: "lexical"` and `mode: "semantic"` still give either channel
 alone. With numpy installed (the image has it) the semantic scan is about six
 times faster; without it the ranking is the same.
+
+## Changes since 1.12.1 (1.13.0)
+
+These went live after 17.11.2026 while the number stayed 1.12.1; 1.13.0 names them:
+
+- New tool `al_dosya` (desk only) and the `dosyalar` field of `al_masaya_yaz`: files the lawyer asks for are built
+  for the desk and downloaded there; nothing is stored on the server. Not on `/directory/mcp`.
+- The endpoint's instructions: on a desk chat the first tool of every message is `al_masada_basla`; after
+  delivering, Claude writes a two or three sentence summary in the chat, so an answer is never lost.
+- `/openai/mcp` carries the desk hand-over tools (`al_masada_basla`, `al_masaya_yaz`) as well.
+- Turkish backend 0.8.2: the KVKK certificate chain fix (see `arthur-tr-hukuk-mcp/CHANGELOG.md`).
+- Desk copy 3.4.0 to 3.5.6.
 
 ## Configuration
 
