@@ -11,6 +11,18 @@
   kaynak için tek issue; aynı kaynağa üç farklı günde üst üste erişilemezse tek issue; aynı başlıklı açık issue
   varsa yenisi açılmaz. Sayaç Actions önbelleğinde; dallarda kuru koşu (issue açmaz, sayaca yazmaz).
 
+## 0.8.2 · 2026-12-01
+
+- KVKK sertifika zinciri (#78; değişiklik 24.11.2026'dan beri canlıda, sürüm numarası şimdi verildi): kvkk.gov.tr
+  17.11.2026'daki sertifika yenilemesinden beri yalnız yaprak sertifikayı gönderiyor. KVKK istemcisi eksik ara
+  sertifikayı (GlobalSign GCC R46 OV TLS CA 2025) yalnız kendi deposuna ekler (`net.chain_context`): doğrulama ve ad
+  denetimi açık, kök sistem deposundan gelir, başka kaynak etkilenmez.
+- Bu istemci `HTTP_TLS_FALLBACK=1` açık olsa da doğrulamasız bağlantıya düşmez (`pinned_chain`): zincir
+  doğrulanamazsa hata kalır.
+- KVKK okunamazsa araçlar boş liste yerine `error_code: UPSTREAM_UNAVAILABLE`, `unavailable: true`, `source_url` ve
+  "UYARI: veri çekilemedi, teyidiniz gerekli: <adres>" satırı (`uyari`) döndürür. Arama doğruluk testine ölçülmüş
+  KVKK kalemi eklendi.
+
 ## 0.8.1 — 2026-11-19
 
 - **`ictihat_ara` `kelime_modu="hepsi"` artık VEYA'ya düşmez.** Hiçbir karar kelimelerin hepsini içermeyince araç
