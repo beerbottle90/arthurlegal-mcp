@@ -70,8 +70,8 @@ Rekabet, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim) behind one
 `tr_kurum_karari_ara` interface, plus a locally indexed
 archive for `tr_semantik_ara`. Source: the `arthur-tr-hukuk-mcp/` folder (formerly `ArthurLegalTR/`).
 
-The archive holds the decisions' text, not just their titles: 19,627 documents on 2026-11-13, every one
-vectorised (the current count is in `status`, `local_index.documents`).
+The archive holds the decisions' text, not just their titles: 19,734 documents on 2026-12-01, every one
+vectorised. The count grows with every regulator scan; the current one is in `status` (`local_index.documents`).
 EPDK's decisions before 2016 were old Word files or scans; their text was read on the crawl
 workstation (Word files directly, scans with OCR), and when a live document yields no text
 `tr_kurum_karari_getir` answers from the archive, with a warning where the text came from OCR.
@@ -272,7 +272,7 @@ Turkish index is vectorised on the machine at boot).
 
 | Index | Command | Scope | Documents | Last crawl |
 |---|---|---|---|---|
-| `arthur-tr-hukuk-mcp` | `sh tazele.sh` (new decisions per regulator, Rekabet text, `--pack`) | Rekabet, EPDK, BTK, SPK, BDDK, KVKK, Sigorta Tahkim; ranges per regulator in `local_index.by_kurum` | 19,627 | 2026-11-12 |
+| `arthur-tr-hukuk-mcp` | `sh tazele.sh` (new decisions per regulator, Rekabet text, `--pack`) | Rekabet, EPDK, BTK, SPK, BDDK, KVKK, Sigorta Tahkim; ranges per regulator in `local_index.by_kurum` | grows twice a week (regulator scan): `status` `local_index.documents`; 19,734 on 2026-12-01 | `status` `last_crawl` (2026-11-30 on 2026-12-01) |
 | `nl-rechtspraak-mcp` | `python crawl.py --from 2026-10-05 --to 2026-10-25` | decisions 2026-10-05..2026-10-25, summaries | 7,050 | 2026-10-26 |
 | `pl-sejm-mcp` | `python crawl.py --publisher DU --from 2015 --to 2026` | Dziennik Ustaw 2015-2026: titles, type, issuer, keywords | 28,313 | 2026-11-09 |
 | `ie-statutebook-mcp` | `python crawl.py --from 2015 --to 2026` | Acts 2015-2026, as enacted, full text | 505 | 2026-11-09 |
