@@ -1,0 +1,18 @@
+# Satır sonları her makinede LF (T033, W49 F-385): masa kopyası app4all'daki asılla bayt bayt aynı kalır.
+* text=auto eol=lf
+
+# Testlerin okuduğu kayıtlar (gerçek sayfalar, belgeler) olduğu gibi kalır.
+**/tests/fixtures/** -text
+tests/fixtures/** -text
+
+# İkili dosyalar
+*.bin binary
+*.doc binary
+*.docx binary
+*.pdf binary
+*.png binary
+*.ico binary
+*.zip binary
+
+# Kabuk betikleri Linux'ta (Fly) çalışır
+*.sh text eol=lf
