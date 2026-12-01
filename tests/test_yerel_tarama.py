@@ -311,6 +311,17 @@ class IsAkisiTest(unittest.TestCase):
         self.assertIn("veri/ek bu koşu sırasında ilerledi", yaz)
         self.assertIn("fly-dagitim.yml/dispatches", _is(metin, "tetikle"))
 
+    def test_registry_stays_on_the_data_branch(self) -> None:
+        spec = importlib.util.spec_from_file_location("ek_getir_yerel", os.path.join(ROOT, ".github", "dagitim",
+                                                                                     "ek_getir.py"))
+        getir = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(getir)
+        for ad in Y.INDEKSLER:
+            yol = "%s/ek/%s" % (ad, Y.PARMAK_ADI)
+            self.assertIsNone(getir.izinli(yol, "100644", "blob"))      # imaja girmez
+            self.assertTrue(getir._PARMAK.match(yol))                   # uyarısız atlanır
+            self.assertEqual(getir.izinli("%s/ek/2026-12-01.jsonl.gz" % ad, "100644", "blob"), ad)
+
     def test_regulator_scan_has_headroom(self) -> None:
         dakika = int(re.search(r"timeout-minutes: (\d+)", _is(_akis(KURUM), "tara")).group(1))
         self.assertGreaterEqual(dakika, 2 * 74)                     # en uzun koşu 74 dk (23.11.2026)
