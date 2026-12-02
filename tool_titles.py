@@ -25,7 +25,7 @@ from typing import Any, Dict
 # Shown before the action, so a title says which law it answers for.
 PREFIX_LABELS = {
     "tr": "Türkiye", "nl": "Netherlands", "pl": "Poland", "at": "Austria",
-    "ie": "Ireland", "fi": "Finland", "es": "Spain", "uk": "UK", "eu": "EU",
+    "ie": "Ireland", "fi": "Finland", "es": "Spain", "fr": "France", "uk": "UK", "eu": "EU",
     "jp": "Japan", "gleif": "LEI", "tkgm": "Land registry", "az": "Azerbaijan",
     "scholar": "Scholarship", "contracts": "Contracts", "de": "Germany", "hesap": "Türkiye fees",
 }
@@ -99,6 +99,13 @@ TITLES: Dict[str, str] = {
     "eu_get_metadata": "EU: get CELEX metadata",
     "eu_get_document_text": "EU: get document text",
     "eu_sparql": "EU: run a CELLAR SPARQL query",
+    # France (live: Légifrance, Judilibre)
+    "fr_search_codes": "France: search codes in force",
+    "fr_get_article": "France: get a code article",
+    "fr_search_constit": "France: search Conseil constitutionnel decisions",
+    "fr_get_constit_decision": "France: get a Conseil constitutionnel decision",
+    "fr_search_case_law": "France: search judicial decisions (Judilibre)",
+    "fr_get_case_decision": "France: get a judicial decision (Judilibre)",
     # Japan
     "jp_search_laws": "Japan: search statutes",
     "jp_list_laws": "Japan: list statutes",

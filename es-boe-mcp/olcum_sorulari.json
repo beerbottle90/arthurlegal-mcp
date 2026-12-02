@@ -1,0 +1,125 @@
+{
+ "aciklama": "Measured Spanish search questions (T041). Each names the consolidated act a lawyer expects first; baslik_icerir is checked against the BOE's official title by yan_yana.py --dogrula. grup 'ayar': the ranking was tuned on these; grup 'ayrik': held out, added after tuning and never used to change the code.",
+ "sorular": [
+  {
+   "sorgu": "sociedades de capital",
+   "beklenen": "BOE-A-2010-10544",
+   "baslik_icerir": "Ley de Sociedades de Capital",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "arrendamientos urbanos",
+   "beklenen": "BOE-A-1994-26003",
+   "baslik_icerir": "Arrendamientos Urbanos",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "régimen jurídico del sector público",
+   "beklenen": "BOE-A-2015-10566",
+   "baslik_icerir": "Régimen Jurídico del Sector Público",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "procedimiento administrativo común",
+   "beklenen": "BOE-A-2015-10565",
+   "baslik_icerir": "Procedimiento Administrativo Común",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "protección de datos personales",
+   "beklenen": "BOE-A-2018-16673",
+   "baslik_icerir": "Protección de Datos Personales",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "enjuiciamiento civil",
+   "beklenen": "BOE-A-2000-323",
+   "baslik_icerir": "Enjuiciamiento Civil",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "estatuto de los trabajadores",
+   "beklenen": "BOE-A-2015-11430",
+   "baslik_icerir": "Estatuto de los Trabajadores",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "sector eléctrico",
+   "beklenen": "BOE-A-2013-13645",
+   "baslik_icerir": "del Sector Eléctrico",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "ley concursal",
+   "beklenen": "BOE-A-2020-4859",
+   "baslik_icerir": "Ley Concursal",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "defensa de la competencia",
+   "beklenen": "BOE-A-2007-12946",
+   "baslik_icerir": "Defensa de la Competencia",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "código civil",
+   "beklenen": "BOE-A-1889-4763",
+   "baslik_icerir": "Código Civil",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "contratos del sector público",
+   "beklenen": "BOE-A-2017-12902",
+   "baslik_icerir": "Contratos del Sector Público",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "propiedad horizontal",
+   "beklenen": "BOE-A-1960-10906",
+   "baslik_icerir": "Propiedad Horizontal",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "Ley 15/2007",
+   "beklenen": "BOE-A-2007-12946",
+   "baslik_icerir": "Defensa de la Competencia",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "silencio administrativo",
+   "beklenen": "BOE-A-2015-10565",
+   "baslik_icerir": "Procedimiento Administrativo Común",
+   "grup": "ayar"
+  },
+  {
+   "sorgu": "ley hipotecaria",
+   "beklenen": "BOE-A-1946-2453",
+   "baslik_icerir": "Ley Hipotecaria",
+   "grup": "ayrik"
+  },
+  {
+   "sorgu": "patentes",
+   "beklenen": "BOE-A-2015-8328",
+   "baslik_icerir": "de Patentes",
+   "grup": "ayrik"
+  },
+  {
+   "sorgu": "marcas",
+   "beklenen": "BOE-A-2001-23093",
+   "baslik_icerir": "de Marcas",
+   "grup": "ayrik"
+  },
+  {
+   "sorgu": "impuesto sobre sociedades",
+   "beklenen": "BOE-A-2014-12328",
+   "baslik_icerir": "Impuesto sobre Sociedades",
+   "grup": "ayrik"
+  },
+  {
+   "sorgu": "jurisdicción contencioso-administrativa",
+   "beklenen": "BOE-A-1998-16718",
+   "baslik_icerir": "Jurisdicción Contencioso-administrativa",
+   "grup": "ayrik"
+  }
+ ]
+}

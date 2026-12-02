@@ -142,7 +142,7 @@ class StatusNoteTests(unittest.TestCase):
         cls.addClassCleanup(idx.db.close)
 
     def search(self, **kw):
-        out = self.server._t_search(dict({"query": "protección de datos", "mode": "lexical"}, **kw))
+        out = self.server._t_search(dict({"query": "protección de datos", "mode": "lexical", "source": "index"}, **kw))
         return {r["ref"]: r for r in out["results"]}
 
     def test_the_marker_is_crawls(self):

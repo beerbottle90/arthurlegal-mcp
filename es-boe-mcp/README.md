@@ -8,7 +8,11 @@ a stock Python 3.9+ with nothing to install.
 
 ## Why this server exists
 
-The consolidated-legislation API is public and free but refuses every request without `Accept: application/xml` — so an LLM's plain URL-fetch tool, which cannot set headers, sees none of it. A server can set the header. The list endpoint also has no search parameter, so search is local.
+The consolidated-legislation API is public and free but refuses every request without `Accept: application/xml` — so an LLM's plain URL-fetch tool, which cannot set headers, sees none of it. A server can set the header. Since 2 September 2025 the BOE documents a query syntax for the same endpoint (APIconsolidada.pdf: `titulo`, `texto` over the whole consolidated text, `numero_oficial`, `vigencia_agotada`, date `range`), so `search_legislation` searches live and ranks the answers here by the act's name (`live_search.py`); the BOE returns no relevance order. The local index stays for `source="index"` until it is retired.
+
+### Live against the index
+
+`python yan_yana.py --index PATH/es-boe-mcp.db --dogrula` runs the measured questions in `olcum_sorulari.json` both ways after checking each expected act's official title. 2026-12-02 against the hosted index (`olcum_sonucu.json`): expected act first 17 of 20 live, 6 of 20 from the index (MRR 0.887 against 0.417); on the 5 questions held out from tuning, 4 against 2.
 
 ## Tools
 
