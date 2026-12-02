@@ -1125,7 +1125,7 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
   // açık asistan varken kurmaz ("mask: indirildi, … kapanınca kurulacak"); Mac'te ArthurMask kendini günceller.
   // Kurulunca denetimde "yeni" listesinden çıkar, satır kendiliğinden kalkar.
   // Güncelleyici yalnız bir asistan açıkken çalışır ve açık asistan varken ArthurMask'i kurmaz; kendiliğinden kurulmaz.
-  // Kapalıyken Başlat menüsündeki "ArthurLegal - Güncellemeleri Denetle" kısayolu güncelleyiciyi çalıştırır ve kurar.
+  // Kapalıyken Başlat menüsündeki "Güncellemeleri Denetle" kısayolu güncelleyiciyi çalıştırır ve kurar.
   // Hangi asistan(lar)ı beklediği güncelleyicinin kendi sonucundadır (kurulumdaki seçim: claude, chatgpt ya da ikisi).
   const MASK_NOTU = {
     claude: cevN("ArthurMask {0} indirildi ama Claude Desktop açıkken kurulamaz. Kurmak için Claude Desktop'u kapatın ve Başlat menüsünde “{1}” kısayolunu çalıştırın."),
@@ -1141,8 +1141,8 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
   // dilini verir (kurulum_dili); vermeyen eski kurulumda kısayol hâlâ tireli adla durur, masanın diliyle anılır.
   const MASK_KISAYOLU = { tr: "ArthurLegal · Güncellemeleri Denetle", en: "ArthurLegal · Check for Updates",
     az: "ArthurLegal · Yeniləmələri Yoxla" };
-  const MASK_KISAYOLU_ESKI = { tr: "ArthurLegal - Güncellemeleri Denetle", en: "ArthurLegal - Check for Updates",
-    az: "ArthurLegal - Yeniləmələri Yoxla" };
+  // Eski ad yalnız ayraçta ayrılır (3.5.6 ve öncesinde tire); yeni addan türetilir.
+  const MASK_KISAYOLU_ESKI = Object.fromEntries(Object.entries(MASK_KISAYOLU).map(([d, ad]) => [d, ad.replace(" · ", " - ")]));
   function maskKisayolu(v, masaDili) {
     const d = v && v.kurulum_dili;
     if (d && MASK_KISAYOLU[d]) return MASK_KISAYOLU[d];
