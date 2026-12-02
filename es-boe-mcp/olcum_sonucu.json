@@ -1,0 +1,194 @@
+{
+ "canli": {
+  "ilk_1": 17,
+  "ilk_5": 19,
+  "ilk_10": 19,
+  "mrr": 0.887,
+  "n": 20
+ },
+ "indeks": {
+  "ilk_1": 6,
+  "ilk_5": 11,
+  "ilk_10": 16,
+  "mrr": 0.417,
+  "n": 20
+ },
+ "gruplar": {
+  "ayar": {
+   "canli": {
+    "ilk_1": 13,
+    "ilk_5": 14,
+    "ilk_10": 14,
+    "mrr": 0.9,
+    "n": 15
+   },
+   "indeks": {
+    "ilk_1": 4,
+    "ilk_5": 6,
+    "ilk_10": 11,
+    "mrr": 0.371,
+    "n": 15
+   }
+  },
+  "ayrik": {
+   "canli": {
+    "ilk_1": 4,
+    "ilk_5": 5,
+    "ilk_10": 5,
+    "mrr": 0.85,
+    "n": 5
+   },
+   "indeks": {
+    "ilk_1": 2,
+    "ilk_5": 5,
+    "ilk_10": 5,
+    "mrr": 0.557,
+    "n": 5
+   }
+  }
+ },
+ "sorular": [
+  {
+   "sorgu": "sociedades de capital",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2010-10544",
+   "canli_sira": 1,
+   "indeks_sira": 6
+  },
+  {
+   "sorgu": "arrendamientos urbanos",
+   "grup": "ayar",
+   "beklenen": "BOE-A-1994-26003",
+   "canli_sira": 1,
+   "indeks_sira": 2
+  },
+  {
+   "sorgu": "régimen jurídico del sector público",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2015-10566",
+   "canli_sira": 1,
+   "indeks_sira": null
+  },
+  {
+   "sorgu": "procedimiento administrativo común",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2015-10565",
+   "canli_sira": 1,
+   "indeks_sira": 1
+  },
+  {
+   "sorgu": "protección de datos personales",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2018-16673",
+   "canli_sira": 2,
+   "indeks_sira": 1
+  },
+  {
+   "sorgu": "enjuiciamiento civil",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2000-323",
+   "canli_sira": 1,
+   "indeks_sira": 1
+  },
+  {
+   "sorgu": "estatuto de los trabajadores",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2015-11430",
+   "canli_sira": 1,
+   "indeks_sira": 7
+  },
+  {
+   "sorgu": "sector eléctrico",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2013-13645",
+   "canli_sira": 1,
+   "indeks_sira": 6
+  },
+  {
+   "sorgu": "ley concursal",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2020-4859",
+   "canli_sira": 1,
+   "indeks_sira": 6
+  },
+  {
+   "sorgu": "defensa de la competencia",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2007-12946",
+   "canli_sira": 1,
+   "indeks_sira": 6
+  },
+  {
+   "sorgu": "código civil",
+   "grup": "ayar",
+   "beklenen": "BOE-A-1889-4763",
+   "canli_sira": 1,
+   "indeks_sira": null
+  },
+  {
+   "sorgu": "contratos del sector público",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2017-12902",
+   "canli_sira": 1,
+   "indeks_sira": null
+  },
+  {
+   "sorgu": "propiedad horizontal",
+   "grup": "ayar",
+   "beklenen": "BOE-A-1960-10906",
+   "canli_sira": 1,
+   "indeks_sira": 1
+  },
+  {
+   "sorgu": "Ley 15/2007",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2007-12946",
+   "canli_sira": 1,
+   "indeks_sira": 4
+  },
+  {
+   "sorgu": "silencio administrativo",
+   "grup": "ayar",
+   "beklenen": "BOE-A-2015-10565",
+   "canli_sira": null,
+   "indeks_sira": null
+  },
+  {
+   "sorgu": "ley hipotecaria",
+   "grup": "ayrik",
+   "beklenen": "BOE-A-1946-2453",
+   "canli_sira": 4,
+   "indeks_sira": 4
+  },
+  {
+   "sorgu": "patentes",
+   "grup": "ayrik",
+   "beklenen": "BOE-A-2015-8328",
+   "canli_sira": 1,
+   "indeks_sira": 5
+  },
+  {
+   "sorgu": "marcas",
+   "grup": "ayrik",
+   "beklenen": "BOE-A-2001-23093",
+   "canli_sira": 1,
+   "indeks_sira": 1
+  },
+  {
+   "sorgu": "impuesto sobre sociedades",
+   "grup": "ayrik",
+   "beklenen": "BOE-A-2014-12328",
+   "canli_sira": 1,
+   "indeks_sira": 3
+  },
+  {
+   "sorgu": "jurisdicción contencioso-administrativa",
+   "grup": "ayrik",
+   "beklenen": "BOE-A-1998-16718",
+   "canli_sira": 1,
+   "indeks_sira": 1
+  }
+ ],
+ "tarih": "2026-12-02",
+ "indeks_dosyasi": "es-boe-mcp.db"
+}

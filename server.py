@@ -100,6 +100,11 @@ STDLIB_BACKENDS = [
     ("ie", os.path.join(ROOT, "ie-statutebook-mcp"), "srv_ie", "🇮🇪 İrlanda — Act'ler"),
     ("fi", os.path.join(ROOT, "fi-finlex-mcp"), "srv_fi", "🇫🇮 Finlandiya — mevzuat"),
     ("es", os.path.join(ROOT, "es-boe-mcp"), "srv_es", "🇪🇸 İspanya — mevzuat"),
+    # French law live from the official APIs on PISTE (Légifrance: codes, Conseil constitutionnel;
+    # Judilibre: judicial courts). The PISTE credentials are Fly secrets (fr-piste-mcp/piste.py);
+    # without them the tools answer "not configured" with the UYARI line. No index.
+    ("fr", os.path.join(ROOT, "fr-piste-mcp"), "srv_fr",
+     "🇫🇷 Fransa — kanunnameler, Anayasa Konseyi, yargı kararları (canlı: Légifrance, Judilibre)"),
     ("uk", os.path.join(ROOT, "uk-legislation-mcp"), "srv_uk",
      "🇬🇧 Birleşik Krallık — mevzuat + işlenmemiş tadiller"),
     ("eu", os.path.join(ROOT, "eu-cellar-mcp"), "srv_eu",
@@ -902,12 +907,12 @@ INSTRUCTIONS_HEADER = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme
 
 CANLI VERİ: Araç veri getiremezse (hata, `error_code`, `unavailable`, `upstream_blocked`, onay yok) hafızadan doldurmayın; aynı UYARI satırını aracın `source_url`'si ya da kaynağın resmî giriş sayfasıyla yazın; bağlantı uydurulmaz, "[doğrulayın]" etiketi kullanılmaz.
 
-ArthurLegal — 12 yargı çevresi ve 5 ek kaynak (LEI, doktrin, sözleşme, tapu-kadastro, hesap kartları) tek uçta.
+ArthurLegal — 13 yargı çevresi ve 5 ek kaynak (LEI, doktrin, sözleşme, tapu-kadastro, hesap kartları) tek uçta.
 
 ARAÇ ÖNEKLERİ. Her araştırma aracı ait olduğu yargı çevresinin ya da kaynağın önekini taşır:
 `tr_` Türkiye (içtihat, mevzuat, EPDK/Rekabet/SPK/BDDK/KVKK/BTK/GİB/Sigorta Tahkim,
 Resmî Gazete, semantik arşiv; KİK/Sayıştay/TÜRKPATENT/İSTAÇ YOK — resmi uçları cevap vermiyor) · `nl_` Hollanda · `pl_` Polonya ·
-`at_` Avusturya · `ie_` İrlanda · `fi_` Finlandiya · `es_` İspanya · `uk_` Birleşik Krallık ·
+`at_` Avusturya · `ie_` İrlanda · `fi_` Finlandiya · `es_` İspanya · `fr_` Fransa · `uk_` Birleşik Krallık ·
 `eu_` AB (CELLAR) · `jp_` Japonya · `az_` Azerbaycan · `de_` Almanya ·
 `gleif_` tüzel kişi kimliği (LEI) · `scholar_` doktrin · `contracts_` sözleşme emsali ·
 `tkgm_` tapu-kadastro: parseli TKGM Parsel Sorgu'dan canlı getirir (il/ilçe/mahalle + ada/parsel,
@@ -949,10 +954,10 @@ if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
 # (build_directory) are the same as on /mcp, in their own language and with their own
 # usage rules; only the Turkish one loses its opening citation rule. The facts are the
 # same as in INSTRUCTIONS_HEADER.
-DIRECTORY_INSTRUCTIONS_HEADER = """ArthurLegal MCP: read-only legal research across twelve jurisdictions, plus legal-entity identity (LEI), open-access legal scholarship and published resource contracts, behind one endpoint.
+DIRECTORY_INSTRUCTIONS_HEADER = """ArthurLegal MCP: read-only legal research across thirteen jurisdictions, plus legal-entity identity (LEI), open-access legal scholarship and published resource contracts, behind one endpoint.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, eight regulators, a local semantic archive) · `nl_` Netherlands · `pl_` Poland · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts (ResourceContracts.org).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, eight regulators, a local semantic archive) · `nl_` Netherlands · `pl_` Poland · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `fr_` France · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts (ResourceContracts.org).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 CITATIONS. Results carry a `citation` field built from the official record, and a `source_url` where the source provides one; both are meant to be quoted as returned. For a Turkish statutory article, `tr_mevzuat_madde_getir` returns the article text, its heading and a ready citation in one call.
@@ -1030,12 +1035,12 @@ def build_directory() -> Tuple[List[Tool], str, List[Resource]]:
 # OpenAI profile header. ChatGPT reads the first 512 characters most closely, so they carry
 # the desk trigger and the citation rule on their own; the rest describes the tools. Host
 # neutral: no client name, no model advice (ChatGPT models are not measured yet).
-OPENAI_INSTRUCTIONS_HEADER = """ArthurLegal: legal research for lawyers in Türkiye, twelve jurisdictions behind one endpoint. If the user says "ArthurLegal Masası'nı aç", "masayı aç" or names a desk module, call al_masasi. Before writing any Turkish statutory article, fetch it with tr_mevzuat_madde_getir and quote its `citation` verbatim; never cite from memory. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz gerekli: <official source URL>" and do not fill the gap.
+OPENAI_INSTRUCTIONS_HEADER = """ArthurLegal: legal research for lawyers in Türkiye, thirteen jurisdictions behind one endpoint. If the user says "ArthurLegal Masası'nı aç", "masayı aç" or names a desk module, call al_masasi. Before writing any Turkish statutory article, fetch it with tr_mevzuat_madde_getir and quote its `citation` verbatim; never cite from memory. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz gerekli: <official source URL>" and do not fill the gap.
 
 DESK. <ILK_ARAC> Then research and deliver the full answer with al_masaya_yaz; then write a two or three sentence summary in the chat and say the full answer is on the desk (if al_masaya_yaz fails, write the full answer in the chat). The desk checks the article citations of the answer against the official text itself. If the user asks for a file (Word, Excel, CSV), put its content in the dosyalar field of al_masaya_yaz: the desk offers it for download; do not also build it with code execution.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, eight regulators, a local semantic archive) · `nl_` Netherlands · `pl_` Poland · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, eight regulators, a local semantic archive) · `nl_` Netherlands · `pl_` Poland · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `fr_` France · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 UNAVAILABLE SOURCES. An error (`error`, `error_code`) or a result marked `unavailable` / `upstream_blocked` means the answer is missing, not that no such law or decision exists. `status` shows which jurisdictions are loaded.

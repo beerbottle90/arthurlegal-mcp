@@ -4,7 +4,7 @@
 
 A read-only legal research server for lawyers. One Streamable-HTTP MCP endpoint (`server.py` + `mcpcore.py`,
 deployed on Fly.io at `https://arthurlegal-mcp.fly.dev/mcp`, plus a `/directory/mcp` profile without the `tkgm_`
-and `hesap_` tools, `tr_resmi_gazete_ek_sayfa` and the desk hand-over tools) aggregates 132 tools over 12
+and `hesap_` tools, `tr_resmi_gazete_ek_sayfa` and the desk hand-over tools) aggregates 138 tools over 13
 jurisdictions and five other sources (LEI, scholarship, contracts, land registry, fee cards). Each backend folder (`arthur-tr-hukuk-mcp`,
 `nl-rechtspraak-mcp`, `eu-cellar-mcp`, `tkgm-mcp`, …) fetches public court, legislation and regulator websites.
 
@@ -20,7 +20,8 @@ untrusted:
   Claude host's MCP App iframe.
 
 Sensitive data: lawyers' search text and the matter facts it contains, the desk's questions and answers, parcel
-locations, `EMBEDDINGS_API_KEY` (Voyage), and the Fly organisation's private network (`*.internal`, `fdaa::/16`).
+locations, `EMBEDDINGS_API_KEY` (Voyage), the PISTE credentials of the `fr_` tools (`PISTE_CLIENT_ID`,
+`PISTE_CLIENT_SECRET`, optional `PISTE_KEY_ID`; `fr-piste-mcp/piste.py` scrubs them and the token from every error), and the Fly organisation's private network (`*.internal`, `fdaa::/16`).
 
 ## Components that matter most / least
 
@@ -56,7 +57,7 @@ locations, `EMBEDDINGS_API_KEY` (Voyage), and the Fly organisation's private net
   read local files; a single request that exhausts memory or takes the service down; disabling TLS verification
   for an upstream from outside; script injection into the desk or cards.
 - **Medium:** query text or answers stored or logged beyond what `PRIVACY.md` states; one caller exhausting a
-  shared upstream budget (rate limits, Voyage quota) for everyone; missing Origin/Host checks when run locally.
+  shared upstream budget (rate limits, Voyage quota, the one PISTE application's quota) for everyone; missing Origin/Host checks when run locally.
 - **Low:** information in `status` output, container hygiene, unpinned versions.
 
 ## Anything to leave alone

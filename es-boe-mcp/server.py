@@ -15,13 +15,15 @@ from __future__ import annotations
 import json
 import os
 import re
+import urllib.request
 from typing import Any, Dict, List
 
-from boe import BoeClient, BoeError
+import live_search
+from boe import UA, BoeClient, BoeError
 from mcpcore import McpError, Tool, run
 from retrieval import Index, embeddings_status
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 _client = BoeClient()
 _index = Index()
@@ -29,7 +31,8 @@ _index = Index()
 INSTRUCTIONS = """Spanish legislation from the BOE (Boletín Oficial del Estado).
 
 Call order
-1. `search_legislation` to find the act (searches the local index).
+1. `search_legislation` to find the act. It searches the BOE live (titles and the
+   whole consolidated text); `source="index"` asks the local index instead.
 2. `get_act` for metadata + status (no text), or `get_act_text` for the
    consolidated text with the same header. The text gives each provision in the
    version in force today; `as_of` gives it on another date. Long acts are
@@ -50,7 +53,10 @@ an as-published text as the law in force.
 CITATIONS. Copy the `citation` field verbatim. Never construct a BOE id or an
 official number yourself.
 
-SEARCH SCOPE. The index holds titles, official numbers, issuing departments and
+SEARCH SCOPE. Live search (the default) asks the BOE API with every word in the
+title, then the phrase anywhere in the consolidated text, and ranks the answers by
+how the title matches; `matched_in` says which. The local index (`source="index"`)
+is kept for comparison until it is retired. The index holds titles, official numbers, issuing departments and
 dates, and (when built with crawl.py --backfill-text) the first 8,000 characters
 of each act's text in force: the preamble and the opening articles. Not the rest
 of the text: a phrase inside article 348 bis will not be found by searching for
@@ -104,10 +110,43 @@ def _add_status_notes(results: List[Dict[str, Any]]) -> None:
             r["status_note"] = notes[r["ref"]]
 
 
+WARNING = "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.boe.es/buscar/legislacion.php"
+
+
+def _fetch_json(url: str) -> Dict[str, Any]:
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=45) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    status = (data.get("status") or {}).get("code")
+    if status not in (None, "200", 200):
+        raise BoeError("BOE status %s: %s" % (status, (data.get("status") or {}).get("text", "")))
+    return data
+
+
+_live_fetch = _fetch_json   # tests replace it
+
+
+def _t_search_live(args: Dict[str, Any], query: str) -> Any:
+    try:
+        result = live_search.search(_live_fetch, query, limit=int(args.get("limit", 20)),
+                                    only_in_force=bool(args.get("only_in_force")),
+                                    date_from=args.get("date_from") or "", date_to=args.get("date_to") or "")
+    except (BoeError, OSError, ValueError) as exc:
+        return {"query": query, "source": "live", "error": "BOE search failed: %s" % exc, "warning": WARNING}
+    if _index.count():
+        _add_status_notes(result["results"])
+    result["scope_note"] = ("Live BOE search over titles and the whole consolidated text. A repeal note "
+                            "(`status_note`) is added when the local copy of the act's head carries one; "
+                            "check get_act before relying on an act.")
+    return result
+
+
 def _t_search(args: Dict[str, Any]) -> Any:
     query = (args.get("query") or "").strip()
     if not query:
         raise McpError("query is required")
+    if (args.get("source") or "live") == "live":
+        return _t_search_live(args, query)
     if _index.count() == 0:
         raise McpError(
             "The index is empty — run `python crawl.py` before searching. "
@@ -179,6 +218,7 @@ def _t_status(args: Dict[str, Any]) -> Any:
         "server": "es-boe-mcp",
         "version": __version__,
         "source": "BOE datos abiertos (www.boe.es) — public, no auth",
+        "search": "live (BOE legislacion-consolidada query); local index kept for source='index'",
         "indexed_documents": _index.count(),
         "last_crawl": _index.get_state("last_crawl") or "never — run crawl.py",
         "index_scope": "consolidated legislation: " + _scope(),
@@ -193,12 +233,12 @@ _ID = {"type": "string", "description": "BOE identifier, e.g. BOE-A-2010-10544 (
 TOOLS = [
     Tool(
         "search_legislation",
-        "Search Spanish consolidated legislation by title, official number, "
-        "issuing department or subject. Hybrid retrieval (BM25 + fuzzy, plus "
-        "dense vectors when an embeddings backend is configured). IMPORTANT: the "
-        "index covers act metadata and, when built with text, the first 8,000 "
-        "characters of each act's text in force, not the rest (`scope_note` in "
-        "the response says which). Use this to identify the act, then "
+        "Search Spanish consolidated legislation LIVE in the BOE: every word in "
+        "the title, the phrase anywhere in the whole consolidated text, or the "
+        "official number ('40/2015'); ranked by how the title matches, and "
+        "`matched_in` says title or text. source='index' searches the local "
+        "index instead (metadata and the first 8,000 characters of each act). "
+        "Use this to identify the act, then "
         "get_act_text to read it. Set only_in_force=true to keep only "
         "status 'vigente': it excludes acts BOE marks as spent (vigencia agotada) "
         "and acts whose consolidated text opens with an unqualified repeal or "
@@ -211,11 +251,13 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "Spanish terms work best, e.g. 'sociedades de capital', 'sector eléctrico'."},
+                "source": {"type": "string", "enum": ["live", "index"], "default": "live",
+                           "description": "live (default): the BOE API; index: the local copy, kept for comparison."},
                 "mode": {
                     "type": "string",
                     "enum": ["hybrid", "lexical", "semantic", "fuzzy"],
                     "default": "hybrid",
-                    "description": "hybrid (default) fuses channels. semantic needs EMBEDDINGS_URL; check `retrieval.semantic` in the response.",
+                    "description": "Only for source='index': hybrid (default) fuses channels. semantic needs EMBEDDINGS_URL.",
                 },
                 "limit": {"type": "integer", "default": 20},
                 "only_in_force": {"type": "boolean", "default": False},
