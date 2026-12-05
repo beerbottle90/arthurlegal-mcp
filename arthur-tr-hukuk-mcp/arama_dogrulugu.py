@@ -83,6 +83,12 @@ def degerlendir(kalem: Dict[str, Any], sonuc: Dict[str, Any]) -> Dict[str, Any]:
     if satir["sinif"] == "KALDI":
         satir["ayrinti"] = "%d/%d beklenen kayıt ilk %d sonuçta (en az %d gerekiyordu)" % (
             bulunan, len(siralar), ilk_n, en_az)
+        return satir
+    # İsteğe bağlı: yanıtın üst düzey alanlarında bulunması gereken metin (ör. yanıltıcı sonuçta uyarı notu).
+    eksik = [alan for alan, parca in (kalem.get("yanit_icerir") or {}).items()
+             if _norm(parca) not in _norm(sonuc.get(alan))]
+    if eksik:
+        satir.update(sinif="KALDI", ayrinti="yanıtta beklenen alan ya da metin yok: %s" % ", ".join(eksik))
     return satir
 
 

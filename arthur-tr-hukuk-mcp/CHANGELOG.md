@@ -2,6 +2,31 @@
 
 ## Yayımlanmamış
 
+### mevzuat_ara: aynı adlı kanunlar (T061)
+
+- Başlık aramasında başlığı sorguyla birebir aynı kayıtlar torba ve benzer adlı kanunların önüne gelir
+  (`title_match`). "İş Kanunu" aramasında 6552 (torba) ve 1475, RG tarihi kayıtta boş olan 4857'nin önündeydi.
+- Aynı adlı birden çok kayıt RG sayısına göre dizilir (resmî alan, yeni yayım önce; kayıtta yürürlük alanı yok),
+  sonuca `same_title` ve `same_title_note` eklenir. Bir kaydın RG sayısı yoksa sıra değişmez, not yine eklenir.
+- Bu kayıtlarda boş RG tarihi kanun metninin künye satırından tamamlanır ("Yayımlandığı Resmî Gazete : Tarih: …
+  Sayı: …"), yalnız oradaki sayı kayıttakiyle eşleşirse (`rg_date_kaynak`, `rg_date_completed`); tahmin yok.
+- Arama doğruluk testine `mevzuat-ara-is-kanunu` kalemi (4857 birinci).
+- Küçük `page_size` aynı adlı grubu bölmez: ilk sayfada sonraki sayfalarda kayıt varsa ve toplam 20'yi aşmıyorsa
+  aynı arama bir kez 20'lik sayfayla yapılır, sorguyla birebir aynı adlı kayıtlar bu sayfaya eklenir
+  (`same_title_added`, kayıtta `moved_from_later_page`); ek istekler 3 sınırı içinde. Toplam 20'yi aşarsa ek
+  istek yok, `same_title_page_note` uyarır. Doğruluk kalemi `mevzuat-ara-is-kanunu-kucuk-sayfa` (page_size 2).
+- Aynı adlı grupta önce resmî tür (MULGA kayıt sonda), sonra RG sayısı. Grup kanun değilse not "mevzuat kaydı"
+  der.
+- Başlık aramasında sayfa 1'de sorguyla birebir aynı başlıklı kayıt yoksa ve toplam sayfadan büyükse
+  `title_match: 0` ve `title_match_note`: bu sayfada (ya da 20'ye sığan aramada hiç) tam bu başlıkta kayıt yok,
+  kanunu `types=['KANUN']` ya da `number` ile arayın. Ek istek yok, sıra değişmez ("Vergi Usul Kanunu" türsüz
+  total 201, ilk sayfa yalnız tebliğ). Not metninde "Doğru kanunu / kaydı numarasıyla".
+- `title_match_note` "Bu aramada" (tümü tarandı) yalnız 20'lik grup araması hatasız koştuysa der; hata yolunda
+  "Bu sayfada … sonraki sayfalarda olabilir" ve `same_title_page_note` ile çelişmez. Sorgu "kanunu" ile bitmiyorsa
+  not tarafsızdır ("Kaydın kendisini uygun types ya da number ile arayın").
+- Arama doğruluk testi kalemi isteğe bağlı `yanit_icerir` alır (üst düzey alanda beklenen metin); kalem
+  `mevzuat-ara-vuk-tursuz-not`.
+
 ### 0.9.0: kurum kararları dalga 1 (T055)
 
 - `kurum_karari_ara`, `kurum_karari_getir` ve `kurum_listesi` beş yeni kurumu kapsar (13 kurum):
