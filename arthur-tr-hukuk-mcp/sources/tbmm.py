@@ -27,7 +27,7 @@ import urllib.parse
 from typing import Any, Dict, List, Optional, Tuple
 
 from net import decode
-from textx import html_to_text, paginate
+from textx import html_to_text, paginate, tr_fold
 from sources import Source
 from sources.kurum_ortak import (HttpError, Onbellek, erisilemez, gecersiz, istemci, kunye, ozet, pdf_oku,
                                  sayi, tr_tarih, yapi_degisti)
@@ -42,10 +42,15 @@ SAYFA = BASE + "/yasama/kanun-teklifleri"
 KURUM = "Türkiye Büyük Millet Meclisi"
 SIFIR = "00000000-0000-0000-0000-000000000000"
 
-TEKLIF_DURUMU = ("Kanun teklifidir, yürürlükte değildir. Kanunlaşırsa Resmî Gazete'de yayımlanınca, kendi "
-                 "metninde belirtilen tarihte yürürlüğe girer.")
-RAPOR_DURUMU = ("Komisyon raporudur, yürürlükte değildir. Teklif kanunlaşırsa yürürlük Resmî Gazete yayımına "
-                "bağlıdır.")
+TEKLIF_DURUMU = ("Kanun teklifidir: Resmî Gazete'de yayımlanmadı, yürürlükte değil. Kanunlaşırsa Resmî Gazete'de "
+                 "yayımlanınca, yayım tarihinde ya da metninde belirtilen tarihte yürürlüğe girer; teklif tarihi "
+                 "yürürlük tarihi değildir.")
+RAPOR_DURUMU = ("Komisyon raporudur: Resmî Gazete'de yayımlanmadı, yürürlükte değil. Teklif kanunlaşırsa yürürlük "
+                "Resmî Gazete yayımıyla başlar.")
+KANUNLASTI = ("Teklif TBMM'de kabul edildi; yürürlük kanunun Resmî Gazete yayımına bağlıdır. Künye için "
+              "kurum_karari_getir(kurum='tbmm', id='%s').")
+# How many search rows get their law's Gazette citation read live (one or two polite requests each, cached).
+RG_TAMAMLA = 3
 YAYIMLANMADI = ("Resmî Gazete'de yayımlanmadı, yürürlükte değil. TBMM'nin kabul tarihi yürürlük tarihi değildir; "
                 "yürürlük Resmî Gazete yayımıyla başlar.")
 
@@ -223,6 +228,7 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
         return yapi_degisti(KURUM, SAYFA)
     for s in sonuclar:
         s["excerpt"] = ozet(" ".join(x for x in (s.get("baslik"), s.get("ozet")) if x), q)
+    rg_tamamla(sonuclar)
     return {"query": q, "tur": tur, "total": int(veri.get("recordsTotal") or 0), "page": sayfa,
             "results": sonuclar, "source_url": kaynak,
             "note": "TBMM'nin kendi arama sayfalarının verisi. Yürürlük yalnız Resmî Gazete'den okunur: teklif ve "
@@ -269,6 +275,58 @@ def _kanun_sayfasi(guid: str) -> Dict[str, Any]:
             "teklif_id": "teklif:%s" % teklif.group(1).lower() if teklif else "",
             "citation": kunye("%s sayılı %s" % (no, baslik), "TBMM kabul tarihi %s" % kabul if kabul else "",
                               kunyesi)}
+
+
+_kanunlar: Dict[str, Dict[str, Any]] = {}
+
+
+def _kanun_bilgi(guid: str) -> Dict[str, Any]:
+    """The law page, cached: an unpublished law is read again (it may be published since)."""
+    bilgi = _kanunlar.get(guid)
+    if bilgi is None or not bilgi["resmi_gazete"]:
+        bilgi = _kanunlar[guid] = _kanun_sayfasi(guid)
+    return bilgi
+
+
+def _kanunlasti_mi(s: Dict[str, Any]) -> bool:
+    return "kanunlas" in tr_fold(s.get("son_durum") or "")
+
+
+def rg_tamamla(sonuclar: List[Dict[str, Any]], en_cok: int = RG_TAMAMLA) -> None:
+    """Ties the first rows to the Gazette: a law's own RG citation, a report's or bill's law when it was enacted.
+
+    Only what the law page prints is written (RG date and number); the Assembly's adoption date is never given
+    as the entry into force. Rows past ``en_cok`` keep the static line and point to kurum_karari_getir."""
+    okunan = 0
+    for s in sonuclar:
+        tur = s.get("tur")
+        if tur == "kanun":
+            hedef = s["id"] if s.get("yururluk") != YAYIMLANMADI else ""
+        elif tur == "rapor":
+            hedef = s.get("kanun_id", "")
+        else:
+            hedef = "teklif" if _kanunlasti_mi(s) else ""
+            if hedef:
+                s["yururluk"] = KANUNLASTI % s["id"]
+        if not hedef or okunan >= en_cok:
+            continue
+        okunan += 1
+        try:
+            if hedef == "teklif":
+                hedef = _teklif_sayfasi(s["id"].split(":", 1)[1])["kanun_id"]
+                if not hedef:
+                    continue
+            kanun = _kanun_bilgi(hedef.split(":", 1)[1])
+        except (HttpError, ValueError):
+            continue
+        if tur == "kanun":
+            s.update({k: kanun[k] for k in ("resmi_gazete", "resmi_gazete_tarihi", "resmi_gazete_sayisi",
+                                            "yururluk", "citation")})
+        else:
+            s.update({"kanun_id": hedef, "kanun_no": kanun["kanun_no"], "kanun_resmi_gazete": kanun["resmi_gazete"],
+                      "yururluk": "%s %s sayılı Kanun olarak kabul edildi. %s" % (
+                          "Rapor konusu teklif" if tur == "rapor" else "Teklif", kanun["kanun_no"],
+                          kanun["yururluk"])})
 
 
 def _teklif_sayfasi(guid: str) -> Dict[str, Any]:
@@ -378,7 +436,8 @@ def gerekce_yolu(kanun_no: str, page: Any = 1, page_chars: Any = 8000) -> Dict[s
     except (ValueError, KeyError):
         return yapi_degisti(KURUM, BASE + "/Yasama/Kanunlar")
     bilgi = {"kaynak": "TBMM", "kanun": {k: kanun[k] for k in ("id", "kanun_no", "baslik", "kabul_tarihi",
-                                                                 "resmi_gazete", "yururluk", "source_url")}}
+                                                                 "resmi_gazete", "yururluk", "source_url")},
+             "resmi_gazete": kanun["resmi_gazete"], "yururluk": kanun["yururluk"]}
     if not teklif:
         bilgi.update({"error": "TBMM kanun sayfasında teklif bağlantısı yok; gerekçe için sayfaya bakın.",
                       "error_code": "NOT_FOUND", "retry": False, "source_url": kanun["source_url"]})

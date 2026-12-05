@@ -76,19 +76,35 @@ def gun_kalemleri(html: str, url: str) -> Dict[str, Any]:
     return {"tarih": tarih, "sayi": sayi, "kalemler": kalemler}
 
 
-def _belge(url: str) -> Any:
+TARANMIS = ("Kararın Resmî Gazete'deki PDF'i taranmış (metin katmanı yok); sayfa görüntüsü "
+            "resmi_gazete_ek_sayfa(url='%s', sayfa=1) ile açılır, metin oradan okunur.")
+
+
+def _belge(url: str, ocr: bool = False) -> Any:
+    """``(text, kind)`` of the decision's own Gazette page: kind ``htm``, ``pdf`` or ``ocr``; or the error dict.
+
+    The decisions are published as an HTML page or as a PDF that is often a scan; a scan is read only on a
+    machine with Tesseract (``ocr``) and is otherwise reported as SCANNED_PDF."""
     try:
         govde, basliklar, _ = _http.get(url)
     except HttpError as exc:
         return erisilemez(KURUM, exc, url)
     if url.lower().endswith(".pdf") or govde.startswith(b"%PDF"):
-        metin = pdf_to_text(govde)[0]
-    else:
-        metin = html_to_text(decode(govde, basliklar))
+        metin, tur = pdf_to_text(govde)[0], "pdf"
+        if len(metin.strip()) < 200 and ocr:
+            import ocr as _ocr
+            if _ocr.hazir():
+                okunan = _ocr.pdf_ocr(govde)[0]
+                if len(okunan.strip()) > len(metin.strip()):
+                    metin, tur = okunan, "ocr"
+        if len(metin.strip()) < 200:
+            return {"error": TARANMIS % url, "error_code": "SCANNED_PDF", "unavailable": True, "source_url": url}
+        return metin, tur
+    metin = html_to_text(decode(govde, basliklar))
     if len(metin.strip()) < 200:
         return {"error": "Resmî Gazete sayfasından metin çıkmadı.", "error_code": "UPSTREAM_FORMAT",
                 "unavailable": True, "source_url": url}
-    return metin
+    return metin, "htm"
 
 
 def get(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -98,17 +114,24 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     if not m:
         return gecersiz("id, kurum_karari_ara(kurum='ibk') sonucundaki kimliktir (ör. ibk:20250115-3).")
     gun, sira = m.group(1), m.group(2)
-    url = "%s/eskiler/%s/%s/%s-%s.htm" % (rg.BASE, gun[:4], gun[4:6], gun, sira)
-    metin = _belge(url)
-    if isinstance(metin, dict):
-        return metin
+    # The fihrist links either the page (.htm) or the PDF; the id does not say which, so the page is tried first.
+    for uzanti in ("htm", "pdf"):
+        url = "%s/eskiler/%s/%s/%s-%s.%s" % (rg.BASE, gun[:4], gun[4:6], gun, sira, uzanti)
+        sonuc = _belge(url)
+        if not (isinstance(sonuc, dict) and "HTTP 404" in sonuc.get("error", "")):
+            break
+    if isinstance(sonuc, dict):
+        return sonuc
+    metin, tur = sonuc
     out = paginate(metin, args.get("page") or 1, int(args.get("page_chars") or 8000))
-    out.update({"id": "ibk:%s-%s" % (gun, sira), "source_url": url,
+    out.update({"id": "ibk:%s-%s" % (gun, sira), "source_url": url, "metin": tur,
                 "note": "Künye için resmi_gazete_fihrist(date='%s-%s-%s', tur='ibk')." % (gun[:4], gun[4:6], gun[6:])})
     return out
 
 
-def crawl(index, days: Optional[Sequence[str]] = None, log=print, **_: Any) -> Dict[str, Any]:
+def crawl(index, days: Optional[Sequence[str]] = None, log=print, ocr: bool = True, **_: Any) -> Dict[str, Any]:
+    """A decision whose PDF is a scan (no OCR here) is still indexed: body and citation are the fihrist's own
+    words, ``meta.metin = "taranmis_pdf"`` says the text is not there and where the page image is."""
     bugun = datetime.date.today()
     gunler = list(days) if days else [(bugun - datetime.timedelta(days=i)).isoformat() for i in range(SON_GUNLER)]
     yeni = okunan = bos = 0
@@ -133,15 +156,20 @@ def crawl(index, days: Optional[Sequence[str]] = None, log=print, **_: Any) -> D
             ref = "ibk:" + k["id"]
             if getattr(index, "exists", lambda r: False)(ref):
                 continue
-            metin = _belge(k["url"])
-            if isinstance(metin, dict):
-                log("ibk: %s metin okunamadı: %s" % (ref, metin.get("error")))
+            sonuc = _belge(k["url"], ocr=ocr)
+            if isinstance(sonuc, dict) and sonuc.get("error_code") == "SCANNED_PDF":
+                metin, tur = "%s\n%s\n%s" % (" ".join(k["title"].split()), k["citation"], TARANMIS % k["url"]), \
+                    "taranmis_pdf"
+            elif isinstance(sonuc, dict):
+                log("ibk: %s metin okunamadı: %s" % (ref, sonuc.get("error")))
                 continue
+            else:
+                metin, tur = sonuc
             index.upsert({"ref": ref, "url": k["url"], "lang": "tr",
                           "date": "%s-%s-%s" % (k["rg_tarih"][6:], k["rg_tarih"][3:5], k["rg_tarih"][:2]),
                           "status": "ibk", "court": k.get("mahkeme") or "",
-                          "title": k["title"][:300], "body": metin, "citation": k["citation"],
-                          "meta": {"kurum": "ibk", "metin": "rg", "mahkeme": k.get("mahkeme", ""),
+                          "title": " ".join(k["title"].split())[:300], "body": metin, "citation": k["citation"],
+                          "meta": {"kurum": "ibk", "metin": tur, "mahkeme": k.get("mahkeme", ""),
                                    "kurul": k.get("kurul", ""), "esas_no": k.get("esas_no", ""),
                                    "karar_no": k.get("karar_no", ""), "rg_tarih": k["rg_tarih"],
                                    "rg_sayi": k["rg_sayi"]}})

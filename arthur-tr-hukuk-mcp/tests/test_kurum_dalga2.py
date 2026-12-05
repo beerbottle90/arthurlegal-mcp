@@ -338,6 +338,10 @@ class AihmTest(_Istemci):
         self.assertIn("bağlayıcı metin HUDOC'ta", out["kaynak"])
         self.assertIn("41852/23", out["hudoc"])
         self.assertIn("Çevirinin kendi notu", out["kaynak"])
+        # CHANGED 2026-12-06: kaynağın kendi nitelemesi aynen; "gayri" olmadan "resmî çeviri" yazılmaz.
+        for alan in ("kaynak", "citation"):
+            self.assertNotRegex(out[alan], r"(?<!gayri )[Rr]esm[iî] (Türkçe )?çeviri")
+        self.assertIn('"Bu gayri resmî çeviri', out["kaynak"])
 
     def test_aramada_ilk_sonuclar_basvuru_no_ile(self):
         self.liste()
@@ -378,6 +382,24 @@ class TbmmTest(_Istemci):
     modul = tbmm
     onbellekler = ("_donem_listesi",)
 
+    def setUp(self):
+        super().setUp()
+        tbmm._kanunlar.clear()
+        self.addCleanup(tbmm._kanunlar.clear)
+
+    def yururluk_rg_ye_bagli(self, satir):
+        """CHANGED 2026-12-06: yürürlük yalnız RG'den; TBMM kabul ya da teklif tarihi yürürlük diye yazılmaz."""
+        for tarih in (satir.get("kabul_tarihi"), satir.get("baskanliga_gelis")):
+            if tarih:
+                self.assertNotIn(tarih, satir["yururluk"])
+        if satir.get("resmi_gazete"):
+            self.assertIn(satir["resmi_gazete"], satir["yururluk"])
+        else:
+            self.assertTrue("Resmî Gazete'de yayımlanmadı, yürürlükte değil" in satir["yururluk"]
+                            or "Kanun olarak kabul edildi" in satir["yururluk"]
+                            or satir["yururluk"].startswith("Teklif TBMM'de kabul edildi; yürürlük kanunun Resmî "
+                                                            "Gazete yayımına bağlıdır"), satir["yururluk"])
+
     def tbmm(self):
         def yanit(yol, params):
             p = dict(params or [])
@@ -412,7 +434,9 @@ class TbmmTest(_Istemci):
         ilk = out["results"][0]
         self.assertEqual((ilk["esas_no"], ilk["son_durum"]), ("2/4087", "KOMİSYONDA"))
         self.assertEqual(ilk["yururluk"], tbmm.TEKLIF_DURUMU)
-        self.assertIn("yürürlükte değildir", ilk["yururluk"])
+        self.assertIn("Resmî Gazete'de yayımlanmadı, yürürlükte değil", ilk["yururluk"])
+        for satir in out["results"]:
+            self.yururluk_rg_ye_bagli(satir)
         self.assertEqual(ilk["citation"], "Mera Kanunu ile Elektrik Piyasası Kanununda Değişiklik Yapılmasına Dair "
                                           "Kanun Teklifi, TBMM 28. Dönem, Esas No 2/4087, Başkanlığa geliş 24.11.2026")
 
@@ -421,7 +445,10 @@ class TbmmTest(_Istemci):
         ilk = tbmm.search({"tur": "rapor", "query": "yenilenebilir"})["results"][0]
         self.assertEqual((ilk["sira_sayisi"], ilk["sonuc"], ilk["kanun_no"]), ("296", "KANUNLAŞTI", "7599"))
         self.assertTrue(ilk["citation"].startswith("TBMM 28. Dönem, S. Sayısı 296, "))
-        self.assertIn("yürürlükte değildir", ilk["yururluk"])
+        # Raporun teklifi 7599 sayılı Kanun oldu; kanun sayfası RG künyesi göstermiyor: yayımlanmadı.
+        self.assertTrue(ilk["yururluk"].startswith("Rapor konusu teklif 7599 sayılı Kanun olarak kabul edildi. "))
+        self.assertIn(tbmm.YAYIMLANMADI, ilk["yururluk"])
+        self.assertEqual(ilk["kanun_resmi_gazete"], "")
 
     def test_rapor_getir_kunyesi_kapaktan(self):
         self.tbmm()
@@ -429,14 +456,32 @@ class TbmmTest(_Istemci):
                        + "Komisyon raporu metni. " * 20)
         out = tbmm.get({"id": "rapor:D28/Y5/T2/DosyaKomisyonRaporunuVerdi/3890f2a3-fd19-46c5-9a35-0e6647f78844.pdf"})
         self.assertEqual(out["citation"], "TBMM 28. Dönem, 5. Yasama Yılı, S. Sayısı 296, komisyon raporu")
-        self.assertIn("yürürlükte değildir", out["yururluk"])
+        self.assertIn("Resmî Gazete'de yayımlanmadı, yürürlükte değil", out["yururluk"])
         self.assertEqual(tbmm.rapor_kunyesi("Dönem: 27 ... S. Sayısı: 12"), "TBMM 27. Dönem, S. Sayısı 12, komisyon raporu")
 
     def test_kanun_aramasi_resmi_gazete_durumu(self):
         self.tbmm()
         out = {r["kanun_no"]: r for r in tbmm.search({"tur": "kanun", "query": "elektrik"})["results"]}
+        # RG künyesi olmayan örnek: 7599 (TBMM kabulü 03.12.2026, yürürlük değil).
         self.assertEqual(out["7599"]["yururluk"], tbmm.YAYIMLANMADI)
-        self.assertIn("Resmî Gazete'de yayımlandı", out["7429"]["yururluk"])
+        self.assertEqual(out["7599"]["resmi_gazete"], "")
+        # RG künyesi olan örnek: 7429, künye kanun sayfasından aramada da gösterilir.
+        self.assertEqual(out["7429"]["resmi_gazete"], "28.12.2022 tarihli ve 32057 sayılı Resmî Gazete")
+        self.assertIn("Resmî Gazete'de yayımlandı (28.12.2022 tarihli ve 32057 sayılı", out["7429"]["yururluk"])
+        self.assertTrue(out["7429"]["citation"].endswith("28.12.2022 tarihli ve 32057 sayılı Resmî Gazete"))
+        for satir in out.values():
+            self.yururluk_rg_ye_bagli(satir)
+
+    def test_rg_tamamlama_ilk_sonuclarla_sinirli(self):
+        self.tbmm()
+        sonuclar = tbmm.search({"tur": "kanun", "query": "elektrik"})["results"]
+        istek = len(self.modul._http.cagrilar)
+        yedi = next(r for r in sonuclar if r["kanun_no"] == "7429")
+        satirlar = [dict(yedi, resmi_gazete="", yururluk="Resmî Gazete'de yayımlandı. ...")
+                    for _ in range(5)]
+        tbmm.rg_tamamla(satirlar, en_cok=2)
+        self.assertLessEqual(len(self.modul._http.cagrilar) - istek, 2)
+        self.assertEqual(sum(1 for s in satirlar if s["resmi_gazete"]), 2)
 
     def test_kanun_sayfasi_rg_kunyesi(self):
         self.tbmm()
@@ -464,6 +509,9 @@ class TbmmTest(_Istemci):
         out = tbmm.gerekce_yolu("7429")
         self.assertEqual(out["kanun"]["kanun_no"], "7429")
         self.assertEqual(out["kanun"]["resmi_gazete"], "28.12.2022 tarihli ve 32057 sayılı Resmî Gazete")
+        self.assertEqual(out["resmi_gazete"], out["kanun"]["resmi_gazete"])
+        self.assertIn("Resmî Gazete'de yayımlandı", out["yururluk"])
+        self.assertNotIn(out["kanun"]["kabul_tarihi"], out["yururluk"])
         self.assertIn("GEREKÇE", out["text"])
         self.assertEqual(tbmm.gerekce_yolu("abc")["error_code"], "INVALID_ARGUMENT")
 
@@ -558,6 +606,33 @@ class IbkTest(unittest.TestCase):
         self.assertEqual(doc["date"], "2025-01-05")
         self.assertEqual(doc["meta"]["esas_no"], "2023/2")
         self.assertTrue(doc["citation"].endswith("RG 05.01.2025, S. 32773"))
+
+    def test_taranmis_pdf_dizine_fihrist_kunyesiyle_girer(self):
+        """16.04.2025 Danıştay İBK'sı RG'de taranmış PDF (GitHub ölçümü): OCR yoksa kayıt yine dizinde, metin uydurulmaz."""
+        def yanit(yol, _p):
+            if yol.endswith("20250416.htm"):
+                return ornek("rg_ibk_20250416.html")
+            if yol.endswith("20250416-5.htm"):
+                raise net.HttpError(404, yol, b"")
+            if yol.endswith("20250416-5.pdf"):
+                return b"%PDF-1.4 taranmis"
+            raise AssertionError(yol)
+        eski = (ibk._http, ibk.pdf_to_text)
+        ibk._http, ibk.pdf_to_text = SahteHttp(yanit), (lambda b: ("", 3))
+        self.addCleanup(lambda: (setattr(ibk, "_http", eski[0]), setattr(ibk, "pdf_to_text", eski[1])))
+        idx = SahteIndeks()
+        out = ibk.crawl(idx, days=["2025-04-16"], log=lambda m: None, ocr=False)
+        self.assertEqual(out["indexed"], 1)
+        doc = idx.kayitlar[0]
+        self.assertEqual(doc["ref"], "ibk:20250416-5")
+        self.assertEqual(doc["meta"]["metin"], "taranmis_pdf")
+        self.assertEqual(doc["citation"], "Danıştay İçtihatları Birleştirme Kurulu, E. 2021/5, K. 2024/2, RG 16.04.2025")
+        self.assertIn("resmi_gazete_ek_sayfa(url='https://www.resmigazete.gov.tr/eskiler/2025/04/20250416-5.pdf'",
+                      doc["body"])
+        # Canlı getir: .htm 404 ise .pdf denenir; taranmışsa SCANNED_PDF, boş metin değil.
+        g = ibk.get({"id": "ibk:20250416-5"})
+        self.assertEqual(g["error_code"], "SCANNED_PDF")
+        self.assertTrue(g["source_url"].endswith("20250416-5.pdf"))
 
     def test_hic_gun_okunamazsa_hata(self):
         eski = ibk._http

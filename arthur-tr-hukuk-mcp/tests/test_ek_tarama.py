@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 import ek_tarama  # noqa: E402
 import retrieval  # noqa: E402
 import sources  # noqa: E402
+from sources import ibk  # noqa: E402
 
 E = ek_tarama.indeks_ek
 AD = ek_tarama.AD
@@ -57,6 +58,18 @@ class _Kaynak:
 
     def get(self, args):
         return {"text": self.metinler.get(args["id"], "")}
+
+
+class _Dalga2:
+    """T062 kaynakları: sınırlı liste taraması (limit) ya da İBK gün listesi (days); burada yeni kayıt yok."""
+    crawlable = True
+
+    def __init__(self):
+        self.secenek = None
+
+    def crawl(self, index, log=print, limit=None, days=None, **_):
+        self.secenek = {"limit": limit, "days": days}
+        return {"indexed": 0, "okunan_sayfa": 1}
 
 
 class TaramaTest(unittest.TestCase):
@@ -99,6 +112,7 @@ class TaramaTest(unittest.TestCase):
             "reklam_kurulu": _Kaynak([dict(_belge("reklam_kurulu:374:2026/1294", "reklam_kurulu", "Şikâyet edilen",
                                                   "Dosya No: 2026/1294", "2026-10-08"), _onek="reklam_kurulu:374:")]),
         }
+        self.kaynaklar.update({k: _Dalga2() for k in ("ysk", "etik_kurulu", "hsk", "aihm_ceviri", "ibk")})
         self._eski = sources.load_all
         sources.load_all = lambda: self.kaynaklar           # crawl._backfill kaynağı buradan alır
         self.addCleanup(setattr, sources, "load_all", self._eski)
@@ -117,6 +131,9 @@ class TaramaTest(unittest.TestCase):
         self.assertEqual(p["epdk"], {"fetch_text": True})
         self.assertEqual(p["spk"], {"years": [2026]})
         self.assertEqual(p["reklam_kurulu"], {"limit": ek_tarama.REKLAM_BULTEN})
+        for k, sinir in ek_tarama.DALGA2_SINIR.items():                    # T062: yalnız yeni, sınırlı
+            self.assertEqual(p[k], {"limit": sinir})
+        self.assertTrue(ibk.SON_GUNLER < len(p["ibk"]["days"]) <= ibk.SON_GUNLER + ibk.PENCERE)
         self.assertEqual(dict(ek_tarama.plan(self.kayit, time.strptime("2027-01-03", "%Y-%m-%d")))["spk"],
                          {"years": [2026, 2027]})
 
@@ -145,6 +162,9 @@ class TaramaTest(unittest.TestCase):
         self.assertEqual(k["spk"]["hatalar"], [])
         self.assertEqual(k["bddk"]["bilinen_atlandi"], 1)
         self.assertEqual(ozet["hata_sayisi"], 2)
+        self.assertEqual(self.kaynaklar["ysk"].secenek["limit"], ek_tarama.DALGA2_SINIR["ysk"])
+        self.assertTrue(self.kaynaklar["ibk"].secenek["days"])
+        self.assertEqual(k["ibk"]["hatalar"], [], "yeni kayıt yok ama sayfa okundu: alarm değil")
         self.assertEqual(self.kaynaklar["rekabet"].secenek["max_pages"], 10)
         self.assertTrue(self.kaynaklar["epdk"].secenek["fetch_text"])
 

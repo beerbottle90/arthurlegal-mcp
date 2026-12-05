@@ -199,7 +199,8 @@ def alanlari_tamamla(out: Dict[str, Any], en_cok: int = ALAN_TAMAMLA) -> None:
         if r.get("basvuru_no"):
             continue
         if okunan >= en_cok:
-            r["basvuru_no_notu"] = "Başvuru numarası karar metninde: kurum_karari_getir(kurum='aihm_ceviri', id=...)."
+            r["basvuru_no_notu"] = ("Başvuru numarası ve çevirinin kendi niteleme notu karar metninde: "
+                                    "kurum_karari_getir(kurum='aihm_ceviri', id=...).")
             continue
         okunan += 1
         alan = _alan_oku(r)
