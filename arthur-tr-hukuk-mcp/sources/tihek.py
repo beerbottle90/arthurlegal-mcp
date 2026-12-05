@@ -8,8 +8,9 @@ Edilmezlik …), a summary and the PDF file name. ``kelime`` searches the headin
 ``/public/images/kararlar/<file>``; its first page carries the deciding body (``1. DAİRE KARARI``), the
 meeting date and number and the decision number.
 
-Citation from the record: ``TİHEK, 2026/1128 Sayılı Kurul Kararı``; after the PDF is read, its own head
-lines are added (``1. Daire Kararı, toplantı 08.10.2026/74``).
+The list heading calls every decision "Kurul Kararı", Daire decisions included, so a search result's citation
+carries only the number (``TİHEK, 2026/1128 sayılı karar``). The deciding body comes from the PDF's own head
+lines with ``get`` (``TİHEK, 1. Daire Kararı, 2026/1128 sayılı karar, toplantı 08.10.2026/74``).
 """
 
 from __future__ import annotations
@@ -41,10 +42,14 @@ def _kayit(r: Dict[str, Any]) -> Dict[str, Any]:
     baslik = (r.get("baslik") or "").strip()
     dosya = (r.get("karar") or "").strip()
     no = "%s/%s" % (r.get("yil"), r.get("sayi")) if r.get("yil") and r.get("sayi") else ""
+    if not no:
+        m = re.search(r"(\d{4}/\d+)", baslik)
+        no = m.group(1) if m else ""
     return {"id": dosya, "baslik": baslik, "karar_no": no, "sonuc": (r.get("konu") or "").strip(),
             "ozet": (r.get("aciklama") or "").strip(),
             "source_url": BASE + PDF_YOLU + dosya if dosya else "",
-            "citation": kunye("TİHEK", baslik or (no and "%s sayılı karar" % no))}
+            # Not the heading: it says "Kurul Kararı" for Daire decisions too. The body comes with get.
+            "citation": kunye("TİHEK", no and "%s sayılı karar" % no)}
 
 
 def search(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -78,8 +83,9 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
         sonuclar.append(k)
     return {"query": q, "total": int(veri.get("recordsFiltered") or 0), "page": sayfa, "results": sonuclar,
             "source_url": SAYFA,
-            "note": "Arama başlık ve özette yapılır (kurumun kendi süzgeci). Tam metin: "
-                    "kurum_karari_getir(kurum='tihek', id=<PDF dosya adı>)."}
+            "note": "Arama başlık ve özette yapılır (kurumun kendi süzgeci). Listede kararı veren kurul ya da "
+                    "daire yok (başlık her karara 'Kurul Kararı' der): künyenin tamamı ve tam metin "
+                    "kurum_karari_getir(kurum='tihek', id=<PDF dosya adı>) ile gelir."}
 
 
 def _bas(metin: str) -> Dict[str, str]:

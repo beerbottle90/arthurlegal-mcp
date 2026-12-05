@@ -23,6 +23,7 @@ import io
 import re
 import urllib.parse
 import zipfile
+import zlib
 from typing import Any, Dict, List, Optional, Tuple
 
 from textx import HAS_OLEFILE, HAS_PYPDF, doc_to_text, html_to_text, iso_tarih, paginate, pdf_to_text
@@ -117,13 +118,19 @@ def metin(veri: bytes, bicim: str, _derinlik: int = 0) -> Tuple[str, str]:
             return _docx_text(veri), "docx"
         if _derinlik:
             return "", "iç içe zip okunmaz"
+        bozuk = False
         for ad in adlar:
             bilgi = z.getinfo(ad)
             if ad.lower().endswith((".pdf", ".docx", ".doc")) and bilgi.file_size <= ZIP_EN_COK:
-                ic, nasil = metin(z.read(ad), ad.rsplit(".", 1)[-1].lower(), _derinlik + 1)
+                try:
+                    ic, nasil = metin(z.read(ad), ad.rsplit(".", 1)[-1].lower(), _derinlik + 1)
+                except (zipfile.BadZipFile, zlib.error, EOFError, OSError):
+                    # Damaged member (CRC or size mismatch): this bulletin has no text, the crawl goes on.
+                    bozuk = True
+                    continue
                 if ic:
                     return ic, "zip/" + nasil
-        return "", "zip içinde okunur bülten yok"
+        return "", "zip içinde bozuk dosya" if bozuk else "zip içinde okunur bülten yok"
     if bicim in ("htm", "html") or veri[:200].lstrip().lower().startswith(b"<"):
         return html_to_text(veri.decode("utf-8", "replace")), "html"
     return "", "biçim tanınmadı"
@@ -245,7 +252,10 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     toplanti, dosya = m.group(1), m.group(2) or ""
     sayfa_url = BASE + SAYFA
     try:
-        b = next((x for x in bultenler(_http.get_text(SAYFA)) if x["toplanti"] == toplanti), None)
+        liste = bultenler(_http.get_text(SAYFA))
+        if not liste:
+            return yapi_degisti("Reklam Kurulu", sayfa_url)
+        b = next((x for x in liste if x["toplanti"] == toplanti), None)
         if b is None:
             return {"error": "Reklam Kurulu sayfasında %s sayılı toplantının bülteni yok." % toplanti,
                     "error_code": "NOT_FOUND", "retry": False, "source_url": sayfa_url}

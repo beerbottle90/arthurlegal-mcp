@@ -130,7 +130,11 @@ class TihekTest(_Istemci):
         self.assertEqual(out["total"], 2)
         ilk = out["results"][0]
         self.assertEqual(ilk["id"], "j3lyua.pdf")
-        self.assertEqual(ilk["citation"], "TİHEK, 2026/1128 Sayılı Kurul Kararı")
+        # G1: listedeki başlık Daire kararına da "Kurul Kararı" der; arama künyesi kurulu adlandırmaz.
+        self.assertEqual(ilk["citation"], "TİHEK, 2026/1128 sayılı karar")
+        self.assertNotIn("Kurul", ilk["citation"])
+        self.assertIn("kurum_karari_getir", out["note"])
+        self.assertIn("daire", out["note"])
         self.assertEqual(ilk["source_url"], "https://www.tihek.gov.tr/public/images/kararlar/j3lyua.pdf")
         yontem, yol, params, form = sahte.cagrilar[0]
         self.assertEqual((yontem, yol, params), ("POST", "/dinamik/ajax_kararlar.php", {"lang": "0"}))
@@ -445,6 +449,40 @@ class ReklamTest(_Istemci):
         self.assertEqual(nasil, "zip/docx")
         self.assertIn("Işık", text)
 
+    def test_bozuk_zip_uyesi_bulteni_durdurmaz(self):
+        # G3: gerçek ZIP içinde CRC'si tutmayan dosya: bülten "metin okunamadı" kalır, tarama sürer.
+        veri = b"%PDF-1.4 bozulacak bulten verisi " * 20
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w", zipfile.ZIP_STORED) as z:
+            z.writestr("193 Basin Bulteni.pdf", veri)
+        bozuk = b.getvalue().replace(veri[:40], b"X" + veri[1:40], 1)
+        self.assertEqual(reklam_kurulu.metin(bozuk, "zip"), ("", "zip içinde bozuk dosya"))
+
+        sayfa = REKLAM_SAYFA.replace("374. RK Basın Bülteni.pdf", "374.zip")
+
+        def yanit(yontem, yol, params, form):
+            if yol == reklam_kurulu.SAYFA:
+                return sayfa
+            if yol.endswith(".zip"):
+                return bozuk
+            if yol.endswith(".docx"):
+                return YENI_DOCX
+            return b"\xd0\xcf\x11\xe0 bozuk"
+        self.istemci(yanit)
+        idx = {}
+
+        class Indeks:
+            def exists_prefix(self, onek):
+                return any(r.startswith(onek) for r in idx)
+
+            def upsert(self, d):
+                idx[d["ref"]] = d
+
+        out = reklam_kurulu.crawl(Indeks(), limit=2, log=lambda m: None)
+        self.assertEqual(out["bulten"], 2)
+        self.assertEqual(idx["reklam_kurulu:374:bulten"]["meta"]["metin"], "yok")
+        self.assertIn("reklam_kurulu:372:2019/88", idx)                  # sonraki bülten okundu
+
     def test_ic_ice_zip_okunmaz(self):
         ic = io.BytesIO()
         with zipfile.ZipFile(ic, "w") as z:
@@ -512,6 +550,11 @@ class ReklamTest(_Istemci):
         self.assertEqual(reklam_kurulu.get({"id": "x"})["error_code"], "INVALID_ARGUMENT")
         self.istemci(_hata(500))
         self.erisilemez_mi(reklam_kurulu.get({"id": "372"}))
+
+    def test_baglantisiz_liste_sayfasi_erisilemez(self):
+        # G2: sayfa cevap verdi ama bülten bağlantısı yok: yapı değişmiş, NOT_FOUND değil.
+        self.istemci(lambda *a: "<html><body>Sayfa yenilendi</body></html>")
+        self.erisilemez_mi(reklam_kurulu.get({"id": "374"}), "UPSTREAM_FORMAT")
 
 
 # --------------------------------------------------------------------------- #
