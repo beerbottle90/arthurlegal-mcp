@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import threading
 import traceback
@@ -322,7 +323,7 @@ class Dispatcher:
         if tool is None:
             return _err(msg_id, -32602, "Unknown tool: %s" % name)
         try:
-            value = tool.handler(args)
+            value = sinir_esitle(tool.handler(args))
             blocks = getattr(value, "mcp_content", None)
             if isinstance(blocks, list):
                 # ContentResult: the blocks go out as the tool built them (text + image);
@@ -353,6 +354,36 @@ class Dispatcher:
                 msg_id,
                 {"content": [{"type": "text", "text": "ERROR: %s" % detail}], "isError": True},
             )
+
+
+_SINIR_SN = re.compile(r"(\d+) sn sonra yineleyin")
+_SINIR_UYARI = re.compile(r"UYARI: veri çekilemedi, teyidiniz gerekli: (\S+)")
+
+
+def sinir_esitle(value: Any, _derinlik: int = 0) -> Any:
+    """T063: yerel kaynak sınırına takılan her sonuç aynı biçimde döner: ``error_code: UPSTREAM_RATE_LIMIT``,
+    ``retry_after_s`` ve UYARI satırı. Kaynak modülü hatayı kendi koduyla (ör. RATE_LIMITED) sarmış olsa da
+    sınırın mesajı metinde durur; burada eşitlenir. Liste içindeki kalemler (madde getirme) de eşitlenir."""
+    if _derinlik > 3:
+        return value
+    if isinstance(value, list):
+        return [sinir_esitle(v, _derinlik + 1) for v in value]
+    if not isinstance(value, dict):
+        return value
+    for k, v in list(value.items()):
+        if isinstance(v, (list, dict)):
+            value[k] = sinir_esitle(v, _derinlik + 1)
+    metin = " ".join(str(value.get(k) or "") for k in ("error", "message"))
+    if "UPSTREAM_RATE_LIMIT" in metin:
+        value["error_code"] = "UPSTREAM_RATE_LIMIT"
+        value["retry"] = True
+        m = _SINIR_SN.search(metin)
+        if m:
+            value["retry_after_s"] = max(float(m.group(1)), float(value.get("retry_after_s") or 0))
+        u = _SINIR_UYARI.search(metin)
+        if u and not value.get("uyari"):
+            value["uyari"] = "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % u.group(1)
+    return value
 
 
 # --------------------------------------------------------------------------- #
