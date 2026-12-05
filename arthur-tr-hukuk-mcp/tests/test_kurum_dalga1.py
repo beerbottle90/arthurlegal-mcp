@@ -82,6 +82,23 @@ class _Istemci(unittest.TestCase):
 # --------------------------------------------------------------------------- #
 # Ortak istemci                                                                #
 # --------------------------------------------------------------------------- #
+class KaynakBaytTest(unittest.TestCase):
+    def test_kaynak_dosyalarinda_denetim_karakteri_yok(self):
+        # G5: kaynak kodda 0x09'dan küçük bayt (ör. \b yerine geri silme 0x08) kalıbı sessizce bozar.
+        import subprocess
+        kok = os.path.dirname(HERE)
+        cikti = subprocess.run(["git", "ls-files", "sources"], cwd=kok, capture_output=True, text=True)
+        dosyalar = [f for f in cikti.stdout.split() if f.endswith(".py")]
+        if cikti.returncode != 0 or not dosyalar:          # git yoksa dizindeki dosyalara bak
+            dosyalar = [os.path.join("sources", f) for f in os.listdir(os.path.join(kok, "sources")) if f.endswith(".py")]
+        self.assertTrue(dosyalar)
+        for f in dosyalar:
+            with open(os.path.join(kok, f), "rb") as h:
+                veri = h.read()
+            kotu = sorted({b for b in veri if b < 0x09})
+            self.assertEqual(kotu, [], "%s: %s" % (f, kotu))
+
+
 class OrtakTest(unittest.TestCase):
     def test_istemci_nazik_ve_acik_adli(self):
         h = kurum_ortak.istemci("https://www.tihek.gov.tr")
@@ -140,6 +157,15 @@ class TihekTest(_Istemci):
         self.assertEqual((yontem, yol, params), ("POST", "/dinamik/ajax_kararlar.php", {"lang": "0"}))
         self.assertIn(("kelime", "engellilik"), form)
         self.assertIn(("yil1", "2026"), form)
+
+    def test_yil_sayi_yoksa_kunye_basliktaki_numaradan(self):
+        # G5: yil ve sayi alanı olmayan liste kaydı da numarasıyla künyelenir (yalnız "TİHEK" değil).
+        kayit = {"baslik": "2025/877 Sayılı Kurul Kararı", "aciklama": "Kısa özet.", "konu": "Uzlaşma",
+                 "karar": "abc123.pdf"}
+        self.istemci(lambda *a: json.dumps({"recordsFiltered": 1, "data": [kayit]}, ensure_ascii=False))
+        ilk = tihek.search({"query": "uzlaşma"})["results"][0]
+        self.assertEqual(ilk["citation"], "TİHEK, 2025/877 sayılı karar")
+        self.assertEqual(ilk["karar_no"], "2025/877")
 
     def test_gecersiz_sonuc_reddedilir(self):
         self.assertEqual(tihek.search({"sonuc": "Bilinmeyen"})["error_code"], "INVALID_ARGUMENT")

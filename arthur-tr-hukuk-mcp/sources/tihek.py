@@ -43,7 +43,7 @@ def _kayit(r: Dict[str, Any]) -> Dict[str, Any]:
     dosya = (r.get("karar") or "").strip()
     no = "%s/%s" % (r.get("yil"), r.get("sayi")) if r.get("yil") and r.get("sayi") else ""
     if not no:
-        m = re.search(r"(\d{4}/\d+)", baslik)
+        m = re.search(r"\b(\d{4}/\d+)\b", baslik)
         no = m.group(1) if m else ""
     return {"id": dosya, "baslik": baslik, "karar_no": no, "sonuc": (r.get("konu") or "").strip(),
             "ozet": (r.get("aciklama") or "").strip(),
