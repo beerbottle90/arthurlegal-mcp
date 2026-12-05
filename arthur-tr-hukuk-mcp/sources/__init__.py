@@ -47,7 +47,13 @@ class Source:
 
     def describe(self) -> Dict[str, Any]:
         return {"key": self.key, "label": self.label, "kind": self.kind, "live": self.live,
-                "crawlable": self.crawlable, "homepage": self.homepage}
+                "crawlable": self.crawlable, "homepage": self.homepage, "tur": self.tur()}
+
+    def tur(self) -> str:
+        """How the source answers, in the words the tool list shows: live, local index or both."""
+        if self.live and self.crawlable:
+            return "canlı + yerel indeks"
+        return "canlı" if self.live else "yerel indeks"
 
 
 # Order matters: it is the order the model sees in `kurum` enums and in status.
@@ -65,6 +71,11 @@ MODULES = [
     "btk",
     "gib",
     "sigorta_tahkim",
+    "tihek",
+    "tbb_disiplin",
+    "rtuk",
+    "sayistay",
+    "reklam_kurulu",
 ]
 
 _loaded: Dict[str, Source] = {}

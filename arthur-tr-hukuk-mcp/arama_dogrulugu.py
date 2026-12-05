@@ -17,6 +17,9 @@ Yalnız standart kütüphane; istemci duman_testi.Istemci. Bedesten hız sınır
   python arama_dogrulugu.py ... --json sonuc.json --kalem ictihat-haciz-takas
 
 Çıkış kodu: hepsi GECTI ise 0; yalnız ERISIM varsa 2; KALDI ya da HATA varsa 1.
+
+``"yerel_indeks": true`` taşıyan kalem yerel indeksi olan bir uçta ölçülür (Reklam Kurulu gibi canlı araması
+olmayan kurumlar); CI'da açılan arka ucun indeksi boştur, bu kalemler ``--yerel-indeks`` verilmedikçe koşmaz.
 Günlük koşu: .github/workflows/arama-dogrulugu.yml. Dağıtım kapısı: .github/workflows/fly-dagitim.yml.
 """
 
@@ -83,6 +86,12 @@ def degerlendir(kalem: Dict[str, Any], sonuc: Dict[str, Any]) -> Dict[str, Any]:
     return satir
 
 
+def secilenler(kalemler: List[Dict[str, Any]], adlar: Optional[List[str]] = None,
+                yerel_indeks: bool = False) -> List[Dict[str, Any]]:
+    """Koşacak kalemler: adı verilmişse yalnız onlar; yerel indeks isteyen kalem yalnız ``yerel_indeks`` ile."""
+    return [k for k in kalemler if (not adlar or k["id"] in adlar) and (yerel_indeks or not k.get("yerel_indeks"))]
+
+
 def kalem_calistir(istemci: Istemci, kalem: Dict[str, Any]) -> Dict[str, Any]:
     bas = time.monotonic()
     try:
@@ -129,6 +138,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--kalem", action="append", help="yalnız bu kalem(ler)")
     p.add_argument("--json", help="sonucu bu dosyaya yaz")
     p.add_argument("--bekleme", type=float, default=BEKLEME_SN)
+    p.add_argument("--yerel-indeks", action="store_true",
+                   help="yerel indeks isteyen kalemleri de koş (uçta dolu indeks olmalı)")
     p.add_argument("--issue-govdesi", metavar="ID", help="--json dosyasından bu kalemin issue metnini yaz ve çık")
     p.add_argument("--kosu", default="", help="issue metnine eklenecek koşu bağlantısı")
     a = p.parse_args(argv)
@@ -141,9 +152,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     istemci = Istemci(a.url, a.onek)
     satirlar: List[Dict[str, Any]] = []
-    for kalem in kalemler.values():
-        if a.kalem and kalem["id"] not in a.kalem:
-            continue
+    for kalem in secilenler(list(kalemler.values()), a.kalem, a.yerel_indeks):
         if satirlar and a.bekleme:
             time.sleep(a.bekleme)
         s = kalem_calistir(istemci, kalem)

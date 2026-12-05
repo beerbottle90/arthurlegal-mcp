@@ -40,10 +40,20 @@ python crawl.py --source kvkk,bddk --embed        # build data/index.db
 - **KİK** — EKAP v2 signs requests (`X-Ekap-Sec-1..6`, AES-CBC with `environment.r8fact`); with the key from
   the reference implementation the API answers HTTP 500. `r8fact` is not a string literal in any shell
   chunk or module-federation remote. Needs a browser capture of one signed request.
-- **Sayıştay** — WAF answers 418 to every DataTables POST, browsers included (also from Fly's IP).
+- **Sayıştay**: WAF answered 418 to every DataTables POST in September. Re-added on 2026-12-05 (T055): the page's own
+  flow (token and cookie from `GET /KararlarTemyiz`) answers from the workstation and from abroad.
 - **TÜRKPATENT** — no public decision database; research portal is reCAPTCHA-gated.
 - **İSTAÇ** — istac.org.tr did not resolve from Fly nor from the workstation (nor by forced IP) on 2026-09-06.
   Rules PDFs are static; re-add when the host is back (old adapter in git history: `git show db9a7ea^:ArthurLegalTR/sources/istac.py`).
+- **Kamu Denetçiliği Kurumu** (not added, 2026-12-05): kararlar.ombudsman.gov.tr timed out from a GitHub machine
+  abroad; the working flow from Türkiye is described in `docs/SOURCES.md`.
+
+## Institution adapters (wave 1, 2026-12-05)
+
+`sources/kurum_ortak.py` holds the shared client for new institution adapters: one request per 2 s per host, the
+short client name `net.ACIK_UA`, `allowed_domains`, and the unavailable shapes (`erisilemez`, `yapi_degisti`). A
+source without `search` but with `crawl` (Reklam Kurulu) is a local index source: `kurum_karari_ara` searches the
+index with the kurum filter and `kurum_karari_getir` reads the index first.
 
 ## Aggregator integration
 

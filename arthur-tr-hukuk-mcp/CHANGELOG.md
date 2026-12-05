@@ -2,6 +2,35 @@
 
 ## Yayımlanmamış
 
+### 0.9.0: kurum kararları dalga 1 (T055)
+
+- `kurum_karari_ara`, `kurum_karari_getir` ve `kurum_listesi` beş yeni kurumu kapsar (13 kurum):
+  - **TİHEK** (canlı): Kurul ve Daire kararları; arama başlık ve özette, sonuç ve yıl süzgeci; tam metin karar
+    PDF'inden, künyeye PDF'in kendi baş satırları eklenir (`TİHEK, 1. Daire Kararı, 2026/1128 sayılı karar,
+    toplantı 08.10.2026/74`). Metin katmanı olmayan PDF `SCANNED_PDF` ile bildirilir.
+  - **TBB Disiplin Kurulu** (canlı): arama konu, karar no ve esas noda; satırdaki alanlardan tam künye
+    (`TBB Disiplin Kurulu, 12 Eylül 2026 tarihli, E. 2026/549, K. 2026/773 sayılı karar`).
+  - **RTÜK Üst Kurulu** (canlı): süzgeçsiz liste sayfa sayfa; metin, konu, toplantı no, karar no, tarih ve şerh
+    süzgeçleri sitenin kendi formundan (ilk 30 eşleşme).
+  - **Sayıştay Temyiz Kurulu** (canlı, yeniden): sayfanın kendi formu, jetonu ve çerezi; süresi geçen jeton bir kez
+    yenilenir. Liste künyesi tarih ve daireyle sınırlı, getir tutanak numarasıyla tam künye verir.
+  - **Reklam Kurulu** (yerel indeks): sitede arama yok; 225 toplantı bülteni (2008'den bu yana; PDF, DOC, DOCX,
+    ZIP) dosya dosya indekslenir. `kurum_karari_ara(kurum='reklam_kurulu')` indekste kurum süzgeciyle arar, indekste
+    kayıt yoksa `INDEX_EMPTY` (boş liste değil); `kurum_karari_getir` önce indeksi, yoksa canlı bülteni okur.
+    Yeni bültenler zamanlanmış taramayla (`ek_tarama.py`, koşu başına en çok 20) `veri/ek` yolundan gelir.
+- `kurum_listesi` her kurumun türünü yazar: `canlı`, `canlı + yerel indeks` ya da `yerel indeks`.
+- Yeni adaptörlerin ortak istemcisi `sources/kurum_ortak.py`: sunucu başına iki saniyede en çok bir istek, kısa
+  açık istemci adı `ArthurLegal-mcp/1.0` (`net.ACIK_UA`), yalnız kurumun alan adı. Kurum cevap vermezse
+  `error_code` (`UPSTREAM_UNAVAILABLE`, 429'da `UPSTREAM_RATE_LIMIT`, sayfa biçimi değişmişse `UPSTREAM_FORMAT`),
+  `unavailable: true` ve UYARI satırı.
+- Kamu Denetçiliği Kurumu eklenmedi: 05.12.2026'da yurt dışındaki bir GitHub makinesinden üç isteğin üçü de zaman
+  aşımına uğradı (`docs/SOURCES.md`).
+- Arama doğruluk testine beş ölçülmüş kalem (her yeni kurum için bir). `"yerel_indeks": true` taşıyan kalem
+  (Reklam Kurulu) yalnız `--yerel-indeks` ile, dolu indeksi olan uçta koşar.
+- Duman testine TİHEK, TBB Disiplin Kurulu, RTÜK ve Sayıştay eklendi (17 kaynak).
+
+### Daha önce
+
 - `duman_testi.py`: çalışan bir MCP ucuna karşı her kaynakta bir arama ve bir getir (13 kaynak). Sonuç sınıfları
   TAMAM, ADRES (istemci alan dışı adresi reddetti: kurum başka alana taşınmış olabilir), ERISIM (kurum o an
   erişilemez), BOS, HATA; çıkış kodu 0/2/1. Ağ geçidinde `--onek tr_`. Yalnız standart kütüphane.

@@ -18,6 +18,11 @@ time; "Local" = crawled into `data/index.db` for `semantik_ara`.
 | `btk` | BTK Kurul kararları | `btk.tr/api/content/board-decisions` | JSON GET + PDF | ✅ | ✅ | `BTK, 03.08.2026 tarih ve 2026/İK-THD/186 sayılı Kurul Kararı` |
 | `gib` | GİB özelgeleri | `gib.gov.tr/api/gibportal/mevzuat/ozelge/list` | JSON POST (HTML inline) | ✅ | — | `GİB, 31.12.2025 tarih ve 62030549-125[6-2024]-1742807 sayılı özelge` |
 | `sigorta_tahkim` | Sigorta Tahkim Komisyonu | `sigortatahkim.org/content/CmsFiles/karardrgs<N>.pdf` (1–66) | PDF, regex split | ✅ (per issue) | ✅ | `Sigorta Tahkim Komisyonu, 15.06.2026 Tarih ve K-2026/343230 Sayılı Hakem Kararı (Hakem Karar Dergisi S. 66)` |
+| `tihek` | TİHEK Kurul ve Daire kararları | `tihek.gov.tr/dinamik/ajax_kararlar.php?lang=0` → `/public/images/kararlar/<file>.pdf` | DataTables POST (JSON) + PDF | ✅ | — | `TİHEK, 1. Daire Kararı, 2026/1128 sayılı karar, toplantı 08.10.2026/74` |
+| `tbb_disiplin` | TBB Disiplin Kurulu | `barobirlik.org.tr/disiplin-kararlari?yil=&arama=&page=` → `/disiplin-kararlari/<id>` | HTML | ✅ | — | `TBB Disiplin Kurulu, 12 Eylül 2026 tarihli, E. 2026/549, K. 2026/773 sayılı karar` |
+| `rtuk` | RTÜK Üst Kurul kararları | `rtuk.gov.tr/ust-kurul-kararlari` (GET list, POST search form) → `/UstKurulKarar/Detay/<id>` | HTML | ✅ | — | `RTÜK Üst Kurulu, 27.11.2025 tarihli 2025/46 sayılı toplantı, 9 sayılı karar` |
+| `sayistay` | Sayıştay Temyiz Kurulu | `sayistay.gov.tr/KararlarTemyiz` (token + cookie) → `POST /KararlarTemyiz/DataTablesList` → `/KararlarTemyiz/Detay/<id>/` | page form + JSON + HTML | ✅ | — | `Sayıştay Temyiz Kurulu, 20.05.2026 tarihli ve 59354 sayılı tutanak (7. Daire, Dosya No: 55299, Yılı: 2023)` |
+| `reklam_kurulu` | Reklam Kurulu (Ticaret Bakanlığı) | `ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari` → `/data/5d1c9edd13b87615344cd4c8/<bulletin>` | HTML list + PDF/DOC/DOCX/ZIP | getir only | ✅ | `Reklam Kurulu, 08.10.2026 tarihli 374 sayılı toplantı, Dosya No: 2026/1294` |
 
 ## Details worth knowing
 
@@ -98,12 +103,55 @@ titles; `--fetch-text` crawls the PDFs.
 `revizekd<N>.pdf`, the rest `karardrgs<N>.pdf`. Decisions start with
 `dd.mm.yyyy Tarih ve K-yyyy/n Sayılı (İtiraz) Hakem (Heyeti) Kararı`.
 
+## Wave 1 of the 2026-12-05 source table (TİHEK, TBB, RTÜK, Sayıştay, Reklam Kurulu)
+
+Checked on 2026-12-05 from the workstation (Türkiye) and once from a GitHub machine in the United States.
+Every adapter uses the shared client in `sources/kurum_ortak.py`: one request per two seconds per
+host, the short client name `ArthurLegal-mcp/1.0`, `allowed_domains` limited to the institution, and the site's own
+forms. When the institution does not answer, the tools return `error_code` with `unavailable: true` and the UYARI
+line, never an empty list.
+
+**Client name.** barobirlik.org.tr sits behind a firewall that turned away a client name carrying an address in
+parentheses and let the short name `ArthurLegal-mcp/1.0` through. The new adapters therefore send the short name. They
+do not send the browser-like default of `net.UA`.
+
+**TİHEK**. The decisions page fills its table from a DataTables POST. `kelime` searches the heading and the summary,
+`yil1`/`yil2` bound the year, `konu` takes one of six outcomes. The decision is a PDF; its first page names the
+deciding body (Kurul or N. Daire), the meeting date and number and the decision number, which `kurum_karari_getir`
+adds to the citation. A PDF without a text layer is reported as `SCANNED_PDF`.
+
+**TBB Disiplin Kurulu**. A server rendered list, ten a page. Each row's link carries all fields in its accessible
+label (date, docket and decision number, subject, statutory basis), so search results already have a full
+citation. The decision text sits in `<article class="dk-doc">`.
+
+**RTÜK**. Without filters the list pages newest first, thirty a page. Any filter goes through the site's search form
+(full text, subject, meeting number, decision number, date range, dissent), which answers the first thirty matches.
+
+**Sayıştay**. Re-added (see the table below). The adapter reads `/KararlarTemyiz`, takes the request token and the
+cookie the page sets, and posts the form as the page does; an expired token gets one fresh read. The list has no
+minutes number, so a search result's citation stops at the date and the chamber; `kurum_karari_getir` gives the full
+one. From the United States the list POST took 18 s; the client timeout is 30 s. Only Temyiz Kurulu decisions; Daire
+and Genel Kurul decisions are not in this tool.
+
+**Reklam Kurulu**. No search on the site: 225 bulletins (one per meeting, meetings 150 to 374, 2008 onwards; 109 DOCX, 74 DOC, 39 PDF,
+three ZIP that are DOCX inside) on one listing page. The bulletins go into the local index, one document per
+complaint file (`Dosya No: 2026/1294` in new bulletins, `1) 2008/104-` in old ones), so a vector covers one file and
+not a whole meeting. `kurum_karari_ara(kurum='reklam_kurulu')` searches the index with the institution filter (the
+same as `semantik_ara(kurum='reklam_kurulu')`); `kurum_karari_getir` reads the index first and the live bulletin
+otherwise. The weekly `kurum-taramasi.yml` adds new bulletins through the `veri/ek` append path, at most 20 a run,
+newest first, so the backlog fills over several runs and the steady state is one listing read plus about one
+bulletin a month. DOC files need `olefile` (installed on the crawler).
+
+**Kamu Denetçiliği Kurumu (Ombudsman)**: not added. `kararlar.ombudsman.gov.tr` answers from Türkiye (16,724 decisions,
+POST `/Arama/IndexPaging`, JSON detail and PDF download) but timed out on all three requests from the GitHub machine
+abroad on 2026-12-05. The deployed server runs in Amsterdam, so the adapter waits for a check from that exit.
+
 ## Removed on 2026-09-06 (official endpoint does not answer reliably)
 
 | Kurum | What happened | Evidence |
 |---|---|---|
 | KİK (EKAP v2) | signed JSON API answers HTTP 500 with both the 2026-05 and 2026-09 header schemes | `POST /b_ihalearaclari/api/KurulKararlari/GetKurulKararlari` → 500 "Sunucu hatası oluştu" |
-| Sayıştay | WAF answers 418 to every DataTables POST, from Fly and from a workstation | `POST /KararlarTemyiz/DataTablesList` → 418 |
+| Sayıştay (re-added 2026-12-05) | WAF answered 418 to every DataTables POST, from Fly and from a workstation; on 2026-12-05 the page's own flow (token and cookie) answers from the workstation and from abroad | `POST /KararlarTemyiz/DataTablesList` → 418 then, 200 now |
 | TÜRKPATENT | no decision database; research portal needs a reCAPTCHA v3 token per call | `/yidk-kararlari` 404 shell, `/api/research` 500 |
 | İSTAÇ | `istac.org.tr` does not resolve (Fly, workstation) and does not answer by IP | `getaddrinfo failed` / connect timeout |
 
@@ -112,7 +160,7 @@ live search **and** fetch to pass from the deployed machine, not from a browser.
 
 ## Not included (and why)
 
-- Reklam Kurulu (Ticaret Bakanlığı): site returned 500 on every probe.
+- Kamu Denetçiliği Kurumu: unreachable from abroad on 2026-12-05 (see wave 1 above).
 - KGK (Kamu Gözetimi Kurumu): decision list is loaded client-side; not reverse-engineered yet.
 - SEDDK: no public decision listing found.
 - EPDK licence registries (`apigateway.epdk.gov.tr/*LisansiSorgula`): Swagger-documented, useful, but a

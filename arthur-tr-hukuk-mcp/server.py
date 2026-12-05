@@ -26,7 +26,7 @@ Tool families
 ``uyusmazlik_*``   Uyuşmazlık Mahkemesi                           (live)
 ``mevzuat_*``      kanun … tebliğ, madde ağacı, gerekçe            (Bedesten, live)
 ``resmi_gazete_*`` günlük fihrist + belge                          (live)
-``kurum_karari_*`` 8 düzenleyici kurum, tek arayüz                 (live + local)
+``kurum_karari_*`` 13 kurum (düzenleyici, denetim, disiplin)        (live + local)
 ``semantik_ara``   yerel indeks: hibrit (BM25 + trigram + vektör)  (local)
 ``status``         hangi kaynak ayakta, indeks ne kadar dolu
 """
@@ -49,7 +49,7 @@ import sources  # noqa: E402
 from sources import bedesten_ictihat, bedesten_mevzuat, anayasa, uyusmazlik, resmi_gazete, spk  # noqa: E402
 from textx import HAS_PYPDF  # noqa: E402
 
-__version__ = "0.8.2"
+__version__ = "0.9.0"
 INDEX_PATH = os.environ.get("INDEX_PATH") or os.path.join(HERE, "data", "index.db")
 
 _index: Optional[retrieval.Index] = None
@@ -92,6 +92,8 @@ def _kurum(args: Dict[str, Any]) -> sources.Source:
 
 def t_kurum_ara(args: Dict[str, Any]) -> Any:
     src = _kurum(args)
+    if not src.search and src.crawlable:
+        return _yerel_kurum_ara(src, args)
     if not src.search:
         raise McpError("%s için arama yok." % src.key)
     merged = dict(args.get("params") or {})
@@ -113,9 +115,62 @@ def t_kurum_getir(args: Dict[str, Any]) -> Any:
         raise McpError("%s için belge getirme yok (kaynak canlı değil)." % src.key)
     if src.key == "kvkk":
         args = _kvkk_adresi(args)
+    if not src.live:
+        yerel = _yerel_belge(src, args)
+        if yerel is not None:
+            return yerel
     out = src.get(args)
     if src.key == "epdk" and isinstance(out, dict) and len((out.get("text") or "").strip()) < 200:
         out = _epdk_arsivden(args, out)
+    return out
+
+
+def _yerel_kurum_ara(src: sources.Source, args: Dict[str, Any]) -> Dict[str, Any]:
+    """A source with no live search (Reklam Kurulu) is searched in the local index, filtered to that source.
+
+    An index without a single record of the source is said so with the source's own page: that is
+    "not indexed yet", never "no decision".
+    """
+    merged = dict(args.get("params") or {})
+    merged.update({k: v for k, v in args.items() if k != "params" and v not in (None, "")})
+    q = str(merged.get("query") or "").strip()
+    if not q:
+        raise McpError("%s yerel indeksten aranır: query gerekli." % src.key)
+    idx = index()
+    try:
+        var = idx.db.execute("SELECT 1 FROM docs WHERE subject = ? LIMIT 1", (src.key,)).fetchone()
+    except Exception:  # noqa: BLE001 - no index file: same answer as an empty one
+        var = None
+    if not var:
+        return {"query": q, "kurum": src.key, "kaynak": src.label, "error_code": "INDEX_EMPTY",
+                "unavailable": True, "source_url": src.homepage,
+                "error": "%s kararları bu sunucunun yerel indeksinde henüz yok (zamanlanmış tarama ekler)." % src.label,
+                "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % src.homepage}
+    out = t_semantik_ara({"query": q, "kurum": src.key, "limit": merged.get("limit") or 10,
+                          "date_from": merged.get("date_from"), "date_to": merged.get("date_to")})
+    out.update({"kurum": src.key, "kaynak": src.label, "tur": src.tur(),
+                "note": "Yerel indeks araması (%s). Tam metin: kurum_karari_getir(kurum='%s', id=ref) ya da "
+                        "belge_getir(ref). citation alanı birebir alıntılanır." % (src.tur(), src.key)})
+    return out
+
+
+def _yerel_belge(src: sources.Source, args: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The indexed copy of a local index source's document, if the index holds it; None sends the caller live."""
+    ref = str(args.get("id") or "").strip()
+    if not ref:
+        return None
+    if not ref.startswith(src.key + ":"):
+        ref = "%s:%s" % (src.key, ref)
+    try:
+        doc = index().get(ref)
+    except Exception:  # noqa: BLE001 - no index: the source reads it live
+        doc = None
+    if not doc or (doc.get("meta") or {}).get("metin") == "yok":
+        return None
+    from textx import paginate
+    out = paginate(doc.pop("body", "") or "", args.get("page") or 1, int(args.get("page_chars") or 8000))
+    out.update({"id": ref, "ref": ref, "source_url": doc.get("url"), "citation": doc.get("citation"),
+                "title": doc.get("title"), "date": doc.get("date"), "metin_kaynagi": "yerel indeks"})
     return out
 
 
@@ -353,9 +408,15 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      e) "Karar bulunamadı" derken kaç sorgu, hangi ifadeler, kaç adaydan kaçının okunduğunu yazın. Bulunamaması
         kararın olmadığını göstermez. Kıyasla ya da genel hükümden varılan sonuç yerleşik içtihat gibi sunulmaz.
 
-3. DÜZENLEYİCİ KURUM KARARLARI — kurum_karari_ara(kurum=…)
-   rekabet · epdk · spk · bddk · kvkk · btk · gib · sigorta_tahkim
-   (KİK, Sayıştay, TÜRKPATENT, İSTAÇ bu sunucuda YOK: resmi uçları güvenilir cevap vermiyor; bkz. status)
+3. KURUM KARARLARI: kurum_karari_ara(kurum=…)
+   Düzenleyici: rekabet · epdk · spk · bddk · kvkk · btk · gib · sigorta_tahkim · rtuk
+   İnsan hakları ve eşitlik: tihek (Kurul ve Daire kararları, ayrımcılık)
+   Avukatlık disiplini: tbb_disiplin (baro kararlarına itirazda TBB Disiplin Kurulu; reklam yasağı, meslek kuralları)
+   Kamu zararı ve harcama: sayistay (Temyiz Kurulu; listede tutanak no yok, künye kurum_karari_getir'de)
+   Reklam ve haksız ticari uygulama: reklam_kurulu (yerel indeks: bültenler dosya dosya; kurum_karari_ara
+     indekste arar, 'Dosya No' künyesi bültenden)
+   (KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bu sunucuda YOK: resmi uçları buradan güvenilir
+   cevap vermiyor; bkz. status)
    Kuruma özel filtreler: kurum_listesi. Metin: kurum_karari_getir(kurum, id)
    SPK bülteni içinde: spk_bulten_icinde_ara(bulten="2026/27", query)
    Yayım teyidi ve RG künyesi: resmi_gazete_fihrist(date) / resmi_gazete_tara(query, date_from, date_to)
@@ -369,7 +430,8 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      eksiksizlik gerekir; query kullanın ya da esik=0 ile tam listeyi alın.
 
 4. SEMANTİK / ARŞİV
-   semantik_ara(query, kurum=?) — yerel indeks (crawl edilmiş kurum kararları, SPK bültenleri, Sigorta Tahkim dergileri)
+   semantik_ara(query, kurum=?): yerel indeks (crawl edilmiş kurum kararları, SPK bültenleri, Sigorta Tahkim dergileri,
+     Reklam Kurulu bültenleri)
    status → hangi kurum kaç belge, vektör var mı. Boş indeks ≠ karar yok.
 
 ALINTI DİSİPLİNİ
@@ -400,9 +462,9 @@ def build_tools() -> List[Tool]:
         "limit": {"type": "integer"},
         "date_from": {"type": "string", "description": "YYYY-MM-DD (kurum destekliyorsa)"},
         "date_to": {"type": "string"},
-        "year": {"type": "integer", "description": "spk: bülten yılı; epdk/bddk: karar yılı"},
+        "year": {"type": "integer", "description": "spk: bülten yılı; epdk/bddk/tihek/tbb_disiplin: karar yılı; sayistay: hesap yılı"},
         "decision_type": {"type": "string", "description": "rekabet: birlesme_devralma|rekabet_ihlali|muafiyet_menfi_tespit|ozellestirme|diger"},
-        "decision_no": {"type": "string"},
+        "decision_no": {"type": "string", "description": "rtuk: toplantı içindeki karar sırası; tbb_disiplin: karar ya da esas no"},
         "market": {"type": "string", "description": "epdk: elektrik|dogalgaz|petrol|lpg"},
         "issue": {"type": "integer", "description": "sigorta_tahkim: dergi sayısı"},
         "number": {"type": "integer", "description": "spk: bülten sayısı"},
@@ -506,13 +568,15 @@ def build_tools() -> List[Tool]:
 
 INSTRUCTIONS = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme, protokol, dilekçe veya karar gövdesi dâhil) yazmadan önce tr_mevzuat_madde_getir(number="6769", madde_no="120") ile metnini ve başlığını çekin; yanıttaki citation alanını birebir kullanın ve maddeye yüklediğiniz içeriğin (hakkın sahibi, şart, süre, sonuç) başlık ve metinle örtüştüğünü kontrol edin. Çekilemeyen maddeyi ezberden yazmayın; yerine açıkça "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/" yazın.
 
-arthur-tr-hukuk-mcp — Türk hukuku araştırma sunucusu (içtihat + mevzuat + 8 düzenleyici kurum + semantik arama).
+arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 13 kurumun kararları + semantik arama).
 
 ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anayasa Mahkemesi · `uyusmazlik_*` ·
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
-kvkk, btk, gib, sigorta_tahkim) · `semantik_ara` yerel indeks · `status`.
-KİK, Sayıştay, TÜRKPATENT ve İSTAÇ bilinçli olarak YOK: resmi uçları çalışmıyor (EKAP 500, Sayıştay WAF 418,
-reCAPTCHA, DNS). Bu kurumlar sorulursa bunu söyleyin; sonuç uydurmayın.
+kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu) · `semantik_ara` yerel indeks · `status`.
+`sayistay` Temyiz Kurulu kararlarıdır (Daire ve Genel Kurul kararları yok). `reklam_kurulu` yerel indekstir: toplantı
+bültenleri dosya dosya taranır. KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bilinçli olarak YOK: resmi uçları
+buradan çalışmıyor (EKAP 500, reCAPTCHA, DNS, yurt dışından zaman aşımı). Bu kurumlar sorulursa bunu söyleyin;
+sonuç uydurmayın.
 
 İLK ÇAĞRI. Karmaşık soruda önce `hukuk_arastirma_rehberi`; sonuçlar ince göründüğünde `status`. Yüklenememiş
 kaynak ERİŞİLEMEZ demektir, "karar yok" demek değildir. `unavailable: true`, `upstream_blocked: true` ya da `error` / `error_code`
@@ -525,7 +589,10 @@ https://emsal.uyap.gov.tr/ · AYM https://kararlarbilgibankasi.anayasa.gov.tr/ (
 https://normkararlarbilgibankasi.anayasa.gov.tr/) · Uyuşmazlık https://www.uyusmazlik.gov.tr/ · Rekabet
 https://www.rekabet.gov.tr/ · EPDK https://www.epdk.gov.tr/ · SPK https://www.spk.gov.tr/ · BDDK
 https://www.bddk.org.tr/ · KVKK https://www.kvkk.gov.tr/ · BTK https://www.btk.gov.tr/ · GİB https://www.gib.gov.tr/ ·
-Sigorta Tahkim https://www.sigortatahkim.org.tr/. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
+Sigorta Tahkim https://www.sigortatahkim.org.tr/ · RTÜK https://www.rtuk.gov.tr/ust-kurul-kararlari · TİHEK
+https://www.tihek.gov.tr/kategori/pages/kararlar · TBB Disiplin Kurulu https://www.barobirlik.org.tr/disiplin-kararlari ·
+Sayıştay https://www.sayistay.gov.tr/KararlarTemyiz · Reklam Kurulu
+https://ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
 
 ALINTI. Her sonuçtaki `citation` alanı birebir kullanılır; esas/karar numarası, tarih ve RG künyesi ezberden
 yazılmaz. `source_url` olmayan belgeler için URL uydurulmaz. Özelge bağlayıcı değildir. Karar listeleri metin
@@ -542,7 +609,7 @@ HIZ. Bedesten (içtihat + mevzuat) 10 istek / 30 sn; aynı turda 5'ten fazla ça
 gelirse birkaç saniye bekleyip yineleyin. ictihat_semantik_ara karar başına ~4 sn sürer.
 
 SEMANTİK. `semantik_ara` yalnız yerel indekse (crawl edilmiş kurum kararları, SPK bültenleri, Sigorta Tahkim
-dergileri) bakar ve `retrieval.semantic` alanıyla vektör kanalının açık olup olmadığını söyler;
+dergileri, Reklam Kurulu bültenleri) bakar ve `retrieval.semantic` alanıyla vektör kanalının açık olup olmadığını söyler;
 "off" ise sonuçlar anahtar kelime eşleşmesidir.
 """
 
