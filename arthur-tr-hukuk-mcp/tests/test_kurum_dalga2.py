@@ -504,6 +504,17 @@ class IbkTest(unittest.TestCase):
         eksik = resmi_gazete.ibk_alanlari({"section": "", "title": "Danıştay İçtihatları Birleştirme Kurulu Kararı"})
         self.assertNotIn("esas_no", eksik)                                   # yazılmayan numara uydurulmaz
 
+    def test_gercek_fihrist_parcasi(self):
+        """16.04.2025 fihristinin İBK bölümü (GitHub ABD'den okundu): sayı satırı yoksa künyeye uydurulmaz."""
+        out = ibk.gun_kalemleri(ornek("rg_ibk_20250416.html"),
+                                "https://www.resmigazete.gov.tr/eskiler/2025/04/20250416.htm")
+        self.assertEqual(len(out["kalemler"]), 1)
+        k = out["kalemler"][0]
+        self.assertEqual((k["mahkeme"], k["esas_no"], k["karar_no"], k["id"]),
+                         ("Danıştay", "2021/5", "2024/2", "20250416-5"))
+        self.assertTrue(k["url"].endswith("/eskiler/2025/04/20250416-5.pdf"))
+        self.assertEqual(k["citation"], "Danıştay İçtihatları Birleştirme Kurulu, E. 2021/5, K. 2024/2, RG 16.04.2025")
+
     def test_fihrist_ve_tarama_suzgeci(self):
         eski = resmi_gazete._http
         resmi_gazete._http = SahteHttp(lambda yol, p: RG_FIHRIST)

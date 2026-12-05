@@ -64,7 +64,7 @@ def gun_kalemleri(html: str, url: str) -> Dict[str, Any]:
     sayi = m.group(1) if m else ""
     gun = re.search(r"/(\d{4})(\d{2})(\d{2})\.htm", url)
     tarih = "%s.%s.%s" % (gun.group(3), gun.group(2), gun.group(1)) if gun else ""
-    rg_kunye = "RG %s, S. %s" % (tarih, sayi or "?")
+    rg_kunye = "RG %s, S. %s" % (tarih, sayi) if sayi else "RG %s" % tarih
     kalemler = []
     for i in rg._kalemler(govde, url):
         alan = rg.ibk_alanlari(i)
