@@ -2,6 +2,16 @@
 
 ## Yayımlanmamış
 
+### mevzuat_ara: aynı adlı kanunlar (T061)
+
+- Başlık aramasında başlığı sorguyla birebir aynı kayıtlar torba ve benzer adlı kanunların önüne gelir
+  (`title_match`). "İş Kanunu" aramasında 6552 (torba) ve 1475, RG tarihi kayıtta boş olan 4857'nin önündeydi.
+- Aynı adlı birden çok kayıt RG sayısına göre dizilir (resmî alan, yeni yayım önce; kayıtta yürürlük alanı yok),
+  sonuca `same_title` ve `same_title_note` eklenir. Bir kaydın RG sayısı yoksa sıra değişmez, not yine eklenir.
+- Bu kayıtlarda boş RG tarihi kanun metninin künye satırından tamamlanır ("Yayımlandığı Resmî Gazete : Tarih: …
+  Sayı: …"), yalnız oradaki sayı kayıttakiyle eşleşirse (`rg_date_kaynak`, `rg_date_completed`); tahmin yok.
+- Arama doğruluk testine `mevzuat-ara-is-kanunu` kalemi (4857 birinci).
+
 ### 0.9.0: kurum kararları dalga 1 (T055)
 
 - `kurum_karari_ara`, `kurum_karari_getir` ve `kurum_listesi` beş yeni kurumu kapsar (13 kurum):

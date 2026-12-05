@@ -470,6 +470,65 @@ def test_mevzuat_sayfa_boyu_20yi_asamaz():
     assert _mv.SEARCH_SCHEMA["properties"]["page_size"]["maximum"] == 20
 
 
+def _is_kanunu_kayitlari():
+    """Canlı Bedesten sırası, 2026-12-05 (T061): torba 6552, 1475, RG tarihi boş 4857, 854."""
+    def k(mid, no, ad, tarih, sayi):
+        return {"mevzuatId": mid, "mevzuatNo": no, "mevzuatAdi": ad, "mevzuatTur": {"name": "KANUN"},
+                "mevzuatTertip": 5, "resmiGazeteTarihi": tarih, "resmiGazeteSayisi": sayi}
+    return [k("104380", 6552, "İŞ KANUNU İLE BAZI KANUN VE KANUN HÜKMÜNDE KARARNAMELERDE DEĞİŞİKLİK YAPILMASI",
+              "2014-09-11T00:00:00", "29116 (Mükerrer)"),
+            k("104983", 1475, "İŞ KANUNU", "1971-09-01T00:00:00", "13943"),
+            k("103054", 4857, "İŞ KANUNU", None, "25134"),
+            k("105027", 854, "DENİZ İŞ KANUNU", "1967-04-29T00:00:00", "12586")]
+
+
+_KUNYE_4857 = ("İŞ KANUNU\n\nKanun Numarası : 4857\n\nKabul Tarihi : 22/5/2003\n\n"
+               "Yayımlandığı Resmî Gazete : Tarih: 10/6/2003 Sayı: 25134\n\nMadde 1 - ...")
+
+
+def test_mevzuat_ayni_adli_kanun_rg_sayisiyla_yeni_once_ve_tarih_kunyeden():
+    with _SahteBedesten([_is_kanunu_kayitlari()], metinler={"103054": _KUNYE_4857}):
+        r = _mv.search({"query": "İş Kanunu", "types": ["KANUN"]})
+    assert [x["number"] for x in r["results"]] == [4857, 1475, 6552, 854]
+    ilk = r["results"][0]
+    assert ilk["rg_date"] == "2003-06-10" and "citation_missing" not in ilk
+    assert "RG 10.06.2003/25134" in ilk["citation"] and "künye" in ilk["rg_date_kaynak"]
+    assert r["same_title"] == ["4857", "1475"] and r["rg_date_completed"] == ["4857"]
+    assert "Aynı adlı 2 kanun" in r["same_title_note"]
+    assert "Resmî Gazete sayısına göredir" in r["same_title_note"]
+
+
+def test_mevzuat_kunye_sayisi_eslesmezse_tarih_tamamlanmaz_sira_yine_rg_sayisiyla():
+    yanlis = _KUNYE_4857.replace("Sayı: 25134", "Sayı: 4736")
+    with _SahteBedesten([_is_kanunu_kayitlari()], metinler={"103054": yanlis}):
+        r = _mv.search({"query": "iş kanunu", "types": ["KANUN"]})
+    ilk = r["results"][0]
+    assert ilk["number"] == 4857 and ilk["rg_date"] == "" and ilk["citation_missing"] == ["rg_date"]
+    assert "rg_date_completed" not in r and "rg_date_kaynak" not in ilk
+
+
+def test_mevzuat_ayni_adda_rg_sayisi_yoksa_sira_degismez_not_eklenir():
+    kayitlar = _is_kanunu_kayitlari()
+    kayitlar[2]["resmiGazeteSayisi"] = None
+    with _SahteBedesten([kayitlar]):
+        r = _mv.search({"query": "İş Kanunu", "types": ["KANUN"]})
+    assert [x["number"] for x in r["results"]] == [1475, 4857, 6552, 854]
+    assert "Sıra değiştirilmedi" in r["same_title_note"]
+
+
+def test_mevzuat_tek_tam_eslesme_one_gelir_numarali_ve_metin_aramasi_dokunulmaz():
+    kayitlar = _is_kanunu_kayitlari()
+    del kayitlar[1]
+    with _SahteBedesten([kayitlar], metinler={"103054": _KUNYE_4857}) as b:
+        r = _mv.search({"query": "İş Kanunu"})
+    assert [x["number"] for x in r["results"]] == [4857, 6552, 854]
+    assert r["title_match"] == 1 and "same_title" not in r and r["results"][0]["rg_date"] == ""
+    assert len(b.istekler) == 1                       # tek arama isteği
+    with _SahteBedesten([_is_kanunu_kayitlari()]):
+        r = _mv.search({"query": "İş Kanunu", "search_in": "fulltext"})
+    assert [x["number"] for x in r["results"]] == [6552, 1475, 4857, 854] and "same_title" not in r
+
+
 def test_mevzuat_sorgusuz_liste_tur_veya_tarihle_olur():
     with _SahteBedesten([[_kayit(1, "KKY", "ARI ZEHRİNİN TOPLANMASINA İLİŞKİN YÖNETMELİK")]]) as b:
         r = _mv.search({"types": ["KKY"], "rg_date_from": "2026-07-01"})

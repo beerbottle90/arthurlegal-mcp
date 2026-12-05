@@ -80,6 +80,16 @@
       "olcum": "2026-11-18: sıra 1, başlık 'İhtiyati tedbirin şartları'."
     },
     {
+      "id": "mevzuat-ara-is-kanunu",
+      "arac": "mevzuat_ara",
+      "argumanlar": {"query": "İş Kanunu", "types": ["KANUN"]},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"number": "4857", "title": "İŞ KANUNU"}],
+      "kaynak": "T061: Bedesten RG tarihine göre azalan sıralıyor, 4857'nin RG tarihi kayıtta boş; sonuç 6552 (torba), 1475, 4857 sırasıyla geliyordu ve model 1475'i seçiyordu. Başlığı sorguyla birebir aynı kayıtlar öne, aynı adlılar RG sayısına göre (yeni yayım önce). ilk_n 1: 4857 birinci, yani 1475'ten önce.",
+      "olcum": "2026-12-05: düzeltmeyle 4857 sıra 1, 1475 sıra 2 (yerel arka uç, canlı Bedesten); master koduyla KALDI (sıra 1: 6552, 4857 üçüncü)."
+    },
+    {
       "id": "kurum-kvkk-acik-riza",
       "arac": "kurum_karari_ara",
       "argumanlar": {"kurum": "kvkk", "query": "açık rıza", "scan_pages": 10, "limit": 20},

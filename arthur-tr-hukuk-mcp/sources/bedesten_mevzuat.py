@@ -709,6 +709,93 @@ def _tarihsiz_tamamla(data: Dict[str, Any], bas_gun: Optional[datetime], son_gun
     return {"items": bulunan, "rg_sayi_araligi": [lo, hi], "taranan": taranan}
 
 
+# Aynı adlı kanunlar (T061, canlı 2026-12-05): "İş Kanunu" aramasında Bedesten RG tarihine göre azalan
+# sıralar; 4857'nin RG tarihi kayıtta boş olduğu için 6552 (torba) ve 1475'in arkasına düşüyordu. Kayıtta
+# yürürlük alanı yoktur (1475 KANUN türünde durur, bazı hükümleri yürürlükte kalmıştır). Resmî iki alan
+# kullanılır: başlığın sorguyla birebir eşleşmesi (ilgi) ve RG SAYISI (Resmî Gazete sayıları yayım sırasıyla
+# artar; tarih tahmin edilmez). Eksik RG tarihi, aynı kaydın resmî metnindeki künye satırından ve yalnız
+# oradaki sayı kayıttakiyle eşleşirse tamamlanır.
+_KUNYE_RG_RE = re.compile(
+    r"Yay[ıi]mland[ıi][ğg][ıi]\s+Resm[iîİ]\s+Gazete\s*:\s*Tarih\s*:\s*(\d{1,2})[./](\d{1,2})[./](\d{4})"
+    r"\s+Say[ıi]\s*:\s*(\d+)", re.I)
+_AYNI_AD_TAMAMLA = 3              # bir aramada künyesi metinden okunacak en çok kayıt (her biri bir istek)
+
+
+def _ad_anahtari(s: Any) -> str:
+    return " ".join(tr_fold(str(s or "")).split())
+
+
+def _rg_sayi_int(v: Any) -> Optional[int]:
+    """'29116 (Mükerrer)' → 29116; sayı yoksa None."""
+    m = re.match(r"\s*(\d+)", str(v or ""))
+    return int(m.group(1)) if m else None
+
+
+def _rg_tarihi_metinden(satir: Dict[str, Any]) -> str:
+    """Kaydın resmî metnindeki 'Yayımlandığı Resmî Gazete : Tarih: g/a/yyyy Sayı: N' satırından RG tarihi.
+    Metindeki sayı kayıttaki RG sayısıyla eşleşmezse ya da satır yoksa '' (tahmin yok)."""
+    g = get({"mevzuat_id": str(satir.get("mevzuat_id") or ""), "page": 1, "page_chars": 1500})
+    m = _KUNYE_RG_RE.search((g.get("text") or "")[:1500])
+    if not m or int(m.group(4)) != _rg_sayi_int(satir.get("rg_number")):
+        return ""
+    try:
+        return datetime(int(m.group(3)), int(m.group(2)), int(m.group(1))).strftime("%Y-%m-%d")
+    except ValueError:
+        return ""
+
+
+def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Başlığı sorguyla birebir aynı kayıtları öne alır; aynı adlı birden çok kayıt varsa onları RG sayısına
+    göre (yeni yayım önce) dizer ve not döndürür. ``items`` yerinde değişir."""
+    anahtar = _ad_anahtari(q)
+    if not anahtar:
+        return {}
+    tam = [r for r in items if _ad_anahtari(r.get("title")) == anahtar]
+    if not tam:
+        return {}
+    items[:] = tam + [r for r in items if _ad_anahtari(r.get("title")) != anahtar]
+    ek: Dict[str, Any] = {"title_match": len(tam)}
+    if len(tam) < 2:
+        return ek
+    tamamlanan: List[str] = []
+    for r in [r for r in tam if not r.get("rg_date") and _rg_sayi_int(r.get("rg_number"))][:_AYNI_AD_TAMAMLA]:
+        try:
+            tarih = _rg_tarihi_metinden(r)
+        except Exception:  # noqa: BLE001 (tamamlanamadı; kayıt olduğu gibi kalır)
+            tarih = ""
+        if not tarih:
+            continue
+        r["rg_date"] = tarih
+        r["rg_date_kaynak"] = "mevzuat metninin künye satırı (Yayımlandığı Resmî Gazete; sayı kayıtla eşleşti)"
+        rec = _kayit_onbellekte(str(r.get("mevzuat_id") or ""))
+        if rec:
+            base, eksik = _atif_tabani(dict(rec, resmiGazeteTarihi=tarih + "T00:00:00"))
+            r["citation"] = base
+            if eksik:
+                r["citation_missing"] = eksik
+            else:
+                r.pop("citation_missing", None)
+        tamamlanan.append(str(r.get("number")))
+    sayilar = [_rg_sayi_int(r.get("rg_number")) for r in tam]
+    sirali = all(s is not None for s in sayilar)
+    if sirali:
+        tam.sort(key=lambda r: _rg_sayi_int(r.get("rg_number")) or 0, reverse=True)
+        items[:len(tam)] = tam
+    kunye = ", ".join("%s (RG %s%s)" % (r.get("number"), _tr_date(r["rg_date"]) + "/" if r.get("rg_date") else "sayı ",
+                                         r.get("rg_number")) for r in tam)
+    ek["same_title"] = [str(r.get("number")) for r in tam]
+    ek["same_title_note"] = (
+        "Aynı adlı %d kanun: %s. %s Bedesten kaydında yürürlük alanı yoktur: yeni kanun eskisini tümüyle "
+        "kaldırmamış olabilir. Doğru kanunu numarasıyla seçin ve maddeyi tr_mevzuat_madde_getir(number=…) ile "
+        "o kanunda doğrulayın." % (
+            len(tam), kunye,
+            "Sıra Resmî Gazete sayısına göredir (resmî alan; yeni yayım önce)." if sirali else
+            "Sıra değiştirilmedi: kayıtlardan birinin RG sayısı yok."))
+    if tamamlanan:
+        ek["rg_date_completed"] = tamamlanan
+    return ek
+
+
 def search(args: Dict[str, Any]) -> Dict[str, Any]:
     q = (args.get("query") or "").strip()
     number = str(args.get("number") or "").strip()
@@ -825,6 +912,8 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
                 "%s numarasını %d ayrı kayıt taşıyor (türler: %s). İlk sonucu körü körüne almayın: "
                 "kanun için types=['KANUN'] verin; MULGA kaydı YÜRÜRLÜKTEN KALDIRILMIŞ hükümlerdir."
                 % (number, len(ayri), ", ".join(str(r.get("type")) for r in items)))
+    if q and where != "fulltext" and not number and page == 1 and items:
+        out.update(_ayni_ad_sirala(q, items))
     if bas or son:
         out["possibly_incomplete"] = True
         out["rg_date_warning"] = _RG_TARIHSIZ_UYARI
