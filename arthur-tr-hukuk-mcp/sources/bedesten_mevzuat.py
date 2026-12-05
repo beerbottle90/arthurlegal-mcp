@@ -878,6 +878,15 @@ def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]], data: Optional[Dict[str
     return ek
 
 
+# T063 Kurgu 3 (A51): Bedesten'de yoksa okuma sırası önce Resmî Gazete, sonra KAYSİS (ikincil derleme).
+BULUNAMADI_SONRAKI = (
+    "Bedesten'de bulunamadı; bu, mevzuatın olmadığı anlamına gelmez. Okuma sırası: önce Resmî Gazete "
+    "(yayım günü biliniyorsa tr_resmi_gazete_fihrist(date=…), bilinmiyorsa tr_resmi_gazete_tara(query=…, "
+    "date_from=…, date_to=…); metin tr_resmi_gazete_getir), sonra KAYSİS (ikincil derleme, yalnız boşluk doldurur). "
+    "KAYSİS'e bu sunucudan erişilemiyor, kanca kurulmadı: gerekirse https://www.kaysis.gov.tr/ adresine bakılır ve "
+    "kaynak \"KAYSİS (ikincil derleme)\" diye yazılır. Kaynaklar çelişirse önce RG, sonra Bedesten, en son KAYSİS.")
+
+
 def search(args: Dict[str, Any]) -> Dict[str, Any]:
     q = (args.get("query") or "").strip()
     number = str(args.get("number") or "").strip()
@@ -996,6 +1005,8 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
                 % (number, len(ayri), ", ".join(str(r.get("type")) for r in items)))
     if q and where != "fulltext" and not number and page == 1 and items:
         out.update(_ayni_ad_sirala(q, items, data, int(total or 0)))
+    if (q or number) and page == 1 and not items and not konu:
+        out["sonraki_adim"] = BULUNAMADI_SONRAKI
     if bas or son:
         out["possibly_incomplete"] = True
         out["rg_date_warning"] = _RG_TARIHSIZ_UYARI
@@ -1093,6 +1104,9 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     if rec:
         out["citation"] = _atif_tabani(rec)[0]
     out["last_applied_change"] = _son_degisiklik_alani(c["text"], "")
+    oneri = guncellik_onerisi(out["last_applied_change"])
+    if oneri:
+        out["guncellik_onerisi"] = oneri
     return out
 
 
@@ -1600,15 +1614,23 @@ def _tablo_coz(satirlar: List[str]) -> List[Dict[str, Any]]:
     return out
 
 
-def son_degisiklik(text: str) -> Dict[str, Any]:
-    """Metnin sonundaki değişiklik tablosundan metne işlenen son değişiklik; ek istek yok, tahmin yok."""
+def degisiklik_satirlari(text: str) -> Optional[List[Dict[str, Any]]]:
+    """Değişiklik tablosunun bütün satırları, eskiden yeniye; tablo yoksa None."""
     bolumler = _tablo_satirlari(text)
     if not bolumler:
-        return {"okundu": False, "neden": "okunamadı: metinde ek ve değişiklik getiren mevzuat tablosu yok",
-                "kaynak": "metnin sonundaki değişiklik tablosu"}
+        return None
     satirlar: List[Dict[str, Any]] = []
     for b in bolumler:
         satirlar.extend(_liste_coz(b) if any(_SIRA.match(x) for x in b[:40]) else _tablo_coz(b))
+    return satirlar
+
+
+def son_degisiklik(text: str) -> Dict[str, Any]:
+    """Metnin sonundaki değişiklik tablosundan metne işlenen son değişiklik; ek istek yok, tahmin yok."""
+    satirlar = degisiklik_satirlari(text)
+    if satirlar is None:
+        return {"okundu": False, "neden": "okunamadı: metinde ek ve değişiklik getiren mevzuat tablosu yok",
+                "kaynak": "metnin sonundaki değişiklik tablosu"}
     if not satirlar:
         return {"okundu": False, "neden": "okunamadı: değişiklik tablosu var ama satırları çözülemedi",
                 "kaynak": "metnin sonundaki değişiklik tablosu"}
@@ -1626,6 +1648,26 @@ def son_degisiklik(text: str) -> Dict[str, Any]:
     if not d["yururluk_tarihi"]:
         d["not"] = "yürürlük tarihi tablodan okunamadı: " + (d["yururluk"] or "boş")
     return d
+
+
+GUNCELLIK_YAKIN_GUN = 180   # son değişiklik bundan yakınsa getir araçları güncellik denetimini önerir
+
+
+def guncellik_onerisi(son: Dict[str, Any], bugun: Optional[datetime] = None) -> Optional[str]:
+    """Son değişiklik yakın tarihliyse (``GUNCELLIK_YAKIN_GUN``) tr_mevzuat_guncellik önerisi; değilse None.
+    Yakın tarihli değişiklikten sonra ikinci bir değişiklik ya da AYM kararı gelmiş ve Bedesten'e henüz
+    işlenmemiş olma ihtimali en yüksektir."""
+    if not son or not son.get("okundu"):
+        return None
+    g = son.get("rg_tarihi") or son.get("yururluk_tarihi") or ""
+    try:
+        gun = datetime.strptime(g[:10], "%Y-%m-%d")
+    except ValueError:
+        return None
+    if ((bugun or _bugun()) - gun).days > GUNCELLIK_YAKIN_GUN:
+        return None
+    return ("Son değişiklik yakın tarihli (%s). Sonuca bağlanan cevapta (görüş, dilekçe, 'güncel mi' sorusu) "
+            "tr_mevzuat_guncellik ile metne işlenmemiş değişiklik olup olmadığını denetleyin." % gun.strftime("%d.%m.%Y"))
 
 
 def _son_degisiklik_alani(text: Optional[str], neden_yoksa: str) -> Dict[str, Any]:
@@ -2576,6 +2618,9 @@ def article(args: Dict[str, Any]) -> Dict[str, Any]:
                         "(hakkın sahibi, şart, süre, sonuç) heading ve text ile örtüştüğünü kontrol edin. "
                         "ok=false olan madde DOĞRULANMADI: ezberden yazmayın; yanına açıkça "
                         "\"UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/\" yazın.")}
+        oneri = guncellik_onerisi(out["last_applied_change"])
+        if oneri:
+            out["guncellik_onerisi"] = oneri
         if not tamam:
             out["incomplete_note"] = ("Bazı maddeler getirilemedi (items[].error_code). retry=true olanları "
                                       "birkaç saniye sonra yalnız onlarla yineleyin.")

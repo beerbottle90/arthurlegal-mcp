@@ -76,5 +76,30 @@ class AracAlani(unittest.TestCase):
         self.assertIn("okunamadı", out["last_applied_change"]["neden"])
 
 
+class GuncellikOnerisi(unittest.TestCase):
+    def test_yakin_tarihli_degisiklikte_oneri(self):
+        from datetime import datetime
+        bugun = datetime(2026, 12, 6)
+        s6098 = bm.son_degisiklik(_oku("mevzuat_6098_tablo.txt"))        # 31.07.2026: 128 gün
+        s4857 = bm.son_degisiklik(_oku("mevzuat_4857_tablo.txt"))        # 01.05.2026: 219 gün
+        self.assertIn("tr_mevzuat_guncellik", bm.guncellik_onerisi(s6098, bugun))
+        self.assertIsNone(bm.guncellik_onerisi(s4857, bugun))
+        self.assertIsNone(bm.guncellik_onerisi({"okundu": False}, bugun))
+
+class BulunamadiSonrakiAdim(unittest.TestCase):
+    def test_bos_sonucta_once_rg_sonra_kaysis(self):
+        with mock.patch.object(bm, "_call", return_value={"mevzuatList": [], "total": 0}):
+            out = bm.search({"query": "Olmayan Bir Kanun Adı"})
+        self.assertIn("sonraki_adim", out)
+        self.assertLess(out["sonraki_adim"].index("Resmî Gazete"), out["sonraki_adim"].index("KAYSİS"))
+        self.assertIn("ikincil derleme", out["sonraki_adim"])
+
+    def test_sonuc_varsa_not_yok(self):
+        m = {"mevzuatId": 1, "mevzuatNo": 4857, "mevzuatAdi": "İŞ KANUNU", "mevzuatTur": {"name": "KANUN"}}
+        with mock.patch.object(bm, "_call", return_value={"mevzuatList": [m], "total": 1}):
+            out = bm.search({"number": "4857"})
+        self.assertNotIn("sonraki_adim", out)
+
+
 if __name__ == "__main__":
     unittest.main()
