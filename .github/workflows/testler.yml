@@ -50,14 +50,27 @@ jobs:
           done
           exit $hata
 
+      # Her arka ucun koşan test sayısı iş özetine yazılır: bir dosyanın testleri sessizce koşmazsa sayı düşer
+      # (T059: TR'deki düz test işlevleri unittest'e görünmüyordu; artık tests/test_islev_koprusu.py ekliyor).
       - name: Arka uç testleri
         run: |
           hata=0
+          {
+            echo "### Arka uç testleri"
+            echo
+            echo "| Arka uç | Koşan test | Sonuç |"
+            echo "| --- | ---: | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
           for d in */tests; do
             k=${d%/tests}
             echo "::group::$k"
-            (cd "$k" && python -m unittest discover -s tests -v) || hata=1
+            (cd "$k" && python -m unittest discover -s tests -v) 2>&1 | tee "$RUNNER_TEMP/$k.log"
+            kod=${PIPESTATUS[0]}
             echo "::endgroup::"
+            sayi=$(grep -oE '^Ran [0-9]+ tests?' "$RUNNER_TEMP/$k.log" | grep -oE '[0-9]+' | tail -n 1 || true)
+            sonuc=$(grep -E '^(OK|FAILED)' "$RUNNER_TEMP/$k.log" | tail -n 1 || true)
+            echo "| $k | ${sayi:-0} | ${sonuc:-sonuç satırı yok} |" >> "$GITHUB_STEP_SUMMARY"
+            [ "$kod" -eq 0 ] || hata=1
           done
           exit $hata
 
