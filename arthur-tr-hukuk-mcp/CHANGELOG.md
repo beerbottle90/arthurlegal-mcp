@@ -21,6 +21,9 @@
   `title_match: 0` ve `title_match_note`: bu sayfada (ya da 20'ye sığan aramada hiç) tam bu başlıkta kayıt yok,
   kanunu `types=['KANUN']` ya da `number` ile arayın. Ek istek yok, sıra değişmez ("Vergi Usul Kanunu" türsüz
   total 201, ilk sayfa yalnız tebliğ). Not metninde "Doğru kanunu / kaydı numarasıyla".
+- `title_match_note` "Bu aramada" (tümü tarandı) yalnız 20'lik grup araması hatasız koştuysa der; hata yolunda
+  "Bu sayfada … sonraki sayfalarda olabilir" ve `same_title_page_note` ile çelişmez. Sorgu "kanunu" ile bitmiyorsa
+  not tarafsızdır ("Kaydın kendisini uygun types ya da number ile arayın").
 - Arama doğruluk testi kalemi isteğe bağlı `yanit_icerir` alır (üst düzey alanda beklenen metin); kalem
   `mevzuat-ara-vuk-tursuz-not`.
 

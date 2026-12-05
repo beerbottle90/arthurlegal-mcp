@@ -608,6 +608,37 @@ def test_mevzuat_tam_baslik_hic_yoksa_not_tum_sonuc_tarandi_der():
     assert "number ile arayın" in n and "types=" not in n
 
 
+def test_mevzuat_grup_aramasi_hata_verirse_not_bu_sayfada_der():
+    """T061 qa r3 G1: 20'lik grup isteği hata verirse arama "tümü tarandı" sayılmaz; iki not çelişmez."""
+    with _SahteBedesten([], hepsi=_vuk_tebligleri(15)) as b:
+        asil = _mv._call
+
+        def call(path, data, paging=False):
+            if data.get("pageSize") == _mv.PAGE_MAX:
+                b.istekler.append(dict(data))
+                raise _mv.HttpError(503, "https://bedesten.adalet.gov.tr/mevzuat/searchDocuments")
+            return asil(path, data, paging)
+        _mv._call = call
+        r = _mv.search({"query": "Vergi Usul Kanunu"})
+    assert [i["pageSize"] for i in b.istekler] == [10, 20]
+    n = r["title_match_note"]
+    assert n.startswith("Bu sayfada") and "Bu aramada" not in n and "sonraki sayfalarda olabilir" in n
+    assert "tamamlanamadı" in r["same_title_page_note"]
+
+
+def test_mevzuat_tam_baslik_notu_kanun_adi_degilse_tarafsiz():
+    """T061 qa r3 nit 2: sorgu "kanunu" ile bitmiyorsa not kanundan söz etmez."""
+    def t(i):
+        return {"mevzuatId": str(i), "mevzuatNo": str(i), "mevzuatTur": {"name": "TEBLIGLER"},
+                "mevzuatAdi": "KATMA DEĞER VERGİSİ GENEL UYGULAMA TEBLİĞİNDE DEĞİŞİKLİK (%d)" % i,
+                "resmiGazeteTarihi": "2025-01-01T00:00:00", "resmiGazeteSayisi": str(32000 + i)}
+    with _SahteBedesten([[t(i) for i in range(10)]], toplam=40):
+        r = _mv.search({"query": "Katma Değer Vergisi Genel Uygulama Tebliği"})
+    n = r["title_match_note"]
+    assert "Kaydın kendisini uygun types ya da number" in n and "aradığınız kayıt" in n
+    assert "kanun" not in n.lower()
+
+
 def test_mevzuat_tam_baslik_notu_tek_sayfada_ve_eslesmede_yok():
     with _SahteBedesten([_vuk_tebligleri(3)]):
         r = _mv.search({"query": "Vergi Usul Kanunu"})

@@ -792,15 +792,22 @@ def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]], data: Optional[Dict[str
         if data is not None and total > sayfadaki:
             # T061 qa r2 G1: sayfa 1'de tam bu başlıkta kayıt yokken (ör. "Vergi Usul Kanunu" türsüz: yalnız
             # tebliğler) sonuç kanun bulunmuş gibi görünmesin. Ek istek yok, sıra değişmez.
-            hepsi_tarandi = total <= PAGE_MAX
+            # "Tümü tarandı" yalnız grup araması gerçekten hatasız koştuysa (T061 qa r3 G1): hata yolunda
+            # same_title_page_note hatayı söyler ve bu not "Bu sayfada" der, ikisi çelişmez.
+            hepsi_tarandi = total <= PAGE_MAX and harcanan == 1 and not sayfa_notu
+            kanun_adi = anahtar.endswith("kanunu")
             turlu = "KANUN" in (data.get("mevzuatTurList") or [])
+            if kanun_adi:
+                nesne, yol = "kanun", "Kanunun kendisini %s ile arayın." % (
+                    "number" if turlu else "types=['KANUN'] ya da number")
+            else:
+                nesne, yol = "kayıt", "Kaydın kendisini uygun types ya da number ile arayın."
             ek0["title_match"] = 0
             ek0["title_match_note"] = (
                 "%s tam bu başlıkta (\"%s\") kayıt yok; sonuçlar yalnız başlığında bu ifade geçen kayıtlar "
-                "(toplam %d)%s. Kanunun kendisini %s ile arayın." % (
+                "(toplam %d)%s. %s" % (
                     "Bu aramada" if hepsi_tarandi else "Bu sayfada", q, total,
-                    "" if hepsi_tarandi else "; aradığınız kanun sonraki sayfalarda olabilir",
-                    "number" if turlu else "types=['KANUN'] ya da number"))
+                    "" if hepsi_tarandi else "; aradığınız %s sonraki sayfalarda olabilir" % nesne, yol))
         return ek0
     items[:] = tam + [r for r in items if _ad_anahtari(r.get("title")) != anahtar]
     ek: Dict[str, Any] = {"title_match": len(tam)}

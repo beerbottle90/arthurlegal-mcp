@@ -107,7 +107,7 @@
       "en_az": 1,
       "beklenen": [{"type": "TEBLIGLER"}],
       "yanit_icerir": {"title_match_note": "types=['KANUN']"},
-      "kaynak": "T061 qa r2 G1: türsüz aramada total 201, ilk sayfa yalnız Vergi Usul Kanunu genel tebliğleri, 213 yok ve hiçbir not yoktu; model tebliği kanun sanabilir ya da kanun bulunamadı diyebilir. Kalem iki şeyi ölçer: ilk sonuç tebliğ (yanıltıcı durumun kendisi) ve yanıtta title_match_note types=['KANUN'] yolunu gösteriyor.",
+      "kaynak": "T061 qa r2 G1: türsüz aramada total 201, ilk sayfa yalnız Vergi Usul Kanunu genel tebliğleri, 213 yok ve hiçbir not yoktu; model tebliği kanun sanabilir ya da kanun bulunamadı diyebilir. Kalem iki şeyi ölçer: ilk sonuç tebliğ (yanıltıcı durumun kendisi) ve yanıtta title_match_note types=['KANUN'] yolunu gösteriyor. Kalem 213 birinci gelerek KALIRSA kaynak iyileşmiştir: gerileme aranmaz, kalem yeniden ölçülür ya da kaldırılır.",
       "olcum": "2026-12-05: düzeltmeyle ilk sonuç tebliğ (total 201) ve title_match_note types=['KANUN'] yolunu gösteriyor, GECTI (yerel arka uç, canlı Bedesten); master koduyla (1777b1f) KALDI: satır aynı, not yok. Harçlar Kanunu (61) aynı davranış, kalem eklenmedi."
     },
     {
