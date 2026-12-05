@@ -169,6 +169,13 @@ def ibk_kunyesi(alan: Dict[str, Any], rg_citation: str) -> str:
     return ", ".join(parcalar)
 
 
+def _erisilemedi(gun: str, exc: Exception, url: str) -> Dict[str, Any]:
+    """The Gazette did not answer (timeout, 5xx, TLS): an error the caller can tell from "no issue that day"."""
+    kod = "UPSTREAM_RATE_LIMIT" if getattr(exc, "status", 0) == 429 else "UPSTREAM_UNAVAILABLE"
+    return {"date": gun, "error": "Resmî Gazete'ye erişilemedi: %s" % str(exc)[:300], "error_code": kod,
+            "unavailable": True, "source_url": url, "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % url}
+
+
 def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
     tur = str(args.get("tur") or "").strip().lower()
     if tur and tur != "ibk":
@@ -184,7 +191,7 @@ def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
     except HttpError as exc:
         if exc.status == 404:
             return {"date": d.isoformat(), "error": "Bu tarihte Resmî Gazete yok (tatil?) veya henüz yayımlanmadı.", "url": url}
-        return {"error": str(exc)}
+        return _erisilemedi(d.isoformat(), exc, url)
     body = re.sub(r"<script.*?</script>", "", html, flags=re.S)
     m = re.search(r"Tarihli ve (\d+) Sayılı", body)
     number = m.group(1) if m else ""
@@ -632,20 +639,36 @@ def scan(args: Dict[str, Any]) -> Dict[str, Any]:
         if on.get("error"):
             return on
 
-    hits, days, elenen = [], 0, 0
+    # A day the Gazette did not answer is not a day without decisions: it is listed, and a scan that read no
+    # day at all is an error, never an empty result list. Three unanswered days in a row with nothing read
+    # stop the scan instead of waiting out every remaining timeout.
+    hits, days, elenen, okunamayan, son_hata = [], 0, 0, [], None
     d = start
     while d <= end:
+        if not days and len(okunamayan) >= 3:
+            break
         r = fihrist({"date": d.isoformat(), "query": q, "konu": konu, "tur": tur,
                      "esik": args.get("esik")})
-        if not r.get("error"):
+        if r.get("unavailable"):
+            okunamayan.append(d.isoformat())
+            son_hata = r
+        elif not r.get("error"):
             days += 1
             elenen += int(r.get("konu_elenen") or 0)
             for it in r["items"]:
                 hits.append({**it, "date": r["date"], "rg_number": r["number"],
                              "citation": it.get("citation") or r["citation"]})
         d += timedelta(days=1)
+    if son_hata is not None and not days:
+        return {"query": q, "from": start.isoformat(), "to": end.isoformat(), "days_scanned": 0,
+                "okunamayan_gunler": okunamayan, "error": son_hata["error"], "error_code": son_hata["error_code"],
+                "unavailable": True, "retry": True, "source_url": BASE, "uyari": son_hata["uyari"]}
     out = {"query": q, "from": start.isoformat(), "to": end.isoformat(),
            "days_scanned": days, "total": len(hits), "results": hits}
+    if okunamayan:
+        out.update(okunamayan_gunler=okunamayan, eksik_uyari=(
+            "%d gün Resmî Gazete'ye erişilemedi; sonuç bu günler için eksik olabilir. %s"
+            % (len(okunamayan), son_hata["uyari"])))
     if konu:
         out.update(konu=konu, esik=on["esik"], konu_elenen=elenen,
                    konu_notu=_KONU_NOT)

@@ -21,6 +21,9 @@
     fihristinden; künye başlıktaki E ve K ile RG tarih ve sayısı. Taranmış PDF OCR'sız makinede fihrist künyesiyle
     dizine girer (`metin: taranmis_pdf`), sayfa görüntüsü `resmi_gazete_ek_sayfa` ile.
 - `resmi_gazete_fihrist` ve `resmi_gazete_tara` `tur="ibk"` süzgecini alır (tarama yalnız bu süzgeçle de koşar).
+- `resmi_gazete_tara` Resmî Gazete cevap vermeyince boş liste dönmez: hiç gün okunamazsa `error_code`
+  (`UPSTREAM_UNAVAILABLE`) ve UYARI satırı, kısmen okunursa `okunamayan_gunler` ve `eksik_uyari`; art arda üç gün
+  cevapsızsa kalan günler beklenmez. Yayım olmayan gün (404) eksik sayılmaz. `resmi_gazete_fihrist` de aynı kodu verir.
 - `mevzuat_gerekce` `kanun_no` alır: mevzuat.gov.tr'de gerekçe yoksa ya da yalnız `kanun_no` verilirse TBMM yolu
   (kanun sayfası, teklifi, sıra sayısı ya da teklif metni) aynı yürürlük satırıyla.
 - `ek_tarama.py`: dalga 2 kaynakları koşu başına sınırla (YSK 80, Etik 40, HSK 60, AİHM 100) ve yalnız yenileri; İBK

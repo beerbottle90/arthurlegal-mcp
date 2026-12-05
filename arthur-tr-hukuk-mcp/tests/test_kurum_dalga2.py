@@ -575,6 +575,43 @@ class IbkTest(unittest.TestCase):
         self.assertEqual(tara["total"], 2)
         self.assertIn("E. 2023/2", tara["results"][0]["citation"])
 
+    def test_tarama_erisilemezse_hata_kodu_bos_liste_degil(self):
+        """Bu bilgisayardan RG zaman aşımına düşüyor (06.12 ölçümü): tarama 'hiç karar yok' demez."""
+        sayac = []
+
+        def yanit(yol, _p):
+            sayac.append(yol)
+            raise net.HttpError(0, yol, b"timed out")
+        eski = resmi_gazete._http
+        resmi_gazete._http = SahteHttp(yanit)
+        self.addCleanup(setattr, resmi_gazete, "_http", eski)
+        out = resmi_gazete.scan({"tur": "ibk", "date_from": "2025-04-14", "date_to": "2025-04-18"})
+        self.assertEqual(out["error_code"], "UPSTREAM_UNAVAILABLE")
+        self.assertTrue(out["unavailable"])
+        self.assertNotIn("results", out)
+        self.assertTrue(out["uyari"].startswith("UYARI: veri çekilemedi, teyidiniz gerekli: https://www.resmigazete.gov.tr"))
+        # Art arda üç gün cevapsızsa kalan günler beklenmez.
+        self.assertEqual(out["okunamayan_gunler"], ["2025-04-14", "2025-04-15", "2025-04-16"])
+        self.assertEqual(len(sayac), 3)
+        tek = resmi_gazete.fihrist({"date": "2025-04-16"})
+        self.assertEqual(tek["error_code"], "UPSTREAM_UNAVAILABLE")
+
+    def test_tarama_kismen_okunursa_eksik_gunler_soylenir(self):
+        def yanit(yol, _p):
+            if yol.endswith("20250105.htm"):
+                return RG_FIHRIST
+            if yol.endswith("20250106.htm"):
+                raise net.HttpError(404, yol, b"")
+            raise net.HttpError(504, yol, b"")
+        eski = resmi_gazete._http
+        resmi_gazete._http = SahteHttp(yanit)
+        self.addCleanup(setattr, resmi_gazete, "_http", eski)
+        out = resmi_gazete.scan({"tur": "ibk", "date_from": "2025-01-05", "date_to": "2025-01-07"})
+        self.assertEqual(out["total"], 2)
+        # 06.01 yayım yok (404): eksik sayılmaz; 07.01 cevapsız: eksik.
+        self.assertEqual(out["okunamayan_gunler"], ["2025-01-07"])
+        self.assertIn("eksik olabilir", out["eksik_uyari"])
+
     def test_tarama_gunleri_her_kosu_yeni_pencere(self):
         pazartesi, persembe = datetime.date(2026, 12, 7), datetime.date(2026, 12, 10)
         a, b = ibk.tarama_gunleri(pazartesi), ibk.tarama_gunleri(persembe)
