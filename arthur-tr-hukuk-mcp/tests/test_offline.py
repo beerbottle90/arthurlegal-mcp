@@ -692,6 +692,9 @@ def test_kvkk_hata_sayfasi_karar_metni_sayilmaz():
     assert kvkk._parse('<div class="d-flex justify-content-between">Anasayfa</div><footer>x</footer>') is None
 
     class _Sahte:
+        # kvkk.get adresi indirmeden önce istemcinin alan denetiminden geçirir (f6e1ba5): gerçeğinki kullanılır.
+        allowed = staticmethod(kvkk._http.allowed)
+
         @staticmethod
         def get_text(url, **k):
             return '<div class="d-flex justify-content-between">Anasayfa Kurumsal</div>'
