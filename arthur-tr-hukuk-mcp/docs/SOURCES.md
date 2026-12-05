@@ -146,6 +146,67 @@ bulletin a month. DOC files need `olefile` (installed on the crawler).
 POST `/Arama/IndexPaging`, JSON detail and PDF download) but timed out on all three requests from the GitHub machine
 abroad on 2026-12-05. The deployed server runs in Amsterdam, so the adapter waits for a check from that exit.
 
+## Request limit per host (T063, 2026-12-06)
+
+Every upstream request goes through `net.Http`, and `net.Http` passes each attempt through `sinir.py`: one limit
+per host (the registrable domain, so `bedesten.adalet.gov.tr` and `mevzuat.adalet.gov.tr` share one), shared by the
+whole process, the same way the UYAP bridge limits itself. Scheduled scans (`crawl.py`, `ek_tarama.py`,
+`tazele.sh`, the institution scan workflow) use the same clients and so the same limit. Only loopback addresses
+(our own test servers) are exempt.
+
+The limit: at least 2 s between the end of one request and the start of the next (Bedesten 3.5 s), one request at
+a time (a waiting call gives up after 30 s), a daily cap per host (Türkiye day), the server's `Retry-After` on 429
+and 503 (at most 10 min; a 503 that carries it is not retried), and a 5 min stop after 3 consecutive errors (5xx,
+429 or no connection). When the limit is reached the request is not sent: the tool returns
+`error_code: UPSTREAM_RATE_LIMIT`, `retry_after_s` and the line `UYARI: veri çekilemedi, teyidiniz gerekli: <host>`
+(`mcpcore` aligns every source's error to this). The environment variable `KAYNAK_GUNLUK_<DOMAIN>` (for example
+`KAYNAK_GUNLUK_ADALET_GOV_TR`) can only lower a daily cap.
+
+| Source | Host | Before: interval | Before: concurrency | Before: daily cap | Before: Retry-After | Before: stop after errors | Before: shared in process | After (all columns) | Daily cap |
+|---|---|---|---|---|---|---|---|---|---|
+| `mevzuat`, `ictihat` | adalet.gov.tr | 3.5 s (`BUCKET`) | not limited | none | 429: bucket penalty, at most 60 s | none | yes (one bucket) | 3.5 s, one at a time, cap, Retry-After 429/503, stop after 3, shared | 6000 |
+| `resmi_gazete` | resmigazete.gov.tr | none | not limited | none | none | none | no | 2 s, one at a time, cap, Retry-After, stop after 3, shared | 1500 |
+| `aym` | anayasa.gov.tr | none | not limited | none | none | none | no | same | 1000 |
+| `uyusmazlik` | uyusmazlik.gov.tr | none | not limited | none | none | none | no | same | 500 |
+| `epdk` | epdk.gov.tr | crawl only (`aralik`) | not limited | none | none | none | no | same | 1000 |
+| `rekabet` | rekabet.gov.tr | none | not limited | none | none | none | no | same | 1000 |
+| `spk` | spk.gov.tr | none | not limited | none | none | none | no | same | 1000 |
+| `bddk` | bddk.org.tr | none | not limited | none | none | none | no | same | 1000 |
+| `btk` | btk.gov.tr | none | not limited | none | none | none | no | same | 1000 |
+| `kvkk` | kvkk.gov.tr | 1 s | not limited | none | 429: bucket penalty | none | yes | same | 1000 |
+| `sigorta_tahkim` | sigortatahkim.org | none | not limited | none | none | none | no | same | 1000 |
+| `gib` | gib.gov.tr | none | not limited | none | none | none | no | same | 500 |
+| `reklam_kurulu` | ticaret.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | same | 500 |
+| `rtuk` | rtuk.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
+| `sayistay` | sayistay.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
+| `tbb_disiplin` | barobirlik.org.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
+| `tihek` | tihek.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
+| `mevzuat_guncellik` (new) | adalet.gov.tr, resmigazete.gov.tr, anayasa.gov.tr | | | | | | | the hosts' own limits above | |
+| KAYSİS (no hook) | kaysis.gov.tr | | | | | | | reserved in the table | 500 |
+| other hosts | any | | | | | | | 2 s and the rest, shared | 1000 |
+
+Not in scope: `retrieval.py` calls the embedding provider's API (not a public institution) and `duman_testi.py`
+calls our own MCP endpoint. Sources added by later work get the limit without any change of their own, because
+they use `net.Http`.
+
+## Currency check (`mevzuat_guncellik`, T063)
+
+Reading order: the text comes from Bedesten; the tools `mevzuat_getir` and `mevzuat_madde_getir` show the last
+change already applied to it (`last_applied_change`, from the "ek ve değişiklik getiren mevzuat" table at the end of
+the text, no extra request; when there is no table the field says "okunamadı"). The currency check runs only in
+answers that reach a conclusion. From that last change up to today it looks at Bedesten records that cite the law by
+number (ordered by RG number; a record that only mentions the law is listed apart), AYM norm review decisions
+published in RG (outcome read from the HÜKÜM section, a deferred annulment's date computed from the RG date), and the
+RG index for the days after Bedesten's coverage limit (main and mükerrer issues, with a `devam` field for the next
+call). Every candidate carries its RG citation, a link and "metne henüz işlenmemiş olabilir". If a day or a source
+could not be read, the result says so and never says "değişiklik yok". When sources conflict: RG first, then
+Bedesten, then KAYSİS.
+
+**KAYSİS** (kaysis.gov.tr) did not answer on 2026-12-06, neither from the workstation in Türkiye nor from a GitHub
+machine in the United States (connection timeout on `robots.txt` and on the front page; probe:
+`kaynak_yoklama.py`, workflow `kaynak-yoklama.yml`). No hook was built. When Bedesten has nothing, `mevzuat_ara`
+names the next step: Resmî Gazete first, then KAYSİS by hand, labelled "KAYSİS (ikincil derleme)".
+
 ## Removed on 2026-09-06 (official endpoint does not answer reliably)
 
 | Kurum | What happened | Evidence |

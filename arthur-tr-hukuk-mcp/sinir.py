@@ -35,15 +35,34 @@ VARSAYILAN_BEKLEME_S = 30.0   # sıradaki istek en çok bu kadar bekler
 _TR = timezone(timedelta(hours=3))
 
 # alan adı → (aralık sn, günlük üst sınır, gerekçe). Alan adı "www." olmadan; alt alan adları da eşleşir.
+_KURUM = ("kurum karar sitesi: canlı arama ve getir, haftada iki kurum taraması (kurum-taramasi.yml, koşu başına "
+          "kurum başına 100'den az istek), tazele.sh yalnız yenileri alır")
 SINIRLAR: Dict[str, Dict[str, Any]] = {
     "adalet.gov.tr": {"aralik_s": 3.5, "gunluk": 6000,
                       "gerekce": "Bedesten (mevzuat ve içtihat ortak): kaynak 10 istek / 30 sn; mevcut kova 3,5 sn. "
                                  "AL'nin ana kaynağı; günde 6000 istek bir tam günün yaklaşık üçte biri."},
     "resmigazete.gov.tr": {"aralik_s": 2.0, "gunluk": 1500,
-                           "gerekce": "RG fihristi ve sayfaları; günlük tarama ve güncellik denetimi."},
-    "anayasa.gov.tr": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": "AYM karar arama ve getir."},
+                           "gerekce": "RG fihristi, belge ve ek sayfaları; güncellik denetimi gün başına 2 istek "
+                                      "(asıl ve mükerrer), tarama 60 güne kadar."},
+    "anayasa.gov.tr": {"aralik_s": 2.0, "gunluk": 1000,
+                       "gerekce": "AYM karar arama ve getir; güncellik denetimi kanun başına en çok 7 istek."},
     "uyusmazlik.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Uyuşmazlık Mahkemesi, düşük hacim."},
-    "kaysis.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "İkincil derleme; yalnız boşluk doldurur."},
+    "kaysis.gov.tr": {"aralik_s": 2.0, "gunluk": 500,
+                      "gerekce": "İkincil derleme, yalnız boşluk doldurur (kanca kurulmadı: erişilemiyor)."},
+    "epdk.gov.tr": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": _KURUM},
+    "rekabet.gov.tr": {"aralik_s": 2.0, "gunluk": 1000,
+                       "gerekce": _KURUM + "; Rekabet metin tamamlama (backfill) da bu sınırdan geçer"},
+    "spk.gov.tr": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": _KURUM},
+    "bddk.org.tr": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": _KURUM},
+    "btk.gov.tr": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": _KURUM},
+    "kvkk.gov.tr": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": _KURUM},
+    "sigortatahkim.org": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": _KURUM},
+    "gib.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "GİB özelge ve mevzuat; canlı, düşük hacim."},
+    "ticaret.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Reklam Kurulu kararları; " + _KURUM},
+    "rtuk.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "RTÜK kararları; canlı, düşük hacim."},
+    "sayistay.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Sayıştay kararları; canlı, düşük hacim."},
+    "barobirlik.org.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TBB disiplin kararları; canlı, düşük hacim."},
+    "tihek.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TİHEK kararları; canlı, düşük hacim."},
 }
 
 

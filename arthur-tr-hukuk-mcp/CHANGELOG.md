@@ -2,6 +2,26 @@
 
 ## Yayımlanmamış
 
+### Kaynak sırası, güncellik denetimi ve kaynak sınırı (T063)
+
+- Her dış kaynağa ana bilgisayar başına, işlem genelinde sınır (`sinir.py`, `net.Http` içinde): istekler arası en
+  az 2 sn (Bedesten 3,5 sn), aynı anda tek istek, günlük üst sınır, 429 ve 503'te Retry-After (Retry-After taşıyan
+  503 yeniden denenmez), art arda 3 hatada 5 dk durma. Zamanlanmış taramalar da aynı sınırdan geçer. Sınır dolunca
+  `error_code: UPSTREAM_RATE_LIMIT`, `retry_after_s` ve UYARI satırı (`mcpcore.sinir_esitle`). Yerel adresler
+  sınırsız. Denetim tablosu `docs/SOURCES.md`.
+- `mevzuat_getir` ve `mevzuat_madde_getir`: `last_applied_change` (metne işlenmiş son değişiklik, metnin sonundaki
+  değişiklik tablosundan, ek istek yok; tablo yoksa "okunamadı"). Madde getirmede tam metin bu çağrıda yoksa alan
+  "okunamadı" der. Son değişiklik 180 günden yakınsa `guncellik_onerisi`.
+- Yeni `sources/mevzuat_guncellik.py` (araç kaydı server.py'de, T062 birleşince): Bedesten'de kanunu numarasıyla
+  anan yeni kayıtlar (RG sayısıyla sıralı; yalnız anan kayıt `yalniz_anan`), AYM norm denetimi kararları (tırnaklı
+  arama, bütün sayfalar, konu tam metin; hüküm bölümünden iptal ya da ret; ertelenmiş iptalin tarihi RG tarihinden
+  hesaplanır), Bedesten'in kapsam sınırından sonraki RG fihristi (asıl ve mükerrer, kısa zaman aşımı, art arda 2
+  okunamayan günde durur, `devam`). Aday RG künyesi, bağlantı ve "metne henüz işlenmemiş olabilir" notu taşır.
+- `mevzuat_ara` boş dönerse `sonraki_adim`: önce Resmî Gazete, sonra KAYSİS (ikincil derleme). KAYSİS 06.12.2026'da
+  Türkiye'den ve yurt dışından cevap vermedi; kanca kurulmadı.
+- `kaynak_yoklama.py` ve `kaynak-yoklama.yml`: yeni kaynağa kanca atmadan önce robots, giriş, CAPTCHA ve WAF
+  yoklaması (GitHub makinesinden).
+
 ### mevzuat_ara: aynı adlı kanunlar (T061)
 
 - Başlık aramasında başlığı sorguyla birebir aynı kayıtlar torba ve benzer adlı kanunların önüne gelir
