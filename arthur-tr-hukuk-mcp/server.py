@@ -26,7 +26,7 @@ Tool families
 ``uyusmazlik_*``   Uyuşmazlık Mahkemesi                           (live)
 ``mevzuat_*``      kanun … tebliğ, madde ağacı, gerekçe            (Bedesten, live)
 ``resmi_gazete_*`` günlük fihrist + belge                          (live)
-``kurum_karari_*`` 13 kurum (düzenleyici, denetim, disiplin)        (live + local)
+``kurum_karari_*`` 19 kurum (düzenleyici, denetim, disiplin, yasama)  (live + local)
 ``semantik_ara``   yerel indeks: hibrit (BM25 + trigram + vektör)  (local)
 ``status``         hangi kaynak ayakta, indeks ne kadar dolu
 """
@@ -47,6 +47,7 @@ from mcpcore import McpError, Tool, run  # noqa: E402
 import retrieval  # noqa: E402
 import sources  # noqa: E402
 from sources import bedesten_ictihat, bedesten_mevzuat, anayasa, uyusmazlik, resmi_gazete, spk  # noqa: E402
+from sources import aihm_ceviri  # noqa: E402
 from textx import HAS_PYPDF  # noqa: E402
 
 __version__ = "0.9.0"
@@ -101,12 +102,44 @@ def t_kurum_ara(args: Dict[str, Any]) -> Any:
         if k not in ("kurum", "params") and v not in (None, ""):
             merged[k] = v
     out = src.search(merged)
+    if isinstance(out, dict) and src.key in TAM_METIN_KAYNAKLARI and not out.get("error_code"):
+        _tam_metinle(src, out, str(merged.get("query") or "").strip())
+        if src.key == "aihm_ceviri":
+            aihm_ceviri.alanlari_tamamla(out)
     if isinstance(out, dict):
         out.setdefault("kurum", src.key)
         out.setdefault("kaynak", src.label)
         if not src.live:
             out.setdefault("unavailable", True)
     return out
+
+
+# Live list sources whose documents the crawl also indexes (T062): the live search reads the institution's list
+# (title, subject, case name), the index holds the full text. A search result the index already holds gets the
+# fields read from the document itself (AİHM: application number, Section, the translation's own note), and a
+# query also returns the best full text matches, so a word that appears only in the reasoning is found too.
+TAM_METIN_KAYNAKLARI = {"ysk", "etik_kurulu", "hsk", "aihm_ceviri"}
+_BELGE_ALANLARI = ("basvuru_no", "bolum", "karar_turu", "ceviri_notu", "kaynak")
+
+
+def _tam_metinle(src: sources.Source, out: Dict[str, Any], q: str) -> None:
+    try:
+        idx = index()
+        for r in out.get("results") or []:
+            doc = idx.get("%s:%s" % (src.key, r.get("id"))) if r.get("id") else None
+            if not doc:
+                continue
+            r["citation"] = doc.get("citation") or r.get("citation")
+            meta = doc.get("meta") or {}
+            r.update({k: meta[k] for k in _BELGE_ALANLARI if meta.get(k)})
+            r["tam_metin_indekste"] = True
+        if q and idx.db.execute("SELECT 1 FROM docs WHERE subject = ? LIMIT 1", (src.key,)).fetchone():
+            bulunan = idx.search(q, mode="hybrid", limit=5, filters={"subject": src.key}, snippet_chars=300)
+            out["tam_metin_sonuclari"] = bulunan.get("results") or []
+            out["tam_metin_notu"] = ("Kararın metninde eşleşenler (yerel indeks, taranmış kadarıyla). Tam metin: "
+                                     "kurum_karari_getir(kurum='%s', id=ref) ya da belge_getir(ref)." % src.key)
+    except Exception:  # noqa: BLE001 - no index on this machine: the live list result stands on its own
+        return
 
 
 def t_kurum_getir(args: Dict[str, Any]) -> Any:
@@ -381,7 +414,8 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
    Madde okuma (tek çağrı): tr_mevzuat_madde_getir(number="6769", madde_no=["115","120","geçici 1"])  → başlık + metin + citation
    Madde ağacı: tr_mevzuat_icindekiler(number="6769", compact=true, heading_query="önalım")
    Konu araması (madde numarası araması DEĞİL): tr_mevzuat_icinde_ara(number="6769", query="önalım")
-   Gerekçe: mevzuat_gerekce(gerekce_id)   (yalnız gerekce_id dolu kanunlarda)
+   Gerekçe: mevzuat_gerekce(gerekce_id); gerekce_id boşsa mevzuat_gerekce(kanun_no="7429") TBMM'den
+     sıra sayısını (komisyon raporu, teklif ve gerekçesi) getirir
    Sektörel düzenleme: types=["KKY","TEBLIGLER"] + query="Enerji Piyasası" / "Sermaye Piyasası" / "Bankacılık"
    Konu taraması: mevzuat_ara(types=["KANUN"], rg_date_from="2024-09-01", konu="icra", max_pages=3)
      Sorgu kelimesi gerekmez. Torba kanunlarda ("Bazı Kanunlarda Değişiklik…") değiştirilen kanun
@@ -415,6 +449,16 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
    Kamu zararı ve harcama: sayistay (Temyiz Kurulu; listede tutanak no yok, künye kurum_karari_getir'de)
    Reklam ve haksız ticari uygulama: reklam_kurulu (yerel indeks: bültenler dosya dosya; kurum_karari_ara
      indekste arar, 'Dosya No' künyesi bültenden)
+   Seçim: ysk (Yüksek Seçim Kurulu kararları ve ilke kararları; tur=karar|ilke, karar_no='2026/461')
+   Kamu görevlisi etiği: etik_kurulu (etik ihlal ve ilke kararları; yayımlanan seçki, tam arşiv değil)
+   Hâkim ve savcı disiplini: hsk (anonimleştirilmiş örnek disiplin kararları ve ilke kararları; seçki)
+   AİHM: aihm_ceviri (Adalet Bakanlığı Türkçe çevirileri; bağlayıcı metin HUDOC'ta, 'kaynak' satırını aktarın;
+     başvuru numarası ve çevirinin kendi notu karar metninden)
+   Yasama: tbmm (tur=teklif|rapor|kanun; kanun teklifi, komisyon raporu ve sıra sayısı, kabul edilen kanun).
+     Yürürlük YALNIZ Resmî Gazete'den: teklif ve rapor yürürlükte değildir; Resmî Gazete'de yayımlanmamış kanun
+     yürürlükte değildir, TBMM kabul tarihi yürürlük tarihi değildir. Her sonuçtaki 'yururluk' satırını aktarın.
+   İçtihadı birleştirme: ibk (Yargıtay ve Danıştay İBK kararlarının Resmî Gazete dizini, yerel indeks) ya da
+     resmi_gazete_tara(tur="ibk", date_from, date_to) / resmi_gazete_fihrist(date, tur="ibk")
    (KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bu sunucuda YOK: resmi uçları buradan güvenilir
    cevap vermiyor; bkz. status)
    Kuruma özel filtreler: kurum_listesi. Metin: kurum_karari_getir(kurum, id)
@@ -445,6 +489,26 @@ ALINTI DİSİPLİNİ
 """
 
 
+def t_gerekce(args: Dict[str, Any]) -> Any:
+    """mevzuat.gov.tr's gerekçe, and the Assembly's when there is none (T062)."""
+    from sources import tbmm
+    gid = str(args.get("gerekce_id") or "").strip()
+    no = str(args.get("kanun_no") or "").strip()
+    if gid:
+        out = bedesten_mevzuat.gerekce(args)
+        if no and isinstance(out, dict) and (out.get("error") or not (out.get("text") or "").strip()):
+            tb = tbmm.gerekce_yolu(no, args.get("page"), args.get("page_chars"))
+            tb["mevzuat_gov_tr"] = out.get("error") or "gerekçe metni boş"
+            return tb
+        if no and isinstance(out, dict) and "madde" not in (out.get("contains") or []):
+            out["tbmm_yolu"] = ("Madde gerekçeleri TBMM sıra sayısında: mevzuat_gerekce(kanun_no='%s') ya da "
+                                "kurum_karari_ara(kurum='tbmm', tur='kanun', kanun_no=%s)." % (no, no))
+        return out
+    if no:
+        return tbmm.gerekce_yolu(no, args.get("page"), args.get("page_chars"))
+    raise McpError("gerekce_id ya da kanun_no gerekli (gerekce_id mevzuat_ara sonucundan; boşsa kanun_no ile TBMM).")
+
+
 def t_rehber(args: Dict[str, Any]) -> Any:
     return {"guide": GUIDE}
 
@@ -468,6 +532,9 @@ def build_tools() -> List[Tool]:
         "market": {"type": "string", "description": "epdk: elektrik|dogalgaz|petrol|lpg"},
         "issue": {"type": "integer", "description": "sigorta_tahkim: dergi sayısı"},
         "number": {"type": "integer", "description": "spk: bülten sayısı"},
+        "tur": {"type": "string", "description": "ysk: karar|ilke; etik_kurulu: ihlal|ilke; hsk: disiplin|ilke; "
+                                                 "tbmm: teklif|rapor|kanun"},
+        "kanun_no": {"type": "integer", "description": "tbmm (tur=kanun): kanun numarası"},
         "params": {"type": "object", "additionalProperties": True,
                    "description": "Kuruma özel diğer filtreler (kurum_listesi.search_params)"},
     }
@@ -505,10 +572,15 @@ def build_tools() -> List[Tool]:
              "(ya da en çok 10 maddelik liste; \"geçici 1\", \"ek 3\", \"169/a\"). Bir maddeye atıf yapmadan ÖNCE bununla "
              "doğrulayın; olmayan madde NOT_FOUND döner, komşu madde değil. Eski madde_id kullanımı geçerli.",
              mv.MADDE_SCHEMA, _wrap(mv.article)),
-        Tool("mevzuat_gerekce", "Kanun gerekçesi (genel gerekçe, komisyon raporları, madde gerekçeleri).",
-             {"type": "object", "properties": {"gerekce_id": {"type": "string"}, "page": {"type": "integer", "default": 1},
-                                               "page_chars": {"type": "integer", "default": 8000}}, "required": ["gerekce_id"]},
-             _wrap(mv.gerekce)),
+        Tool("mevzuat_gerekce", "Kanun gerekçesi (genel gerekçe, komisyon raporları, madde gerekçeleri). gerekce_id "
+             "mevzuat_ara sonucundan; boşsa ya da mevzuat.gov.tr gerekçe yayımlamamışsa kanun_no ile TBMM sıra "
+             "sayısı (komisyon raporu, teklif ve gerekçesi) ya da teklif metni gelir.",
+             {"type": "object", "properties": {"gerekce_id": {"type": "string"},
+                                               "kanun_no": {"type": "string", "description": "Kanun numarası (ör. 7429): "
+                                                            "gerekçe TBMM'den"},
+                                               "page": {"type": "integer", "default": 1},
+                                               "page_chars": {"type": "integer", "default": 8000}}},
+             _wrap(t_gerekce)),
         Tool("mevzuat_icinde_ara", "Bir mevzuatın maddelerinde anahtar kelime arar (konu araması; madde numarasıyla madde "
              "bulmak için değil). Her sonuç kendi madde_no ve başlığını taşır; başlığı eşleşen madde önce gelir.",
              mv.WITHIN_SCHEMA, _wrap(mv.search_within)),
@@ -531,6 +603,9 @@ def build_tools() -> List[Tool]:
                                          "icra %92 — yayım teyidi için kullanmayın."},
                  "esik": {"type": "number", "description": "Konu eşiği (varsayılan 0.20, ölçülmüştür); "
                                                            "0 süzgeci kapatır, skorlar yine döner"},
+                 "tur": {"type": "string", "enum": ["ibk"],
+                         "description": "ibk: yalnız Yargıtay ve Danıştay içtihadı birleştirme kararları (bölüm ve "
+                                        "başlıktan; mahkeme, kurul, esas ve karar numarasıyla)"},
                  "date_from": {"type": "string"}, "date_to": {"type": "string"}}}, _wrap(rg.scan)),
         Tool("kurum_karari_ara", "Düzenleyici kurum kararlarında arama — tek arayüz: " + ", ".join(KURUM_KEYS) +
              ". Kuruma özel filtreler için kurum_listesi.", {"type": "object", "properties": common_kurum_props,
@@ -568,11 +643,15 @@ def build_tools() -> List[Tool]:
 
 INSTRUCTIONS = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme, protokol, dilekçe veya karar gövdesi dâhil) yazmadan önce tr_mevzuat_madde_getir(number="6769", madde_no="120") ile metnini ve başlığını çekin; yanıttaki citation alanını birebir kullanın ve maddeye yüklediğiniz içeriğin (hakkın sahibi, şart, süre, sonuç) başlık ve metinle örtüştüğünü kontrol edin. Çekilemeyen maddeyi ezberden yazmayın; yerine açıkça "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/" yazın.
 
-arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 13 kurumun kararları + semantik arama).
+arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 19 kurumun kararları + semantik arama).
 
 ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anayasa Mahkemesi · `uyusmazlik_*` ·
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
-kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu) · `semantik_ara` yerel indeks · `status`.
+kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu, ysk, etik_kurulu, hsk, aihm_ceviri,
+tbmm, ibk) · `semantik_ara` yerel indeks · `status`. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: bağlayıcı
+metin HUDOC'tadır, sonuçtaki `kaynak` satırı aktarılır. `tbmm` yasama belgesidir: yürürlük yalnız Resmî Gazete'den
+okunur, teklif ve rapor yürürlükte değildir, Resmî Gazete'de yayımlanmamış kanun yürürlükte değildir (`yururluk` alanı).
+`etik_kurulu` ve `hsk` kurulların yayımladığı seçkidir, tam arşiv değildir (`kapsam`).
 `sayistay` Temyiz Kurulu kararlarıdır (Daire ve Genel Kurul kararları yok). `reklam_kurulu` yerel indekstir: toplantı
 bültenleri dosya dosya taranır. KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bilinçli olarak YOK: resmi uçları
 buradan çalışmıyor (EKAP 500, reCAPTCHA, DNS, yurt dışından zaman aşımı). Bu kurumlar sorulursa bunu söyleyin;
@@ -592,7 +671,10 @@ https://www.bddk.org.tr/ · KVKK https://www.kvkk.gov.tr/ · BTK https://www.btk
 Sigorta Tahkim https://www.sigortatahkim.org.tr/ · RTÜK https://www.rtuk.gov.tr/ust-kurul-kararlari · TİHEK
 https://www.tihek.gov.tr/kategori/pages/kararlar · TBB Disiplin Kurulu https://www.barobirlik.org.tr/disiplin-kararlari ·
 Sayıştay https://www.sayistay.gov.tr/KararlarTemyiz · Reklam Kurulu
-https://ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
+https://ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari · YSK https://www.ysk.gov.tr/tr/karar/listesi ·
+Etik Kurulu https://www.etik.gov.tr/kararlar/etik-ihlal-kararlari/ · HSK https://www.hsk.gov.tr/disiplin-kararlari_4242 ·
+AİHM çevirileri https://inhak.adalet.gov.tr/Home/TumHaberler/3 (bağlayıcı metin https://hudoc.echr.coe.int) · TBMM
+https://www.tbmm.gov.tr/yasama/kanun-teklifleri · İBK kararları Resmî Gazete https://www.resmigazete.gov.tr/. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
 
 ALINTI. Her sonuçtaki `citation` alanı birebir kullanılır; esas/karar numarası, tarih ve RG künyesi ezberden
 yazılmaz. `source_url` olmayan belgeler için URL uydurulmaz. Özelge bağlayıcı değildir. Karar listeleri metin
