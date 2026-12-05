@@ -885,6 +885,8 @@ BULUNAMADI_SONRAKI = (
     "date_from=…, date_to=…); metin tr_resmi_gazete_getir), sonra KAYSİS (ikincil derleme, yalnız boşluk doldurur). "
     "KAYSİS'e bu sunucudan erişilemiyor, kanca kurulmadı: gerekirse https://www.kaysis.gov.tr/ adresine bakılır ve "
     "kaynak \"KAYSİS (ikincil derleme)\" diye yazılır. Kaynaklar çelişirse önce RG, sonra Bedesten, en son KAYSİS.")
+# KAYSİS kancası yokken (T060'a kadar) bulunamadı yanıtı KAYSİS bağlantısını UYARI satırıyla verir (A59).
+BULUNAMADI_KAYSIS_UYARI = "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.kaysis.gov.tr/"
 
 
 def search(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -1007,6 +1009,7 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
         out.update(_ayni_ad_sirala(q, items, data, int(total or 0)))
     if (q or number) and page == 1 and not items and not konu:
         out["sonraki_adim"] = BULUNAMADI_SONRAKI
+        out["uyari"] = BULUNAMADI_KAYSIS_UYARI
     if bas or son:
         out["possibly_incomplete"] = True
         out["rg_date_warning"] = _RG_TARIHSIZ_UYARI

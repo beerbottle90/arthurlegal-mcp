@@ -93,12 +93,14 @@ class BulunamadiSonrakiAdim(unittest.TestCase):
         self.assertIn("sonraki_adim", out)
         self.assertLess(out["sonraki_adim"].index("Resmî Gazete"), out["sonraki_adim"].index("KAYSİS"))
         self.assertIn("ikincil derleme", out["sonraki_adim"])
+        self.assertEqual(out["uyari"], "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.kaysis.gov.tr/")
 
     def test_sonuc_varsa_not_yok(self):
         m = {"mevzuatId": 1, "mevzuatNo": 4857, "mevzuatAdi": "İŞ KANUNU", "mevzuatTur": {"name": "KANUN"}}
         with mock.patch.object(bm, "_call", return_value={"mevzuatList": [m], "total": 1}):
             out = bm.search({"number": "4857"})
         self.assertNotIn("sonraki_adim", out)
+        self.assertNotIn("uyari", out)
 
 
 if __name__ == "__main__":
