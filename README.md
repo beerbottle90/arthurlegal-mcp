@@ -429,6 +429,19 @@ comes from a 120-query known-item measurement over the six local indexes
 alone. With numpy installed (the image has it) the semantic scan is about six
 times faster; without it the ranking is the same.
 
+## Changes since 1.14.0 (1.15.0)
+
+- Turkish backend 0.10.0: `tr_kurum_karari_ara`, `tr_kurum_karari_getir` and `tr_kurum_listesi` cover six more
+  sources (nineteen in all): the Supreme Election Council (YSK, its plain lists; the CAPTCHA search is not used), the
+  Public Servants Ethics Board and the Council of Judges and Prosecutors (published selections, with a scope line),
+  the Ministry of Justice's Turkish translations of ECtHR decisions on Türkiye (the source line says the binding text
+  is on HUDOC and quotes the translation's own note), Assembly bills, committee reports and adopted laws (entry into
+  force only from the Official Gazette, never the adoption date), and a local index of unification of case law
+  decisions built only from the Gazette. `tr_resmi_gazete_fihrist` and `tr_resmi_gazete_tara` take `tur="ibk"`;
+  `tr_mevzuat_gerekce` takes `kanun_no` and falls back to the Assembly when mevzuat.gov.tr has no gerekçe. No new tool;
+  the tool counts of `/mcp`, `/directory/mcp` and `/openai/mcp` are unchanged, and `/openai/mcp` lists the same
+  sources. See `arthur-tr-hukuk-mcp/CHANGELOG.md` and `arthur-tr-hukuk-mcp/docs/SOURCES.md`.
+
 ## Changes since 1.13.0 (1.14.0)
 
 - Turkish backend 0.9.0: `tr_kurum_karari_ara`, `tr_kurum_karari_getir` and `tr_kurum_listesi` cover five more

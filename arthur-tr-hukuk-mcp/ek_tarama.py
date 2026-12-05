@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import datetime
 import importlib.util
 import json
 import os
@@ -43,7 +44,7 @@ import crawl  # noqa: E402
 import net  # noqa: E402
 import retrieval  # noqa: E402
 import sources  # noqa: E402
-from sources import sigorta_tahkim  # noqa: E402
+from sources import ibk, sigorta_tahkim  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("indeks_ek", os.path.join(os.path.dirname(HERE), "indeks_ek.py"))
 indeks_ek = importlib.util.module_from_spec(_spec)
@@ -58,6 +59,13 @@ REKABET_ADAY = 40
 # Reklam Kurulu'nda bir koşuda indirilecek en çok bülten (05.12.2026: bülten başına ~2 sn bekleme + indirme,
 # 20 bülten ~2 dk; tarama işinin süre sınırına eklenen pay küçük tutuldu).
 REKLAM_BULTEN = 20
+# İkinci dalga (T062) liste kaynakları: koşu başına indirilecek en çok belge. Belge başına bir istek (AİHM'de
+# karar sayfası ve PDF, iki istek), istekler arası en az 2 sn; ilk koşular geçmişi doldurur, sonra yalnız yeni.
+DALGA2_SINIR = {"ysk": 80, "etik_kurulu": 40, "hsk": 60, "aihm_ceviri": 100}
+
+
+def _tarih(t: time.struct_time) -> datetime.date:
+    return datetime.date(t.tm_year, t.tm_mon, t.tm_mday)
 
 
 def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> List[tuple]:
@@ -84,6 +92,12 @@ def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> Lis
         # Reklam Kurulu: tek liste sayfası, toplantı başına bir bülten; kayıtta olmayan bültenler en yeniden
         # geriye, koşu başına en çok REKLAM_BULTEN (225 bültenlik geçmiş birkaç koşuda dolar, sonra ayda ~1).
         ("reklam_kurulu", {"limit": REKLAM_BULTEN}),
+        ("ysk", {"limit": DALGA2_SINIR["ysk"]}),
+        ("etik_kurulu", {"limit": DALGA2_SINIR["etik_kurulu"]}),
+        ("hsk", {"limit": DALGA2_SINIR["hsk"]}),
+        ("aihm_ceviri", {"limit": DALGA2_SINIR["aihm_ceviri"]}),
+        # İBK dizini: Resmî Gazete fihristi gün gün; son iki hafta ve geçmişten koşu tarihine bağlı bir pencere.
+        ("ibk", {"days": ibk.tarama_gunleri(_tarih(bugun))}),
         ("rekabet", {"pages": 10}),
         ("epdk", {"fetch_text": True}),
     ]
@@ -220,7 +234,8 @@ def tara(veri: str, cikti: str, kuru: bool = False, tarih: Optional[str] = None,
                     except Exception as exc:  # noqa: BLE001 - bir kurum ötekileri durdurmasın
                         hatalar.append("tarama düştü: %s: %s" % (type(exc).__name__, str(exc)[:200]))
                     idx.db.commit()
-                    if not hatalar and not (sonuc or {}).get("indexed") and not atlanan:
+                    if (not hatalar and not (sonuc or {}).get("indexed") and not atlanan
+                            and not (sonuc or {}).get("okunan_sayfa")):
                         hatalar.append("kaynak hiç kayıt döndürmedi (erişim engeli ya da sayfa yapısı değişti?)")
                 kurumlar[kurum] = {"yeni": 0, "bilinen_atlandi": atlanan, "istek": 0,
                                    "sure_sn": round(time.time() - t1, 1), "hatalar": hatalar}

@@ -3,12 +3,13 @@
 > Eski adı **ArthurLegalTR** (23.09.2026'da değişti: ArthurLegal paket deposuyla karışıyordu).
 > İşlev ve araç adları (`tr_`) aynı.
 
-**Türk hukuku tek MCP ucunda: içtihat, mevzuat, 13 kurumun kararları, Resmî Gazete ve semantik arama.**
+**Türk hukuku tek MCP ucunda: içtihat, mevzuat, 19 kurumun kararları, Resmî Gazete ve semantik arama.**
 
 Yargıtay · Danıştay · BAM · yerel mahkeme · KYB · Anayasa Mahkemesi · Uyuşmazlık Mahkemesi ·
 mevzuat (12 tür, madde ağacı, gerekçe) · Resmî Gazete · **Rekabet Kurumu · EPDK · SPK · BDDK ·
 KVKK · BTK · GİB · Sigorta Tahkim Komisyonu · TİHEK · TBB Disiplin Kurulu · RTÜK · Sayıştay Temyiz Kurulu ·
-Reklam Kurulu**
+Reklam Kurulu · YSK · Kamu Görevlileri Etik Kurulu · HSK · AİHM kararlarının Türkçe çevirileri · TBMM teklif,
+komisyon raporu ve kanunları · İçtihadı birleştirme kararları (RG dizini)**
 
 25 araç. Standart kütüphane; opsiyonel bağımlılıklar `pypdf` (PDF metni) ve `pypdfium2` (taranmış RG eki
 sayfaları). Ücretli arama anahtarı yok
@@ -51,7 +52,7 @@ HTTP (claude.ai connector, Copilot Studio): `python server.py --transport http -
 | Uyuşmazlık | `uyusmazlik_ara` `uyusmazlik_getir` | kararlar.uyusmazlik.gov.tr |
 | Mevzuat | `mevzuat_ara` `mevzuat_getir` `mevzuat_icindekiler` `mevzuat_madde_getir` `mevzuat_gerekce` `mevzuat_icinde_ara` | Bedesten mevzuat |
 | Resmî Gazete | `resmi_gazete_fihrist` `resmi_gazete_getir` `resmi_gazete_ek_sayfa` `resmi_gazete_tara` | resmigazete.gov.tr |
-| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 13 kurum, tek arayüz (Reklam Kurulu yerel indeksten) |
+| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 19 kurum, tek arayüz (Reklam Kurulu ve İBK dizini yerel indeksten) |
 | Yerel indeks | `semantik_ara` `belge_getir` | `data/index.db` |
 | Yardımcı | `hukuk_arastirma_rehberi` `status` | — |
 
@@ -161,6 +162,7 @@ eşleşmesini kavramsal eşleşme gibi sunmaz.
 | Bedesten içtihat + mevzuat (madde ağacı, gerekçe), AYM, Uyuşmazlık, RG, Rekabet, EPDK, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim | ✅ canlı uçta arama + getirme doğrulandı (2026-09-06) |
 | TİHEK, TBB Disiplin Kurulu, RTÜK, Sayıştay Temyiz Kurulu (canlı), Reklam Kurulu (yerel indeks) | ✅ 05.12.2026'da eklendi; Türkiye'den ve yurt dışından birer yoklama, ayrıntı `docs/SOURCES.md` |
 | KİK, TÜRKPATENT, İSTAÇ | ❌ **kaldırıldı**: resmi uçları güvenilir cevap vermiyor (EKAP 500, reCAPTCHA, istac.org.tr DNS). Çalışıyormuş gibi gösterilmez; ayrıntı `docs/SOURCES.md` |
+| YSK, Kamu Görevlileri Etik Kurulu, HSK, AİHM Türkçe çevirileri (canlı + yerel indeks), TBMM (canlı), İBK (Resmî Gazete'den yerel dizin) | ✅ 06.12.2026'da eklendi; Türkiye'den ve yurt dışından yoklama, TBMM sonuçlarında yürürlük yalnız Resmî Gazete'den; ayrıntı `docs/SOURCES.md` |
 | Kamu Denetçiliği Kurumu | ❌ eklenmedi: 05.12.2026'da yurt dışından zaman aşımı |
 
 Ayrıntı ve endpoint'ler: [docs/SOURCES.md](docs/SOURCES.md).

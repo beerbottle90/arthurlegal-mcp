@@ -76,6 +76,12 @@ MODULES = [
     "rtuk",
     "sayistay",
     "reklam_kurulu",
+    "ysk",
+    "etik_kurulu",
+    "hsk",
+    "aihm_ceviri",
+    "tbmm",
+    "ibk",
 ]
 
 _loaded: Dict[str, Source] = {}
