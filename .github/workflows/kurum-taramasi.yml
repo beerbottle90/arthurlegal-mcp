@@ -52,7 +52,10 @@ jobs:
   tara:
     name: Tara
     runs-on: ubuntu-latest
-    timeout-minutes: 75 # ilk GitHub koşusu 33 dk sürdü: EPDK oradan istek başına ~13 sn yanıt veriyor
+    # EPDK GitHub makinelerine istek başına ~13 sn yanıt veriyor ve sırada sondadır. Koşular: 10.11 33 dk, 16.11
+    # 29 dk, 19.11 66 dk, 23.11 74 dk, 30.11 57 dk; 75 dk sınırı bir yavaş haftada işi keserdi ve bütün kurumların
+    # yeni kararları kaybolurdu (F-387). EPDK ayrı işe alınmadı: iki iş aynı kaydı (kayit.json.gz) yazardı.
+    timeout-minutes: 150
     permissions:
       contents: read
     env:
