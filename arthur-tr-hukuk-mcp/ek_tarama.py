@@ -56,7 +56,7 @@ METINSIZ_KURUMLAR = ("rekabet",)
 # metni gelmemiş Rekabet kararı 10'du; bir koşuda ~7 yeni karar gelir.
 REKABET_ADAY = 40
 # Reklam Kurulu'nda bir koşuda indirilecek en çok bülten (05.12.2026: bülten başına ~2 sn bekleme + indirme,
-# 20 bülten ~2 dk; tarama işinin 75 dk sınırına eklenen pay küçük tutuldu).
+# 20 bülten ~2 dk; tarama işinin süre sınırına eklenen pay küçük tutuldu).
 REKLAM_BULTEN = 20
 
 
