@@ -230,6 +230,16 @@
       "beklenen": [{"kanun_no": "7599"}],
       "kaynak": "T062: kanun numarasıyla TBMM kanun araması (gerekçe yolunun ilk adımı). 7599 TBMM'de 03.12.2026'da kabul edildi; sonuçtaki yururluk alanı Resmî Gazete durumunu söyler (kabul tarihi yürürlük değildir).",
       "olcum": "2026-12-06: sıra 1 (1 sonuç; Resmî Gazete'de henüz yayımlanmadı)."
+    },
+    {
+      "id": "kurum-ibk-rg-tara",
+      "arac": "resmi_gazete_tara",
+      "argumanlar": {"date_from": "2025-04-14", "date_to": "2025-04-18", "tur": "ibk"},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"esas_no": "2021/5", "karar_no": "2024/2"}],
+      "kaynak": "T062: İBK dizini yalnız Resmî Gazete'den kurulur. Beklenen kayıt 16.04.2025 tarihli ve 32872 sayılı Resmî Gazete'deki Danıştay İçtihatları Birleştirme Kurulu kararı (fihristten okundu; PDF taranmış, metin katmanı yok). Zamanlanmış taramanın yerel indeks yolu ağsız uçtan uca testte (test_ibk_taramadan_aramaya_uctan_uca).",
+      "olcum": "2026-12-06: sıra 1 (1 sonuç, 5 gün tarandı; GitHub ABD çıkışından, bu bilgisayardan resmigazete.gov.tr zaman aşımına düştü)."
     }
   ]
 }

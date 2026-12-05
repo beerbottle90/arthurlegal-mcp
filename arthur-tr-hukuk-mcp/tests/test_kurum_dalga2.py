@@ -717,6 +717,36 @@ class SunucuTest(unittest.TestCase):
         self.assertEqual(out["error_code"], "INDEX_EMPTY")
         self.assertNotIn("results", out)
 
+    def test_ibk_taramadan_aramaya_uctan_uca(self):
+        """Zamanlanmış taramanın yolu (crawl.tara_kurum, kaynak damgası) ile dizine giren İBK aranır ve getirilir."""
+        def yanit(yol, _p):
+            if yol.endswith("20250416.htm"):
+                return ornek("rg_ibk_20250416.html")
+            if yol.endswith("20250416-5.htm"):
+                raise net.HttpError(404, yol, b"")
+            if yol.endswith("20250416-5.pdf"):
+                return b"%PDF-1.4 taranmis"
+            raise AssertionError(yol)
+        import ocr as ocr_modulu
+        eski = (ibk._http, ibk.pdf_to_text, ocr_modulu.hazir)
+        ibk._http, ibk.pdf_to_text, ocr_modulu.hazir = SahteHttp(yanit), (lambda b: ("", 3)), (lambda: False)
+        self.addCleanup(lambda: (setattr(ibk, "_http", eski[0]), setattr(ibk, "pdf_to_text", eski[1]),
+                                 setattr(ocr_modulu, "hazir", eski[2])))
+        idx = server._index
+        sonuc, _ = crawl.tara_kurum(idx, "ibk", server.sources.get("ibk"), only_new=True, days=["2025-04-16"],
+                                    log=lambda m: None)
+        idx.db.commit()
+        idx.reindex_fts()
+        self.assertEqual(sonuc["indexed"], 1)
+        out = server.t_kurum_ara({"kurum": "ibk", "query": "Danıştay İçtihatları Birleştirme Kurulu 2021/5"})
+        self.assertNotIn("error_code", out)
+        refs = [r.get("ref") for r in out["results"]]
+        self.assertIn("ibk:20250416-5", refs)
+        g = server.t_kurum_getir({"kurum": "ibk", "id": "ibk:20250416-5"})
+        self.assertEqual(g["metin_kaynagi"], "yerel indeks")
+        self.assertIn("RG 16.04.2025", g["citation"])
+        self.assertIn("resmi_gazete_ek_sayfa(", g["text"])
+
     def test_gerekce_tbmm_yolu(self):
         cagri = {}
         eski = tbmm.gerekce_yolu

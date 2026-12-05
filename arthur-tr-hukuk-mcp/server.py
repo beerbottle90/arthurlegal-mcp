@@ -50,7 +50,7 @@ from sources import bedesten_ictihat, bedesten_mevzuat, anayasa, uyusmazlik, res
 from sources import aihm_ceviri  # noqa: E402
 from textx import HAS_PYPDF  # noqa: E402
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 INDEX_PATH = os.environ.get("INDEX_PATH") or os.path.join(HERE, "data", "index.db")
 
 _index: Optional[retrieval.Index] = None
@@ -452,7 +452,8 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
    Seçim: ysk (Yüksek Seçim Kurulu kararları ve ilke kararları; tur=karar|ilke, karar_no='2026/461')
    Kamu görevlisi etiği: etik_kurulu (etik ihlal ve ilke kararları; yayımlanan seçki, tam arşiv değil)
    Hâkim ve savcı disiplini: hsk (anonimleştirilmiş örnek disiplin kararları ve ilke kararları; seçki)
-   AİHM: aihm_ceviri (Adalet Bakanlığı Türkçe çevirileri; bağlayıcı metin HUDOC'ta, 'kaynak' satırını aktarın;
+   AİHM: aihm_ceviri (Adalet Bakanlığı Türkçe çevirileri, kendi nitelemesiyle 'gayri resmî çeviri', 'resmî çeviri'
+     yazmayın; bağlayıcı metin HUDOC'ta, 'kaynak' satırını aktarın;
      başvuru numarası ve çevirinin kendi notu karar metninden)
    Yasama: tbmm (tur=teklif|rapor|kanun; kanun teklifi, komisyon raporu ve sıra sayısı, kabul edilen kanun).
      Yürürlük YALNIZ Resmî Gazete'den: teklif ve rapor yürürlükte değildir; Resmî Gazete'de yayımlanmamış kanun
@@ -648,8 +649,9 @@ arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 19 
 ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anayasa Mahkemesi · `uyusmazlik_*` ·
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
 kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu, ysk, etik_kurulu, hsk, aihm_ceviri,
-tbmm, ibk) · `semantik_ara` yerel indeks · `status`. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: bağlayıcı
-metin HUDOC'tadır, sonuçtaki `kaynak` satırı aktarılır. `tbmm` yasama belgesidir: yürürlük yalnız Resmî Gazete'den
+tbmm, ibk) · `semantik_ara` yerel indeks · `status`. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
+kendi nitelemesi ("gayri resmî çeviri") aynen aktarılır, "resmî çeviri" yazılmaz; bağlayıcı metin HUDOC'tadır, sonuçtaki
+`kaynak` satırı aktarılır. `tbmm` yasama belgesidir: yürürlük yalnız Resmî Gazete'den
 okunur, teklif ve rapor yürürlükte değildir, Resmî Gazete'de yayımlanmamış kanun yürürlükte değildir (`yururluk` alanı).
 `etik_kurulu` ve `hsk` kurulların yayımladığı seçkidir, tam arşiv değildir (`kapsam`).
 `sayistay` Temyiz Kurulu kararlarıdır (Daire ve Genel Kurul kararları yok). `reklam_kurulu` yerel indekstir: toplantı
