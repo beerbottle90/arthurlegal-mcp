@@ -419,5 +419,24 @@ class OpenAIRoute(unittest.TestCase):
         self.assertEqual(out.get("error", {}).get("code"), -32602, out)
 
 
+
+class OpenAIKurumlar(unittest.TestCase):
+    """T055: ChatGPT ucu (/openai/mcp) dalga 1 kurumlarını /mcp ile aynı listeler ve talimatında adlandırır."""
+
+    def test_openai_kurum_listesi_yeni_kurumlari_tasir(self):
+        arac = {t.name: t for t in OPENAI_TOOLS}
+        self.assertIn("tr_kurum_karari_ara", arac)
+        self.assertIn("tr_kurum_karari_getir", arac)
+        out = arac["tr_kurum_listesi"].handler({})
+        if isinstance(out, dict) and "content" in out:
+            out = json.loads(out["content"][0]["text"])
+        tur = {k["key"]: k["tur"] for k in out["kurumlar"]}
+        for anahtar in ("tihek", "tbb_disiplin", "rtuk", "sayistay"):
+            self.assertEqual(tur.get(anahtar), "canlı", anahtar)
+        self.assertEqual(tur.get("reklam_kurulu"), "yerel indeks")
+        for ad in ("TİHEK", "RTÜK", "Sayıştay", "Reklam Kurulu", "TBB"):
+            self.assertIn(ad, OPENAI_TEXT, ad)
+
+
 if __name__ == "__main__":
     unittest.main()

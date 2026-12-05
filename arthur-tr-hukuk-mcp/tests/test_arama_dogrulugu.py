@@ -79,6 +79,14 @@ class Degerlendir(unittest.TestCase):
         self.assertEqual(ad.degerlendir(kalem, dort)["sinif"], "KALDI")
 
 
+class Secim(unittest.TestCase):
+    def test_yerel_indeks_kalemi_yalniz_istenince(self):
+        kalemler = [{"id": "a"}, {"id": "b", "yerel_indeks": True}]
+        self.assertEqual([k["id"] for k in ad.secilenler(kalemler)], ["a"])
+        self.assertEqual([k["id"] for k in ad.secilenler(kalemler, yerel_indeks=True)], ["a", "b"])
+        self.assertEqual([k["id"] for k in ad.secilenler(kalemler, ["b"], True)], ["b"])
+
+
 class Cikis(unittest.TestCase):
     def test_kodlar(self):
         self.assertEqual(ad.cikis_kodu([{"sinif": "GECTI"}]), 0)

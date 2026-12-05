@@ -96,6 +96,8 @@ class TaramaTest(unittest.TestCase):
                                 _belge("rekabet:3", "rekabet", "Yeni birleşme", "Yeni birleşme", "2026-11-06")],
                                metinler={"2": UZUN + "kartel", "3": ""}),
             "epdk": _Kaynak([]),
+            "reklam_kurulu": _Kaynak([dict(_belge("reklam_kurulu:374:2026/1294", "reklam_kurulu", "Şikâyet edilen",
+                                                  "Dosya No: 2026/1294", "2026-10-08"), _onek="reklam_kurulu:374:")]),
         }
         self._eski = sources.load_all
         sources.load_all = lambda: self.kaynaklar           # crawl._backfill kaynağı buradan alır
@@ -114,6 +116,7 @@ class TaramaTest(unittest.TestCase):
         self.assertEqual(p["sigorta_tahkim"], {"issues": [66, 67]})       # kayıttaki son sayı ve bir sonraki
         self.assertEqual(p["epdk"], {"fetch_text": True})
         self.assertEqual(p["spk"], {"years": [2026]})
+        self.assertEqual(p["reklam_kurulu"], {"limit": ek_tarama.REKLAM_BULTEN})
         self.assertEqual(dict(ek_tarama.plan(self.kayit, time.strptime("2027-01-03", "%Y-%m-%d")))["spk"],
                          {"years": [2026, 2027]})
 
@@ -123,8 +126,9 @@ class TaramaTest(unittest.TestCase):
         self.assertEqual(ozet["dosya"], "2026-11-13-2.jsonl.gz")
         baslik, belgeler = E.dosya_oku(os.path.join(cikti, AD, "ek", ozet["dosya"]), AD)
         refler = {b["ref"]: b for b in belgeler}
-        self.assertEqual(set(refler), {"kvkk:9", "bddk:2", "spk:2026/2:0", "rekabet:3", "rekabet:2"})
-        self.assertEqual((baslik["yeni"], baslik["degisen"]), (4, 1))
+        self.assertEqual(set(refler), {"kvkk:9", "bddk:2", "spk:2026/2:0", "rekabet:3", "rekabet:2",
+                                       "reklam_kurulu:374:2026/1294"})
+        self.assertEqual((baslik["yeni"], baslik["degisen"]), (5, 1))
         self.assertEqual(refler["rekabet:2"]["body"], UZUN + "kartel")      # metni gelen eski karar
         self.assertEqual(refler["rekabet:2"]["citation"], "rekabet:2 atfı")  # öteki alanlar kayıttan
         self.assertEqual(refler["rekabet:3"]["body"], "Yeni birleşme")       # metni henüz yok
@@ -145,13 +149,14 @@ class TaramaTest(unittest.TestCase):
         self.assertTrue(self.kaynaklar["epdk"].secenek["fetch_text"])
 
         yeni_kayit = E.kayit_oku(os.path.join(cikti, AD, "ek", E.KAYIT_ADI), AD)
-        self.assertEqual(yeni_kayit["belge"], 9)
+        self.assertEqual(yeni_kayit["belge"], 10)
+        self.assertEqual(k["reklam_kurulu"]["yeni"], 1)
         self.assertEqual([b["ref"] for b in yeni_kayit["metinsiz"]], ["rekabet:3"])
         self.assertIn("kvkk:9", yeni_kayit["kurumlar"]["kvkk"]["refler"])
 
         # Ek tabana uygulanınca yeni belgeler aranabilir, metni gelen kararın gövdesi değişir.
         ozet_u = E.uygula(self.indeks, os.path.join(cikti, AD, "ek"), AD, log=lambda m: None)
-        self.assertEqual((ozet_u["yeni"], ozet_u["degisen"]), (4, 1))
+        self.assertEqual((ozet_u["yeni"], ozet_u["degisen"]), (5, 1))
         idx = retrieval.Index(self.indeks)
         self.assertEqual(idx.get("rekabet:2")["body"], UZUN + "kartel")
         self.assertEqual(idx._lexical_ladder("Kuruluş izni", {}, 5)[0], "all words")
@@ -161,7 +166,7 @@ class TaramaTest(unittest.TestCase):
         cikti = os.path.join(self.dizin, "kuru")
         ozet = ek_tarama.tara(self.veri, cikti, kuru=True, tarih="2026-11-13", aralik=0, kaynaklar=self.kaynaklar)
         self.assertIsNone(ozet["dosya"])
-        self.assertEqual(ozet["belge"], 5)
+        self.assertEqual(ozet["belge"], 6)
         self.assertFalse(os.path.exists(cikti))
 
     def test_kayit_yoksa_acik_hata(self):

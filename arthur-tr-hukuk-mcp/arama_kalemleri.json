@@ -88,6 +88,57 @@
       "beklenen": [{"decision_no": "2024/1393"}],
       "kaynak": "issue #78: kvkk.gov.tr 17.11.2026'daki sertifika yenilemesinden beri ara sertifikayı göndermiyor, KVKK araçları 18.11'den beri TLS hatası veriyordu; KVKK istemcisine yalnız kendi alan adı için GlobalSign ara sertifikası eklendi. Beklenen kararın başlığı 'AÇIK RIZA ŞARTINA BAĞLANMASINA İLİŞKİN ŞİKÂYET' (kurum_karari_getir ile metinden okundu).",
       "olcum": "2026-11-24: sıra 1 (10 liste sayfası, 14 sonuç). Düzeltme öncesi: KVKK araması 18.11.2026'dan beri TLS hatası veriyordu (issue #78), kalem ERISIM olurdu."
+    },
+    {
+      "id": "kurum-tihek-naklen",
+      "arac": "kurum_karari_ara",
+      "argumanlar": {"kurum": "tihek", "query": "naklen atanma", "year": 2026, "limit": 10},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"karar_no": "2026/1128", "id": "j3lyua.pdf"}],
+      "kaynak": "T055: TİHEK kurum_karari_ara'ya eklendi. Beklenen karar 1. Daire'nin engellilik temelinde naklen atanma başvurusu kararı (kurum_karari_getir ile PDF'ten okundu: Karar Numarası 2026/1128).",
+      "olcum": "2026-12-05: sıra 1 (3 sonuç)."
+    },
+    {
+      "id": "kurum-tbb-karar-no",
+      "arac": "kurum_karari_ara",
+      "argumanlar": {"kurum": "tbb_disiplin", "query": "2026/773"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"karar_no": "2026/773", "esas_no": "2026/549"}],
+      "kaynak": "T055: TBB Disiplin Kurulu eklendi. Karar numarasıyla arama (kurumun kendi süzgeci konu, karar no ve esas noda arar).",
+      "olcum": "2026-12-05: sıra 1 (1 sonuç)."
+    },
+    {
+      "id": "kurum-rtuk-metin",
+      "arac": "kurum_karari_ara",
+      "argumanlar": {"kurum": "rtuk", "query": "Metro Morning", "date_from": "2025-11-01", "date_to": "2025-11-30"},
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [{"toplanti_no": "2025/46", "karar_no": "9"}],
+      "kaynak": "T055: RTÜK eklendi. Karar metninde geçen program adıyla aramanın formdan geçtiğini ölçer (kurum_karari_getir ile metinden okundu).",
+      "olcum": "2026-12-05: sıra 1 (1 sonuç)."
+    },
+    {
+      "id": "kurum-sayistay-metin",
+      "arac": "kurum_karari_ara",
+      "argumanlar": {"kurum": "sayistay", "query": "oy verme kabini", "daire": 7, "limit": 10},
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [{"id": "32630"}],
+      "kaynak": "T055: Sayıştay Temyiz Kurulu yeniden eklendi (sayfanın kendi formu, jeton ve çerez). Beklenen karar oy verme kabinlerinin kaybına ilişkin temyiz kararı (kurum_karari_getir: tutanak 59354, 20.05.2026).",
+      "olcum": "2026-12-05: sıra 1 (1 sonuç)."
+    },
+    {
+      "id": "kurum-reklam-indeks",
+      "arac": "kurum_karari_ara",
+      "yerel_indeks": true,
+      "argumanlar": {"kurum": "reklam_kurulu", "query": "Selfy Merhaba 50 GB Paketi"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"ref": "reklam_kurulu:374:2026/1294"}],
+      "kaynak": "T055: Reklam Kurulu yerel indeksle eklendi. Beklenen kayıt 374 sayılı toplantı bülteninin ilk dosyası (bültenden okundu: Dosya No 2026/1294). Yalnız yerel indeksi olan uçta koşar (--yerel-indeks).",
+      "olcum": "2026-12-05: sıra 1 (yerel arka uç; indekste yalnız canlı 374. bülten, 162 kayıt; vektörsüz sözcük araması)."
     }
   ]
 }

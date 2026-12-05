@@ -33,10 +33,15 @@ import urllib.request
 import zlib
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
-__all__ = ["Http", "HttpError", "TokenBucket", "UA", "chain_context", "decode", "qs"]
+__all__ = ["ACIK_UA", "Http", "HttpError", "TokenBucket", "UA", "chain_context", "decode", "qs"]
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36")
+
+# The client name the institution adapters added in T055 send (Kamu Denetçiliği, TİHEK, TBB Disiplin, RTÜK,
+# Reklam Kurulu, Sayıştay): it says who is asking. Short on purpose: barobirlik.org.tr's firewall turns away a
+# name that carries an address, and a name it lets through is not changed to slip past a later rule.
+ACIK_UA = "ArthurLegal-mcp/1.0"
 
 DEFAULT_TIMEOUT = float(os.environ.get("HTTP_TIMEOUT", "60"))
 

@@ -55,6 +55,9 @@ METINSIZ_KURUMLAR = ("rekabet",)
 # Metin tamamlamada bir koşuda en çok bu kadar aday (en yeni karar tarihinden geriye). 10.11.2026'da
 # metni gelmemiş Rekabet kararı 10'du; bir koşuda ~7 yeni karar gelir.
 REKABET_ADAY = 40
+# Reklam Kurulu'nda bir koşuda indirilecek en çok bülten (05.12.2026: bülten başına ~2 sn bekleme + indirme,
+# 20 bülten ~2 dk; tarama işinin 75 dk sınırına eklenen pay küçük tutuldu).
+REKLAM_BULTEN = 20
 
 
 def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> List[tuple]:
@@ -78,6 +81,9 @@ def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> Lis
         ("bddk", {}),
         ("spk", {"years": yillar}),
         ("sigorta_tahkim", {"issues": [son, son + 1]}),
+        # Reklam Kurulu: tek liste sayfası, toplantı başına bir bülten; kayıtta olmayan bültenler en yeniden
+        # geriye, koşu başına en çok REKLAM_BULTEN (225 bültenlik geçmiş birkaç koşuda dolar, sonra ayda ~1).
+        ("reklam_kurulu", {"limit": REKLAM_BULTEN}),
         ("rekabet", {"pages": 10}),
         ("epdk", {"fetch_text": True}),
     ]

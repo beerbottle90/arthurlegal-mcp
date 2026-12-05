@@ -429,6 +429,15 @@ comes from a 120-query known-item measurement over the six local indexes
 alone. With numpy installed (the image has it) the semantic scan is about six
 times faster; without it the ranking is the same.
 
+## Changes since 1.13.0 (1.14.0)
+
+- Turkish backend 0.9.0: `tr_kurum_karari_ara`, `tr_kurum_karari_getir` and `tr_kurum_listesi` cover five more
+  bodies (thirteen in all): TİHEK, the TBB Disciplinary Board, the RTÜK Supreme Council and the Court of Accounts
+  Appeals Board are searched live; the Advertising Board's bulletins are a local index that grows through the
+  `veri/ek` append path. `tr_kurum_listesi` says for each body whether it is live, a local index or both. No new
+  tool; the tool counts of `/mcp`, `/directory/mcp` and `/openai/mcp` are unchanged, and `/openai/mcp` lists the
+  same bodies. See `arthur-tr-hukuk-mcp/CHANGELOG.md` and `arthur-tr-hukuk-mcp/docs/SOURCES.md`.
+
 ## Changes since 1.12.1 (1.13.0)
 
 These went live after 17.11.2026 while the number stayed 1.12.1; 1.13.0 names them:

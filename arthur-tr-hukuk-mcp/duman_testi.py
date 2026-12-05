@@ -104,6 +104,11 @@ KONTROLLER: List[Kontrol] = [
         ("btk", {"query": "tarife"}, "pdf_url"),
         ("gib", {"query": "gelir vergisi"}, "ozelge_no"),
         ("sigorta_tahkim", {"query": "kasko"}, "issue"),
+        # T055 dalga 1. Reklam Kurulu yalnız yerel indekste: CI'da açılan arka ucun indeksi boş, burada yok.
+        ("tihek", {"query": "ayrımcılık"}, "id"),
+        ("tbb_disiplin", {"query": "reklam"}, "id"),
+        ("rtuk", {}, "id"),
+        ("sayistay", {"query": "ihale"}, "id"),
     )
 ]
 
