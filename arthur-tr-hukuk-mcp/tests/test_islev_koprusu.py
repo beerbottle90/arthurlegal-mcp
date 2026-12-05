@@ -6,7 +6,8 @@ işlevlerin hiçbirini koşmuyordu (T059). Bu modül klasördeki her test_*.py d
 işlevlerini FunctionTestCase olarak ekler; yeni yazılan düz işlevler de kendiliğinden CI'a girer.
 
 pytest ile koşulduğunda bu dosya test toplamaz (test_ adlı işlevi yok); işlevleri pytest kendisi bulur.
-Zorunlu argüman (pytest fixture) isteyen bir işlev sessizce atlanmaz, kırmızı bir test olarak görünür.
+Zorunlu argüman (pytest fixture) isteyen, `async def` ile yazılmış ya da `yield` içeren bir işlev sessizce
+atlanmaz ve gövdesi koşmadan yeşil sayılmaz: kendi iletisiyle kırmızı bir test olarak görünür.
 """
 import importlib
 import inspect
@@ -36,10 +37,25 @@ def _zorunlu_argumanlar(f):
             if p.default is p.empty and p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
 
 
-def _kosulamaz(f, adlar):
+def _engel(f):
+    """Köprünün düz çağrıyla koşamayacağı işlevin nedeni; koşabiliyorsa None."""
+    ad = "%s.%s" % (f.__module__, f.__name__)
+    if inspect.iscoroutinefunction(f) or inspect.isasyncgenfunction(f):
+        return ("%s async def ile yazılmış; köprü dönen coroutine'i beklemez, gövde koşmaz. Eşzamanlı işlev "
+                "yazın ya da IsolatedAsyncioTestCase kullanın." % ad)
+    if inspect.isgeneratorfunction(f):
+        return ("%s yield içeriyor; köprü dönen generator'ı dolaşmaz, gövde koşmaz (pytest de toplamaz). "
+                "yield'i kaldırın." % ad)
+    adlar = _zorunlu_argumanlar(f)
+    if adlar:
+        return ("%s zorunlu argüman istiyor (%s); unittest köprüsü koşamaz. Varsayılan değer verin ya da "
+                "TestCase sınıfına çevirin." % (ad, ", ".join(adlar)))
+    return None
+
+
+def _kosulamaz(f, mesaj):
     def kosulamaz():
-        raise AssertionError("%s.%s zorunlu argüman istiyor (%s); unittest köprüsü koşamaz. Varsayılan değer "
-                             "verin ya da TestCase sınıfına çevirin." % (f.__module__, f.__name__, ", ".join(adlar)))
+        raise AssertionError(mesaj)
     kosulamaz.__module__ = f.__module__
     kosulamaz.__name__ = f.__name__
     return kosulamaz
@@ -60,6 +76,6 @@ def load_tests(loader, standard_tests, pattern):
             continue
         modul = importlib.import_module(ad)
         for f in islevler(modul):
-            adlar = _zorunlu_argumanlar(f)
-            suite.addTest(_Islev(_kosulamaz(f, adlar) if adlar else f))
+            mesaj = _engel(f)
+            suite.addTest(_Islev(_kosulamaz(f, mesaj) if mesaj else f))
     return suite
