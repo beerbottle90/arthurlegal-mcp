@@ -579,6 +579,58 @@ def test_mevzuat_ayni_adli_grup_kanun_degilse_not_kanun_demez():
     assert "Aynı adlı 2 mevzuat kaydı" in r["same_title_note"] and "kanun" not in r["same_title_note"].lower()
 
 
+def _vuk_tebligleri(n):
+    """Canlı, 2026-12-05 (T061 qa r2): türsüz "Vergi Usul Kanunu" ilk sayfası yalnız tebliğ, total 201."""
+    return [{"mevzuatId": str(900 + i), "mevzuatNo": str(593 - i), "mevzuatTur": {"name": "TEBLIGLER"},
+             "mevzuatAdi": "VERGİ USUL KANUNU GENEL TEBLİĞİ (SIRA NO: %d)" % (593 - i),
+             "resmiGazeteTarihi": "2025-01-01T00:00:00", "resmiGazeteSayisi": str(32000 - i)} for i in range(n)]
+
+
+def test_mevzuat_tam_baslik_sayfada_yoksa_not_ek_istek_yok_sira_ayni():
+    """T061 qa r2 G1: sayfa 1'de birebir başlık yok, total sayfadan büyük: not; ek istek ve sıra değişikliği yok."""
+    sayfa = _vuk_tebligleri(10)
+    with _SahteBedesten([sayfa], toplam=201) as b:
+        r = _mv.search({"query": "Vergi Usul Kanunu"})
+    assert len(b.istekler) == 1
+    assert [str(x["number"]) for x in r["results"]] == [str(593 - i) for i in range(10)]
+    assert r["title_match"] == 0 and "same_title" not in r
+    n = r["title_match_note"]
+    assert n.startswith("Bu sayfada tam bu başlıkta") and "sonraki sayfalarda olabilir" in n
+    assert "types=['KANUN'] ya da number" in n and "toplam 201" in n
+
+
+def test_mevzuat_tam_baslik_hic_yoksa_not_tum_sonuc_tarandi_der():
+    with _SahteBedesten([], hepsi=_vuk_tebligleri(12)) as b:
+        r = _mv.search({"query": "Vergi Usul Kanunu", "types": ["KANUN"]})
+    assert [i["pageSize"] for i in b.istekler] == [10, 20]       # r2 grup araması, yeni istek yok
+    n = r["title_match_note"]
+    assert n.startswith("Bu aramada tam bu başlıkta") and "sonraki sayfalarda" not in n
+    assert "number ile arayın" in n and "types=" not in n
+
+
+def test_mevzuat_tam_baslik_notu_tek_sayfada_ve_eslesmede_yok():
+    with _SahteBedesten([_vuk_tebligleri(3)]):
+        r = _mv.search({"query": "Vergi Usul Kanunu"})
+    assert "title_match_note" not in r and "title_match" not in r     # total sayfaya eşit: her şey görünüyor
+    with _SahteBedesten([_is_kanunu_kayitlari()[1:2]], toplam=_mv.PAGE_MAX + 5):
+        r = _mv.search({"query": "İş Kanunu", "page_size": 1})
+    assert "title_match_note" not in r and r["title_match"] == 1
+
+
+def test_mevzuat_ayni_ad_notu_belirtme_eki():
+    """T061 qa r2 nit: "Doğru kanunu numarasıyla", öteki gruplarda "Doğru kaydı numarasıyla"."""
+    with _SahteBedesten([_is_kanunu_kayitlari()], metinler={"103054": _KUNYE_4857}):
+        r = _mv.search({"query": "İş Kanunu", "types": ["KANUN"]})
+    assert "Doğru kanunu numarasıyla seçin" in r["same_title_note"]
+    def y(mid, no, sayi):
+        return {"mevzuatId": mid, "mevzuatNo": no, "mevzuatAdi": "ÖRNEK YÖNETMELİK",
+                "mevzuatTur": {"name": "YONETMELIK"}, "resmiGazeteTarihi": "2013-11-02T00:00:00",
+                "resmiGazeteSayisi": sayi}
+    with _SahteBedesten([[y("1", 1, "26510"), y("2", 2, "28809")]]):
+        r = _mv.search({"query": "Örnek Yönetmelik"})
+    assert "Doğru kaydı numarasıyla seçin" in r["same_title_note"]
+
+
 def test_mevzuat_sorgusuz_liste_tur_veya_tarihle_olur():
     with _SahteBedesten([[_kayit(1, "KKY", "ARI ZEHRİNİN TOPLANMASINA İLİŞKİN YÖNETMELİK")]]) as b:
         r = _mv.search({"types": ["KKY"], "rg_date_from": "2026-07-01"})

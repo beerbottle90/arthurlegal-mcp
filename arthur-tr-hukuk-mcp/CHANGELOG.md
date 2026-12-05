@@ -17,6 +17,12 @@
   istek yok, `same_title_page_note` uyarır. Doğruluk kalemi `mevzuat-ara-is-kanunu-kucuk-sayfa` (page_size 2).
 - Aynı adlı grupta önce resmî tür (MULGA kayıt sonda), sonra RG sayısı. Grup kanun değilse not "mevzuat kaydı"
   der.
+- Başlık aramasında sayfa 1'de sorguyla birebir aynı başlıklı kayıt yoksa ve toplam sayfadan büyükse
+  `title_match: 0` ve `title_match_note`: bu sayfada (ya da 20'ye sığan aramada hiç) tam bu başlıkta kayıt yok,
+  kanunu `types=['KANUN']` ya da `number` ile arayın. Ek istek yok, sıra değişmez ("Vergi Usul Kanunu" türsüz
+  total 201, ilk sayfa yalnız tebliğ). Not metninde "Doğru kanunu / kaydı numarasıyla".
+- Arama doğruluk testi kalemi isteğe bağlı `yanit_icerir` alır (üst düzey alanda beklenen metin); kalem
+  `mevzuat-ara-vuk-tursuz-not`.
 
 ### 0.9.0: kurum kararları dalga 1 (T055)
 

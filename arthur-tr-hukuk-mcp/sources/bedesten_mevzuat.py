@@ -782,12 +782,26 @@ def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]], data: Optional[Dict[str
     anahtar = _ad_anahtari(q)
     if not anahtar:
         return {}
+    sayfadaki = len(items)
     eklenen, harcanan, sayfa_notu = ([], 0, "") if data is None else _ayni_ad_sonraki_sayfalardan(
         q, data, total, items)
     items.extend(eklenen)
     tam = [r for r in items if _ad_anahtari(r.get("title")) == anahtar]
     if not tam:
-        return {"same_title_page_note": sayfa_notu} if sayfa_notu else {}
+        ek0: Dict[str, Any] = {"same_title_page_note": sayfa_notu} if sayfa_notu else {}
+        if data is not None and total > sayfadaki:
+            # T061 qa r2 G1: sayfa 1'de tam bu başlıkta kayıt yokken (ör. "Vergi Usul Kanunu" türsüz: yalnız
+            # tebliğler) sonuç kanun bulunmuş gibi görünmesin. Ek istek yok, sıra değişmez.
+            hepsi_tarandi = total <= PAGE_MAX
+            turlu = "KANUN" in (data.get("mevzuatTurList") or [])
+            ek0["title_match"] = 0
+            ek0["title_match_note"] = (
+                "%s tam bu başlıkta (\"%s\") kayıt yok; sonuçlar yalnız başlığında bu ifade geçen kayıtlar "
+                "(toplam %d)%s. Kanunun kendisini %s ile arayın." % (
+                    "Bu aramada" if hepsi_tarandi else "Bu sayfada", q, total,
+                    "" if hepsi_tarandi else "; aradığınız kanun sonraki sayfalarda olabilir",
+                    "number" if turlu else "types=['KANUN'] ya da number"))
+        return ek0
     items[:] = tam + [r for r in items if _ad_anahtari(r.get("title")) != anahtar]
     ek: Dict[str, Any] = {"title_match": len(tam)}
     if eklenen:
@@ -833,7 +847,7 @@ def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]], data: Optional[Dict[str
                                            _tr_date(r["rg_date"]) + "/" if r.get("rg_date") else "sayı ",
                                            r.get("rg_number")) for r in tam)
     hepsi_kanun = all(t == "KANUN" for t in turler)
-    ad, tekil = ("kanun", "kanun") if hepsi_kanun else ("mevzuat kaydı", "kayıt")
+    ad, tekil, belirtme = ("kanun", "kanun", "kanunu") if hepsi_kanun else ("mevzuat kaydı", "kayıt", "kaydı")
     if sirali:
         sira = ("Sıra önce resmî türe (MULGA kayıt sonda), sonra Resmî Gazete sayısına göredir (resmî alanlar; "
                 "yeni yayım önce)." if mulga_var else
@@ -848,7 +862,7 @@ def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]], data: Optional[Dict[str
         "o %s doğrulayın." % (
             len(tam), ad, kunye, sira,
             " MULGA kayıt yürürlükten kaldırılmış hükümlerdir." if mulga_var else "",
-            tekil, tekil, "kanunda" if hepsi_kanun else "kayıtta"))
+            tekil, belirtme, "kanunda" if hepsi_kanun else "kayıtta"))
     if eklenen:
         ek["same_title_note"] += (" %s sonraki sayfadaydı; bu sayfaya eklendi (sonraki sayfada yeniden "
                                   "görünebilir)." % ", ".join(ek["same_title_added"]))

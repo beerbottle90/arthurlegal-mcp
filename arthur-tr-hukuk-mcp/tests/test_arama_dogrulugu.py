@@ -79,6 +79,26 @@ class Degerlendir(unittest.TestCase):
         self.assertEqual(ad.degerlendir(kalem, dort)["sinif"], "KALDI")
 
 
+class YanitIcerir(unittest.TestCase):
+    """T061 qa r2: kalem, satırların yanında yanıtın üst düzey alanında metin de isteyebilir (uyarı notu)."""
+    K = {"id": "n", "arac": "mevzuat_ara", "argumanlar": {}, "ilk_n": 1, "en_az": 1,
+         "beklenen": [{"type": "TEBLIGLER"}], "yanit_icerir": {"title_match_note": "types=['KANUN']"}}
+
+    def test_not_varsa_gecer(self):
+        sonuc = {"results": [{"type": "TEBLIGLER"}], "title_match_note": "... types=['KANUN'] ya da number ..."}
+        self.assertEqual(ad.degerlendir(self.K, sonuc)["sinif"], "GECTI")
+
+    def test_not_yoksa_kalir(self):
+        s = ad.degerlendir(self.K, {"results": [{"type": "TEBLIGLER"}]})
+        self.assertEqual(s["sinif"], "KALDI")
+        self.assertIn("title_match_note", s["ayrinti"])
+
+    def test_alan_yoksa_eski_davranis(self):
+        k = dict(self.K)
+        del k["yanit_icerir"]
+        self.assertEqual(ad.degerlendir(k, {"results": [{"type": "TEBLIGLER"}]})["sinif"], "GECTI")
+
+
 class Secim(unittest.TestCase):
     def test_yerel_indeks_kalemi_yalniz_istenince(self):
         kalemler = [{"id": "a"}, {"id": "b", "yerel_indeks": True}]
@@ -117,6 +137,7 @@ class KalemDosyasi(unittest.TestCase):
                 self.assertGreaterEqual(k["ilk_n"], 1)
                 # Beklenen kayıt ölçülmeden yazılmaz.
                 self.assertTrue(k.get("olcum") and k.get("kaynak"))
+                self.assertTrue(all(isinstance(v, str) and v for v in (k.get("yanit_icerir") or {}).values()))
 
 
 if __name__ == "__main__":
