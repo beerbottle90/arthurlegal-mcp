@@ -90,6 +90,16 @@
       "olcum": "2026-12-05: düzeltmeyle 4857 sıra 1, 1475 sıra 2 (yerel arka uç, canlı Bedesten); master koduyla KALDI (sıra 1: 6552, 4857 üçüncü)."
     },
     {
+      "id": "mevzuat-ara-is-kanunu-kucuk-sayfa",
+      "arac": "mevzuat_ara",
+      "argumanlar": {"query": "İş Kanunu", "types": ["KANUN"], "page_size": 2},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"number": "4857", "title": "İŞ KANUNU"}],
+      "kaynak": "T061 qa r1 G1: page_size 2 ile ilk sayfa 6552 ve 1475'ti, 4857 ikinci sayfada ve not yoktu; 1475 öndeymiş gibi görünüyordu. Toplam tek büyük sayfaya sığıyorsa aynı arama bir kez 20'lik sayfayla yapılır, aynı adlı kayıtlar bu sayfaya eklenir ve resmî alanlarla dizilir. ilk_n 1: 4857 birinci.",
+      "olcum": "2026-12-05: düzeltmeyle 4857 sıra 1, 1475 sıra 2, 4857 sonraki sayfadan eklendi (yerel arka uç, canlı Bedesten); master koduyla (1777b1f) KALDI (ilk sayfa 6552 ve 1475, 4857 yok)."
+    },
+    {
       "id": "kurum-kvkk-acik-riza",
       "arac": "kurum_karari_ara",
       "argumanlar": {"kurum": "kvkk", "query": "açık rıza", "scan_pages": 10, "limit": 20},

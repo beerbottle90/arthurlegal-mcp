@@ -744,21 +744,61 @@ def _rg_tarihi_metinden(satir: Dict[str, Any]) -> str:
         return ""
 
 
-def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Başlığı sorguyla birebir aynı kayıtları öne alır; aynı adlı birden çok kayıt varsa onları RG sayısına
-    göre (yeni yayım önce) dizer ve not döndürür. ``items`` yerinde değişir."""
+def _ayni_ad_sonraki_sayfalardan(q: str, data: Dict[str, Any], total: int,
+                                 items: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], int, str]:
+    """Küçük page_size aynı adlı grubu bölmesin (T061 G1): ilk sayfanın ötesinde kayıt varsa ve toplam tek
+    büyük sayfaya sığıyorsa aynı aramayı bir kez en büyük sayfa boyuyla yapar ve başlığı sorguyla birebir aynı
+    olup bu sayfada olmayan kayıtları döndürür. Sıra uydurulmaz; kayıtlar Bedesten'in kendi cevabından gelir.
+    Döner: (eklenecek satırlar, kullanılan istek sayısı, not)."""
+    anahtar = _ad_anahtari(q)
+    if not anahtar or total <= len(items):
+        return [], 0, ""
+    if total > PAGE_MAX:
+        if any(_ad_anahtari(r.get("title")) == anahtar for r in items):
+            return [], 0, ("Toplam %d kayıt tek sayfaya sığmıyor: aynı adlı başka kayıtlar sonraki sayfalarda "
+                           "olabilir. Daha dar bir ad ya da number ile arayın." % total)
+        return [], 0, ""
+    try:
+        d = _call("/searchDocuments", dict(data, pageSize=PAGE_MAX, pageNumber=1), paging=True) or {}
+    except HttpError as exc:
+        return [], 1, "Aynı adlı kayıtlar sonraki sayfalardan tamamlanamadı (%s); page_size=20 ile arayın." % exc
+    var = {str(r.get("mevzuat_id")) for r in items}
+    eklenecek: List[Dict[str, Any]] = []
+    for m in d.get("mevzuatList") or []:
+        _kayit_hatirla(m)
+        r = _satir(m)
+        if str(r.get("mevzuat_id")) not in var and _ad_anahtari(r.get("title")) == anahtar:
+            r["moved_from_later_page"] = True
+            eklenecek.append(r)
+    return eklenecek, 1, ""
+
+
+def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]], data: Optional[Dict[str, Any]] = None,
+                    total: int = 0) -> Dict[str, Any]:
+    """Başlığı sorguyla birebir aynı kayıtları öne alır; aynı adlı birden çok kayıt varsa onları önce resmî
+    tür alanına (MULGA en sonda, ``_TUR_ONCELIK``), sonra RG sayısına göre (yeni yayım önce) dizer ve not
+    döndürür. ``data`` ve ``total`` verilirse sonraki sayfalardaki aynı adlı kayıtlar bu sayfaya eklenir.
+    ``items`` yerinde değişir."""
     anahtar = _ad_anahtari(q)
     if not anahtar:
         return {}
+    eklenen, harcanan, sayfa_notu = ([], 0, "") if data is None else _ayni_ad_sonraki_sayfalardan(
+        q, data, total, items)
+    items.extend(eklenen)
     tam = [r for r in items if _ad_anahtari(r.get("title")) == anahtar]
     if not tam:
-        return {}
+        return {"same_title_page_note": sayfa_notu} if sayfa_notu else {}
     items[:] = tam + [r for r in items if _ad_anahtari(r.get("title")) != anahtar]
     ek: Dict[str, Any] = {"title_match": len(tam)}
+    if eklenen:
+        ek["same_title_added"] = [str(r.get("number")) for r in eklenen]
+    if sayfa_notu:
+        ek["same_title_page_note"] = sayfa_notu
     if len(tam) < 2:
         return ek
     tamamlanan: List[str] = []
-    for r in [r for r in tam if not r.get("rg_date") and _rg_sayi_int(r.get("rg_number"))][:_AYNI_AD_TAMAMLA]:
+    butce = max(0, _AYNI_AD_TAMAMLA - harcanan)
+    for r in [r for r in tam if not r.get("rg_date") and _rg_sayi_int(r.get("rg_number"))][:butce]:
         try:
             tarih = _rg_tarihi_metinden(r)
         except Exception:  # noqa: BLE001 (tamamlanamadı; kayıt olduğu gibi kalır)
@@ -778,19 +818,40 @@ def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
         tamamlanan.append(str(r.get("number")))
     sayilar = [_rg_sayi_int(r.get("rg_number")) for r in tam]
     sirali = all(s is not None for s in sayilar)
+    turler = [str(r.get("type") or "") for r in tam]
+    mulga_var = "MULGA" in turler and len(set(turler)) > 1
+
+    def tur_sirasi(r: Dict[str, Any]) -> int:
+        return _TUR_ONCELIK.get(r.get("type") or "", 50)
+
     if sirali:
-        tam.sort(key=lambda r: _rg_sayi_int(r.get("rg_number")) or 0, reverse=True)
-        items[:len(tam)] = tam
-    kunye = ", ".join("%s (RG %s%s)" % (r.get("number"), _tr_date(r["rg_date"]) + "/" if r.get("rg_date") else "sayı ",
-                                         r.get("rg_number")) for r in tam)
+        tam.sort(key=lambda r: (tur_sirasi(r), -(_rg_sayi_int(r.get("rg_number")) or 0)))
+    else:
+        tam.sort(key=tur_sirasi)        # tür resmî alandır; aynı türde Bedesten sırası korunur
+    items[:len(tam)] = tam
+    kunye = ", ".join("%s%s (RG %s%s)" % (r.get("number"), " MULGA" if r.get("type") == "MULGA" else "",
+                                           _tr_date(r["rg_date"]) + "/" if r.get("rg_date") else "sayı ",
+                                           r.get("rg_number")) for r in tam)
+    hepsi_kanun = all(t == "KANUN" for t in turler)
+    ad, tekil = ("kanun", "kanun") if hepsi_kanun else ("mevzuat kaydı", "kayıt")
+    if sirali:
+        sira = ("Sıra önce resmî türe (MULGA kayıt sonda), sonra Resmî Gazete sayısına göredir (resmî alanlar; "
+                "yeni yayım önce)." if mulga_var else
+                "Sıra Resmî Gazete sayısına göredir (resmî alan; yeni yayım önce).")
+    else:
+        sira = ("Sıra yalnız resmî türe göre değişti (MULGA kayıt sonda); kayıtlardan birinin RG sayısı yok."
+                if mulga_var else "Sıra değiştirilmedi: kayıtlardan birinin RG sayısı yok.")
     ek["same_title"] = [str(r.get("number")) for r in tam]
     ek["same_title_note"] = (
-        "Aynı adlı %d kanun: %s. %s Bedesten kaydında yürürlük alanı yoktur: yeni kanun eskisini tümüyle "
-        "kaldırmamış olabilir. Doğru kanunu numarasıyla seçin ve maddeyi tr_mevzuat_madde_getir(number=…) ile "
-        "o kanunda doğrulayın." % (
-            len(tam), kunye,
-            "Sıra Resmî Gazete sayısına göredir (resmî alan; yeni yayım önce)." if sirali else
-            "Sıra değiştirilmedi: kayıtlardan birinin RG sayısı yok."))
+        "Aynı adlı %d %s: %s. %s%s Bedesten kaydında yürürlük alanı yoktur: yeni %s eskisini tümüyle "
+        "kaldırmamış olabilir. Doğru %s numarasıyla seçin ve maddeyi tr_mevzuat_madde_getir(number=…) ile "
+        "o %s doğrulayın." % (
+            len(tam), ad, kunye, sira,
+            " MULGA kayıt yürürlükten kaldırılmış hükümlerdir." if mulga_var else "",
+            tekil, tekil, "kanunda" if hepsi_kanun else "kayıtta"))
+    if eklenen:
+        ek["same_title_note"] += (" %s sonraki sayfadaydı; bu sayfaya eklendi (sonraki sayfada yeniden "
+                                  "görünebilir)." % ", ".join(ek["same_title_added"]))
     if tamamlanan:
         ek["rg_date_completed"] = tamamlanan
     return ek
@@ -913,7 +974,7 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
                 "kanun için types=['KANUN'] verin; MULGA kaydı YÜRÜRLÜKTEN KALDIRILMIŞ hükümlerdir."
                 % (number, len(ayri), ", ".join(str(r.get("type")) for r in items)))
     if q and where != "fulltext" and not number and page == 1 and items:
-        out.update(_ayni_ad_sirala(q, items))
+        out.update(_ayni_ad_sirala(q, items, data, int(total or 0)))
     if bas or son:
         out["possibly_incomplete"] = True
         out["rg_date_warning"] = _RG_TARIHSIZ_UYARI

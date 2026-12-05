@@ -11,6 +11,12 @@
 - Bu kayıtlarda boş RG tarihi kanun metninin künye satırından tamamlanır ("Yayımlandığı Resmî Gazete : Tarih: …
   Sayı: …"), yalnız oradaki sayı kayıttakiyle eşleşirse (`rg_date_kaynak`, `rg_date_completed`); tahmin yok.
 - Arama doğruluk testine `mevzuat-ara-is-kanunu` kalemi (4857 birinci).
+- Küçük `page_size` aynı adlı grubu bölmez: ilk sayfada sonraki sayfalarda kayıt varsa ve toplam 20'yi aşmıyorsa
+  aynı arama bir kez 20'lik sayfayla yapılır, sorguyla birebir aynı adlı kayıtlar bu sayfaya eklenir
+  (`same_title_added`, kayıtta `moved_from_later_page`); ek istekler 3 sınırı içinde. Toplam 20'yi aşarsa ek
+  istek yok, `same_title_page_note` uyarır. Doğruluk kalemi `mevzuat-ara-is-kanunu-kucuk-sayfa` (page_size 2).
+- Aynı adlı grupta önce resmî tür (MULGA kayıt sonda), sonra RG sayısı. Grup kanun değilse not "mevzuat kaydı"
+  der.
 
 ### 0.9.0: kurum kararları dalga 1 (T055)
 

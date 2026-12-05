@@ -412,8 +412,9 @@ class _SahteBedesten:
     ``rg_sayilari`` gün → RG sayısı (yoksa o gün RG yok sayılır, tamamlama yapılmaz)."""
 
     def __init__(self, sayfalar, metinler=None, cagri_yasak=False, kapsam=None, tarihsiz=None,
-                 rg_sayilari=None, bugun=None):
+                 rg_sayilari=None, bugun=None, hepsi=None, toplam=None):
         self.sayfalar, self.metinler, self.cagri_yasak = sayfalar, metinler or {}, cagri_yasak
+        self.hepsi, self.toplam = hepsi, toplam     # hepsi: tek liste, pageSize ve pageNumber ile dilimlenir
         self.kapsam, self.tarihsiz, self.rg_sayilari = kapsam or [], tarihsiz or [], rg_sayilari or {}
         self.bugun = bugun
         self.istekler = []
@@ -433,9 +434,12 @@ class _SahteBedesten:
                 return {"total": len(self.kapsam), "mevzuatList": self.kapsam[:_mv._KAPSAM_ADAY]}
             if data.get("sortFields") == ["MEVZUAT_NO"]:
                 return {"total": len(self.tarihsiz), "mevzuatList": self.tarihsiz if data["pageNumber"] == 1 else []}
+            if self.hepsi is not None:
+                n, bas = data["pageSize"], (data["pageNumber"] - 1) * data["pageSize"]
+                return {"total": self.toplam or len(self.hepsi), "mevzuatList": self.hepsi[bas:bas + n]}
             i = data["pageNumber"] - 1
             lst = self.sayfalar[i] if i < len(self.sayfalar) else []
-            return {"total": sum(len(x) for x in self.sayfalar), "mevzuatList": lst}
+            return {"total": self.toplam or sum(len(x) for x in self.sayfalar), "mevzuatList": lst}
 
         def rg_sayisi(gun):
             v = self.rg_sayilari.get(gun)
@@ -527,6 +531,52 @@ def test_mevzuat_tek_tam_eslesme_one_gelir_numarali_ve_metin_aramasi_dokunulmaz(
     with _SahteBedesten([_is_kanunu_kayitlari()]):
         r = _mv.search({"query": "İş Kanunu", "search_in": "fulltext"})
     assert [x["number"] for x in r["results"]] == [6552, 1475, 4857, 854] and "same_title" not in r
+
+
+def test_mevzuat_kucuk_sayfa_boyu_ayni_adli_grubu_bolmez():
+    """T061 G1: page_size 2 ile ilk sayfa [6552, 1475]; 4857 ikinci sayfadaydı ve not yoktu."""
+    with _SahteBedesten([], metinler={"103054": _KUNYE_4857}, hepsi=_is_kanunu_kayitlari()) as b:
+        r = _mv.search({"query": "İş Kanunu", "types": ["KANUN"], "page_size": 2})
+    assert [x["number"] for x in r["results"]] == [4857, 1475, 6552]
+    assert r["same_title"] == ["4857", "1475"] and r["same_title_added"] == ["4857"]
+    assert r["results"][0]["moved_from_later_page"] is True and r["results"][0]["rg_date"] == "2003-06-10"
+    assert "Aynı adlı 2 kanun" in r["same_title_note"] and "sonraki sayfadaydı" in r["same_title_note"]
+    assert [i["pageSize"] for i in b.istekler] == [2, 20]   # tek ek arama, en büyük sayfa boyuyla
+    with _SahteBedesten([], hepsi=_is_kanunu_kayitlari()) as b:
+        r = _mv.search({"query": "İş Kanunu", "types": ["KANUN"], "page_size": 2, "page": 2})
+    assert "same_title" not in r and len(b.istekler) == 1   # ikinci sayfaya dokunulmaz
+
+
+def test_mevzuat_toplam_tek_sayfaya_sigmazsa_ek_istek_yok_not_var():
+    kayitlar = _is_kanunu_kayitlari()[1:2]
+    with _SahteBedesten([kayitlar], toplam=_mv.PAGE_MAX + 5) as b:
+        r = _mv.search({"query": "İş Kanunu", "types": ["KANUN"], "page_size": 1})
+    assert len(b.istekler) == 1 and r["title_match"] == 1
+    assert "sonraki sayfalarda olabilir" in r["same_title_page_note"]
+
+
+def test_mevzuat_ayni_adda_mulga_kayit_kanundan_sonra_gelir():
+    """Kalite notu 1: tür resmî alandır; daha yeni RG sayılı MULGA kayıt yürürlükteki KANUN'un önüne geçmez."""
+    def k(mid, no, tur, sayi):
+        return {"mevzuatId": mid, "mevzuatNo": no, "mevzuatAdi": "SERMAYE PİYASASI KANUNU",
+                "mevzuatTur": {"name": tur}, "resmiGazeteTarihi": None, "resmiGazeteSayisi": sayi}
+    with _SahteBedesten([[k("1", 2499, "MULGA", "30000"), k("2", 6362, "KANUN", "28513")]]):
+        r = _mv.search({"query": "Sermaye Piyasası Kanunu"})
+    assert [x["number"] for x in r["results"]] == [6362, 2499]
+    assert "MULGA kayıt sonda" in r["same_title_note"] and "yürürlükten kaldırılmış" in r["same_title_note"]
+    assert "Aynı adlı 2 mevzuat kaydı" in r["same_title_note"]
+
+
+def test_mevzuat_ayni_adli_grup_kanun_degilse_not_kanun_demez():
+    """Kalite notu 2: grup yönetmelikse not 'kanun' kelimesini kullanmaz."""
+    def y(mid, no, sayi):
+        return {"mevzuatId": mid, "mevzuatNo": no, "mevzuatAdi": "ELEKTRİK PİYASASI LİSANS YÖNETMELİĞİ",
+                "mevzuatTur": {"name": "YONETMELIK"}, "resmiGazeteTarihi": "2013-11-02T00:00:00",
+                "resmiGazeteSayisi": sayi}
+    with _SahteBedesten([[y("1", 18000, "26510"), y("2", 19000, "28809")]]):
+        r = _mv.search({"query": "Elektrik Piyasası Lisans Yönetmeliği", "types": ["YONETMELIK"]})
+    assert [x["number"] for x in r["results"]] == [19000, 18000]
+    assert "Aynı adlı 2 mevzuat kaydı" in r["same_title_note"] and "kanun" not in r["same_title_note"].lower()
 
 
 def test_mevzuat_sorgusuz_liste_tur_veya_tarihle_olur():
