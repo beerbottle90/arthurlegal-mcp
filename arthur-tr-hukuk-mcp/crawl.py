@@ -339,7 +339,7 @@ def _pack(idx: "retrieval.Index", log) -> Dict[str, Any]:
 
 
 def tara_kurum(idx: "retrieval.Index", key: str, src, *, only_new: bool = False, fetch_text: bool = False,
-               limit: int = 0, pages: int = 0, years=None, issues=None, markets=None, log=None,
+               limit: int = 0, pages: int = 0, years=None, issues=None, markets=None, days=None, log=None,
                tagged: "_Tagged" = None):
     """Tek kurumun taraması: ``main`` ve zamanlanmış tarama (ek_tarama.py) aynı yolu kullanır.
 
@@ -360,10 +360,21 @@ def tara_kurum(idx: "retrieval.Index", key: str, src, *, only_new: bool = False,
         opts["issues"] = list(issues)
     if key == "epdk" and markets:
         opts["markets"] = list(markets)
+    if key == "ibk" and days:
+        opts["days"] = list(days)
     accepted = set(inspect.signature(src.crawl).parameters)
     opts = {k: v for k, v in opts.items() if k in accepted or "kwargs" in accepted}
     tagged = tagged if tagged is not None else _Tagged(idx, key, only_new=only_new)
     return src.crawl(tagged, **opts), tagged
+
+
+def _parse_days(spec: str) -> List[str]:
+    """``2024-01-01:2024-03-31`` (or one day) → every ISO date in the range."""
+    import datetime
+    a, _, b = spec.partition(":")
+    bas = datetime.date.fromisoformat(a.strip())
+    son = datetime.date.fromisoformat((b or a).strip())
+    return [(bas + datetime.timedelta(days=i)).isoformat() for i in range((son - bas).days + 1)]
 
 
 def _parse_range(spec: str) -> List[int]:
@@ -404,6 +415,8 @@ def main(argv=None) -> int:
     ap.add_argument("--years", default="", help="spk: bülten years, e.g. 2024,2025,2026")
     ap.add_argument("--issues", default="", help="sigorta_tahkim: journal issues, e.g. 50-66")
     ap.add_argument("--markets", default="", help="epdk: elektrik,dogalgaz,petrol,lpg,denetim")
+    ap.add_argument("--days", default="", help="ibk: Resmî Gazete days, YYYY-MM-DD:YYYY-MM-DD (polite: one request "
+                                                "every 2 s per day read)")
     ap.add_argument("--index", default=os.environ.get("INDEX_PATH") or os.path.join(HERE, "data", "index.db"))
     args = ap.parse_args(argv)
 
@@ -438,7 +451,8 @@ def main(argv=None) -> int:
                     idx, key, src, only_new=args.only_new, fetch_text=args.fetch_text, limit=args.limit,
                     pages=args.pages, years=_parse_range(args.years) if args.years else None,
                     issues=_parse_range(args.issues) if args.issues else None,
-                    markets=[m.strip() for m in args.markets.split(",") if m.strip()], log=log)
+                    markets=[m.strip() for m in args.markets.split(",") if m.strip()],
+                    days=_parse_days(args.days) if args.days else None, log=log)
             except Exception as exc:  # noqa: BLE001
                 log("%s: crawl failed: %s: %s" % (key, type(exc).__name__, exc))
                 continue

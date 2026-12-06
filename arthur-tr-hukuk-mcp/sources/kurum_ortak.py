@@ -15,9 +15,12 @@ Not a source module: it is not listed in ``sources.MODULES``.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, Iterable, Optional
+import threading
+import time
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from net import ACIK_UA, Http, HttpError, TokenBucket
+from textx import HAS_PYPDF, excerpt, pdf_to_text, tr_fold
 
 # The UYARI line of AL's rule: a source that cannot be read is said so, with the address to check by hand.
 UYARI = "UYARI: veri çekilemedi, teyidiniz gerekli: %s"
@@ -27,10 +30,100 @@ ARALIK_SN = 2.0
 
 
 def istemci(base: str, domains: Iterable[str] = (), accept: str = "text/html,application/json,*/*",
-            timeout: float = 45.0) -> Http:
+            timeout: float = 45.0, intermediates: str = "") -> Http:
     return Http(base, {"User-Agent": ACIK_UA, "Accept": accept},
                 bucket=TokenBucket(capacity=1, refill_s=ARALIK_SN, max_wait=30.0),
-                allowed_domains=list(domains), timeout=timeout)
+                allowed_domains=list(domains), timeout=timeout, intermediates=intermediates)
+
+
+class Onbellek:
+    """A whole published list (one page or one JSON file) kept for ``sure`` seconds.
+
+    The second wave's sources (T062) publish their full list in one response; a search reads that list
+    once and filters it here instead of sending one request per search."""
+
+    def __init__(self, yukle: Callable[[], Any], sure: float = 3600.0) -> None:
+        self._yukle = yukle
+        self._sure = sure
+        self._deger: Any = None
+        self._zaman = 0.0
+        self._kilit = threading.Lock()
+
+    def al(self) -> Any:
+        with self._kilit:
+            if self._deger is None or time.monotonic() - self._zaman > self._sure:
+                self._deger = self._yukle()
+                self._zaman = time.monotonic()
+            return self._deger
+
+    def temizle(self) -> None:
+        with self._kilit:
+            self._deger = None
+
+
+def liste_suz(kayitlar: Sequence[Dict[str, Any]], q: str, alanlar: Sequence[str]) -> List[Dict[str, Any]]:
+    """Records whose given fields hold every word of ``q`` (Turkish letters folded), most hits first.
+
+    No query: the list as published (newest first is the caller's order)."""
+    kelimeler = [tr_fold(k) for k in q.split() if k.strip()]
+    if not kelimeler:
+        return list(kayitlar)
+    puanli: List[Tuple[int, int, Dict[str, Any]]] = []
+    for sira, k in enumerate(kayitlar):
+        metin = tr_fold(" ".join(str(k.get(a) or "") for a in alanlar))
+        if all(w in metin for w in kelimeler):
+            puanli.append((-sum(metin.count(w) for w in kelimeler), sira, k))
+    puanli.sort(key=lambda x: (x[0], x[1]))
+    return [k for _, _, k in puanli]
+
+
+def ozet(metin: str, q: str, genislik: int = 220) -> str:
+    kelime = q.split()[0] if q.split() else ""
+    return excerpt(metin or "", kelime, genislik)
+
+
+def pdf_oku(http: Http, yol: str, url: str, kurum: str) -> Any:
+    """``(text, page count)`` of a PDF on the institution's own site, or the error dict to return."""
+    if not HAS_PYPDF:
+        return {"error": "Bu sunucuda PDF okuyucu (pypdf) yok.", "error_code": "PDF_READER_MISSING",
+                "unavailable": True, "source_url": url}
+    try:
+        govde, _, _ = http.get(yol, headers={"Accept": "application/pdf,*/*"})
+    except HttpError as exc:
+        return erisilemez(kurum, exc, url)
+    if not govde.startswith(b"%PDF"):
+        return yapi_degisti(kurum, url)
+    metin, sayfa = pdf_to_text(govde)
+    if len(metin.strip()) < 200:
+        return {"error": "%s belgesinin PDF'inde metin katmanı yok (taranmış belge); sunucu OCR yapmaz." % kurum,
+                "error_code": "SCANNED_PDF", "unavailable": True, "source_url": url, "uyari": UYARI % url}
+    return metin, sayfa
+
+
+def liste_tara(index, kurum: str, adaylar: Sequence[Dict[str, Any]], kayit_yap: Callable[[Dict[str, Any]], Any],
+               limit: int, log: Callable[[str], None]) -> Dict[str, Any]:
+    """Shared crawl loop of the list sources: candidates the index does not hold yet, in list order (newest
+    first), at most ``limit`` downloads per run. ``kayit_yap(aday)`` returns the record to upsert, or None
+    when the document cannot be read (logged, retried next run)."""
+    yeni = okunamayan = 0
+    for aday in adaylar:
+        if getattr(index, "exists", lambda r: False)(aday["ref"]):
+            continue
+        if limit and yeni + okunamayan >= limit:
+            break
+        try:
+            kayit = kayit_yap(aday)
+        except HttpError as exc:
+            log("%s: %s failed: %s" % (kurum, aday["ref"], exc))
+            okunamayan += 1
+            continue
+        if not kayit:
+            okunamayan += 1
+            log("%s: %s metin çıkmadı" % (kurum, aday["ref"]))
+            continue
+        index.upsert(kayit)
+        yeni += 1
+    return {"indexed": yeni, "okunamayan": okunamayan, "listede": len(adaylar)}
 
 
 def erisilemez(kurum: str, exc: Exception, url: str) -> Dict[str, Any]:
@@ -88,4 +181,4 @@ def sayi(deger: Any, varsayilan: int, en_az: int = 1, en_cok: int = 50) -> int:
 
 
 __all__ = ["UYARI", "ARALIK_SN", "istemci", "erisilemez", "gecersiz", "yapi_degisti", "kunye", "tr_tarih",
-           "gun_ay_yil", "sayi", "HttpError"]
+           "gun_ay_yil", "sayi", "HttpError", "Onbellek", "liste_suz", "ozet", "pdf_oku", "liste_tara"]

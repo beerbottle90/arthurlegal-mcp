@@ -55,6 +55,16 @@ short client name `net.ACIK_UA`, `allowed_domains`, and the unavailable shapes (
 source without `search` but with `crawl` (Reklam Kurulu) is a local index source: `kurum_karari_ara` searches the
 index with the kurum filter and `kurum_karari_getir` reads the index first.
 
+## Institution adapters (wave 2, 2026-12-06)
+
+`ysk`, `etik_kurulu`, `hsk`, `aihm_ceviri` are live and crawlable (`canlı + yerel indeks`); `server._tam_metinle`
+adds the indexed document's citation and fields to live results and a hybrid search over the full text
+(`TAM_METIN_KAYNAKLARI`). `tbmm` is live only; every row carries `yururluk`, read only from the Gazette (never the
+Assembly's adoption date), and `tbmm.rg_tamamla` reads the law page for the first rows. `ibk` is a local index built
+only from the Gazette fihrist (`resmi_gazete.ibk_alanlari`); it is not in the scheduled crawl (A65; filled by hand with `crawl.py --source ibk --days A:B`, `ibk.tarama_gunleri` picks a window).
+YSK's CAPTCHA search is never called. AİHM source lines quote the translation's own note ("gayri resmî çeviri")
+and never say "resmî çeviri".
+
 ## Aggregator integration
 
 `server.py` exposes module-level `TOOLS` and `_t_status`; arthurlegal-mcp loads this directory first so its

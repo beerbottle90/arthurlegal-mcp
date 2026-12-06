@@ -22,6 +22,38 @@
 - `kaynak_yoklama.py` ve `kaynak-yoklama.yml`: yeni kaynağa kanca atmadan önce robots, giriş, CAPTCHA ve WAF
   yoklaması (GitHub makinesinden).
 
+### 0.10.0: kurum kararları dalga 2 (T062)
+
+- `kurum_karari_ara`, `kurum_karari_getir` ve `kurum_listesi` altı yeni kaynağı kapsar (19 kurum):
+  - **YSK** (canlı + yerel indeks): kararlar ve ilke kararları sitenin kendi düz listelerinden; CAPTCHA'lı aramaya
+    gidilmez. Künye listedeki alanlardan, metin karar PDF'inden.
+  - **Kamu Görevlileri Etik Kurulu** (canlı + yerel indeks): yayımlanan seçki (59 ihlal, 4 ilke kararı); her sonuçta
+    kapsam uyarısı. Site ara sertifikasını göndermediği için GeoTrust ara sertifikası parmak iziyle sabitlendi.
+  - **HSK** (canlı + yerel indeks): anonimleştirilmiş örnek disiplin kararları (ceza grubuyla) ve ilke, tavsiye
+    kararları; kapsam uyarısı.
+  - **AİHM kararlarının Türkçe çevirileri** (canlı + yerel indeks): Adalet Bakanlığı İnsan Hakları Dairesi arşivi
+    (572 karar). Her sonuçta kaynak satırı: bağlayıcı metin HUDOC'ta, çevirinin kendi notu aynen ("gayri resmî
+    çeviri"). Başvuru numarası, Bölüm ve karar türü PDF'ten; aramada ilk üç sonuçta doldurulur.
+  - **TBMM** (canlı): kanun teklifleri, komisyon raporları (sıra sayısı) ve kabul edilen kanunlar (`tur`, `kanun_no`).
+    Yürürlük yalnız Resmî Gazete'den: teklif ve rapor "Resmî Gazete'de yayımlanmadı, yürürlükte değil" der; kanunun
+    RG künyesi kanun sayfasından, yoksa aynı satır. TBMM kabul tarihi ya da teklif tarihi yürürlük diye yazılmaz.
+  - **İBK dizini** (yerel indeks): Yargıtay ve Danıştay içtihadı birleştirme kararları yalnız Resmî Gazete
+    fihristinden; künye başlıktaki E ve K ile RG tarih ve sayısı. Taranmış PDF OCR'sız makinede fihrist künyesiyle
+    dizine girer (`metin: taranmis_pdf`), sayfa görüntüsü `resmi_gazete_ek_sayfa` ile.
+- `resmi_gazete_fihrist` ve `resmi_gazete_tara` `tur="ibk"` süzgecini alır (tarama yalnız bu süzgeçle de koşar).
+- `resmi_gazete_tara` Resmî Gazete cevap vermeyince boş liste dönmez: hiç gün okunamazsa `error_code`
+  (`UPSTREAM_UNAVAILABLE`) ve UYARI satırı, kısmen okunursa `okunamayan_gunler` ve `eksik_uyari`; art arda üç gün
+  cevapsızsa kalan günler beklenmez. Yayım olmayan gün (404) eksik sayılmaz. `resmi_gazete_fihrist` de aynı kodu verir.
+- `mevzuat_gerekce` `kanun_no` alır: mevzuat.gov.tr'de gerekçe yoksa ya da yalnız `kanun_no` verilirse TBMM yolu
+  (kanun sayfası, teklifi, sıra sayısı ya da teklif metni) aynı yürürlük satırıyla.
+- `ek_tarama.py`: dalga 2 kaynakları koşu başına sınırla (YSK 80, Etik 40, HSK 60, AİHM 100) ve yalnız yenileri.
+  Kayıt döndürmeyen ama sayfa okuyan kaynak alarm vermez (`okunan_sayfa`). İBK dizini zamanlanmış taramada yok
+  (A65): 05.12 kuru koşusunda Resmî Gazete zaman aşımına düşünce İBK gün başına yaklaşık 3 dakika bekledi ve koşu
+  150 dakikada kesildi. Dizin elle `crawl.py --source ibk --days A:B` ile dolar; sınırlı tarama T063'te.
+- Arama doğruluk testine yedi ölçülmüş kalem (İBK için `resmi_gazete_tara`), duman testine beş kaynak. Araç sayıları
+  değişmedi; `/openai/mcp` aynı
+  kurumları listeler.
+
 ### mevzuat_ara: aynı adlı kanunlar (T061)
 
 - Başlık aramasında başlığı sorguyla birebir aynı kayıtlar torba ve benzer adlı kanunların önüne gelir
