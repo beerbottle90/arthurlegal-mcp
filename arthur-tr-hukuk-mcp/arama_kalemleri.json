@@ -298,7 +298,7 @@
       "en_az": 1,
       "beklenen": [{"title": "Toplu Konut İdaresi Başkanlığı Sosyal Konutların Süreli Tahsisi ve Yönetimi Hakkında Yönetmelik", "rg_number": "33450", "date": "2026-12-04"}],
       "kaynak": "T063 r3 G1 (Kalite r1): Bedesten'de olmayan mevzuatın RG'den bulunması. Yönetmelik RG 04.12.2026, S. 33450'de yayımlandı (yeni metin, değişiklik değil). 06.12.2026'da tr_mevzuat_ara(query='Sosyal Konutların Süreli Tahsisi') Bedesten'den 0 sonuç döndürdü; bulunamadı yanıtı sonraki adım olarak RG taramasını verir (kalem mevzuat-ara-bulunamadi-kaysis-yok). Kalem bu adımın kaydı bulduğunu ölçer. RG arşivi kalıcı olduğundan kalem Bedesten metni işledikten sonra da geçerli kalır; o zaman yalnız 'Bedesten'de yok' bilgisi tarihe bağlıdır.",
-      "olcum": "ölçülecek: GitHub CI (bu bilgisayardan resmigazete.gov.tr zaman aşımı)."
+      "olcum": "2026-12-06: GECTI, sıra 1 (5 gün tarandı, 85 sn), GitHub CI koşusu 47692368441, commit 8791603; aynı gün canlı tr_mevzuat_ara Bedesten'den 0 sonuç. Bu bilgisayardan resmigazete.gov.tr zaman aşımına düşüyor."
     }
   ]
 }
