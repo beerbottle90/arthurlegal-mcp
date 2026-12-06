@@ -202,14 +202,34 @@
       "olcum": "2026-12-06: sıra 1 (10 sonuç)."
     },
     {
+      "id": "kurum-hsk-masa-tur",
+      "arac": "kurum_karari_ara",
+      "argumanlar": {"kurum": "hsk", "tur": "disiplin", "query": "uyarma", "limit": 10},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"id": "disiplin:b6ddf1b66272", "tur": "disiplin"}],
+      "kaynak": "T075: masanın HSK isteği ('HSK uyarma disiplin kararları') kayıt türünü tur alanıyla gönderir; kalem tur süzgecinin aramayı bozmadığını ölçer. Beklenen kayıt kurum-hsk-uyarma kalemindeki UYARMA (MADDE 63) A-1 örnek kararı.",
+      "olcum": "2026-12-06: sıra 1 (limit 3 ile ölçüldü, toplam 10 kayıt; canlı uç, tek istek)."
+    },
+    {
+      "id": "kurum-etik-masa-tur",
+      "arac": "kurum_karari_ara",
+      "argumanlar": {"kurum": "etik_kurulu", "tur": "ihlal", "query": "mobbing", "limit": 10},
+      "ilk_n": 5,
+      "en_az": 2,
+      "beklenen": [{"karar_no": "2018/138", "tur": "ihlal"}, {"karar_no": "2015/29", "tur": "ihlal"}, {"karar_no": "2014/63", "tur": "ihlal"}],
+      "kaynak": "T075: masanın Etik Kurulu isteği ('Etik Kurulu mobbing ihlal kararları') kayıt türünü tur alanıyla gönderir; kalem tur süzgecinin aramayı bozmadığını ölçer. Beklenen kararlar kurum-etik-mobbing kalemindekilerle aynı (başlıktan nesnel: konu mobbing).",
+      "olcum": "2026-12-06: sıra 1, 2, 3 (14 sonuçtan 10'u döndü; canlı uç, tek istek)."
+    },
+    {
       "id": "kurum-aihm-basvuru-no",
       "arac": "kurum_karari_ara",
       "argumanlar": {"kurum": "aihm_ceviri", "query": "Yaramuş", "limit": 10},
       "ilk_n": 3,
       "en_az": 1,
-      "beklenen": [{"basvuru_no": "41852/23", "karar_tarihi": "09.06.2026"}],
-      "kaynak": "T062: AİHM kararlarının Adalet Bakanlığı Türkçe çevirileri eklendi. Beklenen kayıt Yaramuş / Türkiye kabul edilebilirlik kararı; başvuru numarası çevirinin kendi metninden okunur (arşiv listesinde yok), kalem bunu da ölçer.",
-      "olcum": "2026-12-06: sıra 1 (1 sonuç, başvuru numarasıyla)."
+      "beklenen": [{"basvuru_no": "41852/23", "karar_tarihi": "09.06.2026", "hudoc": "https://hudoc.echr.coe.int/eng#%7B%22appno%22:%5B%2241852/23%22%5D%7D"}],
+      "kaynak": "T062: AİHM kararlarının Adalet Bakanlığı Türkçe çevirileri eklendi. Beklenen kayıt Yaramuş / Türkiye kabul edilebilirlik kararı; başvuru numarası çevirinin kendi metninden okunur (arşiv listesinde yok), kalem bunu da ölçer. T075: masa HUDOC düğmesini yalnız hudoc alanı https://hudoc.echr.coe.int/ ile başlıyorsa gösterir; bağlayıcı metne giden bağlantı da beklenen kayda eklendi.",
+      "olcum": "2026-12-06: sıra 1 (1 sonuç, başvuru numarasıyla). T075 yeniden ölçüm 2026-12-06: sıra 1, hudoc alanı birebir."
     },
     {
       "id": "kurum-tbmm-teklif",
