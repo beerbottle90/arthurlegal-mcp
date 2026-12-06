@@ -131,7 +131,7 @@ class KalemDosyasi(unittest.TestCase):
         for k in kalemler:
             with self.subTest(k["id"]):
                 self.assertIn(k["arac"], ("ictihat_ara", "mevzuat_icinde_ara", "mevzuat_ara", "aym_ara", "uyusmazlik_ara",
-                                          "kurum_karari_ara", "resmi_gazete_tara"))
+                                          "kurum_karari_ara", "resmi_gazete_tara", "mevzuat_guncellik"))
                 self.assertTrue(k["beklenen"] and all(isinstance(b, dict) and b for b in k["beklenen"]))
                 self.assertTrue(1 <= k["en_az"] <= len(k["beklenen"]))
                 self.assertGreaterEqual(k["ilk_n"], 1)

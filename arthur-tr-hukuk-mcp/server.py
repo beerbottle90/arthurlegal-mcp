@@ -48,6 +48,7 @@ import retrieval  # noqa: E402
 import sources  # noqa: E402
 from sources import bedesten_ictihat, bedesten_mevzuat, anayasa, uyusmazlik, resmi_gazete, spk  # noqa: E402
 from sources import aihm_ceviri  # noqa: E402
+from sources import mevzuat_guncellik  # noqa: E402
 from textx import HAS_PYPDF  # noqa: E402
 
 __version__ = "0.10.0"
@@ -420,6 +421,13 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
    Madde okuma (tek çağrı): tr_mevzuat_madde_getir(number="6769", madde_no=["115","120","geçici 1"])  → başlık + metin + citation
    Madde ağacı: tr_mevzuat_icindekiler(number="6769", compact=true, heading_query="önalım")
    Konu araması (madde numarası araması DEĞİL): tr_mevzuat_icinde_ara(number="6769", query="önalım")
+   Güncellik (sonuca bağlanan cevapta: görüş, dilekçe, "güncel mi" sorusu, son değişiklik 180 günden yeniyse):
+     tr_mevzuat_guncellik(number="2942"). mevzuat_getir ve madde_getir yanıtındaki last_applied_change metne
+     işlenmiş son değişikliktir; araç ondan sonrasına bakar. Her aday "metne henüz işlenmemiş olabilir":
+     RG metnini esas alın, yürürlük tarihini yazın ("yayımlandı, yürürlük tarihi X; bugün yürürlükte değil").
+     Aday yoksa taranan aralığı yazın; 'eksik' doluysa "değişiklik yok" demeyin, UYARI satırı yazın.
+   Okuma sırası: metin Bedesten'den; Bedesten'de yoksa önce Resmî Gazete, sonra KAYSİS (ikincil derleme).
+     Çelişkide önce RG, sonra Bedesten, en son KAYSİS; çelişkiyi cevapta söyleyin.
    Gerekçe: mevzuat_gerekce(gerekce_id); gerekce_id boşsa mevzuat_gerekce(kanun_no="7429") TBMM'den
      sıra sayısını (komisyon raporu, teklif ve gerekçesi) getirir
    Sektörel düzenleme: types=["KKY","TEBLIGLER"] + query="Enerji Piyasası" / "Sermaye Piyasası" / "Bankacılık"
@@ -591,6 +599,12 @@ def build_tools() -> List[Tool]:
         Tool("mevzuat_icinde_ara", "Bir mevzuatın maddelerinde anahtar kelime arar (konu araması; madde numarasıyla madde "
              "bulmak için değil). Her sonuç kendi madde_no ve başlığını taşır; başlığı eşleşen madde önce gelir.",
              mv.WITHIN_SCHEMA, _wrap(mv.search_within)),
+        Tool("mevzuat_guncellik", "Bir kanunun metnine henüz işlenmemiş değişikliği arar: Bedesten'de tabandan sonraki "
+             "değiştiren mevzuat, AYM'nin RG'de yayımlanmış iptalleri (ertelemeli yürürlükle) ve Bedesten kapsam "
+             "sınırından sonraki RG fihristi. Sonuca bağlanan cevapta çağrılır (görüş, dilekçe, 'güncel mi' sorusu, "
+             "son değişiklik 180 günden yeniyse); her madde getirmede değil. 30 ile 80 sn sürer; bitmezse 'devam' "
+             "alanındaki rg_date_from ile sürer.",
+             mevzuat_guncellik.SCHEMA, _wrap(mevzuat_guncellik.guncellik)),
         Tool("resmi_gazete_fihrist", "Bir günün Resmî Gazete fihristi (bölüm + başlık + link). Kurul kararlarının yayım teyidi.",
              rg.SOURCE.search_schema, _wrap(rg.fihrist)),
         Tool("resmi_gazete_getir", "Resmî Gazete belge metni (fihrist url'sinden). HTML sayfada ek bağlantıları "
@@ -694,6 +708,12 @@ tırnak içinde yeniden aratın. İstenen sonucu destekleyen kararla yetinmeyin,
 `ictihat_semantik_ara` keşif aracı değildir, yalnız ilk ≤10 adayı okur. "Karar bulunamadı" derken kaç sorgu, hangi
 ifadeler ve kaç adaydan kaçının okunduğunu yazın: bulunamaması kararın olmadığını göstermez. Kıyasla ya da genel
 hükümden varılan sonucu yerleşik içtihat gibi sunmayın. Ayrıntı: `hukuk_arastirma_rehberi`.
+
+MEVZUAT GÜNCELLİĞİ. Metin Bedesten'den okunur; Bedesten'de yoksa önce Resmî Gazete, sonra KAYSİS (ikincil
+derleme). Kaynaklar çelişirse önce RG, sonra Bedesten, en son KAYSİS; çelişki cevapta söylenir. Sonuca bağlanan
+cevapta (görüş, dilekçe, "güncel mi" sorusu ya da `last_applied_change` 180 günden yeniyse) `mevzuat_guncellik`
+çağrılır; adaylar "metne henüz işlenmemiş olabilir" diye, RG künyesi ve yürürlük tarihiyle yazılır. `eksik` alanı
+doluysa "değişiklik yok" denmez.
 
 HIZ. Bedesten (içtihat + mevzuat) 10 istek / 30 sn; aynı turda 5'ten fazla çağrı göndermeyin, bu bir tempo kuralıdır, doğrulanacak madde sayısına sınır değildir; `retry: true`
 gelirse birkaç saniye bekleyip yineleyin. ictihat_semantik_ara karar başına ~4 sn sürer.
