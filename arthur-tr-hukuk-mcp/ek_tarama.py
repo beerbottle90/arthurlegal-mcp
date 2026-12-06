@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 import collections
-import datetime
 import importlib.util
 import json
 import os
@@ -44,7 +43,7 @@ import crawl  # noqa: E402
 import net  # noqa: E402
 import retrieval  # noqa: E402
 import sources  # noqa: E402
-from sources import ibk, sigorta_tahkim  # noqa: E402
+from sources import sigorta_tahkim  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("indeks_ek", os.path.join(os.path.dirname(HERE), "indeks_ek.py"))
 indeks_ek = importlib.util.module_from_spec(_spec)
@@ -62,10 +61,6 @@ REKLAM_BULTEN = 20
 # İkinci dalga (T062) liste kaynakları: koşu başına indirilecek en çok belge. Belge başına bir istek (AİHM'de
 # karar sayfası ve PDF, iki istek), istekler arası en az 2 sn; ilk koşular geçmişi doldurur, sonra yalnız yeni.
 DALGA2_SINIR = {"ysk": 80, "etik_kurulu": 40, "hsk": 60, "aihm_ceviri": 100}
-
-
-def _tarih(t: time.struct_time) -> datetime.date:
-    return datetime.date(t.tm_year, t.tm_mon, t.tm_mday)
 
 
 def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> List[tuple]:
@@ -98,9 +93,8 @@ def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> Lis
         ("aihm_ceviri", {"limit": DALGA2_SINIR["aihm_ceviri"]}),
         ("rekabet", {"pages": 10}),
         ("epdk", {"fetch_text": True}),
-        # İBK dizini en sonda: Resmî Gazete fihristi gün gün (son iki hafta ve geçmişten koşu tarihine bağlı bir
-        # pencere). RG cevap vermezse öteki kurumları bekletmesin; kendi süre ve art arda hata sınırı ibk.py'de.
-        ("ibk", {"days": ibk.tarama_gunleri(_tarih(bugun))}),
+        # İBK dizini (ibk.crawl) zamanlanmış taramada yok (A65): Resmî Gazete cevap vermeyince gün başına yaklaşık
+        # 3 dk bekliyordu ve 05.12 kuru koşusu 150 dk sınırında kesildi. Sınırlı haliyle açılışı T063'te.
     ]
 
 

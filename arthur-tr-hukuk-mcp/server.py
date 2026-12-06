@@ -175,10 +175,16 @@ def _yerel_kurum_ara(src: sources.Source, args: Dict[str, Any]) -> Dict[str, Any
     except Exception:  # noqa: BLE001 - no index file: same answer as an empty one
         var = None
     if not var:
-        return {"query": q, "kurum": src.key, "kaynak": src.label, "error_code": "INDEX_EMPTY",
-                "unavailable": True, "source_url": src.homepage,
-                "error": "%s kararları bu sunucunun yerel indeksinde henüz yok (zamanlanmış tarama ekler)." % src.label,
-                "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % src.homepage}
+        out = {"query": q, "kurum": src.key, "kaynak": src.label, "error_code": "INDEX_EMPTY",
+               "unavailable": True, "source_url": src.homepage,
+               "error": "%s kararları bu sunucunun yerel indeksinde henüz yok (zamanlanmış tarama ekler)." % src.label,
+               "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % src.homepage}
+        if src.key == "ibk":
+            # A65: the İBK index is filled by hand, not by the scheduled crawl; the live path needs no index.
+            out["error"] = "%s bu sunucunun yerel indeksinde henüz yok." % src.label
+            out["canli_yol"] = ("resmi_gazete_tara(tur='ibk', date_from, date_to) Resmî Gazete fihristini canlı tarar "
+                                "(en çok 60 gün); tek gün için resmi_gazete_fihrist(date, tur='ibk').")
+        return out
     out = t_semantik_ara({"query": q, "kurum": src.key, "limit": merged.get("limit") or 10,
                           "date_from": merged.get("date_from"), "date_to": merged.get("date_to")})
     out.update({"kurum": src.key, "kaynak": src.label, "tur": src.tur(),

@@ -195,14 +195,14 @@ the same line.
 Gazette: the daily fihrist is filtered (`resmi_gazete_fihrist/tara(tur="ibk")`), court, board, E and K are taken as
 the title prints them, and the decision's page or PDF is read. Some are scanned PDFs (16.04.2025 Danıştay E. 2021/5,
 K. 2024/2): without OCR the record still enters the index with the fihrist's own words and the page image is one
-`resmi_gazete_ek_sayfa` call away; nothing is filled in from elsewhere. Each scheduled run reads the last 14 days and
-one 120 day window of the archive (back to 2000), so a run is about 134 fihrist pages. From the United States a page
-took 11 s on average (every third request stalled about 37 s), about 25 minutes a run. Walking the archive this way
-takes about 40 weeks; `crawl.py --source ibk --days 2000-01-01:2025-12-31` reads it by hand. resmigazete.gov.tr
-timed out from the workstation on both days and answered from the United States, but in the 2026-12-05 dry run it
-timed out from the United States too: every unanswered day cost about 3 minutes (90 s timeout, one retry) and the run
-was cut at 150 minutes before Rekabet and EPDK. İBK therefore runs last in the plan and stops after three unanswered
-days in a row or 30 minutes (`durdu`, `okunmayan_gun`); a run that reads no day is a source error.
+`resmi_gazete_ek_sayfa` call away; nothing is filled in from elsewhere. The İBK index is **not** in the scheduled
+institution crawl (A65, 2026-12-06): in the 2026-12-05 dry run the Gazette timed out from the United States as well,
+every unanswered day cost about 3 minutes (90 s timeout, one retry) and the run was cut at 150 minutes before Rekabet
+and EPDK. Until the bounded crawl (stop after unanswered days in a row) opens under T063, the index is filled by hand:
+`crawl.py --source ibk --days A:B` (`ibk.tarama_gunleri` gives the last 14 days and one 120 day archive window; a
+page took 11 s on average from the United States when the Gazette answered). The live path needs no index:
+`resmi_gazete_tara(tur="ibk")` and `resmi_gazete_fihrist(tur="ibk")`. resmigazete.gov.tr timed out from the
+workstation on both days.
 
 ## Removed on 2026-09-06 (official endpoint does not answer reliably)
 

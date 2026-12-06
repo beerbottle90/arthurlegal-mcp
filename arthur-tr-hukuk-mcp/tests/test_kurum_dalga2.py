@@ -671,48 +671,6 @@ class IbkTest(unittest.TestCase):
         self.assertEqual(g["error_code"], "SCANNED_PDF")
         self.assertTrue(g["source_url"].endswith("20250416-5.pdf"))
 
-    def test_rg_art_arda_cevapsizsa_tarama_durur(self):
-        """05.12 kuru koşusu: RG zaman aşımında her gün ~3 dk bekleyip 150 dk sınırına dayanmıştı."""
-        istenen = []
-
-        def yanit(yol, _p):
-            istenen.append(yol)
-            if yol.endswith("20250105.htm"):
-                return RG_FIHRIST
-            raise net.HttpError(0, yol, b"timed out")
-        eski = ibk._http
-        ibk._http = SahteHttp(yanit)
-        self.addCleanup(setattr, ibk, "_http", eski)
-        gunler = ["2025-01-05"] + ["2025-01-%02d" % g for g in range(6, 16)]
-        out = ibk.crawl(SahteIndeks(), days=gunler, log=lambda m: None, ocr=False)
-        self.assertEqual(out["okunan_sayfa"], 1)
-        self.assertEqual(out["okunmayan_gun"], len(gunler) - 4)
-        self.assertIn("art arda 3 gün", out["durdu"])
-        self.assertEqual(len([y for y in istenen if y.endswith(".htm") and "-" not in y.rsplit("/", 1)[1]]), 4)
-        # Hiç gün okunamazsa üç günde durur ve hata verir (ek_tarama bunu kurum hatası sayar, ötekiler sürer).
-        istenen.clear()
-        with self.assertRaises(net.HttpError):
-            ibk.crawl(SahteIndeks(), days=gunler[1:], log=lambda m: None)
-        self.assertEqual(len(istenen), 3)
-
-    def test_sure_siniri_taramayi_durdurur(self):
-        saat = [0.0]
-        eski = (ibk._http, ibk.time.monotonic)
-
-        def yanit(yol, _p):
-            saat[0] += 700
-            raise net.HttpError(404, yol, b"")
-        ibk._http, ibk.time.monotonic = SahteHttp(yanit), (lambda: saat[0])
-        self.addCleanup(lambda: (setattr(ibk, "_http", eski[0]), setattr(ibk.time, "monotonic", eski[1])))
-        out = ibk.crawl(SahteIndeks(), days=["2025-01-%02d" % g for g in range(1, 11)], log=lambda m: None)
-        self.assertEqual(out["yayim_yok"], 3)
-        self.assertEqual(out["okunmayan_gun"], 7)
-        self.assertTrue(out["durdu"].startswith("süre sınırı"))
-
-    def test_ibk_planda_en_sonda(self):
-        plan = ek_tarama.plan({"kurumlar": {}}, datetime.datetime(2026, 12, 7, 3, 30).timetuple())
-        self.assertEqual(plan[-1][0], "ibk")
-
     def test_hic_gun_okunamazsa_hata(self):
         eski = ibk._http
         ibk._http = SahteHttp(_hata(503))
@@ -725,7 +683,7 @@ class IbkTest(unittest.TestCase):
         plan = dict(ek_tarama.plan(kayit, datetime.datetime(2026, 12, 7, 3, 30).timetuple()))
         for k in ("ysk", "etik_kurulu", "hsk", "aihm_ceviri"):
             self.assertEqual(plan[k], {"limit": ek_tarama.DALGA2_SINIR[k]})
-        self.assertEqual(plan["ibk"]["days"], ibk.tarama_gunleri(datetime.date(2026, 12, 7)))
+        self.assertNotIn("ibk", plan)  # A65: İBK zamanlanmış taramadan çıktı; elle crawl.py ile tarama aynı yolu kullanır
         alinan = {}
 
         class Kaynak:
@@ -795,6 +753,7 @@ class SunucuTest(unittest.TestCase):
         out = server.t_kurum_ara({"kurum": "ibk", "query": "faiz"})
         self.assertEqual(out["error_code"], "INDEX_EMPTY")
         self.assertNotIn("results", out)
+        self.assertIn("resmi_gazete_tara(tur='ibk'", out["canli_yol"])  # A65: dizin elle dolar, canlı yol gösterilir
 
     def test_ibk_taramadan_aramaya_uctan_uca(self):
         """Zamanlanmış taramanın yolu (crawl.tara_kurum, kaynak damgası) ile dizine giren İBK aranır ve getirilir."""

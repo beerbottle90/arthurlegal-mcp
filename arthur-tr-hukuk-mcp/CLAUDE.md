@@ -61,7 +61,7 @@ index with the kurum filter and `kurum_karari_getir` reads the index first.
 adds the indexed document's citation and fields to live results and a hybrid search over the full text
 (`TAM_METIN_KAYNAKLARI`). `tbmm` is live only; every row carries `yururluk`, read only from the Gazette (never the
 Assembly's adoption date), and `tbmm.rg_tamamla` reads the law page for the first rows. `ibk` is a local index built
-only from the Gazette fihrist (`resmi_gazete.ibk_alanlari`); `ibk.tarama_gunleri` picks the days of a scheduled run.
+only from the Gazette fihrist (`resmi_gazete.ibk_alanlari`); it is not in the scheduled crawl (A65; filled by hand with `crawl.py --source ibk --days A:B`, `ibk.tarama_gunleri` picks a window).
 YSK's CAPTCHA search is never called. AİHM source lines quote the translation's own note ("gayri resmî çeviri")
 and never say "resmî çeviri".
 
