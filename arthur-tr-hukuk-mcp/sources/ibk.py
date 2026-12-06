@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import datetime
 import re
+import time
 from typing import Any, Dict, List, Optional, Sequence
 
 from net import HttpError, decode
@@ -29,6 +30,11 @@ KURUM = "Resmî Gazete (içtihadı birleştirme kararları)"
 ARSIV_BASI = datetime.date(2000, 1, 1)
 SON_GUNLER = 14
 PENCERE = 120
+# A scheduled run must not wait out a Gazette that stopped answering: one unanswered day costs up to ~3 min
+# (90 s timeout, one retry). The 2026-12-05 dry run read no day after 21:58 and was cut at 150 min with
+# Rekabet and EPDK not yet scanned. Three unanswered days in a row, or SURE_SINIRI_SN in all, end the crawl.
+ART_ARDA_SINIRI = 3
+SURE_SINIRI_SN = 30 * 60
 
 _http = istemci(rg.BASE, ("www.resmigazete.gov.tr", "resmigazete.gov.tr"), accept="text/html,application/pdf,*/*",
                 timeout=90.0)
@@ -129,14 +135,29 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-def crawl(index, days: Optional[Sequence[str]] = None, log=print, ocr: bool = True, **_: Any) -> Dict[str, Any]:
+def crawl(index, days: Optional[Sequence[str]] = None, log=print, ocr: bool = True,
+          sure_siniri: float = SURE_SINIRI_SN, art_arda_siniri: int = ART_ARDA_SINIRI, **_: Any) -> Dict[str, Any]:
     """A decision whose PDF is a scan (no OCR here) is still indexed: body and citation are the fihrist's own
-    words, ``meta.metin = "taranmis_pdf"`` says the text is not there and where the page image is."""
+    words, ``meta.metin = "taranmis_pdf"`` says the text is not there and where the page image is.
+
+    The crawl stops after ``art_arda_siniri`` unanswered days in a row or ``sure_siniri`` seconds; the days
+    left are counted (``okunmayan_gun``) and the reason given (``durdu``). Nothing read at all is an error."""
     bugun = datetime.date.today()
     gunler = list(days) if days else [(bugun - datetime.timedelta(days=i)).isoformat() for i in range(SON_GUNLER)]
-    yeni = okunan = bos = 0
+    yeni = okunan = bos = art_arda = 0
     son_hata: Optional[HttpError] = None
-    for g in gunler:
+    durdu = ""
+    okunmayan = 0
+    basla = time.monotonic()
+    for sira, g in enumerate(gunler):
+        if time.monotonic() - basla > sure_siniri:
+            durdu = "süre sınırı (%d dk)" % (sure_siniri // 60)
+        elif art_arda >= art_arda_siniri:
+            durdu = "Resmî Gazete art arda %d gün cevap vermedi" % art_arda
+        if durdu:
+            okunmayan = len(gunler) - sira
+            log("ibk: tarama durdu, %s; okunmayan %d gün (%s ile %s)" % (durdu, okunmayan, g, gunler[-1]))
+            break
         gun = datetime.date.fromisoformat(g)
         url = _gun_url(gun)
         try:
@@ -144,10 +165,13 @@ def crawl(index, days: Optional[Sequence[str]] = None, log=print, ocr: bool = Tr
         except HttpError as exc:
             if exc.status == 404:
                 bos += 1
+                art_arda = 0
                 continue
             son_hata = exc
+            art_arda += 1
             log("ibk: %s fihrist okunamadı: %s" % (g, exc))
             continue
+        art_arda = 0
         okunan += 1
         for k in gun_kalemleri(html, url)["kalemler"]:
             if not k["id"]:
@@ -176,7 +200,10 @@ def crawl(index, days: Optional[Sequence[str]] = None, log=print, ocr: bool = Tr
             yeni += 1
     if not okunan and son_hata is not None:
         raise son_hata
-    return {"indexed": yeni, "okunan_sayfa": okunan, "yayim_yok": bos, "gun": len(gunler)}
+    out = {"indexed": yeni, "okunan_sayfa": okunan, "yayim_yok": bos, "gun": len(gunler)}
+    if durdu:
+        out.update(durdu=durdu, okunmayan_gun=okunmayan)
+    return out
 
 
 GET_SCHEMA = {"type": "object", "properties": {

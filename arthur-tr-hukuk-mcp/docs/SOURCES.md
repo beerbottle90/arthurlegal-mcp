@@ -199,7 +199,10 @@ K. 2024/2): without OCR the record still enters the index with the fihrist's own
 one 120 day window of the archive (back to 2000), so a run is about 134 fihrist pages. From the United States a page
 took 11 s on average (every third request stalled about 37 s), about 25 minutes a run. Walking the archive this way
 takes about 40 weeks; `crawl.py --source ibk --days 2000-01-01:2025-12-31` reads it by hand. resmigazete.gov.tr
-timed out from the workstation on both days and answered from the United States.
+timed out from the workstation on both days and answered from the United States, but in the 2026-12-05 dry run it
+timed out from the United States too: every unanswered day cost about 3 minutes (90 s timeout, one retry) and the run
+was cut at 150 minutes before Rekabet and EPDK. İBK therefore runs last in the plan and stops after three unanswered
+days in a row or 30 minutes (`durdu`, `okunmayan_gun`); a run that reads no day is a source error.
 
 ## Removed on 2026-09-06 (official endpoint does not answer reliably)
 

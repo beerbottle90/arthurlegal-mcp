@@ -29,6 +29,9 @@
 - `ek_tarama.py`: dalga 2 kaynakları koşu başına sınırla (YSK 80, Etik 40, HSK 60, AİHM 100) ve yalnız yenileri; İBK
   son 14 gün ve arşivden bir 120 günlük pencere (`crawl.py --source ibk --days A:B` elle). Kayıt döndürmeyen ama
   sayfa okuyan kaynak alarm vermez (`okunan_sayfa`).
+- İBK taraması planın en sonunda ve kendi sınırıyla: Resmî Gazete art arda üç gün cevap vermezse ya da 30 dakika
+  dolarsa durur (`durdu`, `okunmayan_gun`); hiç gün okunamazsa kurum hatası. 05.12 kuru koşusunda RG zaman aşımına
+  düşünce İBK her gün yaklaşık 3 dakika bekledi ve koşu 150 dakikada kesildi, Rekabet ve EPDK hiç taranmadı.
 - Arama doğruluk testine yedi ölçülmüş kalem (İBK için `resmi_gazete_tara`), duman testine beş kaynak. Araç sayıları
   değişmedi; `/openai/mcp` aynı
   kurumları listeler.

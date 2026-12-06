@@ -96,10 +96,11 @@ def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> Lis
         ("etik_kurulu", {"limit": DALGA2_SINIR["etik_kurulu"]}),
         ("hsk", {"limit": DALGA2_SINIR["hsk"]}),
         ("aihm_ceviri", {"limit": DALGA2_SINIR["aihm_ceviri"]}),
-        # İBK dizini: Resmî Gazete fihristi gün gün; son iki hafta ve geçmişten koşu tarihine bağlı bir pencere.
-        ("ibk", {"days": ibk.tarama_gunleri(_tarih(bugun))}),
         ("rekabet", {"pages": 10}),
         ("epdk", {"fetch_text": True}),
+        # İBK dizini en sonda: Resmî Gazete fihristi gün gün (son iki hafta ve geçmişten koşu tarihine bağlı bir
+        # pencere). RG cevap vermezse öteki kurumları bekletmesin; kendi süre ve art arda hata sınırı ibk.py'de.
+        ("ibk", {"days": ibk.tarama_gunleri(_tarih(bugun))}),
     ]
 
 
