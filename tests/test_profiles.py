@@ -437,6 +437,22 @@ class OpenAIKurumlar(unittest.TestCase):
         for ad in ("TİHEK", "RTÜK", "Sayıştay", "Reklam Kurulu", "TBB"):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
+    def test_openai_dalga2_ayni_kurumlar(self):
+        """T062: dalga 2 kurumları (YSK, Etik Kurulu, HSK, AİHM çevirileri, TBMM, İBK) /openai/mcp'de de aynı."""
+        arac = {t.name: t for t in OPENAI_TOOLS}
+        out = arac["tr_kurum_listesi"].handler({})
+        if isinstance(out, dict) and "content" in out:
+            out = json.loads(out["content"][0]["text"])
+        tur = {k["key"]: k["tur"] for k in out["kurumlar"]}
+        for anahtar in ("ysk", "etik_kurulu", "hsk", "aihm_ceviri"):
+            self.assertEqual(tur.get(anahtar), "canlı + yerel indeks", anahtar)
+        self.assertEqual(tur.get("tbmm"), "canlı")
+        self.assertEqual(tur.get("ibk"), "yerel indeks")
+        self.assertEqual(len(tur), 19)
+        self.assertIn("kanun_no", arac["tr_mevzuat_gerekce"].input_schema["properties"])
+        for ad in ("YSK", "Etik Kurulu", "HSK", "AİHM", "TBMM", "İBK"):
+            self.assertIn(ad, OPENAI_TEXT, ad)
+
 
 if __name__ == "__main__":
     unittest.main()

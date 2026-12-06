@@ -109,6 +109,12 @@ KONTROLLER: List[Kontrol] = [
         ("tbb_disiplin", {"query": "reklam"}, "id"),
         ("rtuk", {}, "id"),
         ("sayistay", {"query": "ihale"}, "id"),
+        # T062 dalga 2. İBK yalnız yerel indekste (Reklam Kurulu gibi); canlı süzgeci resmi_gazete_tara(tur='ibk').
+        ("ysk", {"query": "baro"}, "id"),
+        ("etik_kurulu", {"query": "belediye"}, "id"),
+        ("hsk", {"query": "uyarma"}, "id"),
+        ("aihm_ceviri", {"query": "Türkiye"}, "id"),
+        ("tbmm", {"query": "kanun"}, "id"),
     )
 ]
 

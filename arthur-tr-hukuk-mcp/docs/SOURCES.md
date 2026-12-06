@@ -23,6 +23,12 @@ time; "Local" = crawled into `data/index.db` for `semantik_ara`.
 | `rtuk` | RTÜK Üst Kurul kararları | `rtuk.gov.tr/ust-kurul-kararlari` (GET list, POST search form) → `/UstKurulKarar/Detay/<id>` | HTML | ✅ | — | `RTÜK Üst Kurulu, 27.11.2025 tarihli 2025/46 sayılı toplantı, 9 sayılı karar` |
 | `sayistay` | Sayıştay Temyiz Kurulu | `sayistay.gov.tr/KararlarTemyiz` (token + cookie) → `POST /KararlarTemyiz/DataTablesList` → `/KararlarTemyiz/Detay/<id>/` | page form + JSON + HTML | ✅ | — | `Sayıştay Temyiz Kurulu, 20.05.2026 tarihli ve 59354 sayılı tutanak (7. Daire, Dosya No: 55299, Yılı: 2023)` |
 | `reklam_kurulu` | Reklam Kurulu (Ticaret Bakanlığı) | `ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari` → `/data/5d1c9edd13b87615344cd4c8/<bulletin>` | HTML list + PDF/DOC/DOCX/ZIP | getir only | ✅ | `Reklam Kurulu, 08.10.2026 tarihli 374 sayılı toplantı, Dosya No: 2026/1294` |
+| `ysk` | Yüksek Seçim Kurulu kararları ve ilke kararları | `ysk.gov.tr/doc/karar/kararlar.txt`, `/doc/ilkeKarar/ilkeKararlar.txt` → `/doc/karar/dosya/<id>/<file>.pdf` | JSON list + PDF (CAPTCHA search not used) | ✅ | ✅ | `Yüksek Seçim Kurulu, 22.10.2026 tarihli ve 2026/461 sayılı karar` |
+| `etik_kurulu` | Kamu Görevlileri Etik Kurulu (published selection) | `etik.gov.tr/kararlar/etik-ihlal-kararlari/`, `/kararlar/ilke-kararlari/` → `/media/<dir>/<file>.pdf` | HTML cards + PDF | ✅ | ✅ | `Kamu Görevlileri Etik Kurulu, 2018/138 sayılı karar` |
+| `hsk` | HSK anonymised sample disciplinary decisions and principle decisions | `hsk.gov.tr/disiplin-kararlari_4242`, `/ilke-kararlari` → `/Eklentiler/Dosyalar/<guid>.pdf` | HTML table + PDF | ✅ | ✅ | `Hâkimler ve Savcılar Kurulu, Disiplin Kararları, UYARMA (MADDE 63) A-1 (anonimleştirilmiş örnek karar)` |
+| `aihm_ceviri` | ECtHR judgments and decisions on Türkiye, Turkish translations of the Ministry of Justice | `inhak.adalet.gov.tr/Home/TumHaberler/3` → `/Home/SayfaDetay/<slug>` → `/Resimler/SayfaDokuman/<file>.pdf` | HTML list + PDF | ✅ | ✅ | `AİHM, İKİNCİ BÖLÜM, Yaramuş / Türkiye, Başvuru No. 41852/23, 09.06.2026, KABUL EDİLEBİLİRLİK HAKKINDA KARAR, Adalet Bakanlığı Türkçe çevirisi` |
+| `tbmm` | TBMM bills, committee reports (sıra sayısı), adopted laws | `tbmm.gov.tr/Yasama/Kanun-Teklifleri-Sonuc-Sayfa`, `/Yasama/KomisyonRaporlari-Sonuc-Sayfa`, `/Yasama/Kanun-Sorgu-Sonuc-Sayfa` → `/Yasama/Kanun/<guid>`, `/Yasama/KanunTeklifi/<guid>`, `cdn.tbmm.gov.tr/KKBSPublicFile/...pdf` | JSON GET + HTML + PDF | ✅ | — | `7429 sayılı ELEKTRİK PİYASASI KANUNU …, TBMM kabul tarihi 22.12.2022, 28.12.2022 tarihli ve 32057 sayılı Resmî Gazete` |
+| `ibk` | İçtihadı birleştirme kararları (Yargıtay, Danıştay) as published in the Gazette | the RG fihrist (`resmigazete.gov.tr/eskiler/...`) → the decision's own page or PDF | fihrist filter + HTML/PDF | getir only | ✅ | `Danıştay İçtihatları Birleştirme Kurulu, E. 2021/5, K. 2024/2, RG 16.04.2025, S. 32872` |
 
 ## Details worth knowing
 
@@ -145,6 +151,58 @@ bulletin a month. DOC files need `olefile` (installed on the crawler).
 **Kamu Denetçiliği Kurumu (Ombudsman)**: not added. `kararlar.ombudsman.gov.tr` answers from Türkiye (16,724 decisions,
 POST `/Arama/IndexPaging`, JSON detail and PDF download) but timed out on all three requests from the GitHub machine
 abroad on 2026-12-05. The deployed server runs in Amsterdam, so the adapter waits for a check from that exit.
+
+## Wave 2 of the 2026-12-05 source table (YSK, Etik Kurulu, HSK, AİHM translations, TBMM, İBK)
+
+Checked again on 2026-12-05 and 2026-12-06 before any code, from the workstation (Türkiye) and from a GitHub machine
+in the United States; Fly Amsterdam was not probed (no requests from the live app). robots.txt: YSK allows the
+paths used, etik.gov.tr serves an empty file, hsk.gov.tr answers 404, inhak.adalet.gov.tr redirects, tbmm.gov.tr is
+empty, resmigazete.gov.tr answers 200 without a rule against the archive. None of the six sites has a terms of use
+page we could find. Same shared client as wave 1 (one request per two seconds per host, `ArthurLegal-mcp/1.0`,
+`allowed_domains`).
+
+**YSK**. The decisions page offers a search behind a CAPTCHA; it is never used. The site publishes two plain lists
+(`kararlar.txt`, about 550 KB, and `ilkeKararlar.txt`) that the page itself loads; the adapter filters them and
+reads the decision PDF. Principle decisions carry a summary, which is searched and indexed; decisions are indexed
+from their PDF, at most 80 a scheduled run. From the United States the lists and PDFs answered, robots.txt was
+reset once and the principle list gave one 504: YSK is a T060 (Istanbul server) candidate if this repeats from
+Amsterdam.
+
+**Kamu Görevlileri Etik Kurulu**. A selection, not the archive: the violation list has 59 decisions and only some
+from each year (from 2025 only 2025/44), the principle list four. Every result says so (`kapsam`). The server does
+not send its intermediate certificate, so a plain TLS client fails (from the United States too); the adapter pins
+the GeoTrust intermediate by its SHA-256 and verifies the chain as usual.
+
+**HSK**. Two pages: anonymised sample disciplinary decisions (39 PDFs in nine penalty groups, docket numbers and
+dates blanked in the source) and principle decisions and recommendations (eight documents). The citation is the
+group and label the page prints; the scope line says the selection is not the archive.
+
+**AİHM translations**. 572 decisions in the archive table (case name and date). The application number, the
+Section and the decision type are printed in the PDF only: search fills them for the first three results (two
+requests each, cached) and says where they are for the others; the index carries them for every crawled decision.
+The source line quotes the translation's own note verbatim. The translations call themselves "gayri resmî çeviri";
+the tool never writes "resmî çeviri". The binding text is on HUDOC, linked by application number.
+
+**TBMM**. Three DataTables endpoints answer plain GET with JSON (no session). Entry into force is read only from the
+Gazette: a bill or committee report says "Resmî Gazete'de yayımlanmadı, yürürlükte değil"; an adopted law shows the
+Gazette citation the law page prints, or the same "not published" line. The Assembly's adoption date and the bill
+date are never given as the date of entry into force. A second query with the Gazette date filter marks which laws
+are published; the first three rows get the citation from the law page. `tr_mevzuat_gerekce(kanun_no=...)` uses the
+Assembly path (law page, its bill, the sıra sayısı or the bill text) when mevzuat.gov.tr has no gerekçe, and carries
+the same line.
+
+**İBK**. İçtihadı birleştirme kararları bind from publication in the Gazette, so the index is built only from the
+Gazette: the daily fihrist is filtered (`resmi_gazete_fihrist/tara(tur="ibk")`), court, board, E and K are taken as
+the title prints them, and the decision's page or PDF is read. Some are scanned PDFs (16.04.2025 Danıştay E. 2021/5,
+K. 2024/2): without OCR the record still enters the index with the fihrist's own words and the page image is one
+`resmi_gazete_ek_sayfa` call away; nothing is filled in from elsewhere. The İBK index is **not** in the scheduled
+institution crawl (A65, 2026-12-06): in the 2026-12-05 dry run the Gazette timed out from the United States as well,
+every unanswered day cost about 3 minutes (90 s timeout, one retry) and the run was cut at 150 minutes before Rekabet
+and EPDK. Until the bounded crawl (stop after unanswered days in a row) opens under T063, the index is filled by hand:
+`crawl.py --source ibk --days A:B` (`ibk.tarama_gunleri` gives the last 14 days and one 120 day archive window; a
+page took 11 s on average from the United States when the Gazette answered). The live path needs no index:
+`resmi_gazete_tara(tur="ibk")` and `resmi_gazete_fihrist(tur="ibk")`. resmigazete.gov.tr timed out from the
+workstation on both days.
 
 ## Removed on 2026-09-06 (official endpoint does not answer reliably)
 

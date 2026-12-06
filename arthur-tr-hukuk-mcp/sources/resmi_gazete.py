@@ -123,7 +123,63 @@ def _kalemler(body: str, url: str) -> List[Dict[str, Any]]:
     return items
 
 
+# İçtihadı birleştirme kararları (T062): Yargı Bölümünde Yargıtay ve Danıştay kararları arasında, başlıkta
+# kurulun adıyla ("Yargıtay İçtihatları Birleştirme Büyük Genel Kurulunun ... E: 2023/2, K: 2024/1 Sayılı
+# Kararı"). Süzgeç başlık ve bölüm adına bakar; numara, tarih ve kurul adı başlıkta yazılanla sınırlıdır.
+_IBK_IZ = re.compile(r"ictiha[dt](?:i|lari)?\s+birlestirme")          # tr_fold edilmiş metinde
+_IBK_KURUL = re.compile(r"((?:Yarg[ıi]tay|Dan[ıi][sş]tay)\s+[İI][cç]tiha[dt](?:[ıi]|lar[ıi])?\s+Birle[sş]tirme"
+                        r"(?:\s+B[üu]y[üu]k)?(?:\s+Genel)?\s+Kurulu)", re.I)
+_IBK_E = re.compile(r"\bE(?:sas)?(?:\s*No)?\s*[.:]\s*(\d{4}\s*/\s*\d+)", re.I)
+_IBK_K = re.compile(r"\bK(?:arar)?(?:\s*No)?\s*[.:]\s*(\d{4}\s*/\s*\d+)", re.I)
+_IBK_TARIH = re.compile(r"(\d{1,2}[/.]\d{1,2}[/.]\d{4})\s+Tarihli", re.I)
+
+
+def ibk_alanlari(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The İBK fields a fihrist item states itself, or None when the item is not an İBK decision."""
+    metin = "%s %s" % (item.get("section") or "", item.get("title") or "")
+    katli = tr_fold(metin)
+    if not _IBK_IZ.search(katli):
+        return None
+    mahkeme = "Yargıtay" if "yargitay" in katli else ("Danıştay" if "danistay" in katli else "")
+    kurul = _IBK_KURUL.search(item.get("title") or "")
+    e, k, t = _IBK_E.search(metin), _IBK_K.search(metin), _IBK_TARIH.search(metin)
+    out: Dict[str, Any] = {"ibk": True, "mahkeme": mahkeme}
+    if kurul:
+        out["kurul"] = re.sub(r"\s+", " ", kurul.group(1))
+    if e:
+        out["esas_no"] = re.sub(r"\s+", "", e.group(1))
+    if k:
+        out["karar_no"] = re.sub(r"\s+", "", k.group(1))
+    if t:
+        out["karar_tarihi"] = t.group(1).replace("/", ".")
+    return out
+
+
+def ibk_kunyesi(alan: Dict[str, Any], rg_citation: str) -> str:
+    """Citation from the fihrist's own words: court and board, E and K as printed, then the RG issue."""
+    parcalar = [alan.get("kurul") or ("%s içtihadı birleştirme kararı" % alan["mahkeme"] if alan.get("mahkeme")
+                                      else "İçtihadı birleştirme kararı")]
+    if alan.get("karar_tarihi"):
+        parcalar.append("%s tarihli" % alan["karar_tarihi"])
+    if alan.get("esas_no"):
+        parcalar.append("E. %s" % alan["esas_no"])
+    if alan.get("karar_no"):
+        parcalar.append("K. %s" % alan["karar_no"])
+    parcalar.append(rg_citation)
+    return ", ".join(parcalar)
+
+
+def _erisilemedi(gun: str, exc: Exception, url: str) -> Dict[str, Any]:
+    """The Gazette did not answer (timeout, 5xx, TLS): an error the caller can tell from "no issue that day"."""
+    kod = "UPSTREAM_RATE_LIMIT" if getattr(exc, "status", 0) == 429 else "UPSTREAM_UNAVAILABLE"
+    return {"date": gun, "error": "Resmî Gazete'ye erişilemedi: %s" % str(exc)[:300], "error_code": kod,
+            "unavailable": True, "source_url": url, "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % url}
+
+
 def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
+    tur = str(args.get("tur") or "").strip().lower()
+    if tur and tur != "ibk":
+        return {"error": "tur yalnız 'ibk' olabilir (içtihadı birleştirme kararları)."}
     ds = str(args.get("date") or "").strip()
     try:
         d = datetime.strptime(ds, "%Y-%m-%d").date() if ds else _date.today()
@@ -135,7 +191,7 @@ def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
     except HttpError as exc:
         if exc.status == 404:
             return {"date": d.isoformat(), "error": "Bu tarihte Resmî Gazete yok (tatil?) veya henüz yayımlanmadı.", "url": url}
-        return {"error": str(exc)}
+        return _erisilemedi(d.isoformat(), exc, url)
     body = re.sub(r"<script.*?</script>", "", html, flags=re.S)
     m = re.search(r"Tarihli ve (\d+) Sayılı", body)
     number = m.group(1) if m else ""
@@ -143,7 +199,15 @@ def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
     q = (args.get("query") or "").strip()
     if q:
         items = [i for i in items if all(count_hits(i["title"] + " " + i["section"], t) for t in q.split())]
-    out = {"date": d.isoformat(), "number": number, "citation": "RG %s, S. %s" % (d.strftime("%d.%m.%Y"), number or "?"),
+    rg_citation = "RG %s, S. %s" % (d.strftime("%d.%m.%Y"), number or "?")
+    if tur == "ibk":
+        ibkler = []
+        for i in items:
+            alan = ibk_alanlari(i)
+            if alan:
+                ibkler.append(dict(i, **alan, citation=ibk_kunyesi(alan, rg_citation)))
+        items = ibkler
+    out = {"date": d.isoformat(), "number": number, "citation": rg_citation,
            "url": url, "total": len(items), "items": items,
            "note": "Belge metni: resmi_gazete_getir(url). Kanunlar 'KANUN/KANUNLAR' bölümündedir (kanun_no); "
                    "kurul kararları 'KURUL KARARI/KARARLARI' bölümündedir."}
@@ -553,8 +617,11 @@ def scan(args: Dict[str, Any]) -> Dict[str, Any]:
     """
     q = (args.get("query") or "").strip()
     konu = (args.get("konu") or "").strip()
-    if not q and not konu:
-        return {"error": "query veya konu gerekli (biri yeterli, ikisi VE ile birleşir)."}
+    tur = str(args.get("tur") or "").strip().lower()
+    if tur and tur != "ibk":
+        return {"error": "tur yalnız 'ibk' olabilir (içtihadı birleştirme kararları)."}
+    if not q and not konu and not tur:
+        return {"error": "query, konu veya tur gerekli (biri yeterli, birlikte VE ile birleşir)."}
     try:
         end = datetime.strptime(args["date_to"], "%Y-%m-%d").date() if args.get("date_to") else _date.today()
         start = datetime.strptime(args["date_from"], "%Y-%m-%d").date() if args.get("date_from") else end - timedelta(days=13)
@@ -572,19 +639,36 @@ def scan(args: Dict[str, Any]) -> Dict[str, Any]:
         if on.get("error"):
             return on
 
-    hits, days, elenen = [], 0, 0
+    # A day the Gazette did not answer is not a day without decisions: it is listed, and a scan that read no
+    # day at all is an error, never an empty result list. Three unanswered days in a row with nothing read
+    # stop the scan instead of waiting out every remaining timeout.
+    hits, days, elenen, okunamayan, son_hata = [], 0, 0, [], None
     d = start
     while d <= end:
-        r = fihrist({"date": d.isoformat(), "query": q, "konu": konu,
+        if not days and len(okunamayan) >= 3:
+            break
+        r = fihrist({"date": d.isoformat(), "query": q, "konu": konu, "tur": tur,
                      "esik": args.get("esik")})
-        if not r.get("error"):
+        if r.get("unavailable"):
+            okunamayan.append(d.isoformat())
+            son_hata = r
+        elif not r.get("error"):
             days += 1
             elenen += int(r.get("konu_elenen") or 0)
             for it in r["items"]:
-                hits.append({**it, "date": r["date"], "rg_number": r["number"], "citation": r["citation"]})
+                hits.append({**it, "date": r["date"], "rg_number": r["number"],
+                             "citation": it.get("citation") or r["citation"]})
         d += timedelta(days=1)
+    if son_hata is not None and not days:
+        return {"query": q, "from": start.isoformat(), "to": end.isoformat(), "days_scanned": 0,
+                "okunamayan_gunler": okunamayan, "error": son_hata["error"], "error_code": son_hata["error_code"],
+                "unavailable": True, "retry": True, "source_url": BASE, "uyari": son_hata["uyari"]}
     out = {"query": q, "from": start.isoformat(), "to": end.isoformat(),
            "days_scanned": days, "total": len(hits), "results": hits}
+    if okunamayan:
+        out.update(okunamayan_gunler=okunamayan, eksik_uyari=(
+            "%d gün Resmî Gazete'ye erişilemedi; sonuç bu günler için eksik olabilir. %s"
+            % (len(okunamayan), son_hata["uyari"])))
     if konu:
         out.update(konu=konu, esik=on["esik"], konu_elenen=elenen,
                    konu_notu=_KONU_NOT)
@@ -605,7 +689,10 @@ SOURCE = Source(
                                 "yayım teyidinde kullanmayın."},
         "esik": {"type": "number", "description": "Konu olasılık eşiği (varsayılan 0.20, "
                                                   "ölçülmüştür). 0 süzgeci kapatır ve tüm "
-                                                  "kalemleri skorlarıyla döndürür."}}},
+                                                  "kalemleri skorlarıyla döndürür."},
+        "tur": {"type": "string", "enum": ["ibk"],
+                "description": "ibk: yalnız Yargıtay ve Danıştay içtihadı birleştirme kararları (mahkeme, kurul, "
+                               "esas ve karar numarası başlıktan; citation RG künyesiyle)"}}},
     get_schema={"type": "object", "properties": {"url": {"type": "string"}, "page": {"type": "integer", "default": 1},
                                                  "page_chars": {"type": "integer", "default": 8000}},
                 "required": ["url"]},
