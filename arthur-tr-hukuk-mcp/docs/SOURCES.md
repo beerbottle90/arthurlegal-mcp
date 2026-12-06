@@ -214,10 +214,20 @@ call). Every candidate carries its RG citation, a link and "metne henüz işlenm
 could not be read, the result says so and never says "değişiklik yok". When sources conflict: RG first, then
 Bedesten, then KAYSİS.
 
-**KAYSİS** (kaysis.gov.tr) did not answer on 2026-12-06, neither from the workstation in Türkiye nor from a GitHub
-machine in the United States (connection timeout on `robots.txt` and on the front page; probe:
-`kaynak_yoklama.py`, workflow `kaynak-yoklama.yml`). No hook was built. When Bedesten has nothing, `mevzuat_ara`
-names the next step: Resmî Gazete first, then KAYSİS by hand, labelled "KAYSİS (ikincil derleme)".
+**KAYSİS** (kaysis.gov.tr) did not answer in the night probe of 2026-12-06, neither from the first workstation in
+Türkiye nor from a GitHub machine in the United States (connection timeout on `robots.txt` and on the front page;
+probe: `kaynak_yoklama.py`, workflow `kaynak-yoklama.yml`). The daytime probe of 2026-12-06 13:15Z from a second
+workstation in Türkiye: every kaysis.gov.tr address, `robots.txt` included, answers 302 to `https://detsis.gov.tr`
+(Devlet Teşkilatı Merkezi Kayıt Sistemi, a registry of public bodies, with no legislation on its front page). The
+`robots.txt` of detsis.gov.tr disallows everything except the front page and a few information pages. From the
+GitHub machine both kaysis.gov.tr and detsis.gov.tr still time out (runs 47654049530 and 47654262583). No hook was
+built. When Bedesten has nothing, `mevzuat_ara` names the next step: Resmî Gazete first, then KAYSİS by hand,
+labelled "KAYSİS (ikincil derleme)"; whether that step stays is an open decision (T063 Hand-off).
+
+Same daytime probe for the two other sources: resmigazete.gov.tr answers 200 from the second workstation and from
+GitHub (run 47654400619); mevzuat.gov.tr answers 200 from the second workstation, and from GitHub serves
+`robots.txt` but times out on the front page (run 47654081671). The text of legislation is read from Bedesten,
+not from mevzuat.gov.tr.
 
 ## Wave 2 of the 2026-12-05 source table (YSK, Etik Kurulu, HSK, AİHM translations, TBMM, İBK)
 

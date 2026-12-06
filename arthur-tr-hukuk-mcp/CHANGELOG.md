@@ -17,8 +17,9 @@
   arama, bütün sayfalar, konu tam metin; hüküm bölümünden iptal ya da ret; ertelenmiş iptalin tarihi RG tarihinden
   hesaplanır), Bedesten'in kapsam sınırından sonraki RG fihristi (asıl ve mükerrer, kısa zaman aşımı, art arda 2
   okunamayan günde durur, `devam`). Aday RG künyesi, bağlantı ve "metne henüz işlenmemiş olabilir" notu taşır.
-- `mevzuat_ara` boş dönerse `sonraki_adim`: önce Resmî Gazete, sonra KAYSİS (ikincil derleme). KAYSİS 06.12.2026'da
-  Türkiye'den ve yurt dışından cevap vermedi; kanca kurulmadı.
+- `mevzuat_ara` boş dönerse `sonraki_adim`: önce Resmî Gazete, sonra KAYSİS (ikincil derleme). KAYSİS 06.12.2026
+  gece yoklamasında Türkiye'den ve yurt dışından cevap vermedi; gündüz yoklamasında Türkiye'den bütün adresleri
+  detsis.gov.tr'ye yönleniyor (mevzuat yok), yurt dışından zaman aşımı. Kanca kurulmadı.
 - `kaynak_yoklama.py` ve `kaynak-yoklama.yml`: yeni kaynağa kanca atmadan önce robots, giriş, CAPTCHA ve WAF
   yoklaması (GitHub makinesinden).
 - Rehber ve sunucu talimatı: okuma sırası (Bedesten, yoksa RG, sonra KAYSİS), çelişki sırası (RG, Bedesten,

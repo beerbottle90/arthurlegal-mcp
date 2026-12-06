@@ -120,7 +120,8 @@ Güncellik denetimi yalnız sonuca bağlanan cevapta (görüş, dilekçe, "günc
 numarasıyla anan yeni kayıtlar, RG'de yayımlanmış AYM kararları (hüküm bölümünden iptal ya da ret, ertelenmiş
 iptalin tarihi) ve Bedesten'in kapsam sınırından sonraki RG fihristi. Okunamayan gün ya da kaynak varsa sonuç
 "değişiklik yok" demez. Kaynaklar çelişirse önce RG, sonra Bedesten, en son KAYSİS. `mevzuat_ara` boş dönerse
-sonraki adımı söyler: önce Resmî Gazete, sonra KAYSİS (ikincil derleme; bu sunucudan erişilemiyor, kanca yok).
+sonraki adımı söyler: önce Resmî Gazete, sonra KAYSİS (ikincil derleme; kanca yok, kaysis.gov.tr 06.12.2026'dan
+beri DETSİS'e yönleniyor, ayrıntı `docs/SOURCES.md`).
 
 Her dış kaynak ana bilgisayar başına tek bir sınırdan geçer (`sinir.py`): istekler arası en az 2 sn (Bedesten
 3,5 sn), aynı anda tek istek, günlük üst sınır, 429 ve 503'te Retry-After, art arda 3 hatada 5 dk durma. Sınır
