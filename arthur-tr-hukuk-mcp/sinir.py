@@ -15,6 +15,10 @@ istemcilerini kullanır. Yalnız yerel adresler (127.0.0.1, localhost) sınırs�
 
 Değerler ``SINIRLAR`` tablosunda, gerekçesiyle; ortam değişkeni ``KAYNAK_GUNLUK_<ALAN>`` günlük sınırı yalnız
 daraltabilir (genişletme yok sayılır).
+
+Tablodaki değerler bütün sunucunun toplamıdır. Sayaç işlem başına olduğu için birden çok makinede (Fly'da iki makine)
+her işlem payını alır: aralık makine sayısıyla çarpılır, günlük sınır bölünür; iki makinenin toplamı kurala sığar
+(``makine_sayisi``; ``eqanun/_gate.py`` ve ``TKGM_MAKINE_SAYISI`` ile aynı desen). Bu bir sıkılaştırmadır, gevşetme değil.
 """
 
 from __future__ import annotations
@@ -88,6 +92,16 @@ def _yerel(host: str) -> bool:
     return host in ("localhost", "127.0.0.1", "::1", "[::1]") or host.endswith(".localhost")
 
 
+def makine_sayisi() -> int:
+    """Aynı kaynağa istek atan sunucu işlemi sayısı: ``KAYNAK_MAKINE_SAYISI``, yoksa ``TKGM_MAKINE_SAYISI``
+    (fly.toml), yoksa Fly'da 2, yerelde 1. Geçersiz ya da 1'den küçük değer 1 sayılmaz, güvenli tarafta kalır."""
+    for ad in ("KAYNAK_MAKINE_SAYISI", "TKGM_MAKINE_SAYISI"):
+        d = (os.environ.get(ad) or "").strip()
+        if d:
+            return int(d) if d.isdigit() and int(d) >= 1 else 2
+    return 2 if os.environ.get("FLY_APP_NAME") else 1
+
+
 def ayar(host: str) -> Dict[str, Any]:
     """Ana bilgisayarın sınır değerleri: tablodaki en uzun eşleşen alan adı, yoksa varsayılan."""
     a = _alan(host)
@@ -98,6 +112,10 @@ def ayar(host: str) -> Dict[str, Any]:
     ortam = os.environ.get("KAYNAK_GUNLUK_" + (eslesen[0] if eslesen else a).upper().replace(".", "_"))
     if ortam and ortam.isdigit():
         deger["gunluk"] = min(int(deger["gunluk"]), int(ortam))     # yalnız daraltır
+    m = makine_sayisi()
+    deger["makine"] = m
+    deger["aralik_s"] = deger["aralik_s"] * m                         # toplam hız tablodakini aşmaz
+    deger["gunluk"] = max(1, int(deger["gunluk"]) // m)               # toplam günlük tablodakini aşmaz
     deger["alan"] = eslesen[0] if eslesen else a
     return deger
 

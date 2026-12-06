@@ -303,8 +303,9 @@ class Http:
                                                           exc.neden, exc.bekle_s).encode("utf-8"),
                                     {"X-Kaynak-Siniri": "1", "Retry-After": "%.0f" % exc.bekle_s}) from None
             durum_, ra_ = 0, None
-            req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
             try:
+                # Request kurulumu da try içinde: geçersiz adres ya da başlık ValueError verirse finally sınırı bırakır.
+                req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
                 with self.opener.open(req, timeout=timeout or self.timeout) as resp:
                     durum_ = resp.status
                     raw = resp.read(MAX_BYTES + 1)

@@ -28,6 +28,9 @@ class _Saat:
         self.t += s
 
 
+_TEK = {"KAYNAK_MAKINE_SAYISI": "1"}       # tablo değerlerini doğrudan okuyan testler tek makine kabul eder
+
+
 def _sinir(saat, gun="2026-12-06", **kw):
     gunler = {"g": gun}
     s = sinir.KaynakSiniri("ornek.gov.tr", saat=saat, uyku=saat.uyu, gun=lambda: gunler["g"], **kw)
@@ -46,8 +49,9 @@ class Aralik(unittest.TestCase):
     def test_aralik_iki_saniyenin_altina_inmez(self):
         s, _ = _sinir(_Saat(), aralik_s=0.2)
         self.assertEqual(s.aralik_s, 2.0)
-        self.assertEqual(sinir.ayar("bilinmeyen.gov.tr")["aralik_s"], 2.0)
-        self.assertEqual(sinir.ayar("bedesten.adalet.gov.tr")["aralik_s"], 3.5)
+        with mock.patch.dict(os.environ, _TEK):
+            self.assertEqual(sinir.ayar("bilinmeyen.gov.tr")["aralik_s"], 2.0)
+            self.assertEqual(sinir.ayar("bedesten.adalet.gov.tr")["aralik_s"], 3.5)
 
     def test_aralik_bekleme_sinirini_asarsa_hata(self):
         saat = _Saat()
@@ -101,9 +105,9 @@ class Gunluk(unittest.TestCase):
         s.gir(); s.cik(200)
 
     def test_ortam_degiskeni_yalniz_daraltir(self):
-        with mock.patch.dict(os.environ, {"KAYNAK_GUNLUK_ADALET_GOV_TR": "10"}):
+        with mock.patch.dict(os.environ, {"KAYNAK_GUNLUK_ADALET_GOV_TR": "10", **_TEK}):
             self.assertEqual(sinir.ayar("bedesten.adalet.gov.tr")["gunluk"], 10)
-        with mock.patch.dict(os.environ, {"KAYNAK_GUNLUK_ADALET_GOV_TR": "999999"}):
+        with mock.patch.dict(os.environ, {"KAYNAK_GUNLUK_ADALET_GOV_TR": "999999", **_TEK}):
             self.assertEqual(sinir.ayar("bedesten.adalet.gov.tr")["gunluk"], 6000)
 
 
@@ -220,6 +224,78 @@ class HttpBaglantisi(unittest.TestCase):
                 with self.assertRaises(net.HttpError):
                     self.h.request("GET", "/a", retries=0)
         self.assertEqual(sinir._KAYIT["ornek.gov.tr"].durum()["ardisik_hata"], 2)
+
+
+class MakineSayisi(unittest.TestCase):
+    """r3 N3: tablo bütün sunucunun toplamı; her makine payını alır, toplam kurala sığar."""
+
+    _ADLAR = ("KAYNAK_MAKINE_SAYISI", "TKGM_MAKINE_SAYISI", "FLY_APP_NAME")
+
+    def _ortam(self, **kw):
+        temiz = {k: v for k, v in os.environ.items() if k not in self._ADLAR}
+        temiz.update(kw)
+        return mock.patch.dict(os.environ, temiz, clear=True)
+
+    def test_yerelde_tek_makine(self):
+        with self._ortam():
+            self.assertEqual(sinir.makine_sayisi(), 1)
+            a = sinir.ayar("bedesten.adalet.gov.tr")
+        self.assertEqual((a["aralik_s"], a["gunluk"], a["makine"]), (3.5, 6000, 1))
+
+    def test_fly_toml_iki_makine_araligi_carpar_gunlugu_boler(self):
+        with self._ortam(TKGM_MAKINE_SAYISI="2"):
+            a = sinir.ayar("bedesten.adalet.gov.tr")
+            b = sinir.ayar("bilinmeyen.gov.tr")
+        self.assertEqual((a["aralik_s"], a["gunluk"]), (7.0, 3000))
+        self.assertEqual((b["aralik_s"], b["gunluk"]), (4.0, 500))
+        self.assertEqual(a["gunluk"] * 2, 6000)                 # iki makinenin toplamı tablodaki sınır
+
+    def test_fly_adi_varsa_degisken_yoksa_iki(self):
+        with self._ortam(FLY_APP_NAME="arthurlegal-mcp"):
+            self.assertEqual(sinir.makine_sayisi(), 2)
+
+    def test_kaynak_degiskeni_once_gecersiz_deger_siki_tarafta(self):
+        with self._ortam(KAYNAK_MAKINE_SAYISI="3", TKGM_MAKINE_SAYISI="1"):
+            self.assertEqual(sinir.makine_sayisi(), 3)
+        for kotu in ("0", "-1", "iki"):
+            with self._ortam(KAYNAK_MAKINE_SAYISI=kotu):
+                self.assertEqual(sinir.makine_sayisi(), 2)
+
+    def test_ortam_daraltmasi_toplama_uygulanir_sonra_bolunur(self):
+        with self._ortam(TKGM_MAKINE_SAYISI="2", KAYNAK_GUNLUK_ADALET_GOV_TR="10"):
+            self.assertEqual(sinir.ayar("bedesten.adalet.gov.tr")["gunluk"], 5)
+
+    def test_al_yeni_sinira_makine_payini_verir(self):
+        sinir.sifirla()
+        try:
+            with self._ortam(TKGM_MAKINE_SAYISI="2"):
+                s = sinir.al("https://www.resmigazete.gov.tr/x")
+            self.assertEqual((s.aralik_s, s.gunluk), (4.0, 750))
+        finally:
+            sinir.sifirla()
+
+
+class RequestKurulumu(unittest.TestCase):
+    """r3 N1: Request kurulamazsa (geçersiz başlık) sınır bırakılır, sıradaki istek beklemeden girer."""
+
+    def setUp(self):
+        sinir.sifirla()
+        self.saat = _Saat()
+        sinir._KAYIT["ornek.gov.tr"] = sinir.KaynakSiniri("ornek.gov.tr", saat=self.saat, uyku=self.saat.uyu)
+        self.h = net.Http("https://ornek.gov.tr", allowed_domains=["ornek.gov.tr"])
+
+    def tearDown(self):
+        sinir.sifirla()
+
+    def test_kurulum_hatasi_kilidi_birakir(self):
+        def kotu(*a, **kw):
+            raise ValueError("geçersiz başlık")
+
+        with mock.patch.object(net.urllib.request, "Request", kotu):
+            with self.assertRaises(ValueError):
+                self.h.request("GET", "/a")
+        with mock.patch.object(self.h.opener, "open", lambda req, timeout=None: _Yanit(b"ok")):
+            self.assertEqual(self.h.request("GET", "/b")[0], 200)   # "önceki istek sürüyor" değil
 
 
 class McpEsitleme(unittest.TestCase):

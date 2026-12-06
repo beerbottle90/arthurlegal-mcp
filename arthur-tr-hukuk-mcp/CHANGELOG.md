@@ -33,6 +33,12 @@
   UYARI satırını hataya yazar; kaynak başına 900 sn, plan için 100 dk bütçe; her kaynak için başlangıç ve bitiş
   satırı (süre, istek sayısı). İBK taraması geri geldi (son 14 RG günü); `ibk.crawl` art arda 3 okunamayan günde
   kendisi de durur, zaman aşımı 90 sn yerine 45 sn.
+- r3: tablodaki sınır bütün sunucunun toplamıdır; birden çok makinede her işlem payını alır (aralık makine
+  sayısıyla çarpılır, günlük sınır bölünür; `sinir.makine_sayisi`, `KAYNAK_MAKINE_SAYISI`, yoksa
+  `TKGM_MAKINE_SAYISI`, yoksa Fly'da 2). Bu bir sıkılaştırmadır. `net.Http`'de istek kurulumu da `try` içinde:
+  kurulamayan istek sınırı kilitli bırakmaz. Doğruluk testine kalem: Bedesten'de olmayan yönetmelik RG
+  taramasıyla bulunur (`rg-bedestende-olmayan-yonetmelik`). `docs/SOURCES.md` denetim tablosunda dalga 2
+  kaynakları (YSK, Etik Kurulu, HSK, AİHM çevirileri, TBMM, İBK) tek tek.
 
 ### 0.10.0: kurum kararları dalga 2 (T062)
 

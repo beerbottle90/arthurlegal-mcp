@@ -168,6 +168,14 @@ and 503 (at most 10 min; a 503 that carries it is not retried), and a 5 min stop
 (`mcpcore` aligns every source's error to this). The environment variable `KAYNAK_GUNLUK_<DOMAIN>` (for example
 `KAYNAK_GUNLUK_ADALET_GOV_TR`) can only lower a daily cap.
 
+The values in the table are the total for the whole server. The counter lives in one process, so on more than one
+machine each process takes its share: the interval is multiplied by the machine count and the daily cap divided by
+it (`sinir.makine_sayisi`: `KAYNAK_MAKINE_SAYISI`, else `TKGM_MAKINE_SAYISI` from `fly.toml`, else 2 on Fly and 1
+locally). With `fly.toml`'s two machines Bedesten is 7 s and 3000 a day per machine, other hosts 4 s and 500; two
+machines together stay within the table. This only tightens the limit. GitHub workflows (the institution scan, the
+accuracy test) run as their own process with machine count 1 and stay well under the caps (the 2026-12-06 dry run
+used less than 20 percent of any daily cap).
+
 | Source | Host | Before: interval | Before: concurrency | Before: daily cap | Before: Retry-After | Before: stop after errors | Before: shared in process | After (all columns) | Daily cap |
 |---|---|---|---|---|---|---|---|---|---|
 | `mevzuat`, `ictihat` | adalet.gov.tr | 3.5 s (`BUCKET`) | not limited | none | 429: bucket penalty, at most 60 s | none | yes (one bucket) | 3.5 s, one at a time, cap, Retry-After 429/503, stop after 3, shared | 6000 |
@@ -187,6 +195,12 @@ and 503 (at most 10 min; a 503 that carries it is not retried), and a 5 min stop
 | `sayistay` | sayistay.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
 | `tbb_disiplin` | barobirlik.org.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
 | `tihek` | tihek.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
+| `ysk` | ysk.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest, shared (no own row) | 1000 |
+| `etik_kurulu` | etik.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest, shared (no own row) | 1000 |
+| `hsk` | hsk.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest, shared (no own row) | 1000 |
+| `aihm_ceviri` | inhak.adalet.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | the adalet.gov.tr row: 3.5 s, one cap shared with Bedesten | 6000 (shared) |
+| `tbmm` | tbmm.gov.tr, cdn.tbmm.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest; cdn.tbmm.gov.tr counts as its own host | 1000 each |
+| `ibk` | resmigazete.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | the resmigazete.gov.tr row, one cap shared with `resmi_gazete` and the currency check | 1500 (shared) |
 | `mevzuat_guncellik` (new) | adalet.gov.tr, resmigazete.gov.tr, anayasa.gov.tr | | | | | | | the hosts' own limits above | |
 | KAYSİS (no hook, no step) | kaysis.gov.tr | | | | | | | reserved in the table | 500 |
 | other hosts | any | | | | | | | 2 s and the rest, shared | 1000 |

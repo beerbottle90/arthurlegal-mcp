@@ -289,6 +289,16 @@
       "yanit_icermez": {"uyari": "kaysis", "sonraki_adim": "KAYSİS"},
       "kaynak": "T063 r2 (A98): bulunamadı yanıtı avukatı KAYSİS'e göndermemeli; kaysis.gov.tr 06.12.2026'dan beri mevzuat içermeyen DETSİS'e yönleniyor. 9999 sayılı kanun yok. Kalem üç şeyi ölçer: sonuç boş, sonraki adım Resmî Gazete, uyarı teyit için mevzuat.gov.tr bağlantısını veriyor ve hiçbir alanda KAYSİS yok.",
       "olcum": "2026-12-06: GECTI, sonuç boş (total 0), uyarı mevzuat.gov.tr, KAYSİS yok; yerel TR arka ucu (/mcp) ile ağ geçidinin /mcp ve /openai/mcp uçlarında, canlı Bedesten. r1 yanıt biçimi (KAYSİS adımı ve kaysis.gov.tr uyarısı) birim testte KALDI (test_kaysis_yonlendirmesi_kalir)."
+    },
+    {
+      "id": "rg-bedestende-olmayan-yonetmelik",
+      "arac": "resmi_gazete_tara",
+      "argumanlar": {"query": "Sosyal Konutların Süreli Tahsisi", "date_from": "2026-12-01", "date_to": "2026-12-05"},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"title": "Toplu Konut İdaresi Başkanlığı Sosyal Konutların Süreli Tahsisi ve Yönetimi Hakkında Yönetmelik", "rg_number": "33450", "date": "2026-12-04"}],
+      "kaynak": "T063 r3 G1 (Kalite r1): Bedesten'de olmayan mevzuatın RG'den bulunması. Yönetmelik RG 04.12.2026, S. 33450'de yayımlandı (yeni metin, değişiklik değil). 06.12.2026'da tr_mevzuat_ara(query='Sosyal Konutların Süreli Tahsisi') Bedesten'den 0 sonuç döndürdü; bulunamadı yanıtı sonraki adım olarak RG taramasını verir (kalem mevzuat-ara-bulunamadi-kaysis-yok). Kalem bu adımın kaydı bulduğunu ölçer. RG arşivi kalıcı olduğundan kalem Bedesten metni işledikten sonra da geçerli kalır; o zaman yalnız 'Bedesten'de yok' bilgisi tarihe bağlıdır.",
+      "olcum": "ölçülecek: GitHub CI (bu bilgisayardan resmigazete.gov.tr zaman aşımı)."
     }
   ]
 }
