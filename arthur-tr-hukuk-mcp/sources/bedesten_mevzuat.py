@@ -878,6 +878,17 @@ def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]], data: Optional[Dict[str
     return ek
 
 
+# T063 Kurgu 3 (A51): Bedesten'de yoksa okuma sırası önce Resmî Gazete, sonra KAYSİS (ikincil derleme).
+BULUNAMADI_SONRAKI = (
+    "Bedesten'de bulunamadı; bu, mevzuatın olmadığı anlamına gelmez. Okuma sırası: önce Resmî Gazete "
+    "(yayım günü biliniyorsa tr_resmi_gazete_fihrist(date=…), bilinmiyorsa tr_resmi_gazete_tara(query=…, "
+    "date_from=…, date_to=…); metin tr_resmi_gazete_getir), sonra KAYSİS (ikincil derleme, yalnız boşluk doldurur). "
+    "KAYSİS'e bu sunucudan erişilemiyor, kanca kurulmadı: gerekirse https://www.kaysis.gov.tr/ adresine bakılır ve "
+    "kaynak \"KAYSİS (ikincil derleme)\" diye yazılır. Kaynaklar çelişirse önce RG, sonra Bedesten, en son KAYSİS.")
+# KAYSİS kancası yokken (T060'a kadar) bulunamadı yanıtı KAYSİS bağlantısını UYARI satırıyla verir (A59).
+BULUNAMADI_KAYSIS_UYARI = "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.kaysis.gov.tr/"
+
+
 def search(args: Dict[str, Any]) -> Dict[str, Any]:
     q = (args.get("query") or "").strip()
     number = str(args.get("number") or "").strip()
@@ -996,6 +1007,9 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
                 % (number, len(ayri), ", ".join(str(r.get("type")) for r in items)))
     if q and where != "fulltext" and not number and page == 1 and items:
         out.update(_ayni_ad_sirala(q, items, data, int(total or 0)))
+    if (q or number) and page == 1 and not items and not konu:
+        out["sonraki_adim"] = BULUNAMADI_SONRAKI
+        out["uyari"] = BULUNAMADI_KAYSIS_UYARI
     if bas or son:
         out["possibly_incomplete"] = True
         out["rg_date_warning"] = _RG_TARIHSIZ_UYARI
@@ -1092,6 +1106,10 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     rec = _kayit_onbellekte(mid)
     if rec:
         out["citation"] = _atif_tabani(rec)[0]
+    out["last_applied_change"] = _son_degisiklik_alani(c["text"], "")
+    oneri = guncellik_onerisi(out["last_applied_change"])
+    if oneri:
+        out["guncellik_onerisi"] = oneri
     return out
 
 
@@ -1484,6 +1502,184 @@ def _govde_sonu(text: str, f: str) -> int:
             son = m.start()       # "(4) SAYILI TARİFE" — büyük harfli ek başlığı
             break
     return son
+
+
+# --------------------------------------------------------------------------- #
+# Metne işlenen son değişiklik (T063 kurgu 1)                                  #
+# --------------------------------------------------------------------------- #
+# Kanun metninin sonundaki "… SAYILI KANUNA EK VE DEĞİŞİKLİK GETİREN MEVZUATIN YÜRÜRLÜĞE GİRİŞ TARİHLERİNİ
+# GÖSTERİR LİSTE / TABLO" iki biçimde gelir (canlı, 2026-12-06, 4857 ve 6098):
+# * eski LİSTE: sıra no, Kanun/KHK no, RG tarihi, yürürlük, AYM kararı, değiştirilen maddeler;
+# * yeni TABLO: değiştiren kanun/KHK ya da iptal eden AYM kararı, değişen maddeler, yürürlük tarihi; aynı kanunun
+#   ikinci satırı numarasız gelir (yalnız maddeler ve yürürlük).
+# Tablolar yayım sırasıyla dizilir: son satır metne işlenen son değişikliktir. Okunamayan alan boş kalır.
+_TABLO_BASLIGI = re.compile(r"^[^\n]{0,120}?ek\s+ve\s+degisiklik\s+getiren\s+mevzuat[^\n]*$", re.M)
+_TABLO_SONU = re.compile(r"^[ \t]*\[\d{1,4}\]", re.M)        # ilk dipnot satırı tablonun bittiği yer
+_GUN = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")
+_TARIH_SATIRI = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|yay[ıi]m[ıi]\s+tarihinde|tarihte", re.I)
+_DEGISTIREN = re.compile(r"^(?:KHK\s*/\s*\d{2,4}|CBK\s*/\s*\d{1,4}|\d{3,5}|Anayasa\s+Mahkemesi.*Karar[ıi])$", re.I)
+_SIRA = re.compile(r"^\d{1,3}\.$")
+_TABLO_ETIKETLERI = re.compile(r"kanun|khk|resm[iî]\s+gazete|y[üu]r[üu]rl[üu][ğg]e|anayasa\s+mahkemesi|madde"
+                               r"|^no\.?$|tarih", re.I)
+
+
+def _yururluk_gunu(s: str) -> str:
+    """Yürürlük hücresinden tarih: hücre yalnız bir tarihse o, ayraç içinde tarih varsa o; "1/1/2019 tarihinden
+    geçerli olmak üzere yayımı tarihinde" gibi hücrede tarih okunmaz (yayım tarihi tabloda yok)."""
+    s = (s or "").strip()
+    if re.fullmatch(r"\d{1,2}/\d{1,2}/\d{4}", s):
+        return _iso_gun(s)
+    m = re.search(r"\(\s*(\d{1,2}/\d{1,2}/\d{4})\s*\)", s)
+    return _iso_gun(m.group(1)) if m else ""
+
+
+def _iso_gun(s: str) -> str:
+    m = _GUN.search(s or "")
+    if not m:
+        return ""
+    try:
+        return datetime(int(m.group(3)), int(m.group(2)), int(m.group(1))).strftime("%Y-%m-%d")
+    except ValueError:
+        return ""
+
+
+def _tablo_satirlari(text: str) -> List[List[str]]:
+    """Her tablo bölümü için boş olmayan satırlar (başlık satırları ve sütun adları dahil)."""
+    f = fold_same_len(text)
+    basliklar = [m for m in _TABLO_BASLIGI.finditer(f)]
+    bolumler: List[List[str]] = []
+    for n, m in enumerate(basliklar):
+        son = basliklar[n + 1].start() if n + 1 < len(basliklar) else len(text)
+        d = _TABLO_SONU.search(f, m.end(), son)
+        if d:
+            son = d.start()
+        satirlar = [" ".join(x.split()) for x in text[m.end():son].splitlines()]
+        bolumler.append([x for x in satirlar if x])
+    return bolumler
+
+
+def _liste_coz(satirlar: List[str]) -> List[Dict[str, Any]]:
+    """Eski LİSTE: '1.', no, RG tarihi, [(Mükerrer)], yürürlük, AYM, maddeler."""
+    out: List[Dict[str, Any]] = []
+    i = 0
+    while i < len(satirlar):
+        if not _SIRA.match(satirlar[i]) or i + 5 >= len(satirlar):
+            i += 1
+            continue
+        no, rg = satirlar[i + 1], satirlar[i + 2]
+        j = i + 3
+        if satirlar[j].startswith("(") and "kerrer" in satirlar[j]:
+            rg += " " + satirlar[j]
+            j += 1
+        if j + 2 >= len(satirlar):
+            break
+        yururluk = satirlar[j] if j < len(satirlar) else ""
+        aym = satirlar[j + 1] if j + 1 < len(satirlar) else ""
+        maddeler = satirlar[j + 2] if j + 2 < len(satirlar) else ""
+        if _DEGISTIREN.match(no) and _GUN.search(rg):
+            out.append({"degistiren": no, "rg_tarihi": _iso_gun(rg), "rg_mukerrer": "kerrer" in rg,
+                        "yururluk": yururluk, "yururluk_tarihi": _yururluk_gunu(yururluk),
+                        "aym_karari": "" if aym.strip() in ("-", "–") else aym, "maddeler": maddeler})
+        i = j + 3
+    return out
+
+
+def _tablo_coz(satirlar: List[str]) -> List[Dict[str, Any]]:
+    """Yeni TABLO: değiştiren, maddeler (bir ya da birkaç satır), yürürlük; numarasız satır öncekinin devamı."""
+    # Sütun adlarını atla: ilk değiştiren numarasına kadar.
+    i = 0
+    while i < len(satirlar) and not (_DEGISTIREN.match(satirlar[i]) and not _TABLO_ETIKETLERI.search(satirlar[i])
+                                     or re.match(r"^Anayasa\s+Mahkemesinin\s+\d", satirlar[i], re.I)):
+        i += 1
+    out: List[Dict[str, Any]] = []
+    simdiki = ""
+    while i < len(satirlar):
+        x = satirlar[i]
+        sonraki = satirlar[i + 1] if i + 1 < len(satirlar) else ""
+        if _DEGISTIREN.match(x) and not _TARIH_SATIRI.fullmatch(x) and not _TARIH_SATIRI.search(sonraki or "x") \
+                or re.match(r"^Anayasa\s+Mahkemesinin\s+\d", x, re.I):
+            simdiki = x
+            i += 1
+        maddeler: List[str] = []
+        while i < len(satirlar) and not _TARIH_SATIRI.search(satirlar[i]):
+            maddeler.append(satirlar[i])
+            i += 1
+        if i >= len(satirlar):
+            break
+        yururluk = satirlar[i]
+        i += 1
+        while i < len(satirlar) and re.fullmatch(r"\(\s*\d{1,2}/\d{1,2}/\d{4}\s*\)", satirlar[i]):
+            yururluk += " " + satirlar[i]        # KHK/700 satırı: uzun açıklama, alt satırda (9/7/2018)
+            i += 1
+        if simdiki:
+            out.append({"degistiren": simdiki, "maddeler": " ".join(maddeler).strip(" ,"),
+                        "yururluk": yururluk, "yururluk_tarihi": _yururluk_gunu(yururluk)})
+    return out
+
+
+def degisiklik_satirlari(text: str) -> Optional[List[Dict[str, Any]]]:
+    """Değişiklik tablosunun bütün satırları, eskiden yeniye; tablo yoksa None."""
+    bolumler = _tablo_satirlari(text)
+    if not bolumler:
+        return None
+    satirlar: List[Dict[str, Any]] = []
+    for b in bolumler:
+        satirlar.extend(_liste_coz(b) if any(_SIRA.match(x) for x in b[:40]) else _tablo_coz(b))
+    return satirlar
+
+
+def son_degisiklik(text: str) -> Dict[str, Any]:
+    """Metnin sonundaki değişiklik tablosundan metne işlenen son değişiklik; ek istek yok, tahmin yok."""
+    satirlar = degisiklik_satirlari(text)
+    if satirlar is None:
+        return {"okundu": False, "neden": "okunamadı: metinde ek ve değişiklik getiren mevzuat tablosu yok",
+                "kaynak": "metnin sonundaki değişiklik tablosu"}
+    if not satirlar:
+        return {"okundu": False, "neden": "okunamadı: değişiklik tablosu var ama satırları çözülemedi",
+                "kaynak": "metnin sonundaki değişiklik tablosu"}
+    son = satirlar[-1]
+    d: Dict[str, Any] = {"okundu": True, "kaynak": "metnin sonundaki değişiklik tablosu (Bedesten metni)",
+                         "degistiren": son["degistiren"], "maddeler": son.get("maddeler", ""),
+                         "yururluk": son.get("yururluk", ""), "yururluk_tarihi": son.get("yururluk_tarihi", ""),
+                         "satir_sayisi": len(satirlar)}
+    if son.get("rg_tarihi"):
+        d["rg_tarihi"] = son["rg_tarihi"]
+    if son.get("aym_karari"):
+        d["aym_karari"] = son["aym_karari"]
+    if re.match(r"^Anayasa", son["degistiren"], re.I):
+        d["tur"] = "AYM iptal kararı"
+    if not d["yururluk_tarihi"]:
+        d["not"] = "yürürlük tarihi tablodan okunamadı: " + (d["yururluk"] or "boş")
+    return d
+
+
+GUNCELLIK_YAKIN_GUN = 180   # son değişiklik bundan yakınsa getir araçları güncellik denetimini önerir
+
+
+def guncellik_onerisi(son: Dict[str, Any], bugun: Optional[datetime] = None) -> Optional[str]:
+    """Son değişiklik yakın tarihliyse (``GUNCELLIK_YAKIN_GUN``) tr_mevzuat_guncellik önerisi; değilse None.
+    Yakın tarihli değişiklikten sonra ikinci bir değişiklik ya da AYM kararı gelmiş ve Bedesten'e henüz
+    işlenmemiş olma ihtimali en yüksektir."""
+    if not son or not son.get("okundu"):
+        return None
+    g = son.get("rg_tarihi") or son.get("yururluk_tarihi") or ""
+    try:
+        gun = datetime.strptime(g[:10], "%Y-%m-%d")
+    except ValueError:
+        return None
+    if ((bugun or _bugun()) - gun).days > GUNCELLIK_YAKIN_GUN:
+        return None
+    return ("Son değişiklik yakın tarihli (%s). Sonuca bağlanan cevapta (görüş, dilekçe, 'güncel mi' sorusu) "
+            "tr_mevzuat_guncellik ile metne işlenmemiş değişiklik olup olmadığını denetleyin." % gun.strftime("%d.%m.%Y"))
+
+
+def _son_degisiklik_alani(text: Optional[str], neden_yoksa: str) -> Dict[str, Any]:
+    if text is None:
+        return {"okundu": False, "neden": neden_yoksa, "kaynak": "metnin sonundaki değişiklik tablosu"}
+    try:
+        return son_degisiklik(text)
+    except Exception as exc:  # noqa: BLE001 (okunamadı; asıl sonuç yine döner)
+        return {"okundu": False, "neden": "okunamadı: tablo çözülemedi (%s)" % exc, "kaynak": "metnin sonundaki değişiklik tablosu"}
 
 
 def _tiresizleri_ekle(text: str, basliklar: List[Dict[str, Any]], govde_son: int) -> List[Dict[str, Any]]:
@@ -2413,12 +2609,21 @@ def article(args: Dict[str, Any]) -> Dict[str, Any]:
                 DOGRULANMADI)) from None
         items = _kalemleri_coz(rec, agac, kalemler, azami)
         tamam = all(x.get("ok") for x in items)
+        # Son işlenen değişiklik yalnız tam metin bu çağrıda (ya da önbellekte) varsa; ek istek yok.
+        tam = _CACHE.peek(("ICERIK", "MEVZUAT", str(rec.get("mevzuatId"))))
         out = {"law": _kanun_blogu(rec), "complete": tamam, "fetched_at": _simdi_iso(),
                "requests": butce.istek, "items": items,
+               "last_applied_change": _son_degisiklik_alani(
+                   (tam[0] or {}).get("text") if tam else None,
+                   "okunamadı: bu çağrıda kanunun tam metni alınmadı (madde düğümünden okundu); tablo için "
+                   "tr_mevzuat_getir ya da tr_mevzuat_guncellik"),
                "note": ("Her maddenin citation alanını BİREBİR kullanın ve maddeye yüklediğiniz içeriğin "
                         "(hakkın sahibi, şart, süre, sonuç) heading ve text ile örtüştüğünü kontrol edin. "
                         "ok=false olan madde DOĞRULANMADI: ezberden yazmayın; yanına açıkça "
                         "\"UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/\" yazın.")}
+        oneri = guncellik_onerisi(out["last_applied_change"])
+        if oneri:
+            out["guncellik_onerisi"] = oneri
         if not tamam:
             out["incomplete_note"] = ("Bazı maddeler getirilemedi (items[].error_code). retry=true olanları "
                                       "birkaç saniye sonra yalnız onlarla yineleyin.")

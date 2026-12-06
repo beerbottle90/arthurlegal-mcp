@@ -45,8 +45,15 @@ def _norm(deger: Any) -> str:
     return " ".join(metin.split())
 
 
-def _liste(sonuc: Dict[str, Any]) -> Optional[List[Dict[str, Any]]]:
-    for anahtar in ("results", "items"):
+def _liste(sonuc: Dict[str, Any], yol: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
+    """Sonuç listesi: kalem ``liste`` verdiyse o alan (noktalı yol, ör. ``taranan.aym.metinde_anilan``), yoksa
+    results, items ya da adaylar (tr_mevzuat_guncellik)."""
+    if yol:
+        deger: Any = sonuc
+        for parca in yol.split("."):
+            deger = deger.get(parca) if isinstance(deger, dict) else None
+        return [s for s in deger if isinstance(s, dict)] if isinstance(deger, list) else None
+    for anahtar in ("results", "items", "adaylar"):
         liste = sonuc.get(anahtar)
         if isinstance(liste, list):
             return [s for s in liste if isinstance(s, dict)]
@@ -67,9 +74,9 @@ def degerlendir(kalem: Dict[str, Any], sonuc: Dict[str, Any]) -> Dict[str, Any]:
             sinif = "ERISIM"
         satir.update(sinif=sinif, ayrinti=hata[:300])
         return satir
-    liste = _liste(sonuc)
+    liste = _liste(sonuc, kalem.get("liste"))
     if liste is None:
-        satir.update(sinif="HATA", ayrinti="yanıtta results/items listesi yok")
+        satir.update(sinif="HATA", ayrinti="yanıtta %s listesi yok" % (kalem.get("liste") or "results/items/adaylar"))
         return satir
     ilk_n = int(kalem.get("ilk_n", 10))
     en_az = int(kalem.get("en_az", 1))

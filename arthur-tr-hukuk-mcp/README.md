@@ -105,6 +105,31 @@ kurum_karari_getir(kurum="epdk", id="https://www.epdk.gov.tr/Detay/DownloadDocum
 Kuruma özel filtreler `kurum_listesi` ile görülür; `params={…}` ile geçilir.
 
 
+### Mevzuatın güncelliği ve kaynak sırası (T063)
+
+Okuma sırası: metin Bedesten'den gelir. `mevzuat_getir` ve `mevzuat_madde_getir` metne işlenmiş son değişikliği
+ek istek olmadan verir (`last_applied_change`, metnin sonundaki değişiklik tablosundan; tablo yoksa "okunamadı").
+Son değişiklik 180 günden yakınsa sonuçta `guncellik_onerisi` çıkar.
+
+```
+mevzuat_guncellik(number="2942")            →  adaylar: RG'de yayımlanmış, metne henüz işlenmemiş olabilecek değişiklikler
+mevzuat_guncellik(number="2942", rg_date_from="2026-10-03")   ←  önceki çağrının devam alanı
+```
+
+Güncellik denetimi yalnız sonuca bağlanan cevapta (görüş, dilekçe, "güncel mi" sorusu) çağrılır: Bedesten'de kanunu
+numarasıyla anan yeni kayıtlar, RG'de yayımlanmış AYM kararları (hüküm bölümünden iptal ya da ret, ertelenmiş
+iptalin tarihi) ve Bedesten'in kapsam sınırından sonraki RG fihristi. Okunamayan gün ya da kaynak varsa sonuç
+"değişiklik yok" demez. Kaynaklar çelişirse önce RG, sonra Bedesten, en son KAYSİS. `mevzuat_ara` boş dönerse
+sonraki adımı söyler: önce Resmî Gazete, sonra KAYSİS (ikincil derleme; kanca yok, kaysis.gov.tr 06.12.2026'dan
+beri DETSİS'e yönleniyor, ayrıntı `docs/SOURCES.md`).
+
+Her dış kaynak ana bilgisayar başına tek bir sınırdan geçer (`sinir.py`): istekler arası en az 2 sn (Bedesten
+3,5 sn), aynı anda tek istek, günlük üst sınır, 429 ve 503'te Retry-After, art arda 3 hatada 5 dk durma. Sınır
+dolunca araç `UPSTREAM_RATE_LIMIT` ve UYARI satırı döner. Tablo ve gerekçeler: [docs/SOURCES.md](docs/SOURCES.md).
+Zamanlanmış taramada (`ek_tarama.py`) her kaynak art arda 3 hatada durur ve UYARI satırını yazar; kaynak başına
+900 sn, bütün plan için 100 dk bütçe vardır ve her kaynağın süresi ile istek sayısı yazılır. İBK dizini (son 14
+Resmî Gazete günü) bu kurallarla taramaya geri döndü.
+
 ### Mevzuatta konu taraması — `mevzuat_ara(konu=…)`
 
 ```

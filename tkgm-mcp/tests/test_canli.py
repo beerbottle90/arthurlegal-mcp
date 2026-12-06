@@ -453,7 +453,7 @@ class AracAdlari(unittest.TestCase):
 
     TR = ("aym_ara aym_getir belge_getir hukuk_arastirma_rehberi ictihat_ara ictihat_getir ictihat_semantik_ara "
           "kurum_karari_ara kurum_karari_getir kurum_listesi mevzuat_ara mevzuat_gerekce mevzuat_getir "
-          "mevzuat_icinde_ara mevzuat_icindekiler mevzuat_madde_getir resmi_gazete_fihrist resmi_gazete_getir "
+          "mevzuat_guncellik mevzuat_icinde_ara mevzuat_icindekiler mevzuat_madde_getir resmi_gazete_fihrist resmi_gazete_getir "
           "resmi_gazete_tara semantik_ara spk_bulten_icinde_ara status uyusmazlik_ara uyusmazlik_getir").split()
     # Öbür yargı çevrelerinin İngilizce fiilleri ve birleşik ucun kendi aracı.
     GENEL = {"search", "get", "list", "status", "fetch", "count", "browse", "recent", "resolve"}

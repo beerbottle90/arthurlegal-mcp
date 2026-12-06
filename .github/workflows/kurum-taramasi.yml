@@ -26,7 +26,7 @@
 # aynı JSON "kurum-tarama-ozet" başlıklı bir not (annotation) olarak da durur. Haftalık denetim onu REST'le okur:
 # GET /repos/{depo}/actions/workflows/kurum-taramasi.yml/runs → koşunun işleri → "Tara" işinin check run'ı →
 # GET /repos/{depo}/check-runs/{kimlik}/annotations (iş özeti sayfasının REST karşılığı yok).
-# Nazik: kurumların kendi hız sınırlayıcıları + aynı sunucuya iki istek arası en az 1 sn; bir koşu ~170-230
+# Nazik: kurumların kendi hız sınırlayıcıları + aynı sunucuya iki istek arası en az 2 sn (sinir.py); bir koşu ~170-230
 # istek. Bir kurum hata verirse ötekiler sürer.
 
 name: Kurum kararı taraması

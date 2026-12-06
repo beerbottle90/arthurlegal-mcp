@@ -1,0 +1,61 @@
+# Kaynak yoklaması (T063).
+#
+# Yeni bir kaynağa kanca atılmadan önce GitHub'ın makinesinden (yurt dışı adres) yoklar: robots.txt, giriş,
+# CAPTCHA, WAF izi, sayfadaki formlar ve arama bağlantıları (arthur-tr-hukuk-mcp/kaynak_yoklama.py). Karar vermez;
+# sonuç iş özetine ve yapıt olarak yazılır. Elle koşuda taban adres ve ek yollar verilir; dal push'unda yalnız
+# betik ya da bu dosya değişince KAYSİS yoklanır. İstekler açık istemci adıyla, en az 3 sn arayla, koşu başına
+# en çok birkaç sayfa. Sır almaz.
+
+name: Kaynak yoklaması
+
+on:
+  workflow_dispatch:
+    inputs:
+      taban:
+        description: "Taban adres (https://...)"
+        required: true
+        default: "https://www.kaysis.gov.tr"
+      yollar:
+        description: "Boşlukla ayrılmış ek yollar (isteğe bağlı)"
+        required: false
+        default: ""
+  push:
+    branches-ignore: [master]
+    paths:
+      - ".github/workflows/kaynak-yoklama.yml"
+      - "arthur-tr-hukuk-mcp/kaynak_yoklama.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaynak-yoklama-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  yokla:
+    name: Yokla
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11" # Dockerfile: python:3.11-slim
+
+      - name: Yokla
+        working-directory: arthur-tr-hukuk-mcp
+        env:
+          TABAN: ${{ github.event.inputs.taban || 'https://www.kaysis.gov.tr' }}
+          YOLLAR: ${{ github.event.inputs.yollar || '' }}
+        run: |
+          args=()
+          for y in $YOLLAR; do args+=(--yol "$y"); done
+          python kaynak_yoklama.py "$TABAN" "${args[@]}" --json yoklama.json
+          { echo '```json'; cat yoklama.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: kaynak-yoklama
+          path: arthur-tr-hukuk-mcp/yoklama.json

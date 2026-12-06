@@ -240,6 +240,42 @@
       "beklenen": [{"esas_no": "2021/5", "karar_no": "2024/2"}],
       "kaynak": "T062: İBK dizini yalnız Resmî Gazete'den kurulur. Beklenen kayıt 16.04.2025 tarihli ve 32872 sayılı Resmî Gazete'deki Danıştay İçtihatları Birleştirme Kurulu kararı (fihristten okundu; PDF taranmış, metin katmanı yok). Zamanlanmış taramanın yerel indeks yolu ağsız uçtan uca testte (test_ibk_taramadan_aramaya_uctan_uca).",
       "olcum": "2026-12-06: sıra 1 (1 sonuç, 5 gün tarandı; GitHub ABD çıkışından, bu bilgisayardan resmigazete.gov.tr zaman aşımına düştü)."
+    },
+    {
+      "id": "guncellik-2942-aym-islenmemis",
+      "arac": "mevzuat_guncellik",
+      "argumanlar": {
+        "number": "2942",
+        "rg_gun": 1
+      },
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "tur": "AYM kararı",
+          "rg_number": "33448"
+        }
+      ],
+      "kaynak": "T063 A50: 2942 Kamulaştırma Kanunu geçici m. 6'yı iptal eden AYM E. 2025/164, K. 2026/105 kararı RG 02.12.2026 sayı 33448'de yayımlandı, iptal dokuz ay ertelemeli (02.09.2027). Bedesten metni ve değişiklik tablosu kararı anmıyor: metne henüz işlenmemiş değişiklik. Kalem aday olarak döndüğünü ölçer. Bedesten metni kararı işleyince aday metinde_anilan'a geçer; o zaman kalem yeniden ölçülür ya da kaldırılır.",
+      "olcum": "2026-12-06: aday 1. sırada (tur AYM kararı, rg_number 33448), yerel arka uç, canlı Bedesten ve AYM; RG fihristi bu bilgisayardan okunamadı ve eksik alanında."
+    },
+    {
+      "id": "guncellik-2004-aym-metinde",
+      "arac": "mevzuat_guncellik",
+      "argumanlar": {
+        "number": "2004",
+        "rg_gun": 1
+      },
+      "liste": "taranan.aym.metinde_anilan",
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "rg": "RG 30.11.2026, S. 33446"
+        }
+      ],
+      "kaynak": "T063 A50 yanlış aday koruması: 2004 İİK m. 287'yi iptal eden AYM E. 2026/48, K. 2026/149 kararı (RG 30.11.2026, S. 33446) Bedesten metninde dipnot olarak işlenmiş; aday değil metinde_anilan listesinde olmalı. Kalem bu listede göründüğünü ölçer.",
+      "olcum": "2026-12-06: metinde_anilan 1. sırada, adaylar boş, yerel arka uç, canlı Bedesten ve AYM."
     }
   ]
 }
