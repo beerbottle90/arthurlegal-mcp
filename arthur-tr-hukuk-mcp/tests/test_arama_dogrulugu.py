@@ -132,12 +132,40 @@ class KalemDosyasi(unittest.TestCase):
             with self.subTest(k["id"]):
                 self.assertIn(k["arac"], ("ictihat_ara", "mevzuat_icinde_ara", "mevzuat_ara", "aym_ara", "uyusmazlik_ara",
                                           "kurum_karari_ara", "resmi_gazete_tara", "mevzuat_guncellik"))
-                self.assertTrue(k["beklenen"] and all(isinstance(b, dict) and b for b in k["beklenen"]))
-                self.assertTrue(1 <= k["en_az"] <= len(k["beklenen"]))
+                if k.get("bos_liste"):
+                    # Bulunamadı kalemi: satır beklenmez, yönlendirme metni ölçülür.
+                    self.assertEqual(k["beklenen"], [])
+                    self.assertTrue(k.get("yanit_icerir") or k.get("yanit_icermez"))
+                else:
+                    self.assertTrue(k["beklenen"] and all(isinstance(b, dict) and b for b in k["beklenen"]))
+                    self.assertTrue(1 <= k["en_az"] <= len(k["beklenen"]))
                 self.assertGreaterEqual(k["ilk_n"], 1)
                 # Beklenen kayıt ölçülmeden yazılmaz.
                 self.assertTrue(k.get("olcum") and k.get("kaynak"))
                 self.assertTrue(all(isinstance(v, str) and v for v in (k.get("yanit_icerir") or {}).values()))
+                self.assertTrue(all(isinstance(v, str) and v for v in (k.get("yanit_icermez") or {}).values()))
+
+
+class BosListe(unittest.TestCase):
+    """T063 r2: bulunamadı kalemi boş liste bekler ve yanıtın yönlendirmesini ölçer (KAYSİS'e gitmemeli)."""
+    K = {"id": "b", "arac": "mevzuat_ara", "argumanlar": {}, "ilk_n": 1, "en_az": 0, "beklenen": [],
+         "bos_liste": True, "yanit_icerir": {"uyari": "https://www.mevzuat.gov.tr/"},
+         "yanit_icermez": {"uyari": "kaysis", "sonraki_adim": "KAYSİS"}}
+
+    def test_dogru_yonlendirme_gecer(self):
+        sonuc = {"results": [], "sonraki_adim": "Resmî Gazete; teyit için https://www.mevzuat.gov.tr/",
+                 "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/"}
+        self.assertEqual(ad.degerlendir(self.K, sonuc)["sinif"], "GECTI")
+
+    def test_kaysis_yonlendirmesi_kalir(self):
+        sonuc = {"results": [], "sonraki_adim": "önce Resmî Gazete, sonra KAYSİS",
+                 "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/ https://www.kaysis.gov.tr/"}
+        s = ad.degerlendir(self.K, sonuc)
+        self.assertEqual(s["sinif"], "KALDI")
+        self.assertIn("olmaması gereken", s["ayrinti"])
+
+    def test_sonuc_donerse_kalir(self):
+        self.assertEqual(ad.degerlendir(self.K, {"results": [{"number": "1"}]})["sinif"], "KALDI")
 
 
 if __name__ == "__main__":

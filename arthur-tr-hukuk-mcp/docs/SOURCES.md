@@ -188,7 +188,7 @@ and 503 (at most 10 min; a 503 that carries it is not retried), and a 5 min stop
 | `tbb_disiplin` | barobirlik.org.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
 | `tihek` | tihek.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
 | `mevzuat_guncellik` (new) | adalet.gov.tr, resmigazete.gov.tr, anayasa.gov.tr | | | | | | | the hosts' own limits above | |
-| KAYSİS (no hook) | kaysis.gov.tr | | | | | | | reserved in the table | 500 |
+| KAYSİS (no hook, no step) | kaysis.gov.tr | | | | | | | reserved in the table | 500 |
 | other hosts | any | | | | | | | 2 s and the rest, shared | 1000 |
 
 Scheduled scan (`ek_tarama.py`): on top of the per host limit, every source in the plan stops after 3
@@ -212,7 +212,7 @@ published in RG (outcome read from the HÜKÜM section, a deferred annulment's d
 RG index for the days after Bedesten's coverage limit (main and mükerrer issues, with a `devam` field for the next
 call). Every candidate carries its RG citation, a link and "metne henüz işlenmemiş olabilir". If a day or a source
 could not be read, the result says so and never says "değişiklik yok". When sources conflict: RG first, then
-Bedesten, then KAYSİS.
+Bedesten.
 
 **KAYSİS** (kaysis.gov.tr) did not answer in the night probe of 2026-12-06, neither from the first workstation in
 Türkiye nor from a GitHub machine in the United States (connection timeout on `robots.txt` and on the front page;
@@ -221,8 +221,11 @@ workstation in Türkiye: every kaysis.gov.tr address, `robots.txt` included, ans
 (Devlet Teşkilatı Merkezi Kayıt Sistemi, a registry of public bodies, with no legislation on its front page). The
 `robots.txt` of detsis.gov.tr disallows everything except the front page and a few information pages. From the
 GitHub machine both kaysis.gov.tr and detsis.gov.tr still time out (runs 47654049530 and 47654262583). No hook was
-built. When Bedesten has nothing, `mevzuat_ara` names the next step: Resmî Gazete first, then KAYSİS by hand,
-labelled "KAYSİS (ikincil derleme)"; whether that step stays is an open decision (T063 Hand-off).
+built. Decision A98 (2026-12-06): the KAYSİS step is removed. When Bedesten has nothing, `mevzuat_ara` names the
+Resmî Gazete as the next step and gives https://www.mevzuat.gov.tr/ for verification; `uyari` is the Turkish UYARI
+line and `uyari_diller` carries it in Turkish, Azerbaijani and English. `mevzuat_guncellik` does the same when it
+cannot find the law. Another secondary source is being researched separately. The accuracy test item
+`mevzuat-ara-bulunamadi-kaysis-yok` fails if a not found answer points to KAYSİS again.
 
 Same daytime probe for the two other sources: resmigazete.gov.tr answers 200 from the second workstation and from
 GitHub (run 47654400619); mevzuat.gov.tr answers 200 from the second workstation, and from GitHub serves

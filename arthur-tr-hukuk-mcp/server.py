@@ -426,8 +426,9 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      işlenmiş son değişikliktir; araç ondan sonrasına bakar. Her aday "metne henüz işlenmemiş olabilir":
      RG metnini esas alın, yürürlük tarihini yazın ("yayımlandı, yürürlük tarihi X; bugün yürürlükte değil").
      Aday yoksa taranan aralığı yazın; 'eksik' doluysa "değişiklik yok" demeyin, UYARI satırı yazın.
-   Okuma sırası: metin Bedesten'den; Bedesten'de yoksa önce Resmî Gazete, sonra KAYSİS (ikincil derleme).
-     Çelişkide önce RG, sonra Bedesten, en son KAYSİS; çelişkiyi cevapta söyleyin.
+   Okuma sırası: metin Bedesten'den; Bedesten'de yoksa Resmî Gazete, teyit için mevzuat.gov.tr bağlantısı.
+     Çelişkide önce RG, sonra Bedesten; çelişkiyi cevapta söyleyin. Bulunamadı yanıtındaki uyarıyı
+     kullanıcının dilinde yazın (uyari_diller: tr, az, en).
    Gerekçe: mevzuat_gerekce(gerekce_id); gerekce_id boşsa mevzuat_gerekce(kanun_no="7429") TBMM'den
      sıra sayısını (komisyon raporu, teklif ve gerekçesi) getirir
    Sektörel düzenleme: types=["KKY","TEBLIGLER"] + query="Enerji Piyasası" / "Sermaye Piyasası" / "Bankacılık"
@@ -709,8 +710,9 @@ tırnak içinde yeniden aratın. İstenen sonucu destekleyen kararla yetinmeyin,
 ifadeler ve kaç adaydan kaçının okunduğunu yazın: bulunamaması kararın olmadığını göstermez. Kıyasla ya da genel
 hükümden varılan sonucu yerleşik içtihat gibi sunmayın. Ayrıntı: `hukuk_arastirma_rehberi`.
 
-MEVZUAT GÜNCELLİĞİ. Metin Bedesten'den okunur; Bedesten'de yoksa önce Resmî Gazete, sonra KAYSİS (ikincil
-derleme). Kaynaklar çelişirse önce RG, sonra Bedesten, en son KAYSİS; çelişki cevapta söylenir. Sonuca bağlanan
+MEVZUAT GÜNCELLİĞİ. Metin Bedesten'den okunur; Bedesten'de yoksa Resmî Gazete, teyit için mevzuat.gov.tr
+bağlantısı; bulunamadı uyarısı kullanıcının dilinde yazılır (`uyari_diller`: tr, az, en). Kaynaklar çelişirse önce
+RG, sonra Bedesten; çelişki cevapta söylenir. Sonuca bağlanan
 cevapta (görüş, dilekçe, "güncel mi" sorusu ya da `last_applied_change` 180 günden yeniyse) `mevzuat_guncellik`
 çağrılır; adaylar "metne henüz işlenmemiş olabilir" diye, RG künyesi ve yürürlük tarihiyle yazılır. `eksik` alanı
 doluysa "değişiklik yok" denmez.

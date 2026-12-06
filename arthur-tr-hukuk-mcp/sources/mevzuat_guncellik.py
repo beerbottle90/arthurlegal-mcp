@@ -12,7 +12,7 @@ sorusu, son değişiklik yakın tarihliyse) çağrılır, her madde getirmede de
 
 Her aday RG künyesi, bağlantı ve "metne henüz işlenmemiş olabilir" notuyla döner. Aday çıkmazsa sonuç taranan
 aralığı söyler; okunamayan gün ya da kaynak varsa bunu da söyler ve asla "değişiklik yok" demez. RG'deki
-değişiklik metni Bedesten metniyle çelişirse RG esas alınır (çelişki sırası RG, Bedesten, KAYSİS).
+değişiklik metni Bedesten metniyle çelişirse RG esas alınır (çelişki sırası RG, sonra Bedesten).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ class _Atla(Exception):
 
 NOT_ISLENMEMIS = "metne henüz işlenmemiş olabilir"
 KURAL = ("Okuma sırası: metin Bedesten'den; bu denetim RG ve AYM'de metne işlenmemiş değişiklik arar. Çelişkide "
-         "önce RG, sonra Bedesten, en son KAYSİS: RG'deki değişiklik metni Bedesten metniyle çelişirse RG esas "
+         "önce RG, sonra Bedesten: RG'deki değişiklik metni Bedesten metniyle çelişirse RG esas "
          "alınır ve çelişki cevapta belirtilir.")
 UYARI = "UYARI: veri çekilemedi, teyidiniz gerekli: %s"
 
@@ -540,7 +540,9 @@ def guncellik(args: Dict[str, Any], _saat: Callable[[], float] = time.monotonic)
     if not kanun:
         return {"error": "%s sayılı %s Bedesten'de bulunamadı." % (number, bm.TYPES.get(tur, tur)),
                 "error_code": "NOT_FOUND", "retry": False,
-                "sonraki_adim": "Önce Resmî Gazete (tr_resmi_gazete_fihrist, tr_resmi_gazete_tara), sonra KAYSİS."}
+                "sonraki_adim": ("Resmî Gazete (tr_resmi_gazete_fihrist, tr_resmi_gazete_tara); teyit için "
+                                 + bm.BULUNAMADI_TEYIT + "."),
+                "uyari": bm.BULUNAMADI_UYARI, "uyari_diller": dict(bm.BULUNAMADI_UYARI_DILLER)}
     mid = str(kanun.get("mevzuat_id"))
     try:
         c, _ = bm._icerik("MEVZUAT", mid)

@@ -87,13 +87,29 @@ class GuncellikOnerisi(unittest.TestCase):
         self.assertIsNone(bm.guncellik_onerisi({"okundu": False}, bugun))
 
 class BulunamadiSonrakiAdim(unittest.TestCase):
-    def test_bos_sonucta_once_rg_sonra_kaysis(self):
+    def test_bos_sonucta_rg_ve_mevzuat_gov_tr_kaysis_yok(self):
+        # T063 r2 (A98): KAYSİS adımı ve bağlantısı yok; RG ve teyit için mevzuat.gov.tr; uyarı üç dilde.
         with mock.patch.object(bm, "_call", return_value={"mevzuatList": [], "total": 0}):
             out = bm.search({"query": "Olmayan Bir Kanun Adı"})
-        self.assertIn("sonraki_adim", out)
-        self.assertLess(out["sonraki_adim"].index("Resmî Gazete"), out["sonraki_adim"].index("KAYSİS"))
-        self.assertIn("ikincil derleme", out["sonraki_adim"])
-        self.assertEqual(out["uyari"], "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.kaysis.gov.tr/")
+        self.assertIn("Resmî Gazete", out["sonraki_adim"])
+        self.assertIn("https://www.mevzuat.gov.tr/", out["sonraki_adim"])
+        self.assertEqual(out["uyari"], "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/")
+        self.assertEqual(set(out["uyari_diller"]), {"tr", "az", "en"})
+        self.assertEqual(out["uyari_diller"]["tr"], out["uyari"])
+        for metin in out["uyari_diller"].values():
+            self.assertTrue(metin.endswith("https://www.mevzuat.gov.tr/"))
+        for alan in ("sonraki_adim", "uyari", "uyari_diller"):
+            self.assertNotIn("kaysis", str(out[alan]).lower())
+            self.assertNotIn("KAYSİS", str(out[alan]))
+
+    def test_guncellik_bulunamadi_kaysis_yok(self):
+        from sources import mevzuat_guncellik as mg
+        with mock.patch.object(mg, "_kanunu_bul", return_value=(None, None)):
+            out = mg.guncellik({"number": "9999"})
+        self.assertEqual(out["error_code"], "NOT_FOUND")
+        self.assertIn("https://www.mevzuat.gov.tr/", out["sonraki_adim"])
+        self.assertNotIn("KAYSİS", out["sonraki_adim"])
+        self.assertEqual(set(out["uyari_diller"]), {"tr", "az", "en"})
 
     def test_sonuc_varsa_not_yok(self):
         m = {"mevzuatId": 1, "mevzuatNo": 4857, "mevzuatAdi": "İŞ KANUNU", "mevzuatTur": {"name": "KANUN"}}

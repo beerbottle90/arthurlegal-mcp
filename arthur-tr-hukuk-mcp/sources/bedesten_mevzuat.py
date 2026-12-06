@@ -878,15 +878,21 @@ def _ayni_ad_sirala(q: str, items: List[Dict[str, Any]], data: Optional[Dict[str
     return ek
 
 
-# T063 Kurgu 3 (A51): Bedesten'de yoksa okuma sırası önce Resmî Gazete, sonra KAYSİS (ikincil derleme).
+# T063 r2 (A98): Bedesten'de yoksa sonraki adım Resmî Gazete; teyit için mevzuat.gov.tr. KAYSİS adımı yok:
+# kaysis.gov.tr 06.12.2026'dan beri mevzuat içermeyen DETSİS'e yönleniyor; yerine ikincil kaynak T082'de aranıyor.
+BULUNAMADI_TEYIT = "https://www.mevzuat.gov.tr/"
 BULUNAMADI_SONRAKI = (
-    "Bedesten'de bulunamadı; bu, mevzuatın olmadığı anlamına gelmez. Okuma sırası: önce Resmî Gazete "
+    "Bedesten'de bulunamadı; bu, mevzuatın olmadığı anlamına gelmez. Sonraki adım Resmî Gazete "
     "(yayım günü biliniyorsa tr_resmi_gazete_fihrist(date=…), bilinmiyorsa tr_resmi_gazete_tara(query=…, "
-    "date_from=…, date_to=…); metin tr_resmi_gazete_getir), sonra KAYSİS (ikincil derleme, yalnız boşluk doldurur). "
-    "KAYSİS'e bu sunucudan erişilemiyor, kanca kurulmadı: gerekirse https://www.kaysis.gov.tr/ adresine bakılır ve "
-    "kaynak \"KAYSİS (ikincil derleme)\" diye yazılır. Kaynaklar çelişirse önce RG, sonra Bedesten, en son KAYSİS.")
-# KAYSİS kancası yokken (T060'a kadar) bulunamadı yanıtı KAYSİS bağlantısını UYARI satırıyla verir (A59).
-BULUNAMADI_KAYSIS_UYARI = "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.kaysis.gov.tr/"
+    "date_from=…, date_to=…); metin tr_resmi_gazete_getir). Teyit için " + BULUNAMADI_TEYIT + " adresine "
+    "bakılır. Kaynaklar çelişirse önce RG, sonra Bedesten.")
+# Kullanıcıya görünen uyarı üç dilde; `uyari` alanı her zaman TR UYARI satırıdır.
+BULUNAMADI_UYARI = "UYARI: veri çekilemedi, teyidiniz gerekli: " + BULUNAMADI_TEYIT
+BULUNAMADI_UYARI_DILLER = {
+    "tr": BULUNAMADI_UYARI,
+    "az": "XƏBƏRDARLIQ: məlumat əldə edilmədi, təsdiqiniz tələb olunur: " + BULUNAMADI_TEYIT,
+    "en": "WARNING: data could not be retrieved, please verify: " + BULUNAMADI_TEYIT,
+}
 
 
 def search(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -1009,7 +1015,8 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
         out.update(_ayni_ad_sirala(q, items, data, int(total or 0)))
     if (q or number) and page == 1 and not items and not konu:
         out["sonraki_adim"] = BULUNAMADI_SONRAKI
-        out["uyari"] = BULUNAMADI_KAYSIS_UYARI
+        out["uyari"] = BULUNAMADI_UYARI
+        out["uyari_diller"] = dict(BULUNAMADI_UYARI_DILLER)
     if bas or son:
         out["possibly_incomplete"] = True
         out["rg_date_warning"] = _RG_TARIHSIZ_UYARI

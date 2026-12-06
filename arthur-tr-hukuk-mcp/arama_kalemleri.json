@@ -276,6 +276,19 @@
       ],
       "kaynak": "T063 A50 yanlış aday koruması: 2004 İİK m. 287'yi iptal eden AYM E. 2026/48, K. 2026/149 kararı (RG 30.11.2026, S. 33446) Bedesten metninde dipnot olarak işlenmiş; aday değil metinde_anilan listesinde olmalı. Kalem bu listede göründüğünü ölçer.",
       "olcum": "2026-12-06: metinde_anilan 1. sırada, adaylar boş, yerel arka uç, canlı Bedesten ve AYM."
+    },
+    {
+      "id": "mevzuat-ara-bulunamadi-kaysis-yok",
+      "arac": "mevzuat_ara",
+      "argumanlar": {"number": "9999", "types": ["KANUN"]},
+      "bos_liste": true,
+      "ilk_n": 1,
+      "en_az": 0,
+      "beklenen": [],
+      "yanit_icerir": {"uyari": "https://www.mevzuat.gov.tr/", "sonraki_adim": "Resmî Gazete"},
+      "yanit_icermez": {"uyari": "kaysis", "sonraki_adim": "KAYSİS"},
+      "kaynak": "T063 r2 (A98): bulunamadı yanıtı avukatı KAYSİS'e göndermemeli; kaysis.gov.tr 06.12.2026'dan beri mevzuat içermeyen DETSİS'e yönleniyor. 9999 sayılı kanun yok. Kalem üç şeyi ölçer: sonuç boş, sonraki adım Resmî Gazete, uyarı teyit için mevzuat.gov.tr bağlantısını veriyor ve hiçbir alanda KAYSİS yok.",
+      "olcum": "2026-12-06: GECTI, sonuç boş (total 0), uyarı mevzuat.gov.tr, KAYSİS yok; yerel TR arka ucu (/mcp) ile ağ geçidinin /mcp ve /openai/mcp uçlarında, canlı Bedesten. r1 yanıt biçimi (KAYSİS adımı ve kaysis.gov.tr uyarısı) birim testte KALDI (test_kaysis_yonlendirmesi_kalir)."
     }
   ]
 }

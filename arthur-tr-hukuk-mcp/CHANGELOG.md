@@ -17,13 +17,16 @@
   arama, bütün sayfalar, konu tam metin; hüküm bölümünden iptal ya da ret; ertelenmiş iptalin tarihi RG tarihinden
   hesaplanır), Bedesten'in kapsam sınırından sonraki RG fihristi (asıl ve mükerrer, kısa zaman aşımı, art arda 2
   okunamayan günde durur, `devam`). Aday RG künyesi, bağlantı ve "metne henüz işlenmemiş olabilir" notu taşır.
-- `mevzuat_ara` boş dönerse `sonraki_adim`: önce Resmî Gazete, sonra KAYSİS (ikincil derleme). KAYSİS 06.12.2026
-  gece yoklamasında Türkiye'den ve yurt dışından cevap vermedi; gündüz yoklamasında Türkiye'den bütün adresleri
-  detsis.gov.tr'ye yönleniyor (mevzuat yok), yurt dışından zaman aşımı. Kanca kurulmadı.
+- `mevzuat_ara` boş dönerse `sonraki_adim`: Resmî Gazete; teyit için https://www.mevzuat.gov.tr/ bağlantısı.
+  `uyari` TR UYARI satırıdır, `uyari_diller` aynı uyarıyı TR, AZ ve EN verir. `mevzuat_guncellik` kanunu
+  bulamazsa aynı yönlendirmeyi verir. KAYSİS adımı yok (A98): kaysis.gov.tr 06.12.2026 gündüz yoklamasında
+  Türkiye'den bütün adresleri mevzuat içermeyen detsis.gov.tr'ye yönleniyor, yurt dışından zaman aşımı; kanca
+  kurulmadı, yerine ikincil kaynak ayrı görevde aranıyor. Doğruluk testine kalem: bulunamadı yanıtı KAYSİS'e
+  yönlendirmez (`bos_liste`, `yanit_icermez`; doğruluk betiği bu iki alanı okur).
 - `kaynak_yoklama.py` ve `kaynak-yoklama.yml`: yeni kaynağa kanca atmadan önce robots, giriş, CAPTCHA ve WAF
   yoklaması (GitHub makinesinden).
-- Rehber ve sunucu talimatı: okuma sırası (Bedesten, yoksa RG, sonra KAYSİS), çelişki sırası (RG, Bedesten,
-  KAYSİS) ve güncellik denetiminin ne zaman çağrılacağı. Doğruluk testine iki kalem (2942: metne işlenmemiş AYM
+- Rehber ve sunucu talimatı: okuma sırası (Bedesten, yoksa RG, teyit için mevzuat.gov.tr), çelişki sırası (RG,
+  sonra Bedesten) ve güncellik denetiminin ne zaman çağrılacağı. Doğruluk testine iki kalem (2942: metne işlenmemiş AYM
   iptali aday; 2004: metne işlenmiş iptal aday değil); doğruluk betiği `adaylar` listesini ve `liste` alanıyla
   noktalı yolu okur.
 - Zamanlanmış tarama (`ek_tarama.py`): taramadaki her kaynak art arda 3 hatada (5xx, 429, bağlantı yok) durur ve
