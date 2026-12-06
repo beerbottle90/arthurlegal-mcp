@@ -12,7 +12,7 @@
 - `mevzuat_getir` ve `mevzuat_madde_getir`: `last_applied_change` (metne işlenmiş son değişiklik, metnin sonundaki
   değişiklik tablosundan, ek istek yok; tablo yoksa "okunamadı"). Madde getirmede tam metin bu çağrıda yoksa alan
   "okunamadı" der. Son değişiklik 180 günden yakınsa `guncellik_onerisi`.
-- Yeni `sources/mevzuat_guncellik.py` (araç kaydı server.py'de, T062 birleşince): Bedesten'de kanunu numarasıyla
+- Yeni araç `mevzuat_guncellik` (`tr_mevzuat_guncellik`, `/mcp` ve `/openai/mcp`; `sources/mevzuat_guncellik.py`): Bedesten'de kanunu numarasıyla
   anan yeni kayıtlar (RG sayısıyla sıralı; yalnız anan kayıt `yalniz_anan`), AYM norm denetimi kararları (tırnaklı
   arama, bütün sayfalar, konu tam metin; hüküm bölümünden iptal ya da ret; ertelenmiş iptalin tarihi RG tarihinden
   hesaplanır), Bedesten'in kapsam sınırından sonraki RG fihristi (asıl ve mükerrer, kısa zaman aşımı, art arda 2
@@ -21,6 +21,14 @@
   Türkiye'den ve yurt dışından cevap vermedi; kanca kurulmadı.
 - `kaynak_yoklama.py` ve `kaynak-yoklama.yml`: yeni kaynağa kanca atmadan önce robots, giriş, CAPTCHA ve WAF
   yoklaması (GitHub makinesinden).
+- Rehber ve sunucu talimatı: okuma sırası (Bedesten, yoksa RG, sonra KAYSİS), çelişki sırası (RG, Bedesten,
+  KAYSİS) ve güncellik denetiminin ne zaman çağrılacağı. Doğruluk testine iki kalem (2942: metne işlenmemiş AYM
+  iptali aday; 2004: metne işlenmiş iptal aday değil); doğruluk betiği `adaylar` listesini ve `liste` alanıyla
+  noktalı yolu okur.
+- Zamanlanmış tarama (`ek_tarama.py`): taramadaki her kaynak art arda 3 hatada (5xx, 429, bağlantı yok) durur ve
+  UYARI satırını hataya yazar; kaynak başına 900 sn, plan için 100 dk bütçe; her kaynak için başlangıç ve bitiş
+  satırı (süre, istek sayısı). İBK taraması geri geldi (son 14 RG günü); `ibk.crawl` art arda 3 okunamayan günde
+  kendisi de durur, zaman aşımı 90 sn yerine 45 sn.
 
 ### 0.10.0: kurum kararları dalga 2 (T062)
 

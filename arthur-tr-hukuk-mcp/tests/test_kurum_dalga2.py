@@ -683,7 +683,8 @@ class IbkTest(unittest.TestCase):
         plan = dict(ek_tarama.plan(kayit, datetime.datetime(2026, 12, 7, 3, 30).timetuple()))
         for k in ("ysk", "etik_kurulu", "hsk", "aihm_ceviri"):
             self.assertEqual(plan[k], {"limit": ek_tarama.DALGA2_SINIR[k]})
-        self.assertNotIn("ibk", plan)  # A65: İBK zamanlanmış taramadan çıktı; elle crawl.py ile tarama aynı yolu kullanır
+        self.assertEqual(plan["ibk"]["days"][0], "2026-12-07")  # T063: İBK geri, son IBK_GUN gün
+        self.assertEqual(len(plan["ibk"]["days"]), ek_tarama.IBK_GUN)
         alinan = {}
 
         class Kaynak:

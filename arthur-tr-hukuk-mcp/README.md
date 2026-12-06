@@ -125,6 +125,9 @@ sonraki adımı söyler: önce Resmî Gazete, sonra KAYSİS (ikincil derleme; bu
 Her dış kaynak ana bilgisayar başına tek bir sınırdan geçer (`sinir.py`): istekler arası en az 2 sn (Bedesten
 3,5 sn), aynı anda tek istek, günlük üst sınır, 429 ve 503'te Retry-After, art arda 3 hatada 5 dk durma. Sınır
 dolunca araç `UPSTREAM_RATE_LIMIT` ve UYARI satırı döner. Tablo ve gerekçeler: [docs/SOURCES.md](docs/SOURCES.md).
+Zamanlanmış taramada (`ek_tarama.py`) her kaynak art arda 3 hatada durur ve UYARI satırını yazar; kaynak başına
+900 sn, bütün plan için 100 dk bütçe vardır ve her kaynağın süresi ile istek sayısı yazılır. İBK dizini (son 14
+Resmî Gazete günü) bu kurallarla taramaya geri döndü.
 
 ### Mevzuatta konu taraması — `mevzuat_ara(konu=…)`
 

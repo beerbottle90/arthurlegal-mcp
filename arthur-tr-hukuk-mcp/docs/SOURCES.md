@@ -191,6 +191,12 @@ and 503 (at most 10 min; a 503 that carries it is not retried), and a 5 min stop
 | KAYSİS (no hook) | kaysis.gov.tr | | | | | | | reserved in the table | 500 |
 | other hosts | any | | | | | | | 2 s and the rest, shared | 1000 |
 
+Scheduled scan (`ek_tarama.py`): on top of the per host limit, every source in the plan stops after 3
+consecutive errors (5xx, 429, no connection) and writes the reason with the UYARI line into its errors; later
+requests for that source return at once without reaching the network. Each source has a 900 s budget (the
+longest source in the 2026-12-06 dry run, EPDK, took 608 s) and the whole plan 100 min, under the job's 150 min
+limit. İBK is back in the plan (last 14 Gazette days); `ibk.crawl` stops by itself after 3 unreadable days.
+
 Not in scope: `retrieval.py` calls the embedding provider's API (not a public institution) and `duman_testi.py`
 calls our own MCP endpoint. Sources added by later work get the limit without any change of their own, because
 they use `net.Http`.
