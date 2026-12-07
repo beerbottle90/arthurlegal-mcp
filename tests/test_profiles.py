@@ -448,7 +448,7 @@ class OpenAIKurumlar(unittest.TestCase):
             self.assertEqual(tur.get(anahtar), "canlı + yerel indeks", anahtar)
         self.assertEqual(tur.get("tbmm"), "canlı")
         self.assertEqual(tur.get("ibk"), "yerel indeks")
-        self.assertEqual(len(tur), 19)
+        self.assertEqual(len(tur), 34)   # 19 + spor hukuku (T071): 5 karar veren, 10 yalnız bağlantı
         self.assertIn("kanun_no", arac["tr_mevzuat_gerekce"].input_schema["properties"])
         for ad in ("YSK", "Etik Kurulu", "HSK", "AİHM", "TBMM", "İBK"):
             self.assertIn(ad, OPENAI_TEXT, ad)
