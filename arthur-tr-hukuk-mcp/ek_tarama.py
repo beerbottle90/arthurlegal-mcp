@@ -62,6 +62,12 @@ REKLAM_BULTEN = 20
 # İkinci dalga (T062) liste kaynakları: koşu başına indirilecek en çok belge. Belge başına bir istek (AİHM'de
 # karar sayfası ve PDF, iki istek), istekler arası en az 2 sn; ilk koşular geçmişi doldurur, sonra yalnız yeni.
 DALGA2_SINIR = {"ysk": 80, "etik_kurulu": 40, "hsk": 60, "aihm_ceviri": 100}
+# Üçüncü dalga (T070): koşu başına indirilecek en çok belge. Süre (07.12.2026 yerel ölçüm ve istek sayısı):
+# BEDK kitap sayfası ve tek PDF (3,3 MB, 3,5 sn ara), ayrıştırma ~20 sn, kitap değişmedikçe hiç indirilmez: ~30 sn.
+# TİTCK genelge listesi 3 sayfa, genelge başına sayfa ve en çok 3 PDF (2 sn ara): ilk koşu ~30 genelge ~250 sn,
+# sonra yalnız yeni. ÇSGB tek liste sayfası, görüş başına bir PDF: ilk koşu 18 görüş ~45 sn. Üçü de 900 sn kaynak
+# bütçesinin çok altında; KGK canlıdır, taranmaz.
+DALGA3_SINIR = {"titck": 30, "csgb_tsg": 30}
 # İBK dizini: koşu başına geriye bakılan Resmî Gazete günü (gün başına bir fihrist isteği, en az 2 sn ara).
 IBK_GUN = 14
 # T063 (A51, A65): taramadaki her kaynak art arda bu kadar hatada (5xx, 429, bağlantı yok) durur.
@@ -106,6 +112,10 @@ def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> Lis
         # İBK: son IBK_GUN günün fihristi; istekler sinir.py'den (resmigazete.gov.tr için en az 2 sn), art arda
         # 3 hatada ibk.crawl kendisi de durur.
         ("ibk", {"days": _ibk_gunleri(bugun)}),
+        # T070 dalga 3: planın sonunda, öndeki kaynakların süresini değiştirmeden (yukarıdaki süre satırları).
+        ("bedk", {}),
+        ("titck", {"limit": DALGA3_SINIR["titck"]}),
+        ("csgb_tsg", {"limit": DALGA3_SINIR["csgb_tsg"]}),
     ]
 
 

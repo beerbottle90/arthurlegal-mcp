@@ -60,6 +60,13 @@ class Onbellek:
         with self._kilit:
             self._deger = None
 
+    def varsa(self) -> Any:
+        """The list if it is already held and fresh, else None; never sends a request (T070)."""
+        with self._kilit:
+            if self._deger is None or time.monotonic() - self._zaman > self._sure:
+                return None
+            return self._deger
+
 
 def liste_suz(kayitlar: Sequence[Dict[str, Any]], q: str, alanlar: Sequence[str]) -> List[Dict[str, Any]]:
     """Records whose given fields hold every word of ``q`` (Turkish letters folded), most hits first.

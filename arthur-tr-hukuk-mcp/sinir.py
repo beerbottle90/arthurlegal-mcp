@@ -50,6 +50,9 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
                                       "(asıl ve mükerrer), tarama 60 güne kadar."},
     "anayasa.gov.tr": {"aralik_s": 2.0, "gunluk": 1000,
                        "gerekce": "AYM karar arama ve getir; güncellik denetimi kanun başına en çok 7 istek."},
+    # T089: tr_sirket_ara. ATO üye sorgusu yalnız sorulan şirket için, ilk sayfa, dizin yok.
+    "atonet.org.tr": {"aralik_s": 2.0, "gunluk": 300, "gerekce": "ATO üye sorgusu; yalnız sorulan şirket, dizin yok."},
+    "gleif.org": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": "GLEIF LEI kayıtları (açık API, CC0); sorgu başına en çok iki istek."},
     "uyusmazlik.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Uyuşmazlık Mahkemesi, düşük hacim."},
     "kaysis.gov.tr": {"aralik_s": 2.0, "gunluk": 500,
                       "gerekce": "İkincil derleme, yalnız boşluk doldurur (kanca kurulmadı: erişilemiyor)."},
@@ -66,7 +69,25 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
     "rtuk.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "RTÜK kararları; canlı, düşük hacim."},
     "sayistay.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Sayıştay kararları; canlı, düşük hacim."},
     "barobirlik.org.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TBB disiplin kararları; canlı, düşük hacim."},
+    # T070, üçüncü dalga. BEDK (bedk.adalet.gov.tr) adalet.gov.tr satırında, EPDK sicili (apigateway.epdk.gov.tr)
+    # epdk.gov.tr satırında kalır: ikisi de zaten eşleştikleri daha sıkı satırı korur.
+    "titck.gov.tr": {"aralik_s": 2.0, "gunluk": 500,
+                     "gerekce": "TİTCK listeleri ve genelgeleri; liste altı saatte bir okunur, tarama koşu başına "
+                                "en çok 30 genelge."},
+    "kgk.gov.tr": {"aralik_s": 2.0, "gunluk": 300,
+                   "gerekce": "KGK Kurul kararları; sayfa ağacı on iki saatte bir (yaklaşık 15 istek), PDF başına "
+                              "bir istek."},
+    "csgb.gov.tr": {"aralik_s": 2.0, "gunluk": 300,
+                    "gerekce": "ÇSGB toplu sözleşme görüşleri; liste altı saatte bir, görüş başına bir PDF isteği."},
     "tihek.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TİHEK kararları; canlı, düşük hacim."},
+    # Spor hukuku (T071): yalnız sorulan karar canlı okunur; dizin, toplu tarama ve geriye dönük tarama yok.
+    "tff.org": {"aralik_s": 2.0, "gunluk": 500,
+                "gerekce": "TFF Tahkim Kurulu, PFDK, AFDK kararları; canlı, dizinsiz, soru başına bir iki istek."},
+    "tas-cas.org": {"aralik_s": 2.0, "gunluk": 200,
+                    "gerekce": "CAS kararları; liste sayfası ve sorulan kararın PDF'i, soru başına en çok iki istek."},
+    "fiba.basketball": {"aralik_s": 2.0, "gunluk": 200,
+                        "gerekce": "FIBA BAT kararları; about ve assets alt alanları aynı sınırı paylaşır, soru başına "
+                                   "en çok iki istek."},
 }
 
 

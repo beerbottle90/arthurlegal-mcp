@@ -17,6 +17,7 @@ time; "Local" = crawled into `data/index.db` for `semantik_ara`.
 | `kvkk` | KVK Kurulu karar özetleri | `/Icerik/5406/kurul-karar-ozetleri?page=N` (36 pages) → `/Icerik/<id>/<yyyy>-<no>` | HTML | ✅ (recent pages) | ✅ | `KVK Kurulu, 08/08/2024 tarih ve 2024/1361 sayılı karar özeti` |
 | `btk` | BTK Kurul kararları | `btk.tr/api/content/board-decisions` | JSON GET + PDF | ✅ | ✅ | `BTK, 03.08.2026 tarih ve 2026/İK-THD/186 sayılı Kurul Kararı` |
 | `gib` | GİB özelgeleri | `gib.gov.tr/api/gibportal/mevzuat/ozelge/list` | JSON POST (HTML inline) | ✅ | — | `GİB, 31.12.2025 tarih ve 62030549-125[6-2024]-1742807 sayılı özelge` |
+| `sirket` | Company identity (GLEIF LEI, MERSİS number) and Ankara Chamber of Commerce membership | `api.gleif.org/api/v1/lei-records`, `www.atonet.org.tr/uye-sorgulama/?q=` | JSON:API GET + HTML GET | ✅ | no | `GLEIF LEI kaydı, 7890008XT4M710MU8714, son güncelleme 2026-01-07`; `Ankara Ticaret Odası üye kaydı, sicil no 31177` |
 | `sigorta_tahkim` | Sigorta Tahkim Komisyonu | `sigortatahkim.org/content/CmsFiles/karardrgs<N>.pdf` (1–66) | PDF, regex split | ✅ (per issue) | ✅ | `Sigorta Tahkim Komisyonu, 15.06.2026 Tarih ve K-2026/343230 Sayılı Hakem Kararı (Hakem Karar Dergisi S. 66)` |
 | `tihek` | TİHEK Kurul ve Daire kararları | `tihek.gov.tr/dinamik/ajax_kararlar.php?lang=0` → `/public/images/kararlar/<file>.pdf` | DataTables POST (JSON) + PDF | ✅ | — | `TİHEK, 1. Daire Kararı, 2026/1128 sayılı karar, toplantı 08.10.2026/74` |
 | `tbb_disiplin` | TBB Disiplin Kurulu | `barobirlik.org.tr/disiplin-kararlari?yil=&arama=&page=` → `/disiplin-kararlari/<id>` | HTML | ✅ | — | `TBB Disiplin Kurulu, 12 Eylül 2026 tarihli, E. 2026/549, K. 2026/773 sayılı karar` |
@@ -29,6 +30,11 @@ time; "Local" = crawled into `data/index.db` for `semantik_ara`.
 | `aihm_ceviri` | ECtHR judgments and decisions on Türkiye, Turkish translations of the Ministry of Justice | `inhak.adalet.gov.tr/Home/TumHaberler/3` → `/Home/SayfaDetay/<slug>` → `/Resimler/SayfaDokuman/<file>.pdf` | HTML list + PDF | ✅ | ✅ | `AİHM, İKİNCİ BÖLÜM, Yaramuş / Türkiye, Başvuru No. 41852/23, 09.06.2026, KABUL EDİLEBİLİRLİK HAKKINDA KARAR, Adalet Bakanlığı Türkçe çevirisi` |
 | `tbmm` | TBMM bills, committee reports (sıra sayısı), adopted laws | `tbmm.gov.tr/Yasama/Kanun-Teklifleri-Sonuc-Sayfa`, `/Yasama/KomisyonRaporlari-Sonuc-Sayfa`, `/Yasama/Kanun-Sorgu-Sonuc-Sayfa` → `/Yasama/Kanun/<guid>`, `/Yasama/KanunTeklifi/<guid>`, `cdn.tbmm.gov.tr/KKBSPublicFile/...pdf` | JSON GET + HTML + PDF | ✅ | — | `7429 sayılı ELEKTRİK PİYASASI KANUNU …, TBMM kabul tarihi 22.12.2022, 28.12.2022 tarihli ve 32057 sayılı Resmî Gazete` |
 | `ibk` | İçtihadı birleştirme kararları (Yargıtay, Danıştay) as published in the Gazette | the RG fihrist (`resmigazete.gov.tr/eskiler/...`) → the decision's own page or PDF | fihrist filter + HTML/PDF | getir only | ✅ | `Danıştay İçtihatları Birleştirme Kurulu, E. 2021/5, K. 2024/2, RG 16.04.2025, S. 32872` |
+| `bedk` | Bilgi Edinme Değerlendirme Kurulu: the Board's own selection (sample decisions under each article of Law 4982, article notes, principle decisions in force) | `bedk.adalet.gov.tr/SayfaDetay/kararlar13072021121109` → `/Resimler/SayfaDokuman/<stamp>BEDK Kararları Işığında ….pdf` (one book, 676 pages) | HTML link + one PDF, split by article | no | ✅ | `Bilgi Edinme Değerlendirme Kurulu, 05.05.2021 tarihli ve 2021/703 sayılı karar (Bilgi Edinme Değerlendirme Kurulu Kararları Işığında Bilgi Edinme Hakkı Kanunu, 4. baskı, Haziran 2026, s. 98)` |
+| `epdk_sicil` | EPDK licence and charging station registries (35 registries) | `apigateway.epdk.gov.tr/<name>/` (Swagger 2.0 at `?swagger`, listed on `epdk.gov.tr/Detay/Icerik/3-0-226/web-servisler`) | JSON GET with body | ✅ (registry) | no | `EPDK Şarj Ağı İşletmeci Lisansı sicil kaydı, ŞH/11009-4/00008, ZES DİJİTAL TİCARET ANONİM ŞİRKETİ, durum ONAYLANDI (EPDK web servisi, sorgu tarihi 07.12.2026)` |
+| `titck` | TİTCK circulars; licence cancellation, unsafe cosmetics and reference price lists | `titck.gov.tr/mevzuat/liste/genelge?page=N` → `/mevzuat/<slug>` → `/storage/Archive/<yyyy>/legislation/<file>.pdf`; `/dinamikmodul/76`, `/113`, `/100` (Excel or HTML table) | HTML + PDF; stdlib XLSX reader (`xlsx.py`) | ✅ | ✅ (circulars) | `Türkiye İlaç ve Tıbbi Cihaz Kurumu, Ürün Tipi-1 ve Ürün TİP-19 Biyosidal Ürünlere İlişkin 2026/1 Sayılı Genelge, 11.11.2026 tarihli` |
+| `kgk` | KGK Board decisions (standards, training and authorisation, oversight, other) | `kgk.gov.tr/DynamicContentDetail/5115/Kurul-Kararları` → group pages → subpages (one level), KGK PDFs, Gazette links | HTML cards (`data-href`) + PDF; Gazette decisions go to `resmi_gazete_getir` | ✅ | no | `Kamu Gözetimi, Muhasebe ve Denetim Standartları Kurumu, Konkordato Denetimlerinin … Kurul Kararı (23.03.2020)` |
+| `csgb_tsg` | ÇSGB Directorate General of Labour opinions on public servants' collective agreements | `csgb.gov.tr/cgm/yayinlar/toplu-sozlesme-gorusleri/` → `/Media/<id>/<file>.pdf` | HTML list + PDF | ✅ | ✅ | `Çalışma ve Sosyal Güvenlik Bakanlığı Çalışma Genel Müdürlüğü, toplu sözleşme görüşü, Konu: …` (date and number only when the published letter prints them) |
 
 ## Details worth knowing
 
@@ -190,6 +196,8 @@ used less than 20 percent of any daily cap).
 | `kvkk` | kvkk.gov.tr | 1 s | not limited | none | 429: bucket penalty | none | yes | same | 1000 |
 | `sigorta_tahkim` | sigortatahkim.org | none | not limited | none | none | none | no | same | 1000 |
 | `gib` | gib.gov.tr | none | not limited | none | none | none | no | same | 500 |
+| `sirket` (new, GLEIF) | api.gleif.org | | | | | | | 2 s, one at a time, cap, Retry-After, stop after 3, shared | 1000 |
+| `sirket` (new, ATO) | www.atonet.org.tr | | | | | | | 2 s, one at a time, cap, Retry-After, stop after 3, shared | 300 |
 | `reklam_kurulu` | ticaret.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | same | 500 |
 | `rtuk` | rtuk.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
 | `sayistay` | sayistay.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
@@ -201,8 +209,18 @@ used less than 20 percent of any daily cap).
 | `aihm_ceviri` | inhak.adalet.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | the adalet.gov.tr row: 3.5 s, one cap shared with Bedesten | 6000 (shared) |
 | `tbmm` | tbmm.gov.tr, cdn.tbmm.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest; cdn.tbmm.gov.tr counts as its own host | 1000 each |
 | `ibk` | resmigazete.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | the resmigazete.gov.tr row, one cap shared with `resmi_gazete` and the currency check | 1500 (shared) |
+| `bedk` (T070) | bedk.adalet.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | the adalet.gov.tr row: 3.5 s, one cap shared with Bedesten | 6000 (shared) |
+| `epdk_sicil` (T070) | apigateway.epdk.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | the epdk.gov.tr row (no own row: an own row would loosen nothing but would split the cap) | 1000 (shared) |
+| `titck` (T070) | titck.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | own row: 2 s, one at a time, cap, Retry-After, stop after 3 | 500 |
+| `kgk` (T070) | kgk.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | own row: same | 300 |
+| `csgb_tsg` (T070) | csgb.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | own row: same | 300 |
 | `mevzuat_guncellik` (new) | adalet.gov.tr, resmigazete.gov.tr, anayasa.gov.tr | | | | | | | the hosts' own limits above | |
+| `tff_tahkim`, `tff_pfdk`, `tff_afdk` (T071) | tff.org | new | | | | | | 2 s and the rest, one host for the three boards | 500 |
+| `cas` (T071) | tas-cas.org | new | | | | | | 2 s and the rest; list page and one PDF a question | 200 |
+| `fiba_bat` (T071) | about.fiba.basketball, assets.fiba.basketball | new | | | | | | 2 s and the rest; both hosts share the fiba.basketball row | 200 |
 | KAYSİS (no hook, no step) | kaysis.gov.tr | | | | | | | reserved in the table | 500 |
+| `fr_` (PISTE: Légifrance, Judilibre; T092) | oauth.piste.gouv.fr, api.piste.gouv.fr: one source, `piste.gouv.fr` | `FR_PISTE_RPS`, 2 a second per machine | lock per process | none | 429: waited at most 10 s, then retried once | none | yes (module client) | 2 s and the rest, shared; `FR_PISTE_RPS` only narrows; a 429 is not retried, its Retry-After holds the next request; no limit module, no request | 1000 |
+| DILA open data (France index builder `fr-piste-mcp/fr_dila_dizin.py`; workstation or GitHub, never the server) | echanges.dila.gouv.fr | (new) | | | | | | 2 s and the rest; robots.txt answers 404 | 1000 |
 | other hosts | any | | | | | | | 2 s and the rest, shared | 1000 |
 
 Scheduled scan (`ek_tarama.py`): on top of the per host limit, every source in the plan stops after 3
@@ -245,6 +263,32 @@ Same daytime probe for the two other sources: resmigazete.gov.tr answers 200 fro
 GitHub (run 47654400619); mevzuat.gov.tr answers 200 from the second workstation, and from GitHub serves
 `robots.txt` but times out on the front page (run 47654081671). The text of legislation is read from Bedesten,
 not from mevzuat.gov.tr.
+
+## Company identity and the trade registry (T089, 2026-12-07)
+
+The Turkish Trade Registry Gazette (TTSG, TOBB) is not the Official Gazette: registry notices are not searched with
+the `resmi_gazete_*` tools. Since 2026-12-01 the TTSG notice search needs an e-Devlet or e-signature login, the
+MERSİS company search a MERSİS login, and the İTO Bilgi Bankası a reCAPTCHA; the İZTO member search answers through
+a DevExpress callback and was not probed (link only). The hosted server reaches none of them and never tries.
+`sirket_ara` reads what is open and links the rest:
+
+- GLEIF (`api.gleif.org`, open data): `filter[fulltext]` in Turkish upper case, a second try without Turkish letters
+  when the first finds nothing; `filter[entity.registeredAs]` for a MERSİS number; `/lei-records/<LEI>` for an LEI.
+  The MERSİS number is taken only when the registration authority is `RA000560` (MERSİS; checked on live records).
+  City filters use `entity.addresses.city` (the field GLEIF lets you filter on); GLEIF matches Latin case but tells
+  İ from I, so a Turkish city goes in Turkish upper case (2026-12-07: `İSTANBUL` 6,782 Turkish records,
+  `ISTANBUL` 760). The same fix is in `gleif-mcp` (`gleif_search_entities`, which returned HTTP 400 with a city).
+- ATO member search (`www.atonet.org.tr/uye-sorgulama/?q=`, public, no CAPTCHA, robots allow): one GET per question,
+  first page only, no paging and no index. Asked only for Ankara (the city given, or a certain GLEIF record in
+  Ankara). A hit whose title looks like a natural person (sole trader) is hidden unless named exactly or asked by
+  registry number; only the count is reported. Results carry the label "chamber record, not a state registry
+  record" in three languages.
+- Officer and partner names are not returned: neither source carries them.
+- Behind a login: the lawyer opens the page in the browser Arthur opens for UYAP, signs in and solves the CAPTCHA,
+  and the local bridge in arthur-uyap (`tr_ticaret_sicili_sayfa_oku`, `tr_ticaret_sicili_pdf_oku`) reads only that
+  page or the PDF the lawyer saved. It sends no request to the site (a 2026-12-07 run on the TTSG home page kept the
+  tab's resource count at 67 before and after the read). Audit of the terms: the office report
+  `departments/engineering/reports/2026-12-07-T089-denetim.md`.
 
 ## Wave 2 of the 2026-12-05 source table (YSK, Etik Kurulu, HSK, AİHM translations, TBMM, İBK)
 
@@ -298,11 +342,156 @@ page took 11 s on average from the United States when the Gazette answered). The
 `resmi_gazete_tara(tur="ibk")` and `resmi_gazete_fihrist(tur="ibk")`. resmigazete.gov.tr timed out from the
 workstation on both days.
 
+## Sports law (T071, 2026-12-07)
+
+Probed on 2026-12-06 (Kalite, step 1) and read again on 2026-12-07 from the workstation, one request at a time through
+the limit layer with the open client name. Nothing is indexed and nothing is crawled: every source reads, at question
+time, only the page or the document the question needs, and keeps no copy (names in decisions are shown live only).
+Every answer says what the body is (`nitelik`: not a state source, except the Swiss court and GSB) and carries its
+warnings in Turkish, Azerbaijani and English (`uyarilar`, `uyari`, `uyari_diller`, the BDDK shape of T085).
+
+**TFF Tahkim Kurulu, PFDK, AFDK** (`tff_tahkim`, `tff_pfdk`, `tff_afdk`, `sources/tff.py`). The list pages
+(`pageID=445`, `238`, `623`) show only the latest meetings (20, 40 and 20; no pager, no count). A search reads the list
+once and filters by title, date and meeting number; the list carries no decision text, so a person, club or case number
+is searched inside one meeting with `kurum_karari_getir(id=<meeting>, query=...)`. A meeting page (`pageID=247`, `246`,
+`1272`) holds every decision of the meeting; decisions are split by their running number (1, 2, 3 ...; a line that
+starts with an article number is not a new decision) and the Arbitration Board's case and decision numbers are read
+from the first line. The page is windows-1254. robots.txt answers 404. Citation: `TFF Tahkim Kurulu, 04.12.2026
+tarihli, 66 sayılı toplantı, E.2026/449, K.2026/938`; a disciplinary board's decision is cited by its number in the
+meeting. Each answer carries the finality warning (Law No. 5894 Art. 5/3 for PFDK and AFDK, Art. 6/6 for the
+Arbitration Board, read live on 2026-12-07) and `dayanak_cagrisi` for `tr_mevzuat_madde_getir`.
+
+**CAS** (`cas`, `sources/cas.py`). The "Recent decisions" page (`/en/jurisprudence/recent-decisions`, about 300 KB,
+534 award rows on 2026-12-07; English, French and Spanish awards together) is read once per search and filtered by
+title and case number. A get reads one PDF under `/generated/assets/lists/`; by case number it first reads the list
+(two requests). The CAS case law application and its interface are not called. The site serves no robots.txt (the
+path answers with the home page). Rows without a case number (media releases, bulletins) are left out.
+
+**FIBA BAT** (`fiba_bat`, `sources/fiba_bat.py`). FIBA's awards page shows the 10 newest awards in its HTML ("Load
+More" is a script, not called): number, a date, the parties, a summary and the PDF on assets.fiba.basketball. Older
+awards are read by their PDF address under `/image/upload/` (the page links over http; the same file is read over
+https). robots.txt on both hosts closes only sign in routes. The page's date is shown but kept out of the citation:
+the page does not say which date it is.
+
+**Link only** (`sources/spor_baglanti.py`; no client, no request). `fifa` (the decision list loads from `/api/`, which
+FIFA's robots.txt disallows; the documents are on digitalhub.fifa.com, whose robots.txt disallows every path), `uefa`
+(the list loads from an undocumented interface), `isvicre_federal` (the court's site answers our client name with a
+firewall page; the answer recommends the OpenCaseLaw.ch connector and Fedlex, including how OpenCaseLaw.ch is added in
+ChatGPT according to its own page), `tff_uck`, `tff_etik`, `tff_kulup_lisans`, `tff_doping`, `gsb_tahkim` (no
+decisions published), `wada` (firewall challenge), `tdmk` (the domain did not resolve on 2026-12-06). The answer has no
+`results` key, so it cannot be read as "no decision": `tur: yalnız bağlantı`, `baglantilar`, `neden`, the S8 warning
+and, where it helps, `dayanak_cagrisi` or `ilgili`.
+
+Addresses a user gives are read only on the source's own host and listed paths (`spor_ortak.izinli`: https, exact host,
+port 443, no user info, no `..`). Accuracy items: `kurum-tff-*`, `kurum-cas-*`, `kurum-fiba-bat-getir` and one
+`kurum-*-yalniz-baglanti` item per link only source.
+
+## Switzerland and United States (T090, 2026-12-07)
+
+Two backends of their own next to this one, in the hosted endpoint under `ch_` and `us_`: `ch-fedlex-mcp/` and
+`us-federal-mcp/`. Both are live, keep no index, ask for no key or account, and pass every request through this
+folder's `sinir.py` with their own host values (a table in each client, `fedlex.SINIRLAR` and `usfed.SINIRLAR`; the
+machine share is applied as above). Neither reads the text of a norm: the text sits behind paths that robots.txt
+closes or behind an access page, so the answer gives the citation built from the source's own fields and the
+permanent official link. Live smoke test and recorded fixtures on 2026-12-07 (`duman.py` in each folder); three
+items in the accuracy test (`arama_kalemleri.json`, field `arka_uc`).
+
+| key | Publisher | Upstream | Method | Interval | Daily cap | Not read (robots.txt or access page) | Citation shape |
+|---|---|---|---|---|---|---|---|
+| `ch` | Swiss Federal Chancellery (Fedlex) | `fedlex.data.admin.ch/sparqlendpoint` | SPARQL POST, JSON results | 2 s | 500 | `/filestore/` (the act files) | `SR 220, Bundesgesetz vom 30. März 1911 … (OR), https://fedlex.data.admin.ch/eli/cc/27/317_321_377` |
+| `us` Federal Register | Office of the Federal Register | `www.federalregister.gov/api/v1/documents.json`, `/documents/<number>.json` | JSON GET, named fields only | 2 s | 500 | the full text pages (access page) | `Regulations Implementing the Privacy Act, 91 FR 75462 (2026-11-23), document 2026-23762` |
+| `us` eCFR | Office of the Federal Register and GPO | `www.ecfr.gov/api/search/v1/results`, `/api/versioner/v1/versions/title-<n>.json` | JSON GET | 2 s | 500 | `/api/versioner/v1/full/`, `/api/renderer/v1/content/`, `/on/`, `/compare/`, `/search` | `12 CFR 1026.1` with `https://www.ecfr.gov/current/title-12/section-1026.1` |
+
+Not included, and why: Swiss Federal Supreme Court decisions (`bger.ch`: reuse terms not confirmed, the home page
+sits behind a firewall page), the United States Code through govinfo and bills through Congress.gov (both ask for an
+api.data.gov key; no key is opened for Arthur), CourtListener (a third party service with its own account).
+
+## Foreign official sources read live (T088, 2026-12-07)
+
+Five backends read an official source when a question comes; there is no index and nothing is crawled. Each was
+probed live on 2026-12-07 before any code (robots.txt, terms of use or licence, the endpoint itself), from the
+workstation in Türkiye; the terms pages were read in the built in browser pane because the Brave extension was not
+connected that day. Fly Amsterdam was not probed (no requests from the live app). Every source below has a confirmed
+licence or condition, so every tool is on by default.
+
+| prefix | source | endpoint | documented or pinned | terms (checked 2026-12-07) | citation fields |
+|---|---|---|---|---|---|
+| `it_` | Normattiva (IPZS) | `api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/`: `ricerca/semplice`, `atto/dettaglio-atto-urn` (POST, JSON) | documented: "Specifiche API Open Data" (rev. 09/01/2025) and `openapi-bff-opendata.json` | CC BY 4.0 since 1 January 2026 | `LEGGE 7 agosto 1990, n. 241, art. 2` from the act's own type, date, number and article; URN and portal link |
+| `echr_` | HUDOC (European Court of Human Rights) | `hudoc.echr.coe.int/app/query/results`, `/app/conversion/docx/html/body` (GET) | **pinned**: the endpoints the HUDOC page itself calls; no public API document | "© ECHR-CEDH", free reproduction for information and education, commercial use needs written permission; no robots.txt | case title, application number, date and ECLI as HUDOC prints them; `itemid` link |
+| `cz_` (acts) | e-Sbírka (Ministry of the Interior) | `opendata.eselpoint.gov.cz/sparql` (GET, SPARQL JSON) | documented: `opendata.eselpoint.gov.cz/llms.txt` | national catalogue record: CC0 equivalent, no copyright work, no database right, no personal data; attribution "e-Sbírka, Ministerstvo vnitra ČR" | `526/1990 Sb., § 1, ve znění účinném od 13. 5. 2026` from the act citation and version date; ELI and portal link |
+| `cz_` (courts) | rozhodnuti.justice.cz (Ministry of Justice) | `/api/opendata/{y}/{m}/{d}?page=N`, `/api/finaldoc/{uuid}` (GET, JSON) | documented tree on `/opendata/`; record fields **pinned** from the 2026-12-07 answer | national catalogue record: CC0 equivalent; the record says it holds personal data (decisions are anonymised, the judge is named); no robots.txt (404) | court, case number, `ze dne D. M. YYYY`, ECLI, decision link |
+| `kz_` | Adilet (НЦПС «Әділет») | `adilet.zan.kz/api/documents/by-ngr/{NGR}` (GET, JSON) | **pinned**: the endpoint the Adilet page itself calls | robots.txt `Disallow: /api/` with `Allow: /api/documents/by-ngr/`; terms: texts of normative legal acts are not copyright works, professional use free, source "НЦПС «Әділет»", no overloading robots | official Russian title and adoption line, registration number, article; Russian, Kazakh and English page links |
+| `il_` | Knesset OData | `knesset.gov.il/Odata/ParliamentInfo.svc/KNS_IsraelLaw` (GET, OData v3 JSON) | documented `$metadata`; query shape pinned from the 2026-12-07 answers | laws are public domain; non commercial use with the source "אתר הכנסת"; the site invites app developers to the OData service; robots.txt does not close `/Odata/` | Hebrew law name as the source prints it, law id, publication date, validity; Knesset law page link |
+
+**One client, one limit.** All five use one shared client, `canli_kaynak.py` (the master copy lives in
+`it-normattiva-mcp`; the others are byte copies, checked by `tests/test_canli_kaynak_kopyalari.py`). No other
+module of these backends opens a network connection (the same test checks this). Every request passes through
+`arthur-tr-hukuk-mcp/sinir.py` before it is sent and reports back after it: the six hosts have no row of their own,
+so the default applies (at least 2 s between requests, one at a time, 1000 a day for the whole server, scaled by the
+machine count, the server's `Retry-After`, a 5 min stop after 3 errors in a row). When the limit is reached nothing
+is sent and the tool returns `error_code: UPSTREAM_RATE_LIMIT` with the three language UYARI line. The client
+sends `Arthur/1.0 (+https://arthurlegal.ai; resmi kaynak, tek istek)`, speaks https only to the backend's
+allowlisted hosts, follows no redirect at all (each hop would be a second request the limit layer does not count;
+none of these endpoints redirects, all ten tools checked live on 2026-12-07), reads at most 8 MB, waits at most
+30 s, never retries, and answers the same request from a 15 minute cache. The cache is shared by the five backends
+and capped at 32 MB in all; a response over 1 MB is not kept, expired entries go on every insert, errors are not
+cached. HTML from the source is turned into text with scans that stay linear on broken markup (thousands of
+unclosed `<script>` or `<h3>` tags).
+
+**Requests per call.** `it_search_acts` 1, `it_get_article` 1; `echr_search` 1, `echr_get_document` 2 (record and
+body); `cz_get_act` 2 (act record and the version's text fragments), `cz_court_decisions_by_date` 1,
+`cz_get_court_decision` 1; `kz_get_document` 1; `il_search_laws` 1, `il_get_law` 1 (law, documents and bindings in
+one `$expand`).
+
+**Warnings.** When a source cannot be read the result carries `uyari` (Turkish) and `uyarilar` with the same line
+in Turkish, Azerbaijani and English, pointing at the official page: `UYARI: veri çekilemedi, teyidiniz gerekli:
+<link>`. A record that does not exist answers `found: false` with the `NOT_FOUND` line, never an empty success.
+
+**Known limits.**
+
+- Normattiva: search returns matches in date order, not by relevance, and matches the words anywhere in the text:
+  "procedimento amministrativo" gave 2179 acts and Law 241/1990 was not on the first page. The title search of
+  `ricerca/avanzata` (`titoloRicerca`) matches the words one by one (884 acts, same date order), so it is not used.
+  No order is invented here: the description sends a known act to year and act type code (241/1990 ninth of 15)
+  or straight to `it_get_article`. A URN that the service cannot resolve answers HTTP 500 rather than 404; the tool
+  turns it into the UYARI line with the portal link. `atto/dettaglio-atto` (lookup by internal code) answered "Errore generico" even
+  with the manual's own example body on 2026-12-07 and is not used.
+- HUDOC: undocumented. If the answer changes shape the tool returns the UYARI line, not an empty list. The
+  relevance order is HUDOC's own: its search page sends `rankingModelId=11111111-0000-0000-0000-000000000000`
+  (pinned from the 2026-12-07 answers, `hudoc.SIRALAMA_MODELI`). Without it the order is arbitrary: for application
+  14305/17 the Grand Chamber judgment (001-207173) was 22nd of 22 and a Polish summary first; with it the judgment is
+  first. With a free text query the ranking model also leaves out translations that match only through their
+  metadata ("pre-trial detention", Türkiye, Grand Chamber, 2015 to 2026: 13 without, 8 with; the five missing are
+  translations, every English and French judgment stays). `newest_first` sorts by date and sends no ranking model. The Turkish
+  translations of the Ministry of Justice stay in `tr_kurum_karari_ara(kurum="aihm_ceviri")`; the two tools name
+  each other in their descriptions, and HUDOC is the binding text.
+- e-Sbírka: the open data does not carry the text of every version (some versions had no fragments on 2026-12-07);
+  the tool says so with `METIN_YOK` and does not fall back to an older version. An ordered SPARQL query returns at
+  most 10000 rows (30000 gave HTTP 500, Virtuoso SR353), so a whole act longer than that is marked `truncated`;
+  ask for a paragraph. Fragment ids may change until 15 January 2027 (llms.txt); the ELI address is the stable
+  key. Daily dumps are never downloaded (llms.txt allows one a day after 05.00; this tool asks for one act).
+- rozhodnuti.justice.cz: no free text search. The tool lists the decisions published on one day, 100 a page, and
+  filters that page by court, keyword or cited provision.
+- Adilet: no search. robots.txt keeps search results closed, so the tool takes only the state registration number
+  (NGR, for example `K940001000_`) and reads the Russian text; Kazakh and English pages are linked.
+- Knesset: OData carries the reference, validity and amendment bindings, not the text of the law. The law page on
+  `main.knesset.gov.il` asks robots for a challenge; the tool never opens it and gives the link for a person.
+  Publication references through `KNS_Law` did not resolve on 2026-12-07 and are not used.
+- Matsne (Georgia) is out of scope for T088.
+
+**Accuracy items.** `kalite/yabanci_arama_kalemleri.json` holds seven questions with a known answer, at least one
+per source, measured live on 2026-12-07 (all passed on `/mcp`, `/openai/mcp` and `/directory/mcp`). The same
+script as the Turkish items measures them through the gateway every day
+(`.github/workflows/yabanci-dogruluk.yml`, 08:17 Türkiye time); they are not part of the deploy gate, because an
+outage abroad should not stop a deploy of the Turkish tools. A failed item opens one issue. Offline,
+`tests/test_yabanci_dogruluk.py` runs six of the items against the recorded answers in each backend's
+`tests/fixtures`, so a renamed field fails in CI before the daily run.
+
 ## Removed on 2026-09-06 (official endpoint does not answer reliably)
 
 | Kurum | What happened | Evidence |
 |---|---|---|
-| KİK (EKAP v2) | signed JSON API answers HTTP 500 with both the 2026-05 and 2026-09 header schemes | `POST /b_ihalearaclari/api/KurulKararlari/GetKurulKararlari` → 500 "Sunucu hatası oluştu" |
+| KİK (EKAP v2; link only since 2026-12-07, see T093 below) | signed JSON API answers HTTP 500 with both the 2026-05 and 2026-09 header schemes | `POST /b_ihalearaclari/api/KurulKararlari/GetKurulKararlari` → 500 "Sunucu hatası oluştu" |
 | Sayıştay (re-added 2026-12-05) | WAF answered 418 to every DataTables POST, from Fly and from a workstation; on 2026-12-05 the page's own flow (token and cookie) answers from the workstation and from abroad | `POST /KararlarTemyiz/DataTablesList` → 418 then, 200 now |
 | TÜRKPATENT | no decision database; research portal needs a reCAPTCHA v3 token per call | `/yidk-kararlari` 404 shell, `/api/research` 500 |
 | İSTAÇ | `istac.org.tr` does not resolve (Fly, workstation) and does not answer by IP | `getaddrinfo failed` / connect timeout |
@@ -310,10 +499,104 @@ workstation on both days.
 The adapters live in git history (`git show db9a7ea^:ArthurLegalTR/sources/<name>.py`). Re-adding one requires a
 live search **and** fetch to pass from the deployed machine, not from a browser.
 
+## Wave 3 (T070, 2026-12-07: BEDK, EPDK registry, TİTCK, KGK, ÇSGB; UYAP Emsal measured)
+
+Checked again on 2026-12-07 from the workstation before any code. robots.txt: bedk.adalet.gov.tr and csgb.gov.tr
+answer 404, kgk.gov.tr answers its own 404 page with status 200 (no rules), titck.gov.tr answers HTTP 500 (A74: the
+pages are read at the polite rate with the open client name), apigateway.epdk.gov.tr is a documented service.
+None of the five sites has a terms of use page against reading what they publish; no login, CAPTCHA or firewall
+is met on the paths used. Every request goes through the T063 limit (table above): no new row loosens an existing
+one.
+
+**BEDK**. The Board publishes no decision database. Its decisions page links one book, "Bilgi Edinme
+Değerlendirme Kurulu Kararları Işığında Bilgi Edinme Hakkı Kanunu" (4th edition, June 2026, 3.3 MB, 676 pages).
+`bedk.crawl` splits it by article of Law 4982: 199 sample decisions (165 with date and number, older ones without,
+cited by the book's page), 28 article notes, 7 principle decisions in force (the same seven as the table of
+contents) and the table of contents. Parsing takes about 20 s; the book is downloaded again only when its file
+stamp changes (`bedk:kitap:<stamp>` record). Fewer than 20 sample decisions means the layout changed: nothing is
+written. Every answer says it is the Board's selection, not the full archive (B1). Decisions are already
+anonymised in the book.
+
+**EPDK registry**. EPDK lists its web services on its own page; each registry has a Swagger 2.0 description
+without authentication. The client was written from those files and checked against live answers. A registry row
+is not a Board decision: every answer says so (S1) and points to `kurum='epdk'`. The tax number column is never
+shown (it can identify a sole trader); `vergi_no` still searches. Nothing is stored.
+
+**TİTCK**. Circulars are searched in the live list and indexed with their text (page and PDF). Some circulars are
+scanned PDFs with a one line note on the page (2026/1 on 2026-12-07): the answer names the scanned attachment
+(`taranmis_ekler`, T5) and the index skips it instead of storing the note as the circular. The three lists are
+registries read live once per six hours and never indexed; an Excel file is read with the standard library
+(`xlsx.py`, parts over 40 MB refused). The retail drug price list (`/dinamikmodul/88`) asks for a login and is not
+read (T3 says so).
+
+**KGK**. The decisions page and its group pages are server rendered; the search reads the entry page, the four
+groups and at most 15 subpages one level below (about 30 s at 2 s per request on the first search, then a
+12 hour cache) and searches titles. One call reads the tree for at most 60 s (T087 G1, 2026-12-07: the site
+accepted the connection and sent nothing, and the caller's timeout ran out before K2): a page's timeout fits the
+time left (at most 30 s), no page is asked for with less than 10 s left, and the next search goes on from the
+first page not read, so a page is asked for once per 12 hour round (a subpage that fails gets one more try in a
+later call). A partial list says so (`eksik`, `okunmayan_sayfa`, K4 and the UYARI line) and never answers "no
+decision"; a site that does not answer gets K2 within the 60 s. A `get` never walks the tree: a KGK PDF is one request, a decision published
+in the Gazette is not fetched at all and is sent to `resmi_gazete_getir` (K3). No local index: the list is small,
+titles carry the subject and the full text is one `get` away.
+
+**ÇSGB**. The list gives the subject of each opinion and its PDF; date and number are read only from the letter's
+head (between the number line and the subject line, never an "İlgi" date). Most published letters are the
+Ministry's cleaned copies without that head (2026-12-07): the answer says the date and number are not in the
+published text (C3) and the citation uses the subject line. Opinions are indexed once (`csgb_tsg:<id>`, the same
+id as the live result, so `_tam_metinle` finds the full text).
+
+**UYAP Emsal** (measured, no adapter). The application bundle of emsal.uyap.gov.tr calls
+`bedesten.adalet.gov.tr/emsal-karar/` (`getEmsalKarar`, `getKararSayisi`, `getBirimler`, `getDocContent`) with the
+decision types KYB, YERELHUKUK, ISTINAFHUKUK and UYUSMAZLIK: the backend `ictihat_ara` already uses. A count by
+count comparison would call an undocumented interface and waits for the owner's decision (A72).
+
+Scheduled scan: `bedk` (one book, about 30 s), `titck` (circulars, at most 30 new a run, about 250 s the first
+time) and `csgb_tsg` (at most 30 a run, about 45 s) are in `ek_tarama.plan`, far under the 900 s budget per source.
+`epdk_sicil` and `kgk` are live only.
+
+## KİK, link only (T093, 2026-12-07)
+
+Probed on 2026-12-07 from the workstation with the open client name, 2.5 s between requests, 16 requests in all
+(robots, home pages and the application's public static files; the query interface was never called). EKAP v2
+(`ekapv2.kik.gov.tr`) is an Angular application. Its shared module binds a Cloudflare Turnstile human verification to
+every service base (`/b_ihalearaclari`, `/b_ihalearama`, `/b_han`): the browser solves the challenge, the token goes
+to `/b_han/api/human-verification/verify` in the `X-Turnstile-Token` header and the server recognises the check by a
+cookie. An anonymous quota answers 429 `API_QUOTA_EXCEEDED` with `suggestSignIn`, and the shell then sends the
+visitor to the sign in page. Every answer sets an F5 application firewall cookie. This is a protection against
+automated access: no remote adapter is written, and Arthur does not pass the check or sign in on a user's behalf
+(decision A123: link now, a local bridge later as a separate task). `www.kik.gov.tr` did not complete a TLS
+handshake with the workstation; `www.ihale.gov.tr`, the KİK portal, links to the EKAP queries.
+
+`kik` (`sources/kik.py`; no client, no request) answers `kurum_karari_ara` and `kurum_karari_getir` in the T071 link
+only shape: `tur: yalnız bağlantı`, six `baglantilar` (Board decisions, Board decision minutes, complaint query,
+debarment query, EKAP tender search, KİK portal), `neden`, the S8 and KIK1 warnings in three languages, and no
+`results` key. KİK's regulatory Board decisions are published in the Resmî Gazete's Kurul Kararları section and are
+read with `resmi_gazete_tara(query="Kamu İhale Kurulu")` (`resmi_gazete_cagrisi`). Checked live on 2026-12-07: for
+23.08.2024 the call returns one item, RG 23.08.2024, S. 32641, "Kamu İhale Kurulunun 12/06/2024 Tarihli ve
+2024/DK.D-105 Sayılı Kararı"; the same day's Kamu İhale Genel Tebliği change does not match. No `sinir.py` line: no
+host is called. Accuracy item: `kurum-kik-yalniz-baglanti`.
+
 ## Not included (and why)
 
 - Kamu Denetçiliği Kurumu: unreachable from abroad on 2026-12-05 (see wave 1 above).
-- KGK (Kamu Gözetimi Kurumu): decision list is loaded client-side; not reverse-engineered yet.
 - SEDDK: no public decision listing found.
-- EPDK licence registries (`apigateway.epdk.gov.tr/*LisansiSorgula`): Swagger-documented, useful, but a
-  registry rather than decisions — a natural next adapter.
+- TİTCK retail drug price list (`/dinamikmodul/88`): behind a login (wave 3, 2026-12-07).
+- UYAP Emsal: the same Bedesten backend and decision types as `ictihat_ara` (wave 3 above); no second adapter.
+
+## France: DILA open data (T092, 2026-12-07)
+
+PISTE (Légifrance and Judilibre APIs) needs an account with a company code; DILA publishes the same funds as bulk
+dumps without one (A115). Checked live on 2026-12-07 at https://echanges.dila.gouv.fr/OPENDATA/ (robots.txt: 404):
+
+| Fund | Full dump | Size | Newest delta | Licence (data.gouv.fr) | In Arthur |
+|---|---|---|---|---|---|
+| LEGI | 2026-11-08 | 1.26 GB | 2026-12-06 | Licence Ouverte / Open Licence (Etalab) | index: articles in force of the codes in force |
+| CONSTIT | 2026-11-08 | 13.5 MB | 2026-11-23 | Licence Ouverte / Open Licence (Etalab) | index: every decision |
+| CASS | 2026-11-08 | 251 MB | 2026-12-04 | Licence Ouverte | not indexed (size; Judilibre live once PISTE exists) |
+| JADE | 2026-11-08 | 1.2 GB | 2026-12-05 | Licence Ouverte | not indexed (size); ArianeWeb and open data links |
+
+The licence allows reuse, commercial included, if the source and the date of its last update are named and no
+official character is suggested: every answer from the index carries `dump_date`, the licence line, a TR AZ EN
+source line and the Légifrance link. The server never contacts DILA; the index arrives as update files
+(`fr-piste-mcp/ek` on `veri/ek`) and is built at boot. Builder, sizes and daily plan: `fr-piste-mcp/README.md`.

@@ -28,6 +28,8 @@ PREFIX_LABELS = {
     "ie": "Ireland", "fi": "Finland", "es": "Spain", "fr": "France", "uk": "UK", "eu": "EU",
     "jp": "Japan", "gleif": "LEI", "tkgm": "Land registry", "az": "Azerbaijan",
     "scholar": "Scholarship", "contracts": "Contracts", "de": "Germany", "hesap": "Türkiye fees",
+    "ch": "Switzerland", "us": "United States",
+    "it": "Italy", "echr": "ECHR", "cz": "Czechia", "kz": "Kazakhstan", "il": "Israel",
 }
 
 TITLES: Dict[str, str] = {
@@ -53,6 +55,7 @@ TITLES: Dict[str, str] = {
     "tr_kurum_karari_ara": "Türkiye: search regulator decisions",
     "tr_kurum_karari_getir": "Türkiye: get a regulator decision",
     "tr_kurum_listesi": "Türkiye: list supported regulators",
+    "tr_sirket_ara": "Türkiye: company identity (LEI, MERSİS) and chamber record",
     "tr_spk_bulten_icinde_ara": "Türkiye: search within a Capital Markets Board bulletin",
     "tr_semantik_ara": "Türkiye: hybrid search of the local archive",
     "tr_belge_getir": "Türkiye: get a local archive document",
@@ -183,18 +186,36 @@ TITLES: Dict[str, str] = {
     "de_dip_get_document": "Germany: get a Bundestag document",
     "de_norm_getir": "Germany: get a statutory provision (gesetze-im-internet.de)",
     "de_gesetz_ara": "Germany: find a statute by name (gesetze-im-internet.de)",
+    # T088: official sources read live
+    "it_search_acts": "Italy: search legislation (Normattiva)",
+    "it_get_article": "Italy: get an article (Normattiva)",
+    "echr_search": "ECHR: search case law (HUDOC)",
+    "echr_get_document": "ECHR: get a judgment or decision (HUDOC)",
+    "cz_get_act": "Czechia: get an act (e-Sbírka)",
+    "cz_court_decisions_by_date": "Czechia: court decisions published on a day",
+    "cz_get_court_decision": "Czechia: get a court decision",
+    "kz_get_document": "Kazakhstan: get an act by registration number (Adilet)",
+    "il_search_laws": "Israel: search laws by name (Knesset)",
+    "il_get_law": "Israel: get a law reference (Knesset)",
     # Whole endpoint
     "status": "Status of every jurisdiction",
-    "al_masasi": "ArthurLegal desk (interactive view)",
-    "al_masaya_yaz": "Show the answer on the ArthurLegal desk",
-    "al_dosya": "Build a delivered file for the ArthurLegal desk",
-    "al_masada_basla": "Put the question on the ArthurLegal desk",
+    "al_masasi": "Arthur desk (interactive view)",
+    "al_masaya_yaz": "Show the answer on the Arthur desk",
+    "al_dosya": "Build a delivered file for the Arthur desk",
+    "al_masada_basla": "Put the question on the Arthur desk",
     # Fee calculator cards (Türkiye)
     "hesap_kalemleri": "Türkiye: fee calculator menu",
     "hesap_vekalet_ucreti": "Türkiye: attorney minimum fee (tariff calculation)",
     "hesap_yargi_harci": "Türkiye: court fees and cost advance (tariff calculation)",
     "hesap_faiz": "Türkiye: statutory and commercial default interest (period breakdown)",
     "hesap_iscilik_alacagi": "Türkiye: severance and notice pay (gross, employment claims)",
+    # Switzerland and United States (T090)
+    "ch_search_laws": "Switzerland: search federal legislation (Fedlex)",
+    "ch_get_law": "Switzerland: federal act metadata, versions and official link (Fedlex)",
+    "us_search_federal_register": "United States: search the Federal Register",
+    "us_get_federal_register_document": "United States: get a Federal Register document",
+    "us_search_cfr": "United States: search federal regulations (eCFR)",
+    "us_cfr_section_history": "United States: dated versions of a CFR section (eCFR)",
 }
 
 # Tools that can change something (locally: write a file or the UI answer).

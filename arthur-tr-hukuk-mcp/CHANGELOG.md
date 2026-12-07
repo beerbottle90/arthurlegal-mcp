@@ -2,6 +2,132 @@
 
 ## Yayımlanmamış
 
+### KGK aramasına süre sınırı (T087 G1)
+
+- `kurum_karari_ara(kurum="kgk")`: Kurul kararları ağacını okuma bir çağrıda en çok 60 sn sürer. Sayfanın zaman aşımı
+  kalan süreye sığar (en çok 30 sn), yeniden deneme yalnız iki deneme sığarsa gider, 10 sn'den az süreyle istek
+  gönderilmez. Site cevap vermezse K2 (UYARI satırı) bu süre içinde döner. Ağaç yarıda kalırsa sonraki arama kaldığı
+  yerden devam eder: bir sayfa on iki saatlik turda iki kez istenmez, iki grupta geçen alt sayfa bir kez istenir. Liste
+  eksikken cevap bunu söyler (`eksik`, `okunmayan_sayfa`, üç dilde K4 ve UYARI satırı); eşleşme yoksa "karar yok"
+  değil erişim hatası döner. Sınırlar ve kaynak satırı değişmedi. Ağsız test `tests/test_kgk_sure.py` (cevap vermeyen
+  yerel sunucu ve sahte saat).
+
+### Kamu İhale Kurumu, yalnız bağlantı (T093)
+
+- `kurum_karari_ara(kurum="kik")` ve `kurum_karari_getir(kurum="kik")`: Kamu İhale Kurumu yalnız bağlantı kaynağı
+  (T071 kalıbı, `sources/kik.py`; istek yok, istemci yok). Cevap Kurul kararları, Kurul karar tutanakları, itirazen
+  şikâyet başvurusu sorgulama, yasak sorgulama, EKAP ihale araması ve KİK portalının resmî sayfalarını, kararın neden
+  okunmadığını (EKAP sorguları Cloudflare Turnstile insan doğrulaması ve girişe yönlendiren isimsiz kota arkasında;
+  Arthur doğrulamayı ve girişi kullanıcı adına yapmaz) ve düzenleyici kurul kararları için Resmî Gazete çağrısını
+  (`resmi_gazete_tara(query="Kamu İhale Kurulu")`, `resmi_gazete_cagrisi`) verir. `results` taşımaz, "karar yok"
+  diye okunamaz. Uyarılar üç dilde (S8 ve KIK1).
+- Sunucu talimatı ve araştırma rehberindeki "KİK YOK" cümlesi kaldırıldı; TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği
+  Kurumu için cümle kalır. Kurum sayısı 29 karar veren ve 11 yalnız bağlantı (40 toplam). Doğruluk testine bir kalem
+  (`kurum-kik-yalniz-baglanti`). EKAP'a yerel köprü ayrı görev.
+
+### Spor hukuku kaynakları (T071)
+
+- `kurum_karari_ara` ve `kurum_karari_getir` üç TFF kurulunu kapsar: `tff_tahkim` (Tahkim Kurulu), `tff_pfdk`, `tff_afdk`.
+  Canlı ve dizinsiz: arama kurulun liste sayfasını (yalnız son toplantılar) bir kez okur, kişi, kulüp ya da esas
+  numarası toplantının kararları içinde `kurum_karari_getir(id, query)` ile aranır. Künye yayımlanan alanlardan:
+  toplantı tarihi ve sayısı, Tahkim'de esas ve karar numarası, disiplin kurullarında karar sırası. Her sonuçta
+  "devlet kaynağı değil, federasyon kurulu" niteliği, 5894 sayılı Kanun m. 5/3 ya da m. 6/6 kesinlik uyarısı ve
+  madde metni için `tr_mevzuat_madde_getir` çağrısı (`dayanak_cagrisi`).
+- `cas` (Spor Tahkim Mahkemesi) ve `fiba_bat` (FIBA Basketbol Tahkim Mahkemesi): yalnız sorulan karar canlı okunur.
+  Arama kurumun kendi liste sayfasını bir kez okur, getir yalnız o kararın PDF'ini; dizin ve toplu tarama yok,
+  kullanıcının verdiği adres yalnız kurumun kendi PDF yolunda okunur. Metin özgün dilde.
+- Yalnız bağlantı (istek yok, karar okunmaz): `fifa`, `uefa`, `isvicre_federal` (OpenCaseLaw.ch ve Fedlex bağlayıcı
+  önerisi, ChatGPT notuyla), `tff_uck`, `tff_etik`, `tff_kulup_lisans`, `tff_doping`, `gsb_tahkim`, `wada`, `tdmk`.
+  Cevap resmî sayfayı ve kararın neden okunmadığını verir; `results` taşımaz, "karar yok" diye okunamaz.
+- Bütün uyarılar üç dilde (`uyarilar`, `uyari`, `uyari_diller`). Kanca sınırı `sinir.py`'de: tff.org 500, tas-cas.org
+  200, fiba.basketball 200 günlük; en az 2 sn, tek istek. `Source` iki alan kazandı: `nitelik` ve `baglanti`
+  (yalnız bağlantı); bir modül birden çok kaynağı `SOURCES` ile verebilir. Kurum sayısı 24 (karar veren) ve 10
+  yalnız bağlantı. Doğruluk testine 16 kalem (`kurum_karari_getir` kalemi de ölçülür).
+
+### İsviçre ve ABD, araç adı denetimi (T090)
+
+- Ağ geçidine iki yeni arka uç, `server.py` yükleme tablosunda birer satır: `ch-fedlex-mcp` (`ch_search_laws`,
+  `ch_get_law`; Fedlex SPARQL: İsviçre federal mevzuatının künyesi, yürürlük durumu, bugünkü ve önceki sürümler,
+  ileri tarihli sürümler, resmî bağlantı) ve `us-federal-mcp` (`us_search_federal_register`,
+  `us_get_federal_register_document`, `us_search_cfr`, `us_cfr_section_history`; Federal Register ve eCFR resmî
+  API'leri: künye, özet, tarihli sürümler, resmî bağlantı). Anahtar ve hesap yok; metin okunmaz (robots.txt ya da
+  erişim sayfası), cevap resmî bağlantıyı verir ve bunu TR, AZ, EN notla söyler. Her ana bilgisayar bu klasörün
+  `sinir.py` sınırından geçer (2 sn, günlük 500, Retry-After, art arda 3 hatada durma); sınır dolunca UYARI satırı
+  üç dilde. Üç profilde de (`/mcp`, `/directory/mcp`, `/openai/mcp`) aynı araçlar, aynı açıklama ve aynı cevap.
+- Araç adı denetimi: önek tablosu kökte `docs/ONEKLER.md` (etkin, yapımda, yerel, ayrılmış önekler; T088'in `it_`,
+  `echr_`, `cz_`, `kz_`, `il_` önekleri, T089'un `tr_ticaret_sicili_` ailesi, T092'nin `fr_` kullanımı) ve
+  `tests/test_arac_adlari.py`: adlar benzersiz, her ad kayıtlı bir önekle başlar, önekler birbirinin öneki değil;
+  `tr_` içinde adında `gazete` geçen araç Resmî Gazete ya da Ticaret Sicili Gazetesi ailesindedir ve açıklaması
+  hangisi olduğunu söyler. Kurum kararları önek açmaz, `tr_kurum_karari_ara` içinde kod olur: tablonun "Kurum
+  kodları" bölümü ayrılmış kodları tutar (`kik`, Kamu İhale Kurulu kararları için yer); test kodların benzersiz,
+  arama ve getir aracında aynı olduğunu ve ayrılmış kodun canlıda olmadığını denetler.
+- Arama doğruluk testi: kalemin `arka_uc` alanı (yoksa `tr`), `--arka-uc` ve `--gecit` seçenekleri; İsviçre ve ABD
+  için kaynak başına bir ölçülmüş kalem (Fedlex, Federal Register, eCFR). Günlük iş bu kalemleri kendi arka
+  uçlarında ayrı adımda ölçer. Talimatta yargı çevresi sayısı 15, önek listesinde `ch_` ve `us_`.
+
+### Fransa: DILA açık veri dizini, PISTE hesabı olmadan (T092, A115)
+
+* `fr_search_codes`, `fr_get_article`, `fr_search_constit`, `fr_get_constit_decision` PISTE yapılandırılmamışken
+  DILA'nın hesapsız açık veri dökümlerinden kurulan dizinden cevap verir (`fr-piste-mcp/fr_dila.py`): yürürlükteki
+  kanunnamelerin yürürlükteki maddeleri (LEGI, 168.123 madde sürümü, 75 kanunname) ve bütün Anayasa Konseyi
+  kararları (CONSTIT, 7.429). Her cevapta `mode: index`, `dump_date`, Licence Ouverte satırı, TR, AZ, EN `source_line`
+  ve Légifrance bağlantısı; geçmiş tarih sorulursa `as_of_note`, ileride yürürlüğe girecek sürüm `upcoming_version`,
+  dizin 10 günden eskiyse `warning_stale`. PISTE varsa canlı Légifrance önce, canlı çağrı düşerse dizin.
+* Dizin sunucuya ek dosyalarıyla gelir (`veri/ek` dalında `fr-piste-mcp/ek`, `indeks_ek.py` biçimi, dosya başına en
+  çok 12 MB açık, 31 dosya, 56 MB sıkışık); `start.sh` açılışta arka planda `fr_dila.py build` ile geçici dosyaya
+  kurar, tamamı uygulanınca yerine koyar (iş istasyonunda 28 sn, en yüksek bellek 198 MB, dizin 597 MB). Sunucu
+  DILA'ya hiç gitmez. Kurucu `fr_dila_dizin.py` (iş istasyonu ya da GitHub): arşivi akış olarak okur, her isteği kaynak sınırından geçirir; `gunluk` yalnız yeni deltaları indirir.
+* Cour de cassation (CASS) ve idari yargı (JADE) dökümleri güncel ama dizine alınmadı (sıkışık 1,45 GB, 1 GB
+  bellekli makine; yargı kararları PISTE gelince Judilibre'den canlı): `fr-piste-mcp/README.md`.
+* PISTE istemcisi kaynak sınırına alındı (`FR_PISTE_RPS` düzeltmesi): token ve API istekleri `sinir.py`'den geçer
+  (en az 2 sn, tek istek, günlük sınır, Retry-After, art arda 3 hatada durma; iki PISTE ana bilgisayarı tek kaynak).
+  `FR_PISTE_RPS` yalnız daraltır; 429 çağrı içinde yeniden denenmez; sınır modülü yüklenemezse istek gitmez.
+* Doğruluk testine Fransa kalemleri: `fr-piste-mcp/arama_kalemleri.json` (7 kalem, `yerel_indeks`, betik `--kalemler`).
+* `indeks_ek.py`: ek dosyası 1 MB'lık parçalarla okunur (her dosyada 512 MB'lık tek okuma yerine; Windows'ta MemoryError
+  veriyordu); açılmış boy sınırı aynı.
+
+### Şirket kimliği ve oda kaydı (T089)
+
+- Yeni araç `sirket_ara` (`tr_sirket_ara`; `/mcp`, `/directory/mcp` ve `/openai/mcp`; `sources/sirket.py`): GLEIF'ten
+  LEI kimliği ve MERSİS numarası (sicil otoritesi `RA000560`), ATO'nun herkese açık üye sorgusundan oda kaydı (yalnız
+  Ankara, yalnız sorulan şirket, tek istek), TTSG, MERSİS, İTO, İZTO ve ATO resmî sorgu bağlantıları. "TTSG Resmî
+  Gazete değildir" notu ve LEI ile oda kaydının devlet sicil kaydı olmadığını söyleyen etiket üç dilde. Gerçek kişi
+  olabilecek oda kaydı gizlenir, sayısı söylenir; sorulan şirketin kaydı öne alınır.
+- Sınır tablosuna `gleif.org` (2 sn, günde 1000) ve `atonet.org.tr` (2 sn, günde 300).
+- Sunucu talimatı: TTSG Resmî Gazete araçlarıyla aranmaz; giriş arkasındaki sicil sayfası arthur-uyap'taki yerel
+  köprüyle (`tr_ticaret_sicili_*`) okunur; teyit bağlantılarına TTSG, MERSİS ve GLEIF.
+- `gleif-mcp`: `gleif_search_entities` şehir süzgecindeki HTTP 400 giderildi. Süzülebilir alan
+  `entity.addresses.city`; TR sorgusunda şehir Türkçe büyük harfle gider (GLEIF İ ile I'yı ayırır: 07.12.2026'da
+  `İSTANBUL` 6.782, `ISTANBUL` 760 kayıt).
+
+### Yabancı resmî kaynaklar canlı (T088)
+
+- Ağ geçidine beş arka uç, on araç; hepsi resmî kaynağı soru gelince canlı okur, indeks ve toplu indirme yok:
+  `it_search_acts`, `it_get_article` (İtalya, Normattiva API Open Data, CC BY 4.0); `echr_search`,
+  `echr_get_document` (AİHM, HUDOC); `cz_get_act` (Çekya, e-Sbírka SPARQL), `cz_court_decisions_by_date`,
+  `cz_get_court_decision` (rozhodnuti.justice.cz açık verisi); `kz_get_document` (Kazakistan, Adilet, yalnız devlet
+  kayıt numarasıyla); `il_search_laws`, `il_get_law` (İsrail, Knesset OData, yasa künyesi). `/mcp`, `/openai/mcp` ve
+  `/directory/mcp` aynı.
+- Ortak istemci `canli_kaynak.py` (asıl kopya `it-normattiva-mcp`'de, ötekiler bayt bayt aynı): her istek `sinir.py`
+  sınır katmanından geçer (en az 2 sn, tek istek, günlük üst sınır, Retry-After, art arda 3 hatada durma), yalnız
+  https ve izinli ana bilgisayar, yönlendirme hiç izlenmez, 8 MB ve 30 sn sınırı, yeniden deneme yok, 15 dk
+  önbellek (beş arka uçta toplam 32 MB, 1 MB üstü yanıt saklanmaz). Kaynak okunamazsa UYARI satırı üç dilde
+  (TR, AZ, EN) ve resmî sayfanın bağlantısıyla.
+- Güvenlik incelemesi (07.12.2026): önbellek bayt sınırı, yönlendirme reddi, bozuk HTML'de doğrusal tarama
+  (`canli_kaynak.html_metne`, Adilet başlık taraması), doğrulayıcılarda yalnız ASCII rakam, e-Sbírka sürüm adresi
+  ikinci sorguya girmeden denetlenir, `yabanci-dogruluk.yml`'de belirteç `.git/config`'te kalmaz ve issue izni yalnız
+  işte. Fikstürden AİHM bildirim ekindeki başvurucu tablosu (doğum tarihi ve yeri) çıkarıldı.
+- Künye kaynağın kendi alanlarından, kalıcı resmî bağlantıyla. Belgelenmemiş uçlar (HUDOC, Adilet, Çek mahkeme kaydı
+  alanları) 07.12.2026 canlı yanıtlarıyla sabitlendi; kodda ve `docs/SOURCES.md`'de yazılı.
+- AİHM: `echr_search` HUDOC arayüzünün kendi sıralama modelini gönderir; göndermeyince başvuru numarasıyla aramada
+  Büyük Daire kararı 22 sonucun sonuncusuydu, şimdi ilki. `tr_kurum_karari_ara(kurum="aihm_ceviri")` ile
+  `echr_search` ve `echr_get_document` açıklamalarında birbirini adıyla anar.
+- İtalya: Normattiva ilgi sırası vermez, tarih sırası verir; açıklama ve talimat bunu söyler, bilinen işleme yıl ve
+  tür koduyla ya da doğrudan `it_get_article` ile gidilir. Sıralama uydurulmaz.
+- Doğruluk: `kalite/yabanci_arama_kalemleri.json` (yedi kalem, her kaynaktan en az biri, 07.12.2026 canlı ölçüldü)
+  ve günlük `yabanci-dogruluk.yml`; dağıtım kapısına girmez. Kayıtlı yanıtlarla çevrimdışı denetim
+  `tests/test_yabanci_dogruluk.py`.
+
 ### Kaynak sırası, güncellik denetimi ve kaynak sınırı (T063)
 
 - Her dış kaynağa ana bilgisayar başına, işlem genelinde sınır (`sinir.py`, `net.Http` içinde): istekler arası en
@@ -39,6 +165,30 @@
   kurulamayan istek sınırı kilitli bırakmaz. Doğruluk testine kalem: Bedesten'de olmayan yönetmelik RG
   taramasıyla bulunur (`rg-bedestende-olmayan-yonetmelik`). `docs/SOURCES.md` denetim tablosunda dalga 2
   kaynakları (YSK, Etik Kurulu, HSK, AİHM çevirileri, TBMM, İBK) tek tek.
+
+### Kurum kararları dalga 3 (T070)
+
+- `kurum_karari_ara`, `kurum_karari_getir` ve `kurum_listesi` beş yeni kaynağı kapsar (T071 spor kaynaklarıyla birlikte 29 karar veren kurum):
+  - **BEDK** (yerel indeks): Bilgi Edinme Değerlendirme Kurulunun kitabı (4. baskı, Haziran 2026) 4982 madde madde
+    bölünür: 199 örnek karar, 28 madde açıklaması, 7 yürürlükteki ilke kararı. Kurulun seçkisidir, tam arşiv
+    değildir; her yanıt bunu söyler (B1). Künye kitabın baskısı ve sayfasıyla; kitap değişmedikçe yeniden indirilmez.
+  - **EPDK lisans sicili** (canlı sicil, `epdk_sicil`): EPDK'nın resmî web servisleri (Swagger şemasından, 35
+    sicil). "Sicil kaydıdır, kurul kararı değildir" uyarısı (S1); vergi numarası gösterilmez. Kayıt tutulmaz.
+  - **TİTCK** (canlı + yerel indeks): genelgeler (sayfa ve PDF metni indekslenir) ile ruhsat iptal, güvensiz
+    kozmetik ürün ve referans fiyat listeleri (canlı sicil, Excel standart kütüphaneyle okunur: `xlsx.py`).
+    Taranmış ekli genelge söylenir (T5), sayfanın tek satırlık notu genelge diye indekslenmez. Perakende İlaç Fiyat
+    Listesi giriş istediği için okunmaz.
+  - **KGK** (canlı): Kurul Kararları sayfası, dört grup ve bir alt düzey; on iki saatlik önbellek. Resmî Gazete'de
+    yayımlanan karar getirilmez, `resmi_gazete_getir`e yönlendirilir (K3). Getirme ağacı dolaşmaz.
+  - **ÇSGB toplu sözleşme görüşleri** (canlı + yerel indeks, `csgb_tsg`): konu listesi ve görüş PDF'i. Tarih ve sayı
+    yalnız yazının başından; yayımlanan metinde yoksa bu söylenir (C3), tahmin edilmez.
+- UYAP Emsal ölçüldü, adaptör yazılmadı: emsal.uyap.gov.tr aynı Bedesten arka ucunu ve aynı karar türlerini kullanır.
+- `uc_dil.birlestir`: yerel indeks yanıtlarına ve getirmeye kaynağın kendi kapsam uyarısı üç dilde eklenir; hata
+  yanıtında UYARI satırı başta kalır. `kurum_ortak.Onbellek.varsa`: önbellekteki listeyi istek göndermeden verir.
+- `sinir.py`: titck.gov.tr 500, kgk.gov.tr 300, csgb.gov.tr 300 günlük sınırla kendi satırında (2 sn, tek istek);
+  BEDK ve EPDK sicili mevcut daha sıkı satırlarda kalır. `ek_tarama.py` planına bedk, titck (30) ve csgb_tsg (30).
+- Arama doğruluk testine beş ölçülmüş kalem (BEDK `yerel_indeks`), duman testine dört kaynak. Araç sayıları
+  değişmedi; `/openai/mcp` aynı kurumları listeler.
 
 ### 0.10.0: kurum kararları dalga 2 (T062)
 

@@ -37,9 +37,11 @@ python crawl.py --source kvkk,bddk --embed        # build data/index.db
 
 ## Removed sources (2026-09-06) — do not re-add without a working live test
 
-- **KİK** — EKAP v2 signs requests (`X-Ekap-Sec-1..6`, AES-CBC with `environment.r8fact`); with the key from
-  the reference implementation the API answers HTTP 500. `r8fact` is not a string literal in any shell
-  chunk or module-federation remote. Needs a browser capture of one signed request.
+- **KİK**: link only since 2026-12-07 (T093, `sources/kik.py`; no client, no request). EKAP v2 queries sit behind a
+  Cloudflare Turnstile human verification and an anonymous quota that sends visitors to sign in; no remote adapter,
+  the check is not passed and no sign in is made on a user's behalf. The September signing note (`X-Ekap-Sec-1..6`,
+  `environment.r8fact`) is outdated: the current shell encrypts with AES-CBC and `environment.rawKey`. Regulatory
+  Board decisions: `resmi_gazete_tara(query="Kamu İhale Kurulu")`. A local bridge is a separate task.
 - **Sayıştay**: WAF answered 418 to every DataTables POST in September. Re-added on 2026-12-05 (T055): the page's own
   flow (token and cookie from `GET /KararlarTemyiz`) answers from the workstation and from abroad.
 - **TÜRKPATENT** — no public decision database; research portal is reCAPTCHA-gated.
@@ -64,6 +66,19 @@ Assembly's adoption date), and `tbmm.rg_tamamla` reads the law page for the firs
 only from the Gazette fihrist (`resmi_gazete.ibk_alanlari`); it is not in the scheduled crawl (A65; filled by hand with `crawl.py --source ibk --days A:B`, `ibk.tarama_gunleri` picks a window).
 YSK's CAPTCHA search is never called. AİHM source lines quote the translation's own note ("gayri resmî çeviri")
 and never say "resmî çeviri".
+
+## Institution adapters (wave 3, 2026-12-07)
+
+`bedk` is a local index built from one book (`bedk.kitap_bol`; no live search, a `get` reads the index first).
+`epdk_sicil` is a live registry (`tur_etiketi="canlı sicil"`), never stored; it never shows the tax number.
+`titck` is live for its three lists (registries, six hour cache) and indexes only circulars; `_tam_metinle` runs
+only for `tur="genelge"`. `kgk` is live only: the search walks the entry page, the groups and one level of
+subpages (12 hour cache); a `get` never walks the tree (`Onbellek.varsa`) and never fetches a Gazette decision
+(it points to `resmi_gazete_getir`). `csgb_tsg` is live and crawlable; the crawl ref is `csgb_tsg:<live id>`.
+A `Source.uyari` (three languages, `sources/uc_dil.py`) is the source's scope warning: the server adds it to local
+index answers and to `get` with `uc_dil.birlestir`, which keeps an error's UYARI line first. Date and number
+fields are read from the document or left empty with a warning (C3, T5); never guessed. UYAP Emsal has no
+adapter (same Bedesten backend as `ictihat`).
 
 ## Aggregator integration
 

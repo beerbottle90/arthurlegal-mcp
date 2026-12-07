@@ -68,7 +68,8 @@ TOOLS = [
             "properties": {
                 "name": {"type": "string", "description": "exact legal name"},
                 "jurisdiction": {"type": "string", "description": "ISO 3166 code, e.g. DE, TR, GB"},
-                "city": {"type": "string"},
+                "city": {"type": "string", "description": "city of the legal or headquarters address; with "
+                         "jurisdiction TR it is sent in Turkish upper case (İSTANBUL, not ISTANBUL)"},
                 "status": {"type": "string", "enum": ["ACTIVE", "INACTIVE"]},
                 "page_size": {"type": "integer", "default": 10, "maximum": 200},
                 "page": {"type": "integer", "default": 1},

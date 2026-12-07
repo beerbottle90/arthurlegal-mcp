@@ -1,26 +1,26 @@
-# ArthurLegal MCP
+# Arthur MCP
 
-**Thirteen jurisdictions of legal research, plus five other sources, behind one MCP endpoint.**
+**Nineteen jurisdictions of legal research, the European Court of Human Rights and five other sources, behind one MCP endpoint.**
 
-Türkiye - Netherlands - Poland - Austria - Ireland - Finland - Spain - France - United
-Kingdom - European Union - Japan - Azerbaijan - Germany - legal scholarship -
-signed resource contracts - GLEIF entity identity - Turkish land registry (TKGM) -
-Turkish fee calculator cards.
+Türkiye · Netherlands · Poland · Austria · Ireland · Finland · Spain · France · United
+Kingdom · European Union · Japan · Azerbaijan · Germany · Switzerland · United States · Italy · Czechia ·
+Kazakhstan · Israel · European Court of Human Rights · legal scholarship · signed resource contracts ·
+GLEIF entity identity · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
-139 tools on `/mcp` (138 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+157 tools on `/mcp` (156 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
-The same server also answers at `/directory/mcp` with the 113 read-only tools listed in the
+The same server also answers at `/directory/mcp` with the 131 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
 Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
 [Claude connector directory](#claude-connector-directory).
 
-ArthurLegal's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
+Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 133 tools (132 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 151 tools (150 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -32,11 +32,11 @@ Anyone with the URL can call every tool. Self-hosting? Deploy your own copy (see
 
 ## Use it directly
 
-This is the endpoint the ArthurLegal assistant packages use. You can also connect
+This is the endpoint the Arthur assistant packages use. You can also connect
 it to any MCP client on its own (Streamable HTTP transport).
 
 **Claude (claude.ai or Claude Desktop):** Settings -> Connectors -> Add custom
-connector. Name: `ArthurLegal MCP`, URL: `https://arthurlegal-mcp.fly.dev/mcp`.
+connector. Name: `Arthur MCP`, URL: `https://arthurlegal-mcp.fly.dev/mcp`.
 Leave the OAuth fields empty.
 
 **Claude Code:**
@@ -65,9 +65,10 @@ or other confidential facts into queries; mask documents locally first (for
 example with [ArthurMask](https://github.com/beerbottle90/arthur-mask)).
 
 Türkiye (`tr_`) is the largest backend: Yargıtay/Danıştay/BAM case law, AYM,
-Uyuşmazlık, all legislation types, Resmî Gazete, and eight regulators (EPDK,
-Rekabet, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim) behind one
-`tr_kurum_karari_ara` interface, plus a locally indexed
+Uyuşmazlık, all legislation types, Resmî Gazete, and decisions of 29 regulators and public bodies
+(EPDK, Rekabet, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim and others) behind one
+`tr_kurum_karari_ara` interface, with official links to 11 more (`tr_kurum_listesi` lists all 40;
+`tests/test_kurum_sayisi.py` keeps these numbers equal to it), plus a locally indexed
 archive for `tr_semantik_ara`. Source: the `arthur-tr-hukuk-mcp/` folder (formerly `ArthurLegalTR/`).
 
 The archive holds the decisions' text, not just their titles: 19,627 documents on 2026-11-13, every one
@@ -103,11 +104,11 @@ The directory listing points at a narrower profile of the same server:
 
     https://arthurlegal-mcp.fly.dev/directory/mcp
 
-- **113 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
+- **131 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
   `destructiveHint: false` and `openWorldHint` (`tool_titles.py`), so Claude can run them without asking each time. Nothing on this
   endpoint writes, deletes or sends anything on your behalf.
 - **No land-registry or fee calculator tools.** The `tkgm_` and `hesap_` tools stay on `/mcp` only; the desk shows
-  ArthurTapu as available in the ArthurLegal install.
+  ArthurTapu as available in the Arthur install.
 - **The same interactive views** as `/mcp`: the article card, the decision list and the desk
   (see [Interactive views](#interactive-views-mcp-apps)).
 - **Instructions open with an English description of the tools** instead of the citation rule
@@ -169,7 +170,10 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 ## Tool naming
 
 Every research tool carries its jurisdiction or source as a prefix -- `tr_` `nl_` `pl_` `at_` `ie_` `fi_`
-`es_` `fr_` `uk_` `eu_` `jp_` `gleif_` `tkgm_` `hesap_` `az_` `de_` `scholar_` `contracts_`. `status` and the desk
+`es_` `fr_` `uk_` `eu_` `jp_` `it_` `cz_` `kz_` `il_` `echr_` `gleif_` `tkgm_` `hesap_` `az_` `de_` `ch_`
+`us_` `scholar_` `contracts_`. The prefixes
+are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
+a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
 tools (`al_masasi`, `al_masada_basla`, `al_masaya_yaz`, `al_dosya`) belong to the endpoint itself. Across the underlying servers
 `get_act` means six different things and `search_legislation` four, so the
 prefix is what keeps a Spanish question from being answered with Finnish law.
@@ -190,7 +194,7 @@ brings them back for an operator).
 
 ## Interactive views (MCP Apps)
 
-In Claude (web, desktop and the iOS/Android apps) results come with ArthurLegal views. The tools'
+In Claude (web, desktop and the iOS/Android apps) results come with Arthur views. The tools'
 JSON is unchanged, so clients without MCP Apps read exactly what they read before.
 
 On `/mcp` every tool opens the same view, the desk (`ui://arthurlegal/masa.html`): Claude's full-screen
@@ -205,8 +209,8 @@ tools below and a one-line step for the rest. `/directory/mcp` keeps the two car
   verified / not verified badge. An article that could not be fetched carries the `UYARI` line.
 - `tr_ictihat_ara`: a decision list with chamber, docket numbers and date; each decision's text
   opens inside the card and can be handed to Claude for a summary.
-- `al_masasi`: ArthurLegal Masası, a full-screen desk with legislation and citation check,
-  case law, source status and the other ArthurLegal modules in one panel. On this endpoint the
+- `al_masasi`: Arthur Masası, a full-screen desk with legislation and citation check,
+  case law, source status and the other Arthur modules in one panel. On this endpoint the
   modules that run on the lawyer's computer (memory, masking, UYAP) are shown as desktop-only;
   on `/directory/mcp` land registry is shown that way too. The desk keeps its history (searches, fetched articles, answers) for 90
   days in its own storage on the device, across chats and updates; nothing is written to the server.
@@ -246,37 +250,46 @@ Two sources stand behind the `de_` prefix:
   StGB, ZPO, StPO, AO, UrhG, GWB and InsO -- so `de_search` points there when an
   abbreviation is missing.
 
-## France (`fr_`): live, Légifrance and Judilibre
+## France (`fr_`): DILA open data index, Légifrance and Judilibre
 
-`fr-piste-mcp` asks the official APIs on PISTE, the French state's API gateway, when a question
-comes; there is no index:
+`fr-piste-mcp` answers from two official sources:
 
-- **Légifrance API (DILA)**: `fr_search_codes` and `fr_get_article` (the codes in force, article by
-  number or LEGIARTI id, version on a date), `fr_search_constit` and `fr_get_constit_decision`
-  (Conseil constitutionnel).
+- **DILA open data index (no account; T092, A115)**: `fr_search_codes`, `fr_get_article`,
+  `fr_search_constit` and `fr_get_constit_decision` answer from an index of DILA's public bulk dumps
+  (https://echanges.dila.gouv.fr/OPENDATA/, Licence Ouverte of Etalab): the articles in force of the codes in
+  force (LEGI) and every Conseil constitutionnel decision (CONSTIT). Every answer has `mode: index`, the
+  `dump_date`, a licence line, a `source_line` in TR, AZ and EN and the Légifrance link; the authentic text is
+  the Journal officiel's. The index is built at boot from update files on the `veri/ek` branch
+  (`fr-piste-mcp/ek`, `python fr_dila.py build`); the server never contacts DILA. Details, sizes, the daily
+  freshness plan and why the Cour de cassation (CASS) and administrative (JADE) dumps are not indexed:
+  `fr-piste-mcp/README.md`.
+- **Légifrance API (DILA)**, when the PISTE credentials below exist: the same four tools ask it live first
+  (article version on a date included) and fall back to the index if the live call fails.
 - **Judilibre API (Cour de cassation)**: `fr_search_case_law` and `fr_get_case_decision` (Cour de
   cassation, cours d'appel, tribunaux judiciaires, tribunaux de commerce, conseils de prud'hommes),
   pseudonymised by the court and relevance ranked.
 - **Conseil d'État and administrative courts**: not served here; the instructions and `status` give the
   official links (ArianeWeb, opendata.justice-administrative.fr).
 
-Every result carries its citation, its link and the Licence Ouverte 2.0 line (Judilibre: the Cour de
+Every result carries its citation, its link and the Licence Ouverte line (Judilibre: the Cour de
 cassation open data base and the decision's last update). French law makes it an offence to reuse the
 identity of judges and court clerks to evaluate, analyse, compare or predict their practice (COJ
 L111-13, CJA L10): no tool takes a judge as a parameter, and decisions come through a whitelist without
 the fields that name them. Answers are cached (Légifrance 24 hours, Judilibre 72 hours, as its terms
-recommend) and requests pass one gate (`FR_PISTE_RPS`, default 2 a second per machine), because PISTE
-quotas belong to one application that every user shares.
+recommend) and every PISTE request passes the same source limit as the Turkish sources (`sinir.py`: at
+least 2 s apart, one at a time, a daily ceiling, Retry-After, a pause after 3 errors in a row), because PISTE
+quotas belong to one application that every user shares; `FR_PISTE_RPS` can only narrow it.
 
-**Credentials.** One PISTE application owned by ArthurLegal, opened by a lead (never by an agent). Its
+**Credentials.** One PISTE application owned by Arthur, opened by a lead (never by an agent). Its
 values are Fly secrets only: never in code, logs or answers, never given to users. One command, run by
 the lead; `--stage` keeps them until the next deploy:
 
     flyctl secrets set --stage PISTE_CLIENT_ID=... PISTE_CLIENT_SECRET=... -a arthurlegal-mcp
 
 `PISTE_KEY_ID=...` may be added to the same command if the application shows an API key (Judilibre's
-OpenAPI declares a `KeyId` header). Until the secrets exist every `fr_` tool answers `configured: false`
-with the UYARI line, and `status` shows `fr.piste.configured`. The Légifrance filter names `NOM_CODE`,
+OpenAPI declares a `KeyId` header). Until the secrets exist the four Légifrance tools answer from the DILA
+index (or, while it is not built, with `configured: false` and the UYARI line), the two Judilibre tools answer
+`configured: false` with the UYARI line, and `status` shows `fr.piste.configured` and `fr.dila_index`. The Légifrance filter names `NOM_CODE`,
 `DATE_VERSION` and `DATE_DECISION` are confirmed on the first live call (the Swagger documents the filter
 shape, not the list of names).
 
@@ -289,6 +302,56 @@ number. The API returns no relevance order, so the pool is ranked here by the ac
 `yan_yana.py`, result `olcum_sonucu.json`, 2026-12-02): the expected act first 17 times live against 6 from
 the index (MRR 0.887 against 0.417); on the 5 questions held out from tuning, 4 against 2. The index
 answers `source="index"` until it is retired in a later step.
+
+## Switzerland (`ch_`) and United States (`us_`): official metadata, no text
+
+Both answer live from official APIs that need no key or account, one request per call, through the same source
+limit as every other live source (`sinir.py`: two seconds between requests, a daily cap, `Retry-After` obeyed, the
+source stops after three failures in a row). Neither serves the text of a norm: the text sits behind paths that
+robots.txt closes, so the answer gives the citation built from the source's own fields and the permanent official
+link to read it.
+
+- **`ch-fedlex-mcp`** (`ch_search_laws`, `ch_get_law`): the Swiss Federal Chancellery's Fedlex SPARQL endpoint
+  (`fedlex.data.admin.ch`). Search by words in the title, short title (DSG, OR) or SR number; get one act by SR
+  number or ELI with its titles in German, French, Italian, Romansh and English, enforcement status, entry into
+  force, the version in force today with its link, the five previous versions and the versions already published
+  for a later date. Federal Supreme Court decisions are not served: their reuse terms are not yet confirmed.
+- **`us-federal-mcp`** (`us_search_federal_register`, `us_get_federal_register_document`, `us_search_cfr`,
+  `us_cfr_section_history`): the Federal Register API (rules, proposed rules, notices and presidential documents
+  with their FR citation, dates, agencies, abstract, the CFR parts they touch and the govinfo PDF) and the eCFR
+  API (section search and every dated version of a section, each with its link). The United States Code, bills
+  and case law are not served: govinfo and Congress.gov ask for an api.data.gov key, which Arthur does not hold.
+
+## Italy, Czechia, Kazakhstan, Israel and the ECtHR: live official sources
+
+Five backends ask an official source when a question comes; there is no index, nothing is crawled and no dump is
+downloaded. Each was probed on 2026-12-07 (robots.txt, terms or licence, the endpoint) before any code, and each
+has a confirmed licence or condition, so every tool is on by default.
+
+- **Italy (`it_`)**: `it_search_acts` and `it_get_article`, the Normattiva Open Data API (IPZS, CC BY 4.0 since
+  1 January 2026). Normattiva returns matches in date order, not by relevance; a known act is reached by year and
+  act type code, or directly with `it_get_article` (act type, date, number, article; the text in force today, on a
+  date, or as first published).
+- **European Court of Human Rights (`echr_`)**: `echr_search` and `echr_get_document`, HUDOC with its own relevance
+  order (the binding text; free for information, "© ECHR-CEDH"). The Turkish translations of the Ministry of Justice
+  stay in `tr_kurum_karari_ara(kurum="aihm_ceviri")`; the two name each other.
+- **Czechia (`cz_`)**: `cz_get_act`, an act or one paragraph from the e-Sbírka SPARQL endpoint (Ministry of the
+  Interior, CC0 equivalent) in the version in force today or on a date; `cz_court_decisions_by_date` and
+  `cz_get_court_decision`, the anonymised decisions of district, regional and high courts published on a day
+  (rozhodnuti.justice.cz open data, no free text search).
+- **Kazakhstan (`kz_`)**: `kz_get_document`, one act by its state registration number (for example `K940001000_`,
+  the Civil Code) from Adilet, the Russian text with links to the Kazakh and English pages. No search: the site's
+  robots.txt keeps its search results closed.
+- **Israel (`il_`)**: `il_search_laws` and `il_get_law`, the Knesset OData service: the law's name, validity and
+  amendment bindings, with the Knesset page link. Not the text of the law.
+
+Every result carries its citation built from the source's own fields and a permanent official link. All five share
+one client (`canli_kaynak.py`) whose every request passes the per host limit of `arthur-tr-hukuk-mcp/sinir.py`
+(at least 2 s apart, one at a time, a daily cap, `Retry-After`, a stop after 3 errors in a row); when a source cannot
+be read the answer carries the UYARI line in Turkish, Azerbaijani and English. Endpoints, terms, pinned undocumented
+calls and known limits: `arthur-tr-hukuk-mcp/docs/SOURCES.md`. Seven questions with a known answer
+(`kalite/yabanci_arama_kalemleri.json`) are measured every day (`.github/workflows/yabanci-dogruluk.yml`), outside
+the deploy gate.
 
 ## Indexes
 
@@ -471,10 +534,11 @@ These went live after 17.11.2026 while the number stayed 1.12.1; 1.13.0 names th
 | `EMBEDDINGS_URL` | env | `https://api.voyageai.com/v1/embeddings` |
 | `EMBEDDINGS_MODEL` | env | `voyage-4-lite` -- multilingual, 1024-dim |
 | `DE_ELI_URL` | env | German backend; `off` to disable |
-| `PISTE_CLIENT_ID`, `PISTE_CLIENT_SECRET` | secret | France: the ArthurLegal PISTE application (Légifrance, Judilibre). Set by a lead only |
+| `PISTE_CLIENT_ID`, `PISTE_CLIENT_SECRET` | secret | France: the Arthur PISTE application (Légifrance, Judilibre). Set by a lead only. Without it the codes and Conseil constitutionnel answer from the DILA open data index |
 | `PISTE_KEY_ID` | secret | France: optional API key of the same application (Judilibre `KeyId` header) |
 | `PISTE_ENV` | env | `sandbox` for PISTE's test environment; unset for production |
-| `FR_PISTE_RPS` | env | France: requests per second per machine through PISTE (default 2) |
+| `FR_PISTE_RPS` | env | France: requests per second through PISTE; only narrows the source limit (at least 2 s between requests for the whole server, `sinir.py`), a higher value is ignored. Unset: the limit alone |
+| `FR_DILA_INDEX` | env | France: path of the DILA open data index (default `fr-piste-mcp/data/index.db`, built at boot from `fr-piste-mcp/ek`) |
 | `EQANUN_PROXY` | env | Azerbaijan: e-qanun.az is reached through `az-relay` (Frankfurt, private network only), because it does not answer from Amsterdam |
 | `SEMANTIC_RESIDENT_MB` | env | memory budget for vectors kept as float16 (all indexes together; `0` or unset = read from SQLite per query). Hosted: `160` on 1 GB machines (meaning searches ~30-50% faster); at 512 MB keep `0`, the SQLite page cache needs that memory more (with 141 MB of vectors, Turkish and Polish searches slowed from ~1.2 s to 7-8 s) |
 | `EPDK_ISITMA` | env | EPDK decision lists fetched once in the background after boot, one request every 4 s (~131 per machine, at most 30 a minute for two machines), so the first `tr_kurum_karari_ara(kurum="epdk")` does not wait ~40 s; a list past its 6 h lifetime is served while it is refreshed the same way. Unset: on only under `MCP_TRANSPORT=http` (the hosted image); `0` off, `1` on |

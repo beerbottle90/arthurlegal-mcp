@@ -26,7 +26,8 @@ import mcpcore  # noqa: E402
 import server  # noqa: E402
 import tool_titles  # noqa: E402
 
-server.build()
+if not server._tools:   # one gateway per process: build() appends, a second call doubles tools and views
+    server.build()
 DIRECTORY_TOOLS, DIRECTORY_TEXT, DIRECTORY_VIEWS = server.build_directory()
 MAIN_TEXT = server.INSTRUCTIONS_HEADER + "\n\n" + "\n\n".join(server._instructions)
 OPENAI_TOOLS, OPENAI_TEXT, OPENAI_VIEWS = server.build_openai()
@@ -146,7 +147,7 @@ class DirectoryProfile(unittest.TestCase):
         self.assertNotIn("build", server._t_status({}))   # local: nothing hosted to describe
 
     def test_directory_instructions_describe_rather_than_direct(self):
-        self.assertTrue(DIRECTORY_TEXT.startswith("ArthurLegal MCP: read-only"))
+        self.assertTrue(DIRECTORY_TEXT.startswith("Arthur MCP: read-only"))
         self.assertNotIn("MADDE ATFI KURALI", DIRECTORY_TEXT)
         self.assertNotIn("tkgm", DIRECTORY_TEXT.lower())
         self.assertNotIn("hesap_", DIRECTORY_TEXT)
@@ -230,7 +231,7 @@ class HttpRoutes(unittest.TestCase):
         self.assertTrue(all("annotations" in t for t in directory))
         init = self.post(server.DIRECTORY_PATH + "/", "initialize",
                          {"protocolVersion": "2025-06-18"})
-        self.assertTrue(init["instructions"].startswith("ArthurLegal MCP: read-only"))
+        self.assertTrue(init["instructions"].startswith("Arthur MCP: read-only"))
 
     def test_directory_reads_the_desk_view(self):
         if not DIRECTORY_VIEWS:
@@ -305,7 +306,7 @@ class OpenAIProfile(unittest.TestCase):
     def test_first_512_characters_carry_the_trigger_and_the_rule(self):
         head = OPENAI_TEXT[:512]
         self.assertIn("al_masasi", head)
-        self.assertIn("ArthurLegal Masası'nı aç", head)
+        self.assertIn("Arthur Masası'nı aç", head)
         self.assertIn("tr_mevzuat_madde_getir", head)
         self.assertIn("UYARI: veri çekilemedi", head)
 
@@ -414,7 +415,7 @@ class OpenAIRoute(unittest.TestCase):
         tools = self.post(server.OPENAI_PATH, "tools/list")["result"]["tools"]
         self.assertEqual(len(tools), len(OPENAI_TOOLS))
         init = self.post(server.OPENAI_PATH, "initialize", {"protocolVersion": "2025-06-18"})["result"]
-        self.assertTrue(init["instructions"].startswith("ArthurLegal: legal research"))
+        self.assertTrue(init["instructions"].startswith("Arthur: legal research"))
         out = self.post(server.OPENAI_PATH, "tools/call", {"name": "tkgm_konumdan_parsel", "arguments": {}})
         self.assertEqual(out.get("error", {}).get("code"), -32602, out)
 
@@ -437,6 +438,24 @@ class OpenAIKurumlar(unittest.TestCase):
         for ad in ("TİHEK", "RTÜK", "Sayıştay", "Reklam Kurulu", "TBB"):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
+    def test_openai_dalga3_ayni_kurumlar(self):
+        """T070: dalga 3 kurumları (BEDK, EPDK sicili, TİTCK, KGK, ÇSGB) /openai/mcp'de /mcp ile aynı türde."""
+        beklenen = {"bedk": "yerel indeks", "epdk_sicil": "canlı sicil", "titck": "canlı + yerel indeks",
+                    "kgk": "canlı", "csgb_tsg": "canlı + yerel indeks"}
+        for araclar in (OPENAI_TOOLS, server._tools):
+            arac = {t.name: t for t in araclar}
+            out = arac["tr_kurum_listesi"].handler({})
+            if isinstance(out, dict) and "content" in out:
+                out = json.loads(out["content"][0]["text"])
+            tur = {k["key"]: k["tur"] for k in out["kurumlar"]}
+            for anahtar, t in beklenen.items():
+                self.assertEqual(tur.get(anahtar), t, anahtar)
+            enum = arac["tr_kurum_karari_ara"].input_schema["properties"]["kurum"].get("enum") or []
+            for anahtar in beklenen:
+                self.assertIn(anahtar, enum)
+        for ad in ("Bilgi Edinme Değerlendirme Kurulu", "TİTCK", "KGK", "ÇSGB"):
+            self.assertIn(ad, OPENAI_TEXT, ad)
+
     def test_openai_dalga2_ayni_kurumlar(self):
         """T062: dalga 2 kurumları (YSK, Etik Kurulu, HSK, AİHM çevirileri, TBMM, İBK) /openai/mcp'de de aynı."""
         arac = {t.name: t for t in OPENAI_TOOLS}
@@ -448,10 +467,55 @@ class OpenAIKurumlar(unittest.TestCase):
             self.assertEqual(tur.get(anahtar), "canlı + yerel indeks", anahtar)
         self.assertEqual(tur.get("tbmm"), "canlı")
         self.assertEqual(tur.get("ibk"), "yerel indeks")
-        self.assertEqual(len(tur), 19)
+        self.assertEqual(len(tur), 40)   # 19 + dalga 3 (T070) 5 + spor (T071) 5 karar veren, 10 yalnız bağlantı + KİK (T093)
         self.assertIn("kanun_no", arac["tr_mevzuat_gerekce"].input_schema["properties"])
         for ad in ("YSK", "Etik Kurulu", "HSK", "AİHM", "TBMM", "İBK"):
             self.assertIn(ad, OPENAI_TEXT, ad)
+
+    def test_openai_spor_kaynaklari_ayni(self):
+        """T071: spor kaynakları /openai/mcp'de /mcp ile aynı tür ve nitelikle; yalnız bağlantı cevabı orada da sonuç
+        listesi taşımaz."""
+        arac = {t.name: t for t in OPENAI_TOOLS}
+
+        def cagir(ad, args):
+            out = arac[ad].handler(args)
+            if isinstance(out, dict) and "content" in out:
+                out = json.loads(out["content"][0]["text"])
+            return out
+
+        liste = {k["key"]: k for k in cagir("tr_kurum_listesi", {})["kurumlar"]}
+        for anahtar in ("tff_tahkim", "tff_pfdk", "tff_afdk", "cas", "fiba_bat"):
+            self.assertEqual(liste[anahtar]["tur"], "canlı", anahtar)
+            self.assertIn("devlet kaynağı değil", liste[anahtar]["nitelik"], anahtar)
+        for anahtar in ("fifa", "uefa", "isvicre_federal", "tff_uck", "tff_etik", "tff_kulup_lisans", "tff_doping",
+                        "gsb_tahkim", "wada", "tdmk"):
+            self.assertEqual(liste[anahtar]["tur"], "yalnız bağlantı", anahtar)
+        out = cagir("tr_kurum_karari_ara", {"kurum": "isvicre_federal"})
+        self.assertNotIn("results", out)
+        self.assertIn("OpenCaseLaw.ch", out["uyari"])
+        for ad in ("tff_tahkim", "cas", "fiba_bat", "5894"):
+            self.assertIn(ad, OPENAI_TEXT, ad)
+
+    def test_openai_kik_yalniz_baglanti_ayni(self):
+        """T093: KİK /openai/mcp'de /mcp ile aynı: yalnız bağlantı, sonuç listesi yok, üç dilde uyarı, RG çağrısı."""
+        arac = {t.name: t for t in OPENAI_TOOLS}
+
+        def cagir(ad, args):
+            out = arac[ad].handler(args)
+            if isinstance(out, dict) and "content" in out:
+                out = json.loads(out["content"][0]["text"])
+            return out
+
+        liste = {k["key"]: k for k in cagir("tr_kurum_listesi", {})["kurumlar"]}
+        self.assertEqual(liste["kik"]["tur"], "yalnız bağlantı")
+        for ad in ("tr_kurum_karari_ara", "tr_kurum_karari_getir"):
+            out = cagir(ad, {"kurum": "kik", "query": "itirazen şikâyet", "id": "x"})
+            self.assertNotIn("results", out, ad)
+            self.assertEqual([u["kod"] for u in out["uyarilar"]], ["S8", "KIK1"], ad)
+            self.assertEqual(set(out["uyari_diller"]), {"tr", "az", "en"}, ad)
+            self.assertEqual(out["resmi_gazete_cagrisi"]["query"], "Kamu İhale Kurulu", ad)
+        self.assertIn("Kamu İhale Kurulu", OPENAI_TEXT)
+        self.assertNotIn("KİK, TÜRKPATENT", OPENAI_TEXT)
 
 
 if __name__ == "__main__":

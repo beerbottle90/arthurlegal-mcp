@@ -3,7 +3,7 @@
 > Eski adı **ArthurLegalTR** (23.09.2026'da değişti: ArthurLegal paket deposuyla karışıyordu).
 > İşlev ve araç adları (`tr_`) aynı.
 
-**Türk hukuku tek MCP ucunda: içtihat, mevzuat, 19 kurumun kararları, Resmî Gazete ve semantik arama.**
+**Türk hukuku tek MCP ucunda: içtihat, mevzuat, 29 kurumun kararları, Resmî Gazete ve semantik arama.**
 
 Yargıtay · Danıştay · BAM · yerel mahkeme · KYB · Anayasa Mahkemesi · Uyuşmazlık Mahkemesi ·
 mevzuat (12 tür, madde ağacı, gerekçe) · Resmî Gazete · **Rekabet Kurumu · EPDK · SPK · BDDK ·
@@ -11,7 +11,7 @@ KVKK · BTK · GİB · Sigorta Tahkim Komisyonu · TİHEK · TBB Disiplin Kurulu
 Reklam Kurulu · YSK · Kamu Görevlileri Etik Kurulu · HSK · AİHM kararlarının Türkçe çevirileri · TBMM teklif,
 komisyon raporu ve kanunları · İçtihadı birleştirme kararları (RG dizini)**
 
-25 araç. Standart kütüphane; opsiyonel bağımlılıklar `pypdf` (PDF metni) ve `pypdfium2` (taranmış RG eki
+27 araç. Standart kütüphane; opsiyonel bağımlılıklar `pypdf` (PDF metni) ve `pypdfium2` (taranmış RG eki
 sayfaları). Ücretli arama anahtarı yok
 (Brave / Tavily / OpenRouter gerekmez). Yerel SQLite indeks: FTS5 + trigram + vektör
 (Voyage, OpenAI-uyumlu veya yerel Ollama).
@@ -50,9 +50,10 @@ HTTP (claude.ai connector, Copilot Studio): `python server.py --transport http -
 | İçtihat | `ictihat_ara` `ictihat_getir` `ictihat_semantik_ara` | Bedesten (5 mahkeme türü, 79 daire kodu) |
 | AYM | `aym_ara` `aym_getir` | Kararlar Bilgi Bankası (norm + bireysel) |
 | Uyuşmazlık | `uyusmazlik_ara` `uyusmazlik_getir` | kararlar.uyusmazlik.gov.tr |
-| Mevzuat | `mevzuat_ara` `mevzuat_getir` `mevzuat_icindekiler` `mevzuat_madde_getir` `mevzuat_gerekce` `mevzuat_icinde_ara` | Bedesten mevzuat |
+| Şirket | `sirket_ara` | GLEIF (LEI, MERSİS no), ATO üye sorgusu; TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları |
+| Mevzuat | `mevzuat_ara` `mevzuat_getir` `mevzuat_icindekiler` `mevzuat_madde_getir` `mevzuat_gerekce` `mevzuat_icinde_ara` `mevzuat_guncellik` | Bedesten mevzuat (güncellikte RG ve AYM de) |
 | Resmî Gazete | `resmi_gazete_fihrist` `resmi_gazete_getir` `resmi_gazete_ek_sayfa` `resmi_gazete_tara` | resmigazete.gov.tr |
-| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 19 kurum, tek arayüz (Reklam Kurulu ve İBK dizini yerel indeksten) |
+| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 29 kurum, tek arayüz (Reklam Kurulu, İBK dizini ve BEDK seçkisi yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı, 10 spor kurumu yalnız bağlantı; KİK yalnız bağlantı (EKAP sorguları insan doğrulaması arkasında) |
 | Yerel indeks | `semantik_ara` `belge_getir` | `data/index.db` |
 | Yardımcı | `hukuk_arastirma_rehberi` `status` | — |
 
@@ -159,6 +160,35 @@ kapatılmadı: sınav kümesine bakarak kural yazmak sınavı anlamsızlaştır�
 
 Sayfa başı en çok 20 kayıt gelir (Bedesten sınırı; 20'den büyüğü HTTP 400 döndürür).
 
+### Şirket kimliği ve oda kaydı (`sirket_ara`, T089)
+
+```
+sirket_ara(unvan="aselsan elektronik", il="Ankara")
+sirket_ara(mersis_no="0086004225000018")
+```
+
+Türkiye Ticaret Sicili Gazetesi (TTSG) Resmî Gazete değildir; sicil ilanı `resmi_gazete_*` araçlarıyla aranmaz.
+TTSG ilan araması 01.12.2026'dan beri e-Devlet ya da e-imza girişi, MERSİS firma sorgusu MERSİS girişi, İTO Bilgi
+Bankası reCAPTCHA ister; bu araç bunların hiçbirini aşmaz ve açmaz. Açık olanı okur:
+
+- **Kimlik (GLEIF).** `api.gleif.org` LEI kaydı: tam unvan, LEI, sicil otoritesi MERSİS (`RA000560`) ise MERSİS
+  numarası, yasal ve merkez adresi, şirket ve LEI durumu, son güncelleme. Unvan Türkçe büyük harfle aranır; sonuç
+  yoksa Türkçe harfsiz bir kez daha. LEI kaydı devlet sicil kaydı değildir; `etiket` alanı bunu üç dilde söyler.
+- **Oda kaydı (ATO).** `atonet.org.tr/uye-sorgulama` herkese açık üye sorgusu, yalnız sorulan şirket için tek istek
+  (ilk sayfa, dizin ya da sayfa sayfa tarama yok). Yalnız Ankara: il başkaysa ya da GLEIF'in kesin kaydı Ankara
+  dışındaysa sorulmaz. Gerçek kişi olabilecek kayıt (şahıs işletmesi) yalnız adı tam yazılınca ya da sicil
+  numarasıyla gösterilir, öteki durumda yalnız sayısı söylenir. Sorulan kayıt ve GLEIF'in tam unvanıyla eşleşen kayıt
+  öne alınır. Oda kaydı da devlet sicil kaydı değildir.
+- **Resmî sorgu bağlantıları.** TTSG İlan Görüntüleme ve Unvan Sorgulama, MERSİS, MERSİS belge doğrulama, İTO Bilgi
+  Bankası, İZTO ve ATO üye sorgusu; her biri giriş ya da CAPTCHA gerekip gerekmediğini söyler. `sayfaya_yazilacak`
+  avukatın o sayfalara yazacağı unvanı ve MERSİS numarasını verir.
+- **Yerel köprü.** Giriş arkasındaki sayfayı avukat kendi açar; arthur-uyap'taki `tr_ticaret_sicili_sayfa_oku` ve
+  `tr_ticaret_sicili_pdf_oku` yalnız onun açtığını okur (`yerel_kopru`).
+
+Yetkili ve ortak adı getirilmez (iki kaynak da taşımaz). İstekler `sinir.py`'den geçer: `gleif.org` ve
+`atonet.org.tr` için 2 sn aralık, günde 1000 ve 300. Kaynak erişilemezse boş liste değil `unavailable` ve UYARI
+satırı döner.
+
 ## Yerel indeks ve semantik arama
 
 Canlı kaynaklar indeks olmadan da çalışır. `semantik_ara` için:
@@ -187,7 +217,8 @@ eşleşmesini kavramsal eşleşme gibi sunmaz.
 |---|---|
 | Bedesten içtihat + mevzuat (madde ağacı, gerekçe), AYM, Uyuşmazlık, RG, Rekabet, EPDK, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim | ✅ canlı uçta arama + getirme doğrulandı (2026-09-06) |
 | TİHEK, TBB Disiplin Kurulu, RTÜK, Sayıştay Temyiz Kurulu (canlı), Reklam Kurulu (yerel indeks) | ✅ 05.12.2026'da eklendi; Türkiye'den ve yurt dışından birer yoklama, ayrıntı `docs/SOURCES.md` |
-| KİK, TÜRKPATENT, İSTAÇ | ❌ **kaldırıldı**: resmi uçları güvenilir cevap vermiyor (EKAP 500, reCAPTCHA, istac.org.tr DNS). Çalışıyormuş gibi gösterilmez; ayrıntı `docs/SOURCES.md` |
+| TÜRKPATENT, İSTAÇ | ❌ **kaldırıldı**: resmi uçları güvenilir cevap vermiyor (reCAPTCHA, istac.org.tr DNS). Çalışıyormuş gibi gösterilmez; ayrıntı `docs/SOURCES.md` |
+| KİK (Kamu İhale Kurumu) | 🔗 07.12.2026'dan beri yalnız bağlantı (`kik`): Kurul kararları, karar tutanakları, itirazen şikâyet ve yasak sorgulama, EKAP ihale araması insan doğrulaması (Cloudflare Turnstile) ve girişe yönlendiren kota arkasında; cevap resmî sayfalar ve neden, karar okunmaz, "karar yok" demek değildir. Düzenleyici kurul kararları `resmi_gazete_tara(query="Kamu İhale Kurulu")` ile; ayrıntı `docs/SOURCES.md` |
 | YSK, Kamu Görevlileri Etik Kurulu, HSK, AİHM Türkçe çevirileri (canlı + yerel indeks), TBMM (canlı), İBK (Resmî Gazete'den yerel dizin) | ✅ 06.12.2026'da eklendi; Türkiye'den ve yurt dışından yoklama, TBMM sonuçlarında yürürlük yalnız Resmî Gazete'den; ayrıntı `docs/SOURCES.md` |
 | Kamu Denetçiliği Kurumu | ❌ eklenmedi: 05.12.2026'da yurt dışından zaman aşımı |
 
