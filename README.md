@@ -1,18 +1,18 @@
 # ArthurLegal MCP
 
-**Thirteen jurisdictions of legal research, plus five other sources, behind one MCP endpoint.**
+**Fifteen jurisdictions of legal research, plus five other sources, behind one MCP endpoint.**
 
-Türkiye - Netherlands - Poland - Austria - Ireland - Finland - Spain - France - United
-Kingdom - European Union - Japan - Azerbaijan - Germany - legal scholarship -
-signed resource contracts - GLEIF entity identity - Turkish land registry (TKGM) -
+Türkiye · Netherlands · Poland · Austria · Ireland · Finland · Spain · France · United
+Kingdom · European Union · Japan · Azerbaijan · Germany · Switzerland · United States ·
+legal scholarship · signed resource contracts · GLEIF entity identity · Turkish land registry (TKGM) ·
 Turkish fee calculator cards.
 
-139 tools on `/mcp` (138 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+146 tools on `/mcp` (145 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
-The same server also answers at `/directory/mcp` with the 113 read-only tools listed in the
+The same server also answers at `/directory/mcp` with the 120 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
 Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
@@ -20,7 +20,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 
 ArthurLegal's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 133 tools (132 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 140 tools (139 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -103,7 +103,7 @@ The directory listing points at a narrower profile of the same server:
 
     https://arthurlegal-mcp.fly.dev/directory/mcp
 
-- **113 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
+- **120 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
   `destructiveHint: false` and `openWorldHint` (`tool_titles.py`), so Claude can run them without asking each time. Nothing on this
   endpoint writes, deletes or sends anything on your behalf.
 - **No land-registry or fee calculator tools.** The `tkgm_` and `hesap_` tools stay on `/mcp` only; the desk shows
@@ -169,7 +169,9 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 ## Tool naming
 
 Every research tool carries its jurisdiction or source as a prefix -- `tr_` `nl_` `pl_` `at_` `ie_` `fi_`
-`es_` `fr_` `uk_` `eu_` `jp_` `gleif_` `tkgm_` `hesap_` `az_` `de_` `scholar_` `contracts_`. `status` and the desk
+`es_` `fr_` `uk_` `eu_` `jp_` `gleif_` `tkgm_` `hesap_` `az_` `de_` `ch_` `us_` `scholar_` `contracts_`. The prefixes
+are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
+a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
 tools (`al_masasi`, `al_masada_basla`, `al_masaya_yaz`, `al_dosya`) belong to the endpoint itself. Across the underlying servers
 `get_act` means six different things and `search_legislation` four, so the
 prefix is what keeps a Spanish question from being answered with Finnish law.
@@ -289,6 +291,25 @@ number. The API returns no relevance order, so the pool is ranked here by the ac
 `yan_yana.py`, result `olcum_sonucu.json`, 2026-12-02): the expected act first 17 times live against 6 from
 the index (MRR 0.887 against 0.417); on the 5 questions held out from tuning, 4 against 2. The index
 answers `source="index"` until it is retired in a later step.
+
+## Switzerland (`ch_`) and United States (`us_`): official metadata, no text
+
+Both answer live from official APIs that need no key or account, one request per call, through the same source
+limit as every other live source (`sinir.py`: two seconds between requests, a daily cap, `Retry-After` obeyed, the
+source stops after three failures in a row). Neither serves the text of a norm: the text sits behind paths that
+robots.txt closes, so the answer gives the citation built from the source's own fields and the permanent official
+link to read it.
+
+- **`ch-fedlex-mcp`** (`ch_search_laws`, `ch_get_law`): the Swiss Federal Chancellery's Fedlex SPARQL endpoint
+  (`fedlex.data.admin.ch`). Search by words in the title, short title (DSG, OR) or SR number; get one act by SR
+  number or ELI with its titles in German, French, Italian, Romansh and English, enforcement status, entry into
+  force, the version in force today with its link, the five previous versions and the versions already published
+  for a later date. Federal Supreme Court decisions are not served: their reuse terms are not yet confirmed.
+- **`us-federal-mcp`** (`us_search_federal_register`, `us_get_federal_register_document`, `us_search_cfr`,
+  `us_cfr_section_history`): the Federal Register API (rules, proposed rules, notices and presidential documents
+  with their FR citation, dates, agencies, abstract, the CFR parts they touch and the govinfo PDF) and the eCFR
+  API (section search and every dated version of a section, each with its link). The United States Code, bills
+  and case law are not served: govinfo and Congress.gov ask for an api.data.gov key, which Arthur does not hold.
 
 ## Indexes
 

@@ -106,6 +106,14 @@ class Secim(unittest.TestCase):
         self.assertEqual([k["id"] for k in ad.secilenler(kalemler, yerel_indeks=True)], ["a", "b"])
         self.assertEqual([k["id"] for k in ad.secilenler(kalemler, ["b"], True)], ["b"])
 
+    def test_arka_uc_secimi(self):
+        # T090: kalemin arka_uc alanı yoksa tr; öteki arka uç yalnız kendi ucunda ya da ağ geçidinde (hepsi) koşar.
+        kalemler = [{"id": "a"}, {"id": "c", "arka_uc": "ch"}, {"id": "u", "arka_uc": "us"}]
+        self.assertEqual([k["id"] for k in ad.secilenler(kalemler)], ["a"])
+        self.assertEqual([k["id"] for k in ad.secilenler(kalemler, arka_uc="ch")], ["c"])
+        self.assertEqual([k["id"] for k in ad.secilenler(kalemler, arka_uc="hepsi")], ["a", "c", "u"])
+        self.assertEqual([ad.kalem_arka_ucu(k) for k in kalemler], ["tr", "ch", "us"])
+
 
 class Cikis(unittest.TestCase):
     def test_kodlar(self):
@@ -130,8 +138,14 @@ class KalemDosyasi(unittest.TestCase):
         self.assertEqual(len(idler), len(set(idler)))
         for k in kalemler:
             with self.subTest(k["id"]):
-                self.assertIn(k["arac"], ("ictihat_ara", "mevzuat_icinde_ara", "mevzuat_ara", "aym_ara", "uyusmazlik_ara",
-                                          "kurum_karari_ara", "resmi_gazete_tara", "mevzuat_guncellik"))
+                araclar = {
+                    "tr": ("ictihat_ara", "mevzuat_icinde_ara", "mevzuat_ara", "aym_ara", "uyusmazlik_ara",
+                           "kurum_karari_ara", "resmi_gazete_tara", "mevzuat_guncellik"),
+                    "ch": ("search_laws",),                                   # T090, ch-fedlex-mcp
+                    "us": ("search_federal_register", "search_cfr"),          # T090, us-federal-mcp
+                }
+                self.assertIn(ad.kalem_arka_ucu(k), araclar)
+                self.assertIn(k["arac"], araclar[ad.kalem_arka_ucu(k)])
                 if k.get("bos_liste"):
                     # Bulunamadı kalemi: satır beklenmez, yönlendirme metni ölçülür.
                     self.assertEqual(k["beklenen"], [])

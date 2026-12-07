@@ -1,0 +1,91 @@
+# Araç adı önekleri
+
+Bu dosya Arthur'un araç adı öneklerinin tek tablosudur. `tests/test_arac_adlari.py` bu tabloyu okur ve CI'da
+her uçta (`/mcp`, `/directory/mcp`, `/openai/mcp`) şunları denetler:
+
+1. Her araç adı benzersizdir.
+2. Her araç adı bu tabloda `etkin` olan bir önekle başlar (öneksiz tek ad: `status`).
+3. Hiçbir önek bir başkasının öneki değildir (`tr_` ile `tkgm_` ayrıdır; `ar_` eklenirse `arthur_mask_` ile
+   karışmaz, çünkü karşılaştırma alt çizgiyle yapılır).
+4. Her arka uç öneki (`server.py` içindeki `STDLIB_BACKENDS`, `LEGACY_BACKENDS` ve vekil `de_`) burada `etkin`;
+   burada `etkin` olan her önekin bir arka ucu var (`al_` masa araçları hariç).
+5. `yerel` önekler bu uçta hiç görünmez.
+6. Alt ailelerin açıklama kuralı (aşağıda) tutar.
+7. Ad biçimi küçük harf, rakam ve alt çizgidir; en çok 64 karakter.
+8. `tool_titles.TITLES` içindeki her ad `etkin` ya da `yapımda` bir önekle başlar.
+
+Yeni önek ya da alt aile eklemek: önce bu tabloya satır, sonra kod. Durumlar: **etkin** (bu uçta araçları var),
+**yapımda** (açık bir görev ekliyor), **yerel** (yalnız avukatın bilgisayarındaki sunucuda; bu uçta yasak),
+**ayrılmış** (envanterde önerildi, henüz görev yok; başka anlamda kullanılmaz).
+
+Önek, ülkede ISO 3166 iki harfli kodudur; ülke olmayan kaynakta kısa ad. İstisna: `uk_` (ISO kodu `gb`), değişmez;
+Ukrayna eklenirse `ua_` olur.
+
+## Önekler
+
+| Önek | Durum | Kaynak | Arka uç | Görev ve not |
+|---|---|---|---|---|
+| `tr_` | etkin | Türkiye: içtihat, mevzuat, kurum kararları, Resmî Gazete | `arthur-tr-hukuk-mcp` | alt aileler aşağıda |
+| `nl_` | etkin | Hollanda: Rechtspraak, wetten.overheid.nl | `nl-rechtspraak-mcp` | |
+| `pl_` | etkin | Polonya: Sejm ELI | `pl-sejm-mcp` | |
+| `at_` | etkin | Avusturya: RIS | `at-ris-mcp` | |
+| `ie_` | etkin | İrlanda: Irish Statute Book | `ie-statutebook-mcp` | |
+| `fi_` | etkin | Finlandiya: Finlex | `fi-finlex-mcp` | |
+| `es_` | etkin | İspanya: BOE | `es-boe-mcp` | |
+| `fr_` | etkin | Fransa: Légifrance ve Judilibre (PISTE) | `fr-piste-mcp` | T092 Fransa DILA dizini aynı `fr_` adlarını kullanır, yeni önek yok (A115) |
+| `uk_` | etkin | Birleşik Krallık: legislation.gov.uk | `uk-legislation-mcp` | ISO dışı kod, yukarıda |
+| `eu_` | etkin | AB: CELLAR | `eu-cellar-mcp` | |
+| `jp_` | etkin | Japonya: e-Gov | `jp-egov-mcp` | |
+| `de_` | etkin | Almanya: NeuRIS, RII, DIP, OLDP (vekil `de-eli`) ve gesetze-im-internet.de | `de-gii-mcp` ve vekil süreç | iki arka uç aynı önekte, adlar ayrı |
+| `az_` | etkin | Azerbaycan: e-qanun | `eqanun-api` | |
+| `ch_` | etkin | İsviçre: Fedlex (Federal Şansölyelik) | `ch-fedlex-mcp` | T090; Federal Mahkeme kapalı (güvenlik duvarı) |
+| `us_` | etkin | ABD: eCFR, Federal Register | `us-federal-mcp` | T090; govinfo ve Congress.gov anahtar ister, kapalı |
+| `gleif_` | etkin | Tüzel kişi kimliği (LEI) | `gleif-mcp` | ülke değil |
+| `scholar_` | etkin | Açık erişimli hukuk doktrini | `lex-scholar-api` | ülke değil |
+| `contracts_` | etkin | ResourceContracts.org | `resourcecontracts-api` | ülke değil |
+| `tkgm_` | etkin | Türkiye tapu kadastro, TKGM Parsel Sorgu | `tkgm-mcp` | yerel `arthur-tapu` aynı araçları öneksiz taşır |
+| `hesap_` | etkin | Türkiye ücret, harç ve faiz hesap kartları | `hesap-mcp` | |
+| `al_` | etkin | Arthur masası (görünüm ve teslim araçları) | `server.py` | yerel `arthurlegal-yerel` de `al_` kullanır; aynı masa |
+| `it_` | yapımda | İtalya | | T088 |
+| `echr_` | yapımda | AİHM HUDOC özgün kararları | | T088; Türkçe çeviriler `tr_kurum_karari_ara(kurum="aihm_ceviri")` olarak kalır, iki açıklama birbirini adıyla anar |
+| `cz_` | yapımda | Çekya: e-Sbírka | | T088 |
+| `kz_` | yapımda | Kazakistan | | T088 |
+| `il_` | yapımda | İsrail | | T088 |
+| `uyap_` | yerel | UYAP, avukatın kendi oturumu | `arthur-uyap` deposu | bu uçta yasak |
+| `arthur_mask_` | yerel | ArthurMask belgeleri | `arthur-mask` deposu | bu uçta yasak |
+| `hafiza_` | yerel | Arthur Hafıza | `arthurlegal-yerel` | bu uçta yasak |
+| `arthurlegal_` | yerel | yerel talimat ve bilgi dosyaları | `arthurlegal-yerel` | bu uçta yasak |
+| `lu_` | ayrılmış | Lüksemburg: Legilux SPARQL | | T090 envanteri, sonraki görev adayı |
+| `dk_` | ayrılmış | Danimarka: Retsinformation | | T090 envanteri |
+| `se_` | ayrılmış | İsveç: Riksdagen açık veri | | T090 envanteri |
+| `be_` | ayrılmış | Belçika: Justel, Moniteur belge | | T090 envanteri |
+| `ca_` | ayrılmış | Kanada: Justice Laws | | T090 envanteri |
+| `au_` | ayrılmış | Avustralya: Federal Register of Legislation | | T090 envanteri |
+| `br_` | ayrılmış | Brezilya: LexML, DataJud ve mahkeme açık verileri | | T090 envanteri |
+| `cl_` | ayrılmış | Şili: BCN | | T090 envanteri |
+| `co_` | ayrılmış | Kolombiya: Anayasa Mahkemesi açık verisi | | T090 envanteri |
+| `hr_` | ayrılmış | Hırvatistan: Narodne novine | | T090 envanteri |
+| `hu_` | ayrılmış | Macaristan: Nemzeti Jogszabálytár | | T090 envanteri |
+| `lt_` | ayrılmış | Litvanya: TAR | | T090 envanteri |
+| `mt_` | ayrılmış | Malta: legislation.mt | | T090 envanteri |
+| `my_` | ayrılmış | Malezya: Laws of Malaysia Online | | T090 envanteri |
+| `pk_` | ayrılmış | Pakistan: Pakistan Code | | T090 envanteri |
+| `sg_` | ayrılmış | Singapur: Singapore Statutes Online | | T090 envanteri |
+| `sk_` | ayrılmış | Slovakya: Slov-Lex | | T090 envanteri |
+| `kr_` | ayrılmış | Güney Kore: Mevzuat Bakanlığı Open API | | T090 envanteri |
+| `tw_` | ayrılmış | Tayvan: Kanunlar ve Yargı Yuanı | | T090 envanteri |
+| `ar_` | ayrılmış | Arjantin: SAIJ, Boletín Oficial | | T090 envanteri |
+| `mx_` | ayrılmış | Meksika: Cámara de Diputados | | T090 envanteri |
+
+## Alt aileler
+
+Bir önekin içinde, adı karışabilecek kaynaklar için aile. Ailenin araçları açıklamalarında kaynağı adıyla söyler.
+
+| Aile | Durum | Kaynak | Açıklama kuralı |
+|---|---|---|---|
+| `tr_resmi_gazete_` | etkin | T.C. Resmî Gazete (resmigazete.gov.tr) | açıklama "Resmî Gazete" ya da "Official Gazette" adını taşır |
+| `tr_ticaret_sicili_` | yerel | Türkiye Ticaret Sicili Gazetesi ve MERSİS, avukatın kendi oturumu (T089, `arthur-uyap` köprüsü) | açıklama "Ticaret Sicili Gazetesi" adını ve "Resmî Gazete değildir" (EN: "not the Official Gazette") cümlesini taşır; bu uçta yok |
+
+`tr_` içinde adında `gazete` geçen her araç bu iki aileden birindedir; adında `ticaret_sicil` geçen her araç
+`tr_ticaret_sicili_` ailesindedir. Böylece "gazete" diye aranan bir araç Resmî Gazete ile Ticaret Sicili Gazetesi'ni
+adıyla ayırır.

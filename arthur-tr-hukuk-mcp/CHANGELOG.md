@@ -2,6 +2,25 @@
 
 ## Yayımlanmamış
 
+### İsviçre ve ABD, araç adı denetimi (T090)
+
+- Ağ geçidine iki yeni arka uç, `server.py` yükleme tablosunda birer satır: `ch-fedlex-mcp` (`ch_search_laws`,
+  `ch_get_law`; Fedlex SPARQL: İsviçre federal mevzuatının künyesi, yürürlük durumu, bugünkü ve önceki sürümler,
+  ileri tarihli sürümler, resmî bağlantı) ve `us-federal-mcp` (`us_search_federal_register`,
+  `us_get_federal_register_document`, `us_search_cfr`, `us_cfr_section_history`; Federal Register ve eCFR resmî
+  API'leri: künye, özet, tarihli sürümler, resmî bağlantı). Anahtar ve hesap yok; metin okunmaz (robots.txt ya da
+  erişim sayfası), cevap resmî bağlantıyı verir ve bunu TR, AZ, EN notla söyler. Her ana bilgisayar bu klasörün
+  `sinir.py` sınırından geçer (2 sn, günlük 500, Retry-After, art arda 3 hatada durma); sınır dolunca UYARI satırı
+  üç dilde. Üç profilde de (`/mcp`, `/directory/mcp`, `/openai/mcp`) aynı araçlar, aynı açıklama ve aynı cevap.
+- Araç adı denetimi: önek tablosu kökte `docs/ONEKLER.md` (etkin, yapımda, yerel, ayrılmış önekler; T088'in `it_`,
+  `echr_`, `cz_`, `kz_`, `il_` önekleri, T089'un `tr_ticaret_sicili_` ailesi, T092'nin `fr_` kullanımı) ve
+  `tests/test_arac_adlari.py`: adlar benzersiz, her ad kayıtlı bir önekle başlar, önekler birbirinin öneki değil;
+  `tr_` içinde adında `gazete` geçen araç Resmî Gazete ya da Ticaret Sicili Gazetesi ailesindedir ve açıklaması
+  hangisi olduğunu söyler.
+- Arama doğruluk testi: kalemin `arka_uc` alanı (yoksa `tr`), `--arka-uc` ve `--gecit` seçenekleri; İsviçre ve ABD
+  için kaynak başına bir ölçülmüş kalem (Fedlex, Federal Register, eCFR). Günlük iş bu kalemleri kendi arka
+  uçlarında ayrı adımda ölçer. Talimatta yargı çevresi sayısı 15, önek listesinde `ch_` ve `us_`.
+
 ### Kaynak sırası, güncellik denetimi ve kaynak sınırı (T063)
 
 - Her dış kaynağa ana bilgisayar başına, işlem genelinde sınır (`sinir.py`, `net.Http` içinde): istekler arası en

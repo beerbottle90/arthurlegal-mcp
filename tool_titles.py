@@ -28,6 +28,7 @@ PREFIX_LABELS = {
     "ie": "Ireland", "fi": "Finland", "es": "Spain", "fr": "France", "uk": "UK", "eu": "EU",
     "jp": "Japan", "gleif": "LEI", "tkgm": "Land registry", "az": "Azerbaijan",
     "scholar": "Scholarship", "contracts": "Contracts", "de": "Germany", "hesap": "Türkiye fees",
+    "ch": "Switzerland", "us": "United States",
 }
 
 TITLES: Dict[str, str] = {
@@ -195,6 +196,13 @@ TITLES: Dict[str, str] = {
     "hesap_yargi_harci": "Türkiye: court fees and cost advance (tariff calculation)",
     "hesap_faiz": "Türkiye: statutory and commercial default interest (period breakdown)",
     "hesap_iscilik_alacagi": "Türkiye: severance and notice pay (gross, employment claims)",
+    # Switzerland and United States (T090)
+    "ch_search_laws": "Switzerland: search federal legislation (Fedlex)",
+    "ch_get_law": "Switzerland: federal act metadata, versions and official link (Fedlex)",
+    "us_search_federal_register": "United States: search the Federal Register",
+    "us_get_federal_register_document": "United States: get a Federal Register document",
+    "us_search_cfr": "United States: search federal regulations (eCFR)",
+    "us_cfr_section_history": "United States: dated versions of a CFR section (eCFR)",
 }
 
 # Tools that can change something (locally: write a file or the UI answer).

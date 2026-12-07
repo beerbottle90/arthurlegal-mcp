@@ -23,6 +23,8 @@ on:
       - "arthur-tr-hukuk-mcp/arama_kalemleri.json"
       - "arthur-tr-hukuk-mcp/sources/bedesten_*.py"
       - "arthur-tr-hukuk-mcp/server.py"
+      - "ch-fedlex-mcp/**"
+      - "us-federal-mcp/**"
       - ".github/workflows/arama-dogrulugu.yml"
 
 permissions:
@@ -81,23 +83,64 @@ jobs:
           fi
           exit $kod
 
+      # T090: İsviçre (Fedlex) ve ABD (Federal Register, eCFR) kalemleri kendi arka uçlarında ölçülür (kalemin
+      # arka_uc alanı). Kaynak başına bir iki istek; arka ucun sınırı (2 sn, günlük üst sınır, Retry-After) geçerli.
+      # TR adımı düşse de koşar; çıkış kodları TR adımındaki gibi (2 yalnız ERISIM: uyarı, iş yeşil).
+      - name: Arama doğruluğu (İsviçre ve ABD)
+        id: yabanci
+        if: success() || failure()
+        run: |
+          set +e
+          genel=0
+          for satir in ch:ch-fedlex-mcp:8072 us:us-federal-mcp:8073; do
+            IFS=: read -r uc klasor port <<< "$satir"
+            (cd "../$klasor" && python server.py --transport http --host 127.0.0.1 --port "$port" > "$RUNNER_TEMP/sunucu-$uc.log" 2>&1 &)
+            hazir=0
+            for i in $(seq 1 30); do
+              if python -c "import socket,sys; socket.create_connection(('127.0.0.1', int(sys.argv[1])), 1)" "$port" 2>/dev/null; then hazir=1; break; fi
+              sleep 1
+            done
+            if [ "$hazir" -ne 1 ]; then echo "$klasor 30 sn içinde açılmadı"; tail -50 "$RUNNER_TEMP/sunucu-$uc.log"; genel=1; continue; fi
+            python arama_dogrulugu.py --url "http://127.0.0.1:$port/mcp" --arka-uc "$uc" --json "$RUNNER_TEMP/arama-$uc.json"
+            kod=$?
+            {
+              echo "## Arama doğruluğu ($uc)"
+              echo
+              echo '```json'
+              cat "$RUNNER_TEMP/arama-$uc.json" 2>/dev/null || echo "sonuç dosyası yok"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "$kod" -eq 1 ]; then genel=1; elif [ "$kod" -eq 2 ] && [ "$genel" -eq 0 ]; then genel=2; fi
+          done
+          if [ "$genel" -eq 2 ]; then
+            echo "::warning::İsviçre ya da ABD kaynağı o an cevap vermedi, sıralama ölçülemedi (yarın yeniden)."
+            exit 0
+          fi
+          exit $genel
+
       - name: Issue (düşen kalem başına)
-        if: failure() && steps.test.outcome == 'failure' && github.event_name == 'schedule' && github.ref == 'refs/heads/master'
+        if: failure() && (steps.test.outcome == 'failure' || steps.yabanci.outcome == 'failure') && github.event_name == 'schedule' && github.ref == 'refs/heads/master'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           KOSU: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          idler=$(python -c "import json,sys; print(' '.join(s['id'] for s in json.load(open(sys.argv[1], encoding='utf-8'))['sonuclar'] if s['sinif'] in ('KALDI', 'HATA')))" "$RUNNER_TEMP/arama.json")
-          for id in $idler; do
-            baslik="Arama doğruluğu düştü: $id"
-            if gh issue list --state open --search "\"$baslik\" in:title" --json title --jq '.[].title' | grep -Fxq "$baslik"; then
-              echo "açık issue var: $baslik"; continue
-            fi
-            gh issue create --title "$baslik" \
-              --body "$(python arama_dogrulugu.py --json "$RUNNER_TEMP/arama.json" --issue-govdesi "$id" --kosu "$KOSU")"
+          for sonuc in "$RUNNER_TEMP/arama.json" "$RUNNER_TEMP/arama-ch.json" "$RUNNER_TEMP/arama-us.json"; do
+            [ -f "$sonuc" ] || continue
+            idler=$(python -c "import json,sys; print(' '.join(s['id'] for s in json.load(open(sys.argv[1], encoding='utf-8'))['sonuclar'] if s['sinif'] in ('KALDI', 'HATA')))" "$sonuc")
+            for id in $idler; do
+              baslik="Arama doğruluğu düştü: $id"
+              if gh issue list --state open --search "\"$baslik\" in:title" --json title --jq '.[].title' | grep -Fxq "$baslik"; then
+                echo "açık issue var: $baslik"; continue
+              fi
+              gh issue create --title "$baslik" \
+                --body "$(python arama_dogrulugu.py --json "$sonuc" --issue-govdesi "$id" --kosu "$KOSU")"
+            done
           done
 
       - name: Sunucu günlüğü (hata olursa)
         if: failure()
-        run: tail -200 "$RUNNER_TEMP/sunucu.log"
+        run: |
+          for g in "$RUNNER_TEMP/sunucu.log" "$RUNNER_TEMP/sunucu-ch.log" "$RUNNER_TEMP/sunucu-us.log"; do
+            if [ -f "$g" ]; then echo "== $g"; tail -200 "$g"; fi
+          done
