@@ -14,7 +14,8 @@ os.environ["DE_ELI_URL"] = "off"
 import server  # noqa: E402
 import tool_titles  # noqa: E402
 
-server.build()
+if not server._tools:   # one gateway per process: build() appends, a second call doubles tools and views
+    server.build()
 MCP_TOOLS = list(server._tools)
 DIRECTORY_TOOLS, _, _ = server.build_directory()
 OPENAI_TOOLS, _, _ = server.build_openai()

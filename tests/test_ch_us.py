@@ -18,7 +18,8 @@ os.environ["KAYNAK_MAKINE_SAYISI"] = "1"
 
 import server  # noqa: E402
 
-server.build()
+if not server._tools:   # one gateway per process: build() appends, a second call doubles tools and views
+    server.build()
 MCP = {t.name: t for t in server._tools}
 DIRECTORY = {t.name: t for t in server.build_directory()[0]}
 OPENAI_TOOLS, OPENAI_TEXT, _ = server.build_openai()
@@ -110,7 +111,6 @@ class Profiles(unittest.TestCase):
              {"title": 12, "section": "1026.1"}),
         ]
         for mod_name, folder, fixture, tool, args in cases:
-            mod = sys.modules[mod_name]
             client_mod = sys.modules["fedlex" if mod_name == "srv_ch" else "usfed"]
             answers = []
             for profile in (MCP, OPENAI):
@@ -118,8 +118,12 @@ class Profiles(unittest.TestCase):
                 for host in client_mod.SINIRLAR:
                     client_mod.sinir_al(host, uyku=lambda s: None)
                 opener = _opener(_fx(folder, fixture))
-                cls = type(mod._client)
-                mod._client = cls(opener=opener)
+                # The fake client goes into the namespace the handler reads, not into sys.modules[mod_name]:
+                # if another test file in the same process builds the gateway again, sys.modules holds a newer
+                # copy of the backend module than the one these tools were taken from.
+                namespace = profile[tool].handler.__globals__
+                self.assertEqual(namespace["__name__"], mod_name, tool)
+                namespace["_client"] = type(namespace["_client"])(opener=opener)
                 answers.append(_plain(profile[tool].handler(dict(args))))
                 self.assertEqual(len(opener.asked), 1, tool)
             a, b = answers

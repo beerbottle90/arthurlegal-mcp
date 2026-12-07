@@ -29,7 +29,8 @@ import server  # noqa: E402
 import tool_titles  # noqa: E402
 import rg_ek_pdf  # noqa: E402
 
-server.build()
+if not server._tools:   # one gateway per process: build() appends, a second call doubles tools and views
+    server.build()
 DIRECTORY_TOOLS, DIRECTORY_TEXT, DIRECTORY_VIEWS = server.build_directory()
 RG = sys.modules["srv_tr"].resmi_gazete          # ağ geçidinin yüklediği arka uç modülü
 EK = "tr_resmi_gazete_ek_sayfa"

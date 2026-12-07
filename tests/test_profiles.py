@@ -26,7 +26,8 @@ import mcpcore  # noqa: E402
 import server  # noqa: E402
 import tool_titles  # noqa: E402
 
-server.build()
+if not server._tools:   # one gateway per process: build() appends, a second call doubles tools and views
+    server.build()
 DIRECTORY_TOOLS, DIRECTORY_TEXT, DIRECTORY_VIEWS = server.build_directory()
 MAIN_TEXT = server.INSTRUCTIONS_HEADER + "\n\n" + "\n\n".join(server._instructions)
 OPENAI_TOOLS, OPENAI_TEXT, OPENAI_VIEWS = server.build_openai()
