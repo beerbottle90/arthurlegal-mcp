@@ -40,6 +40,20 @@
   taramasıyla bulunur (`rg-bedestende-olmayan-yonetmelik`). `docs/SOURCES.md` denetim tablosunda dalga 2
   kaynakları (YSK, Etik Kurulu, HSK, AİHM çevirileri, TBMM, İBK) tek tek.
 
+### Şirket kimliği ve oda kaydı (T089)
+
+- Yeni araç `sirket_ara` (`tr_sirket_ara`; `/mcp`, `/directory/mcp` ve `/openai/mcp`; `sources/sirket.py`): GLEIF'ten
+  LEI kimliği ve MERSİS numarası (sicil otoritesi `RA000560`), ATO'nun herkese açık üye sorgusundan oda kaydı (yalnız
+  Ankara, yalnız sorulan şirket, tek istek), TTSG, MERSİS, İTO, İZTO ve ATO resmî sorgu bağlantıları. "TTSG Resmî
+  Gazete değildir" notu ve LEI ile oda kaydının devlet sicil kaydı olmadığını söyleyen etiket üç dilde. Gerçek kişi
+  olabilecek oda kaydı gizlenir, sayısı söylenir; sorulan şirketin kaydı öne alınır.
+- Sınır tablosuna `gleif.org` (2 sn, günde 1000) ve `atonet.org.tr` (2 sn, günde 300).
+- Sunucu talimatı: TTSG Resmî Gazete araçlarıyla aranmaz; giriş arkasındaki sicil sayfası arthur-uyap'taki yerel
+  köprüyle (`tr_ticaret_sicili_*`) okunur; teyit bağlantılarına TTSG, MERSİS ve GLEIF.
+- `gleif-mcp`: `gleif_search_entities` şehir süzgecindeki HTTP 400 giderildi. Süzülebilir alan
+  `entity.addresses.city`; TR sorgusunda şehir Türkçe büyük harfle gider (GLEIF İ ile I'yı ayırır: 07.12.2026'da
+  `İSTANBUL` 6.782, `ISTANBUL` 760 kayıt).
+
 ### 0.10.0: kurum kararları dalga 2 (T062)
 
 - `kurum_karari_ara`, `kurum_karari_getir` ve `kurum_listesi` altı yeni kaynağı kapsar (19 kurum):

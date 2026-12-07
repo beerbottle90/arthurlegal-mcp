@@ -27,7 +27,7 @@ from __future__ import annotations
 import html
 import re
 import urllib.parse
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from sources.kurum_ortak import HttpError, UYARI, erisilemez, gecersiz, istemci, kunye, sayi, yapi_degisti
 from textx import tr_fold, tr_upper
@@ -345,7 +345,7 @@ def ato_ayikla(metin: str) -> Optional[Tuple[int, List[Dict[str, Any]]]]:
     return int(m.group(1)), isabetler
 
 
-def _ato(q: str, tam: bool, limit: int) -> Dict[str, Any]:
+def _ato(q: str, tam: bool, limit: int, gleif_adlari: Sequence[str] = ()) -> Dict[str, Any]:
     adres = ATO_SAYFA + "?q=" + urllib.parse.quote(q)
     try:
         metin = _ato_http.get_text(ATO_YOL, params={"q": q})
@@ -365,8 +365,15 @@ def _ato(q: str, tam: bool, limit: int) -> Dict[str, Any]:
             continue
         h["citation"] = kunye("Ankara Ticaret Odası üye kaydı", h["sicil_no"] and "sicil no " + h["sicil_no"])
         gosterilen.append(h)
-    # The record the lawyer named comes first, so the limit never cuts it off.
-    gosterilen.sort(key=lambda h: not (h["sicil_no"] == q or tr_fold(h["unvan"]) == tr_fold(q)))
+    # The record the lawyer named comes first, then the one whose title is GLEIF's exact legal name (07.12.2026: for
+    # "ASELSAN" ATO lists a subsidiary before the company itself), so the limit never cuts them off.
+    adlar = {tr_fold(a) for a in gleif_adlari if a}
+
+    def sira(h: Dict[str, Any]) -> int:
+        if h["sicil_no"] == q or tr_fold(h["unvan"]) == tr_fold(q):
+            return 0
+        return 1 if tr_fold(h["unvan"]) in adlar else 2
+    gosterilen.sort(key=sira)
     sonuc = {"kaynak": "ATO", "etiket": _uc("oda"), "sorgu_metni": q, "toplam": toplam,
              "ilk_sayfada": len(isabetler), "sonuclar": gosterilen[:limit], "source_url": adres}
     if gizlenen:
@@ -459,7 +466,7 @@ def ara(args: Dict[str, Any]) -> Dict[str, Any]:
         elif not il and not (sicil or vergi) and kesin and not any(_ankara_mi(k.get("il") or "") for k in kesin):
             sonuc["oda"] = {"kaynak": "ATO", "sorgulanmadi": _uc("ato_gleif_disi", kesin[0].get("il") or "")}
         else:
-            sonuc["oda"] = _ato(q, tam, limit)
+            sonuc["oda"] = _ato(q, tam, limit, [k.get("unvan") or "" for k in gleif_kayitlari])
             if sonuc["oda"].get("uyari"):
                 uyarilar.append(sonuc["oda"]["uyari"])
 

@@ -135,6 +135,9 @@ class SirketTest(unittest.TestCase):
         self.assertIn("oda üye kaydıdır", oda["etiket"]["tr"])
         self.assertIn("Devlet sicil kaydı değildir", oda["etiket"]["tr"])
         adlar = [h["unvan"] for h in oda["sonuclar"]]
+        # ATO iştiraki önce listeler; GLEIF'in tam unvanıyla eşleşen kayıt (sorulan şirket) öne alınır.
+        self.assertEqual(adlar[0], "ASELSAN ELEKTRONİK SANAYİ VE TİCARET ANONİM ŞİRKETİ")
+        self.assertEqual(oda["sonuclar"][0]["sicil_no"], "31177")
         self.assertNotIn("ORNEKAD ORNEKSOYAD", adlar)
         self.assertNotIn("ORNEKAD", json.dumps(oda, ensure_ascii=False))
         self.assertEqual(oda["gizlenen_kayit"], 1)
@@ -218,7 +221,7 @@ class SirketTest(unittest.TestCase):
         self.assertEqual(r["yerel_kopru"]["araclar"], ["tr_ticaret_sicili_sayfa_oku", "tr_ticaret_sicili_pdf_oku"])
 
     def test_metinlerde_tire_yok_ve_uc_dil(self):
-        tire = re.compile("[‐-―]| - ")
+        tire = re.compile("[%s-%s]| - " % (chr(0x2010), chr(0x2015)))
         for anahtar, d in sirket.METIN.items():
             self.assertEqual(set(d), {"tr", "az", "en"}, anahtar)
             for v in d.values():
