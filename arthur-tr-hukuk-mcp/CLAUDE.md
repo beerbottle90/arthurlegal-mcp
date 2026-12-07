@@ -37,9 +37,11 @@ python crawl.py --source kvkk,bddk --embed        # build data/index.db
 
 ## Removed sources (2026-09-06) — do not re-add without a working live test
 
-- **KİK** — EKAP v2 signs requests (`X-Ekap-Sec-1..6`, AES-CBC with `environment.r8fact`); with the key from
-  the reference implementation the API answers HTTP 500. `r8fact` is not a string literal in any shell
-  chunk or module-federation remote. Needs a browser capture of one signed request.
+- **KİK**: link only since 2026-12-07 (T093, `sources/kik.py`; no client, no request). EKAP v2 queries sit behind a
+  Cloudflare Turnstile human verification and an anonymous quota that sends visitors to sign in; no remote adapter,
+  the check is not passed and no sign in is made on a user's behalf. The September signing note (`X-Ekap-Sec-1..6`,
+  `environment.r8fact`) is outdated: the current shell encrypts with AES-CBC and `environment.rawKey`. Regulatory
+  Board decisions: `resmi_gazete_tara(query="Kamu İhale Kurulu")`. A local bridge is a separate task.
 - **Sayıştay**: WAF answered 418 to every DataTables POST in September. Re-added on 2026-12-05 (T055): the page's own
   flow (token and cookie from `GET /KararlarTemyiz`) answers from the workstation and from abroad.
 - **TÜRKPATENT** — no public decision database; research portal is reCAPTCHA-gated.

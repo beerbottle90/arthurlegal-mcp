@@ -504,6 +504,10 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
    Muhasebe ve bağımsız denetim: kgk (KGK Kurul kararları; Resmî Gazete'de yayımlananın metni resmi_gazete_getir ile)
    Kamu görevlileri toplu sözleşmesi: csgb_tsg (Çalışma Genel Müdürlüğünün idari görüş yazıları; yargı kararı
      değildir; tarih ve sayı görüş yazısının PDF'inden)
+   Kamu ihale: kik (Kamu İhale Kurumu; yalnız bağlantı, karar okunmaz: Kurul kararları, karar tutanakları,
+     itirazen şikâyet ve yasak sorgulama, EKAP ihale araması EKAP'ta insan doğrulaması arkasında; cevap resmî
+     sayfa ve neden, 'karar yok' DEĞİL). Düzenleyici kurul kararları Resmî Gazete'de:
+     resmi_gazete_tara(query="Kamu İhale Kurulu", date_from, date_to), metin resmi_gazete_getir(url)
    İçtihadı birleştirme: ibk (Yargıtay ve Danıştay İBK kararlarının Resmî Gazete dizini, yerel indeks) ya da
      resmi_gazete_tara(tur="ibk", date_from, date_to) / resmi_gazete_fihrist(date, tur="ibk")
    Spor hukuku (devlet kaynağı DEĞİL; her sonuçtaki 'nitelik' ve 'uyari' satırını aktarın):
@@ -515,7 +519,7 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      Yalnız bağlantı (karar okunmaz; cevap resmî sayfa ve neden, 'karar yok' DEĞİL): fifa · uefa · isvicre_federal
        (CAS kararına karşı iptal; OpenCaseLaw.ch ve Fedlex bağlayıcı önerisi) · tff_uck · tff_etik · tff_kulup_lisans
        · tff_doping · gsb_tahkim · wada · tdmk
-   (KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bu sunucuda YOK: resmi uçları buradan güvenilir
+   (TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bu sunucuda YOK: resmi uçları buradan güvenilir
    cevap vermiyor; bkz. status)
    Kuruma özel filtreler: kurum_listesi. Metin: kurum_karari_getir(kurum, id)
    SPK bülteni içinde: spk_bulten_icinde_ara(bulten="2026/27", query)
@@ -729,7 +733,7 @@ arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 29 
 ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anayasa Mahkemesi · `uyusmazlik_*` ·
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
 kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu, ysk, etik_kurulu, hsk, aihm_ceviri,
-tbmm, ibk, bedk, epdk_sicil, titck, kgk, csgb_tsg; spor: tff_tahkim, tff_pfdk, tff_afdk, cas, fiba_bat) · `semantik_ara` yerel indeks · `status`.
+tbmm, ibk, bedk, epdk_sicil, titck, kgk, csgb_tsg; yalnız bağlantı: kik; spor: tff_tahkim, tff_pfdk, tff_afdk, cas, fiba_bat) · `semantik_ara` yerel indeks · `status`.
 Spor kaynakları devlet kaynağı değildir: her sonuçtaki `nitelik` ve `uyari` satırı aktarılır; TFF kurul kararlarında
 kesinlik 5894 sayılı Kanun m. 5 ve m. 6'dan `tr_mevzuat_madde_getir` ile okunur, ezberden yazılmaz. fifa, uefa,
 isvicre_federal, tff_uck, tff_etik, tff_kulup_lisans, tff_doping, gsb_tahkim, wada, tdmk yalnız bağlantıdır: cevap resmî
@@ -740,9 +744,13 @@ geçidinde `echr_search` ve `echr_get_document`), sonuçtaki
 okunur, teklif ve rapor yürürlükte değildir, Resmî Gazete'de yayımlanmamış kanun yürürlükte değildir (`yururluk` alanı).
 `etik_kurulu` ve `hsk` kurulların yayımladığı seçkidir, tam arşiv değildir (`kapsam`).
 `sayistay` Temyiz Kurulu kararlarıdır (Daire ve Genel Kurul kararları yok). `reklam_kurulu` yerel indekstir: toplantı
-bültenleri dosya dosya taranır. KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bilinçli olarak YOK: resmi uçları
-buradan çalışmıyor (EKAP 500, reCAPTCHA, DNS, yurt dışından zaman aşımı). Bu kurumlar sorulursa bunu söyleyin;
-sonuç uydurmayın.
+bültenleri dosya dosya taranır. `kik` (Kamu İhale Kurumu) yalnız bağlantıdır: EKAP sorguları insan doğrulaması ve
+girişe yönlendiren kota arkasındadır, Arthur doğrulamayı ve girişi kullanıcı adına yapmaz; cevap Kurul kararları,
+karar tutanakları, itirazen şikâyet ve yasak sorgulama ile EKAP ihale aramasının resmî sayfasını ve nedenini verir,
+"karar yok" diye yorumlanmaz; `uyari_diller` satırı kullanıcının dilinde (TR, AZ, EN) aktarılır. Düzenleyici kurul
+kararları Resmî Gazete'dedir: `resmi_gazete_tara(query="Kamu İhale Kurulu", date_from, date_to)`.
+TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bilinçli olarak YOK: resmi uçları buradan çalışmıyor (reCAPTCHA, DNS,
+yurt dışından zaman aşımı). Bu kurumlar sorulursa bunu söyleyin; sonuç uydurmayın.
 `bedk` Bilgi Edinme Değerlendirme Kurulu kararlarının kitaptaki seçkisidir, tam arşiv değildir. `epdk_sicil` ve
 `titck` listeleri sicil kaydıdır, kurum kararı değildir. `kgk` Resmî Gazete'de yayımlanan kararı
 `resmi_gazete_getir`e yönlendirir. `csgb_tsg` idari görüş yazısıdır, yargı kararı değildir. Bu kaynakların her

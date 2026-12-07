@@ -102,4 +102,6 @@ ya da yapımda olan kodları tutar; kod canlıya girince satırı buradan silini
 
 | Kod | Durum | Kurum | Not |
 |---|---|---|---|
-| `kik` | ayrılmış | Kamu İhale Kurumu (Kamu İhale Kurulu kararları) | olası adaptör, Koordinatör notu 07.12.2026; görev yok |
+
+Şu an ayrılmış ya da yapımda kod yok. `kik` (Kamu İhale Kurulu) 07.12.2026'da T093 ile canlıya girdi, yalnız bağlantı
+kaynağı olarak (A123); satırı bu yüzden silindi, `tests/test_arac_adlari.py` onu üç profilde canlı bekler.

@@ -202,11 +202,20 @@ class KurumKodlari(unittest.TestCase):
         return list(arac.input_schema["properties"]["kurum"].get("enum") or [])
 
     def test_tablo_okunur(self):
-        tablo = _kurum_tablosu()
-        self.assertIn("kik", tablo)
-        for kod, durum in tablo.items():
+        for kod, durum in _kurum_tablosu().items():
             self.assertIn(durum, {"ayrılmış", "yapımda"}, kod)
             self.assertRegex(kod, AD_BICIMI)
+
+    def test_kik_canlida(self):
+        # T093 (A123): kik yalnız bağlantı kaynağı olarak canlıya girdi; ayrılmış kodlar tablosundan çıktı.
+        self.assertNotIn("kik", _kurum_tablosu())
+        for profil, tools in PROFILES.items():
+            ara = self._kodlar(tools, "tr_kurum_karari_ara")
+            if ara is None:
+                continue  # TR backend not loaded here
+            with self.subTest(profil=profil):
+                self.assertIn("kik", ara)
+                self.assertIn("kik", self._kodlar(tools, "tr_kurum_karari_getir") or [])
 
     def test_kodlar_benzersiz_bicimli_ve_iki_aracta_ayni(self):
         for profil, tools in PROFILES.items():

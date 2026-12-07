@@ -53,7 +53,7 @@ HTTP (claude.ai connector, Copilot Studio): `python server.py --transport http -
 | Şirket | `sirket_ara` | GLEIF (LEI, MERSİS no), ATO üye sorgusu; TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları |
 | Mevzuat | `mevzuat_ara` `mevzuat_getir` `mevzuat_icindekiler` `mevzuat_madde_getir` `mevzuat_gerekce` `mevzuat_icinde_ara` `mevzuat_guncellik` | Bedesten mevzuat (güncellikte RG ve AYM de) |
 | Resmî Gazete | `resmi_gazete_fihrist` `resmi_gazete_getir` `resmi_gazete_ek_sayfa` `resmi_gazete_tara` | resmigazete.gov.tr |
-| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 29 kurum, tek arayüz (Reklam Kurulu, İBK dizini ve BEDK seçkisi yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı, 10 spor kurumu yalnız bağlantı |
+| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 29 kurum, tek arayüz (Reklam Kurulu, İBK dizini ve BEDK seçkisi yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı, 10 spor kurumu yalnız bağlantı; KİK yalnız bağlantı (EKAP sorguları insan doğrulaması arkasında) |
 | Yerel indeks | `semantik_ara` `belge_getir` | `data/index.db` |
 | Yardımcı | `hukuk_arastirma_rehberi` `status` | — |
 
@@ -217,7 +217,8 @@ eşleşmesini kavramsal eşleşme gibi sunmaz.
 |---|---|
 | Bedesten içtihat + mevzuat (madde ağacı, gerekçe), AYM, Uyuşmazlık, RG, Rekabet, EPDK, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim | ✅ canlı uçta arama + getirme doğrulandı (2026-09-06) |
 | TİHEK, TBB Disiplin Kurulu, RTÜK, Sayıştay Temyiz Kurulu (canlı), Reklam Kurulu (yerel indeks) | ✅ 05.12.2026'da eklendi; Türkiye'den ve yurt dışından birer yoklama, ayrıntı `docs/SOURCES.md` |
-| KİK, TÜRKPATENT, İSTAÇ | ❌ **kaldırıldı**: resmi uçları güvenilir cevap vermiyor (EKAP 500, reCAPTCHA, istac.org.tr DNS). Çalışıyormuş gibi gösterilmez; ayrıntı `docs/SOURCES.md` |
+| TÜRKPATENT, İSTAÇ | ❌ **kaldırıldı**: resmi uçları güvenilir cevap vermiyor (reCAPTCHA, istac.org.tr DNS). Çalışıyormuş gibi gösterilmez; ayrıntı `docs/SOURCES.md` |
+| KİK (Kamu İhale Kurumu) | 🔗 07.12.2026'dan beri yalnız bağlantı (`kik`): Kurul kararları, karar tutanakları, itirazen şikâyet ve yasak sorgulama, EKAP ihale araması insan doğrulaması (Cloudflare Turnstile) ve girişe yönlendiren kota arkasında; cevap resmî sayfalar ve neden, karar okunmaz, "karar yok" demek değildir. Düzenleyici kurul kararları `resmi_gazete_tara(query="Kamu İhale Kurulu")` ile; ayrıntı `docs/SOURCES.md` |
 | YSK, Kamu Görevlileri Etik Kurulu, HSK, AİHM Türkçe çevirileri (canlı + yerel indeks), TBMM (canlı), İBK (Resmî Gazete'den yerel dizin) | ✅ 06.12.2026'da eklendi; Türkiye'den ve yurt dışından yoklama, TBMM sonuçlarında yürürlük yalnız Resmî Gazete'den; ayrıntı `docs/SOURCES.md` |
 | Kamu Denetçiliği Kurumu | ❌ eklenmedi: 05.12.2026'da yurt dışından zaman aşımı |
 
