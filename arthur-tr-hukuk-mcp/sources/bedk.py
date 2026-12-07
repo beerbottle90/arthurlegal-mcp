@@ -294,7 +294,8 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     out = {"error": "%s kaydı (%s) bu sunucunun yerel indeksinde yok; kurulun kitabı zamanlanmış taramayla "
                     "indekslenir." % (KURUL, kimlik or "kimlik yok"),
            "error_code": "NOT_FOUND", "unavailable": True, "retry": False, "source_url": SAYFA}
-    return uc_dil.ekle(out, UYARILAR, ["B3", "B1"], SAYFA)
+    # The UYARI line first, then the book's scope (the table's own order would put the scope first).
+    return uc_dil.birlestir(uc_dil.ekle(out, UYARILAR, ["B3"], SAYFA), KAPSAM)
 
 
 def crawl(index, log=print, **_: Any) -> Dict[str, Any]:

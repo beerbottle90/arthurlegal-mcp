@@ -214,7 +214,11 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     if not tur:
         return gecersiz("id, kurum_karari_ara sonucundaki adrestir (www.kgk.gov.tr ya da www.resmigazete.gov.tr).")
     if tur == "resmi_gazete":
-        out = {"id": url, "bicim": tur, "source_url": url, "resmi_gazete_tarihi": rg_tarihi(url),
+        bilinen = _bilinen(url)
+        rg = rg_tarihi(url)
+        out = {"id": url, "bicim": tur, "source_url": url, "resmi_gazete_tarihi": rg,
+               "title": bilinen.get("baslik", ""), "date": bilinen.get("tarih", ""),
+               "citation": bilinen.get("citation") or kunye(KURUM, "Kurul kararı", "Resmî Gazete %s" % rg if rg else ""),
                "sonraki_adim": {"arac": "resmi_gazete_getir", "url": url},
                "note": "Karar Resmî Gazete'de yayımlanmış; metin resmî PDF'ten resmi_gazete_getir ile okunur."}
         return uc_dil.ekle(out, UYARILAR, ["K3"], url)
@@ -229,11 +233,8 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
                     "title": bilinen.get("baslik", ""), "date": bilinen.get("tarih", ""),
                     "citation": bilinen.get("citation") or kunye(KURUM, "KGK internet sitesi")})
         return out
-    try:
-        agac = _ONBELLEK.al()
-        s = agac["sayfalar"].get(url)
-    except (HttpError, ValueError):
-        s = None
+    agac = _ONBELLEK.varsa()
+    s = agac["sayfalar"].get(url) if agac else None
     try:
         if s is None:
             s = sayfa_coz(_http.get_text(url))
@@ -251,10 +252,9 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _bilinen(url: str) -> Dict[str, Any]:
-    try:
-        return next((k for k in _ONBELLEK.al()["kayitlar"] if k["id"] == url), {})
-    except (HttpError, ValueError):
-        return {}
+    """The search's record for ``url`` if the tree is already held; a get never walks the tree (no extra requests)."""
+    agac = _ONBELLEK.varsa()
+    return next((k for k in agac["kayitlar"] if k["id"] == url), {}) if agac else {}
 
 
 SEARCH_SCHEMA = {"type": "object", "properties": {

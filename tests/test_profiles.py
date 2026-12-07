@@ -453,6 +453,24 @@ class OpenAIKurumlar(unittest.TestCase):
         for ad in ("YSK", "Etik Kurulu", "HSK", "AİHM", "TBMM", "İBK"):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
+    def test_openai_dalga3_ayni_kurumlar(self):
+        """T070: dalga 3 kurumları (BEDK, EPDK sicili, TİTCK, KGK, ÇSGB) /openai/mcp'de /mcp ile aynı türde."""
+        beklenen = {"bedk": "yerel indeks", "epdk_sicil": "canlı sicil", "titck": "canlı + yerel indeks",
+                    "kgk": "canlı", "csgb_tsg": "canlı + yerel indeks"}
+        for araclar in (OPENAI_TOOLS, server._tools):
+            arac = {t.name: t for t in araclar}
+            out = arac["tr_kurum_listesi"].handler({})
+            if isinstance(out, dict) and "content" in out:
+                out = json.loads(out["content"][0]["text"])
+            tur = {k["key"]: k["tur"] for k in out["kurumlar"]}
+            for anahtar, t in beklenen.items():
+                self.assertEqual(tur.get(anahtar), t, anahtar)
+            enum = arac["tr_kurum_karari_ara"].input_schema["properties"]["kurum"].get("enum") or []
+            for anahtar in beklenen:
+                self.assertIn(anahtar, enum)
+        for ad in ("Bilgi Edinme Değerlendirme Kurulu", "TİTCK", "KGK", "ÇSGB"):
+            self.assertIn(ad, OPENAI_TEXT, ad)
+
 
 if __name__ == "__main__":
     unittest.main()

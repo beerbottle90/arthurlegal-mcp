@@ -41,6 +41,12 @@ UYARILAR: Dict[str, Dict[str, str]] = {
                  "collective agreement provisions; it is not a court decision or a regulatory act. The Ministry's "
                  "list shows only what is published on the page. Verify at: {0}"},
     "C2": uc_dil.VERI_CEKILEMEDI,
+    "C3": {"tr": "Bakanlığın yayımladığı metinde yazının tarihi ve sayısı yer almıyor; künye konu satırıyla "
+                 "verilmiştir, tarih ve sayı tahmin edilmez. Kaynak: {0}",
+           "az": "Nazirliyin dərc etdiyi mətndə məktubun tarixi və nömrəsi yoxdur; istinad mövzu sətri ilə "
+                 "verilib, tarix və nömrə təxmin edilmir. Mənbə: {0}",
+           "en": "The text the Ministry published does not carry the letter's date or number; the citation uses "
+                 "the subject line, and no date or number is guessed. Source: {0}"},
 }
 
 _OGE = re.compile(r'<li class="list-group-item list-group-item-action[^"]*">(.*?)</li>', re.S)
@@ -191,7 +197,9 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     out = paginate(b["metin"], args.get("page") or 1, int(args.get("page_chars") or 8000))
     out.update({"id": kimlik, "konu": k["konu"], "date": b["alanlar"]["tarih"], "sayi": b["alanlar"]["sayi"],
                 "pdf_pages": b["sayfa"], "source_url": k["source_url"], "citation": b["citation"]})
-    return uc_dil.ekle(out, UYARILAR, ["C1"], k["source_url"])
+    # Most published letters are the Ministry's cleaned copies without the head (number, date): say so.
+    eksik = [] if (b["alanlar"]["tarih"] or b["alanlar"]["sayi"]) else ["C3"]
+    return uc_dil.ekle(out, UYARILAR, ["C1"] + eksik, k["source_url"])
 
 
 def crawl(index, limit: int = 30, log=print, **_: Any) -> Dict[str, Any]:

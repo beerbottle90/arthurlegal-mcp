@@ -68,6 +68,12 @@ UYARILAR: Dict[str, Dict[str, str]] = {
                  "səhifəsindən təsdiq edin: {0}",
            "en": "A circular is not published in the Official Gazette; the text was read from TİTCK's own website. "
                  "Confirm it is current on the TİTCK page: {0}"},
+    "T5": {"tr": "Genelgenin ekli PDF'i taranmış görüntüdür, metin katmanı yoktur; sunucu OCR yapmaz. Yukarıdaki "
+                 "metin yalnız sayfadaki kısa açıklamadır. Genelgenin kendisini ekten okuyunuz: {0}",
+           "az": "Genelgenin əlavə edilmiş PDF faylı skan edilmiş təsvirdir, mətn qatı yoxdur; server OCR etmir. "
+                 "Yuxarıdakı mətn yalnız səhifədəki qısa izahdır. Genelgenin özünü əlavədən oxuyun: {0}",
+           "en": "The circular's attached PDF is a scanned image with no text layer; the server does not run OCR. "
+                 "The text above is only the short note on the page. Read the circular itself in the attachment: {0}"},
 }
 
 _TABLO = re.compile(r'<table id="myTable".*?<tbody>(.*?)</tbody>', re.S)
@@ -337,8 +343,9 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
     return uc_dil.ekle(out, UYARILAR, kodlar, adres, {"T3": liste["liste_tarihi"] or "?"})
 
 
-def _genelge_metni(k: Dict[str, Any]) -> Tuple[str, List[str], Optional[Dict[str, Any]]]:
-    """``(text, attachment addresses, error)`` of one circular: the page's body and its legislation PDFs."""
+def _genelge_metni(k: Dict[str, Any]) -> Tuple[str, List[str], Optional[Dict[str, Any]], List[str]]:
+    """``(text, attachment addresses, error, scanned attachments)`` of one circular: the page's body and its
+    legislation PDFs. A scanned PDF (no text layer) is named, never guessed at: the caller warns (T5)."""
     html = _http.get_text(k["source_url"])
     govde = _GOVDE.search(html)
     metin = html_to_text(govde.group(1)) if govde else ""
@@ -349,14 +356,17 @@ def _genelge_metni(k: Dict[str, Any]) -> Tuple[str, List[str], Optional[Dict[str
         if adres not in ekler:
             ekler.append(adres)
     parcalar = [metin.strip()] if metin.strip() else []
+    taranmis: List[str] = []
     for adres in ekler[:3]:
         sonuc = pdf_oku(_http, adres, adres, KURUM)
         if isinstance(sonuc, dict):
             if sonuc.get("error_code") in ("UPSTREAM_UNAVAILABLE", "UPSTREAM_RATE_LIMIT"):
-                return "", ekler, sonuc
+                return "", ekler, sonuc, taranmis
+            if sonuc.get("error_code") == "SCANNED_PDF":
+                taranmis.append(adres)
             continue
         parcalar.append(sonuc[0])
-    return "\n\n".join(parcalar), ekler, None
+    return "\n\n".join(parcalar), ekler, None, taranmis
 
 
 def get(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -376,7 +386,7 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
             return {"error": "TİTCK genelge listesinde %s yok." % kimlik, "error_code": "NOT_FOUND", "retry": False,
                     "source_url": adres}
         try:
-            metin, ekler, hata = _genelge_metni(k)
+            metin, ekler, hata, taranmis = _genelge_metni(k)
         except HttpError as exc:
             out = {"error": "TİTCK genelge sayfası okunamadı: %s" % str(exc)[:300], "error_code": "UPSTREAM_UNAVAILABLE",
                    "unavailable": True, "retry": True, "source_url": k["source_url"]}
@@ -386,6 +396,9 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
         out = paginate(metin, args.get("page") or 1, int(args.get("page_chars") or 8000))
         out.update({"id": kimlik, "title": k["baslik"], "date": k["tarih"], "source_url": k["source_url"],
                     "ekler": ekler, "citation": k["citation"]})
+        if taranmis:
+            out["taranmis_ekler"] = taranmis
+            return uc_dil.ekle(out, UYARILAR, ["T5", "T4"], k["source_url"], {"T5": taranmis[0]})
         return uc_dil.ekle(out, UYARILAR, ["T4"], k["source_url"])
     if tur == "ruhsat_iptal":
         bulunan = [x for x in liste["kayitlar"] if _ruhsat_kimligi(x) == kimlik]
@@ -409,11 +422,11 @@ def crawl(index, limit: int = 30, log=print, **_: Any) -> Dict[str, Any]:
     liste = _genelge_listesi()
 
     def kayit(k: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        metin, ekler, hata = _genelge_metni(k)
+        metin, ekler, hata, taranmis = _genelge_metni(k)
         if hata:
             raise HttpError(0, k["source_url"], hata["error"].encode("utf-8"))
-        if len(metin.strip()) < 40:
-            return None
+        if len(metin.strip()) < 40 or (taranmis and len(metin.strip()) < 400):
+            return None   # only the page's one line note: the circular itself is a scanned attachment
         iso = "%s-%s-%s" % (k["tarih"][6:], k["tarih"][3:5], k["tarih"][:2]) if len(k["tarih"]) == 10 else ""
         return {"ref": k["ref"], "url": k["source_url"], "lang": "tr", "date": iso, "status": "genelge",
                 "court": KURUM, "title": "TİTCK genelgesi: %s" % k["baslik"][:200], "body": metin,

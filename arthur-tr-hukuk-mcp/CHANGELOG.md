@@ -2,6 +2,30 @@
 
 ## Yayımlanmamış
 
+### Kurum kararları dalga 3 (T070)
+
+- `kurum_karari_ara`, `kurum_karari_getir` ve `kurum_listesi` beş yeni kaynağı kapsar (24 kurum):
+  - **BEDK** (yerel indeks): Bilgi Edinme Değerlendirme Kurulunun kitabı (4. baskı, Haziran 2026) 4982 madde madde
+    bölünür: 199 örnek karar, 28 madde açıklaması, 7 yürürlükteki ilke kararı. Kurulun seçkisidir, tam arşiv
+    değildir; her yanıt bunu söyler (B1). Künye kitabın baskısı ve sayfasıyla; kitap değişmedikçe yeniden indirilmez.
+  - **EPDK lisans sicili** (canlı sicil, `epdk_sicil`): EPDK'nın resmî web servisleri (Swagger şemasından, 35
+    sicil). "Sicil kaydıdır, kurul kararı değildir" uyarısı (S1); vergi numarası gösterilmez. Kayıt tutulmaz.
+  - **TİTCK** (canlı + yerel indeks): genelgeler (sayfa ve PDF metni indekslenir) ile ruhsat iptal, güvensiz
+    kozmetik ürün ve referans fiyat listeleri (canlı sicil, Excel standart kütüphaneyle okunur: `xlsx.py`).
+    Taranmış ekli genelge söylenir (T5), sayfanın tek satırlık notu genelge diye indekslenmez. Perakende İlaç Fiyat
+    Listesi giriş istediği için okunmaz.
+  - **KGK** (canlı): Kurul Kararları sayfası, dört grup ve bir alt düzey; on iki saatlik önbellek. Resmî Gazete'de
+    yayımlanan karar getirilmez, `resmi_gazete_getir`e yönlendirilir (K3). Getirme ağacı dolaşmaz.
+  - **ÇSGB toplu sözleşme görüşleri** (canlı + yerel indeks, `csgb_tsg`): konu listesi ve görüş PDF'i. Tarih ve sayı
+    yalnız yazının başından; yayımlanan metinde yoksa bu söylenir (C3), tahmin edilmez.
+- UYAP Emsal ölçüldü, adaptör yazılmadı: emsal.uyap.gov.tr aynı Bedesten arka ucunu ve aynı karar türlerini kullanır.
+- `uc_dil.birlestir`: yerel indeks yanıtlarına ve getirmeye kaynağın kendi kapsam uyarısı üç dilde eklenir; hata
+  yanıtında UYARI satırı başta kalır. `kurum_ortak.Onbellek.varsa`: önbellekteki listeyi istek göndermeden verir.
+- `sinir.py`: titck.gov.tr 500, kgk.gov.tr 300, csgb.gov.tr 300 günlük sınırla kendi satırında (2 sn, tek istek);
+  BEDK ve EPDK sicili mevcut daha sıkı satırlarda kalır. `ek_tarama.py` planına bedk, titck (30) ve csgb_tsg (30).
+- Arama doğruluk testine beş ölçülmüş kalem (BEDK `yerel_indeks`), duman testine dört kaynak. Araç sayıları
+  değişmedi; `/openai/mcp` aynı kurumları listeler.
+
 ### Kaynak sırası, güncellik denetimi ve kaynak sınırı (T063)
 
 - Her dış kaynağa ana bilgisayar başına, işlem genelinde sınır (`sinir.py`, `net.Http` içinde): istekler arası en
