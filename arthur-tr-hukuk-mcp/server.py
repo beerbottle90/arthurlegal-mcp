@@ -180,6 +180,21 @@ def t_kurum_getir(args: Dict[str, Any]) -> Any:
     return out
 
 
+# T087 C2: an empty index is said in the three languages, in a sentence that does not repeat the label's own words
+# (BEDK's label ends in "ilke kararları"; "%s kararları" read "ilke kararları kararları"). {0} is the label.
+BOS_INDEKS = {
+    "tr": "{0} için bu sunucunun yerel indeksinde henüz kayıt yok; zamanlanmış tarama ekler.",
+    "az": "{0} üçün bu serverin yerli indeksində hələ qeyd yoxdur; planlaşdırılmış tarama əlavə edəcək.",
+    "en": "{0}: this server's local index holds no records yet; the scheduled crawl adds them.",
+}
+BOS_INDEKS_ELLE = {  # A65: the İBK index is filled by hand, not by the scheduled crawl
+    "tr": "{0} için bu sunucunun yerel indeksinde henüz kayıt yok.",
+    "az": "{0} üçün bu serverin yerli indeksində hələ qeyd yoxdur.",
+    "en": "{0}: this server's local index holds no records yet.",
+}
+BOS_INDEKS_UYARI = {"VERI_CEKILEMEDI": uc_dil.VERI_CEKILEMEDI}
+
+
 def _yerel_kurum_ara(src: sources.Source, args: Dict[str, Any]) -> Dict[str, Any]:
     """A source with no live search (Reklam Kurulu) is searched in the local index, filtered to that source.
 
@@ -197,13 +212,15 @@ def _yerel_kurum_ara(src: sources.Source, args: Dict[str, Any]) -> Dict[str, Any
     except Exception:  # noqa: BLE001 - no index file: same answer as an empty one
         var = None
     if not var:
+        cumle = BOS_INDEKS_ELLE if src.key == "ibk" else BOS_INDEKS
         out = {"query": q, "kurum": src.key, "kaynak": src.label, "error_code": "INDEX_EMPTY",
                "unavailable": True, "source_url": src.homepage,
-               "error": "%s kararları bu sunucunun yerel indeksinde henüz yok (zamanlanmış tarama ekler)." % src.label,
-               "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % src.homepage}
+               "error": cumle["tr"].format(src.label),
+               "error_diller": {d: cumle[d].format(src.label) for d in uc_dil.DILLER}}
+        # The UYARI line first, in the three languages; the source's own scope warning follows.
+        out = uc_dil.ekle(out, BOS_INDEKS_UYARI, ["VERI_CEKILEMEDI"], src.homepage)
         if src.key == "ibk":
-            # A65: the İBK index is filled by hand, not by the scheduled crawl; the live path needs no index.
-            out["error"] = "%s bu sunucunun yerel indeksinde henüz yok." % src.label
+            # A65: the live path needs no index.
             out["canli_yol"] = ("resmi_gazete_tara(tur='ibk', date_from, date_to) Resmî Gazete fihristini canlı tarar "
                                 "(en çok 60 gün); tek gün için resmi_gazete_fihrist(date, tur='ibk').")
         return uc_dil.birlestir(out, src.uyari)

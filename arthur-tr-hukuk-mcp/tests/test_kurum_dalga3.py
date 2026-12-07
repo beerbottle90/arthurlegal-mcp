@@ -302,6 +302,20 @@ class BedkSunucuTest(unittest.TestCase):
         self.assertIn("tam arşiv değildir", out["uyari"])
         self.assertIn("tam arxiv deyil", out["uyari_diller"]["az"].replace("arxivi", "arxiv"))
 
+    def test_bos_indeks_iletisi_uc_dilde_ve_tekrarsiz(self):
+        """T087 C2: BEDK'nin etiketi "ilke kararları" ile biter; ileti "kararları kararları" demez, üç dildedir."""
+        out = server.t_kurum_ara({"kurum": "bedk", "query": "sınav soruları"})
+        self.assertNotIn("kararları kararları", out["error"])
+        self.assertIn("henüz kayıt yok", out["error"])
+        self.assertEqual(set(out["error_diller"]), {"tr", "az", "en"})
+        self.assertEqual(out["error_diller"]["tr"], out["error"])
+        for dil in ("az", "en"):
+            self.assertIn("BEDK", out["error_diller"][dil])
+        self.assertEqual(out["uyarilar"][0]["kod"], "VERI_CEKILEMEDI")  # UYARI satırı önde, kapsam ardından
+        self.assertTrue(out["uyari_diller"]["az"].startswith("XƏBƏRDARLIQ: məlumat əldə edilmədi"))
+        self.assertTrue(out["uyari_diller"]["en"].startswith("WARNING: data could not be retrieved"))
+        self.assertIn("https://bedk.adalet.gov.tr", out["uyari_diller"]["en"])
+
     def test_indeksteki_kayit_kapsam_uyarisiyla(self):
         for k in bedk.kitap_bol(kitap(), ADRES):
             server._index.upsert(dict(k, subject="bedk"))

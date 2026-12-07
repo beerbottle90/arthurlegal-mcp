@@ -759,6 +759,9 @@ class SunucuTest(unittest.TestCase):
         self.assertEqual(out["error_code"], "INDEX_EMPTY")
         self.assertNotIn("results", out)
         self.assertIn("resmi_gazete_tara(tur='ibk'", out["canli_yol"])  # A65: dizin elle dolar, canlı yol gösterilir
+        self.assertNotIn("zamanlanmış tarama", out["error"])  # A65: İBK dizini taramayla değil elle dolar
+        self.assertEqual(set(out["error_diller"]), {"tr", "az", "en"})
+        self.assertTrue(out["uyari"].startswith("UYARI: veri çekilemedi, teyidiniz gerekli: "))
 
     def test_ibk_taramadan_aramaya_uctan_uca(self):
         """Zamanlanmış taramanın yolu (crawl.tara_kurum, kaynak damgası) ile dizine giren İBK aranır ve getirilir."""
