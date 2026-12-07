@@ -93,7 +93,7 @@ STDLIB_BACKENDS = [
     # canonical copy (with dotless-ı query expansion); the other backends here carry it
     # byte for byte (tests/test_retrieval.py), so edit it there first and copy it over.
     ("tr", os.path.join(AL, "arthur-tr-hukuk-mcp"), "srv_tr",
-     "🇹🇷 Türkiye: içtihat + mevzuat + 24 kurumun kararları + Resmî Gazete"),
+     "🇹🇷 Türkiye: içtihat + mevzuat + 29 kurumun kararları + Resmî Gazete"),
     ("nl", os.path.join(ROOT, "nl-rechtspraak-mcp"), "srv_nl", "🇳🇱 Hollanda — içtihat + mevzuat"),
     ("pl", os.path.join(ROOT, "pl-sejm-mcp"), "srv_pl", "🇵🇱 Polonya — mevzuat"),
     ("at", os.path.join(ROOT, "at-ris-mcp"), "srv_at", "🇦🇹 Avusturya — mevzuat + içtihat"),
@@ -926,7 +926,7 @@ hesaplamayın; cevapta aracın tazelik satırını aynen yazın.
 `status` ve `al_` ArthurLegal Masası araçları bu uca aittir, bir yargı çevresine değil.
 
 TÜRKİYE İÇİN GİRİŞ NOKTASI: karmaşık Türk hukuku sorusunda önce `tr_hukuk_arastirma_rehberi`
-(hangi soru için hangi araç), sonra `tr_kurum_listesi` (24 kurumun filtreleri, canlı mı yerel indeks mi).
+(hangi soru için hangi araç), sonra `tr_kurum_listesi` (29 kurumun filtreleri, canlı mı yerel indeks mi; spor kurumlarında yalnız bağlantı olanlar da).
 
 Bu kozmetik değil: `get_act` alttaki sunucularda altı ayrı şeydir; önek, İspanyol
 sorusunun Fin mevzuatıyla cevaplanmasını engeller.

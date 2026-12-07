@@ -26,7 +26,8 @@ Tool families
 ``uyusmazlik_*``   Uyuşmazlık Mahkemesi                           (live)
 ``mevzuat_*``      kanun … tebliğ, madde ağacı, gerekçe            (Bedesten, live)
 ``resmi_gazete_*`` günlük fihrist + belge                          (live)
-``kurum_karari_*`` 24 kurum (düzenleyici, denetim, disiplin, yasama)  (live + local)
+``kurum_karari_*`` 29 kurum (düzenleyici, denetim, disiplin, yasama, spor) (live + local) + 10 spor kurumu
+                   yalnız bağlantı (resmî sayfa ve neden)
 ``semantik_ara``   yerel indeks: hibrit (BM25 + trigram + vektör)  (local)
 ``status``         hangi kaynak ayakta, indeks ne kadar dolu
 """
@@ -93,8 +94,20 @@ def _kurum(args: Dict[str, Any]) -> sources.Source:
     return src
 
 
+def _baglanti(src: sources.Source, args: Dict[str, Any]) -> Dict[str, Any]:
+    """A link only source (T071): the official pages and the reason, never an empty result list."""
+    merged = dict(args.get("params") or {})
+    merged.update({k: v for k, v in args.items() if k != "params" and v not in (None, "")})
+    out = src.baglanti(merged)
+    out.setdefault("kurum", src.key)
+    out.setdefault("kaynak", src.label)
+    return out
+
+
 def t_kurum_ara(args: Dict[str, Any]) -> Any:
     src = _kurum(args)
+    if src.baglanti is not None and not src.search:
+        return _baglanti(src, args)
     if not src.search and src.crawlable:
         return _yerel_kurum_ara(src, args)
     if not src.search:
@@ -150,6 +163,8 @@ def _tam_metinle(src: sources.Source, out: Dict[str, Any], q: str) -> None:
 
 def t_kurum_getir(args: Dict[str, Any]) -> Any:
     src = _kurum(args)
+    if src.baglanti is not None and not src.get:
+        return _baglanti(src, args)
     if not src.get:
         raise McpError("%s için belge getirme yok (kaynak canlı değil)." % src.key)
     if src.key == "kvkk":
@@ -490,6 +505,15 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      değildir; tarih ve sayı görüş yazısının PDF'inden)
    İçtihadı birleştirme: ibk (Yargıtay ve Danıştay İBK kararlarının Resmî Gazete dizini, yerel indeks) ya da
      resmi_gazete_tara(tur="ibk", date_from, date_to) / resmi_gazete_fihrist(date, tur="ibk")
+   Spor hukuku (devlet kaynağı DEĞİL; her sonuçtaki 'nitelik' ve 'uyari' satırını aktarın):
+     tff_tahkim · tff_pfdk · tff_afdk (TFF kurulları; canlı, dizinsiz: liste son toplantıları gösterir, kişi, kulüp
+       ya da esas no ile arama kurum_karari_getir(kurum, id=<toplantı>, query=<ifade>) ile toplantının içinde;
+       kesinlik için 5894 m. 5 ve m. 6'yı tr_mevzuat_madde_getir ile okuyun, 'dayanak_cagrisi')
+     cas (Spor Tahkim Mahkemesi, 'Recent decisions' sayfası) · fiba_bat (FIBA Basketbol Tahkim Mahkemesi, en yeni
+       kararlar; eskisi PDF adresiyle): yalnız sorulan karar canlı okunur, metin özgün dilde
+     Yalnız bağlantı (karar okunmaz; cevap resmî sayfa ve neden, 'karar yok' DEĞİL): fifa · uefa · isvicre_federal
+       (CAS kararına karşı iptal; OpenCaseLaw.ch ve Fedlex bağlayıcı önerisi) · tff_uck · tff_etik · tff_kulup_lisans
+       · tff_doping · gsb_tahkim · wada · tdmk
    (KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bu sunucuda YOK: resmi uçları buradan güvenilir
    cevap vermiyor; bkz. status)
    Kuruma özel filtreler: kurum_listesi. Metin: kurum_karari_getir(kurum, id)
@@ -685,12 +709,16 @@ def build_tools() -> List[Tool]:
 
 INSTRUCTIONS = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme, protokol, dilekçe veya karar gövdesi dâhil) yazmadan önce tr_mevzuat_madde_getir(number="6769", madde_no="120") ile metnini ve başlığını çekin; yanıttaki citation alanını birebir kullanın ve maddeye yüklediğiniz içeriğin (hakkın sahibi, şart, süre, sonuç) başlık ve metinle örtüştüğünü kontrol edin. Çekilemeyen maddeyi ezberden yazmayın; yerine açıkça "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/" yazın.
 
-arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 24 kurumun kararları + semantik arama).
+arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 29 kurumun kararları + semantik arama).
 
 ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anayasa Mahkemesi · `uyusmazlik_*` ·
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
 kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu, ysk, etik_kurulu, hsk, aihm_ceviri,
-tbmm, ibk, bedk, epdk_sicil, titck, kgk, csgb_tsg) · `semantik_ara` yerel indeks · `status`. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
+tbmm, ibk, bedk, epdk_sicil, titck, kgk, csgb_tsg; spor: tff_tahkim, tff_pfdk, tff_afdk, cas, fiba_bat) · `semantik_ara` yerel indeks · `status`.
+Spor kaynakları devlet kaynağı değildir: her sonuçtaki `nitelik` ve `uyari` satırı aktarılır; TFF kurul kararlarında
+kesinlik 5894 sayılı Kanun m. 5 ve m. 6'dan `tr_mevzuat_madde_getir` ile okunur, ezberden yazılmaz. fifa, uefa,
+isvicre_federal, tff_uck, tff_etik, tff_kulup_lisans, tff_doping, gsb_tahkim, wada, tdmk yalnız bağlantıdır: cevap resmî
+sayfayı ve kararın neden okunmadığını verir, "karar yok" diye yorumlanmaz. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
 kendi nitelemesi ("gayri resmî çeviri") aynen aktarılır, "resmî çeviri" yazılmaz; bağlayıcı metin HUDOC'tadır, sonuçtaki
 `kaynak` satırı aktarılır. `tbmm` yasama belgesidir: yürürlük yalnız Resmî Gazete'den
 okunur, teklif ve rapor yürürlükte değildir, Resmî Gazete'de yayımlanmamış kanun yürürlükte değildir (`yururluk` alanı).
@@ -724,7 +752,10 @@ BEDK https://bedk.adalet.gov.tr/ · EPDK sicili https://www.epdk.gov.tr/Detay/Ic
 TİTCK https://www.titck.gov.tr/mevzuat/liste/genelge · KGK https://www.kgk.gov.tr/DynamicContentDetail/5115/Kurul-Kararlar%C4%B1 ·
 ÇSGB https://www.csgb.gov.tr/cgm/yayinlar/toplu-sozlesme-gorusleri/ ·
 AİHM çevirileri https://inhak.adalet.gov.tr/Home/TumHaberler/3 (bağlayıcı metin https://hudoc.echr.coe.int) · TBMM
-https://www.tbmm.gov.tr/yasama/kanun-teklifleri · İBK kararları Resmî Gazete https://www.resmigazete.gov.tr/. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
+https://www.tbmm.gov.tr/yasama/kanun-teklifleri · İBK kararları Resmî Gazete https://www.resmigazete.gov.tr/ · TFF
+kurulları https://www.tff.org/default.aspx?pageID=445 (PFDK pageID=238, AFDK pageID=623) · CAS
+https://www.tas-cas.org/en/jurisprudence/recent-decisions · FIBA BAT
+https://about.fiba.basketball/en/services/basketball-arbitral-tribunal/bat-awards. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
 
 ALINTI. Her sonuçtaki `citation` alanı birebir kullanılır; esas/karar numarası, tarih ve RG künyesi ezberden
 yazılmaz. `source_url` olmayan belgeler için URL uydurulmaz. Özelge bağlayıcı değildir. Karar listeleri metin
