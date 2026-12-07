@@ -1,0 +1,56 @@
+"""T088 yabancı resmî kaynak arka uçları: ortak istemci kopyaları aynı, ağa yalnız o istemci çıkar.
+
+``canli_kaynak.py``'nin asıl kopyası ``it-normattiva-mcp``'dedir; öteki arka uçlardaki kopyalar bayt bayt aynı
+olmalı (mcpcore.py gibi). Arka ucun kendi modülleri ağa doğrudan çıkmaz: her istek ``canli_kaynak.istek`` üzerinden
+``arthur-tr-hukuk-mcp/sinir.py`` sınır katmanından geçer.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASIL = os.path.join(ROOT, "it-normattiva-mcp", "canli_kaynak.py")
+ARKA_UCLAR = ("it-normattiva-mcp", "echr-hudoc-mcp", "cz-esbirka-mcp", "kz-adilet-mcp", "il-knesset-mcp")
+_AG = re.compile(r"\b(urllib\.request|http\.client|requests|httpx|socket|urlopen|aiohttp)\b")
+
+
+class KopyaTest(unittest.TestCase):
+    def test_kopyalar_ayni(self) -> None:
+        with open(ASIL, "rb") as fh:
+            asil = fh.read()
+        bulunan = []
+        for ad in sorted(os.listdir(ROOT)):
+            kopya = os.path.join(ROOT, ad, "canli_kaynak.py")
+            if os.path.isfile(kopya):
+                bulunan.append(ad)
+                with open(kopya, "rb") as fh:
+                    self.assertEqual(fh.read(), asil, "%s/canli_kaynak.py asıl kopyadan farklı" % ad)
+        self.assertEqual(sorted(bulunan), sorted(ARKA_UCLAR))
+
+    def test_ag_yalniz_canli_kaynaktan(self) -> None:
+        for ad in ARKA_UCLAR:
+            dizin = os.path.join(ROOT, ad)
+            for dosya in sorted(os.listdir(dizin)):
+                if not dosya.endswith(".py") or dosya in ("canli_kaynak.py", "mcpcore.py"):
+                    continue
+                with open(os.path.join(dizin, dosya), encoding="utf-8") as fh:
+                    kod = fh.read()
+                self.assertIsNone(_AG.search(kod), "%s/%s ağa canli_kaynak dışından çıkıyor" % (ad, dosya))
+                if dosya != "server.py":
+                    self.assertIn("import canli_kaynak as ck", kod, "%s/%s" % (ad, dosya))
+
+    def test_aihm_araclari_birbirini_adiyla_anar(self) -> None:
+        with open(os.path.join(ROOT, "arthur-tr-hukuk-mcp", "server.py"), encoding="utf-8") as fh:
+            tr = fh.read()
+        with open(os.path.join(ROOT, "echr-hudoc-mcp", "server.py"), encoding="utf-8") as fh:
+            echr = fh.read()
+        for ad in ("echr_search", "echr_get_document"):
+            self.assertIn(ad, tr)
+        self.assertIn('tr_kurum_karari_ara(kurum=\\"aihm_ceviri\\")', echr)
+
+
+if __name__ == "__main__":
+    unittest.main()
