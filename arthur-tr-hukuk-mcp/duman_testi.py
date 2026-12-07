@@ -9,6 +9,10 @@ görmek. Her kaynak için sonuç şu sınıflardan biridir:
               kaynağın Http(...) çağrısına allowed_domains (net.py).
   ERISIM      zaman aşımı, bağlantı hatası, 5xx: kurum o an erişilemez (tekrar dene)
   BOS         arama hiç sonuç döndürmedi (sorgu ya da sayfa yapısı değişmiş olabilir)
+  TARANMIS    arama sonuç verdi, getir PDF'i kurumun adresinden indirdi ama belge taranmış
+              (error_code SCANNED_PDF): araç tasarlandığı cevabı verdi, kaynak sağlam. Kurumun
+              en yeni belgesi taranmışsa her gün böyle döner; alarm değildir. Aynı koşuda en az
+              TARANMIS_ESIGI kaynak taranmış dönerse PDF okuyucu bozulmuş olabilir: hepsi HATA olur.
   HATA        diğer her şey
 
 Yalnız standart kütüphane; kaynak başına iki istek, sırayla. Sorgu metinleri sabit ve
@@ -18,7 +22,7 @@ genel; kişisel veri içermez.
   python duman_testi.py --url http://127.0.0.1:8000/mcp            # arka uç tek başına
   python duman_testi.py ... --json sonuc.json
 
-Çıkış kodu: hepsi TAMAM ise 0; yalnız ERISIM varsa 2; ADRES, BOS ya da HATA varsa 1.
+Çıkış kodu: hepsi TAMAM (ya da TARANMIS) ise 0; yalnız ERISIM varsa 2; ADRES, BOS ya da HATA varsa 1.
 Günlük koşuda sonuçtan issue açan adım: duman_nobetci.py.
 """
 
@@ -34,6 +38,8 @@ import urllib.request
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 ZAMAN_ASIMI = 200.0
+# Bir koşuda bu kadar kaynak taranmış PDF dönerse tek tek belge değil okuyucu şüphelidir.
+TARANMIS_ESIGI = 3
 
 
 class Istemci:
@@ -155,7 +161,9 @@ def kontrol_et(istemci: Istemci, k: Kontrol) -> Dict[str, Any]:
             satir.update(sinif="BOS", adim="arama")
             return satir
         metin = istemci.cagir(getir, getir_arg(sonuc, ilk or {}))
-        if metin.get("error"):
+        if metin.get("error_code") == "SCANNED_PDF":
+            satir.update(sinif="TARANMIS", adim="getir", ayrinti=str(metin.get("error", ""))[:300])
+        elif metin.get("error"):
             satir.update(sinif=_sinif(str(metin["error"])), adim="getir", ayrinti=str(metin["error"])[:300])
         else:
             satir.update(sinif="TAMAM", adim="getir")
@@ -166,6 +174,17 @@ def kontrol_et(istemci: Istemci, k: Kontrol) -> Dict[str, Any]:
     finally:
         satir["sure_sn"] = round(time.monotonic() - bas, 1)
     return satir
+
+
+def taranmis_esigi(satirlar: List[Dict[str, Any]]) -> None:
+    """Tek kaynakta taranmış belge olağandır; TARANMIS_ESIGI kaynakta birden olursa PDF okuyucu şüphelidir."""
+    taranmis = [s for s in satirlar if s.get("sinif") == "TARANMIS"]
+    if len(taranmis) < TARANMIS_ESIGI:
+        return
+    for s in taranmis:
+        s.update(sinif="HATA", ayrinti="%d kaynakta taranmış PDF: PDF okuyucu (pypdf) bozulmuş olabilir. %s"
+                 % (len(taranmis), s.get("ayrinti", "")))
+        print("%-15s %-8s (TARANMIS eşiği aşıldı)" % (s["kaynak"], "HATA"), flush=True)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -182,7 +201,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             continue
         s = kontrol_et(istemci, k)
         satirlar.append(s)
-        print("%-15s %-7s %6.1fs  %s" % (s["kaynak"], s["sinif"], s["sure_sn"], s.get("ayrinti", "")), flush=True)
+        print("%-15s %-8s %6.1fs  %s" % (s["kaynak"], s["sinif"], s["sure_sn"], s.get("ayrinti", "")), flush=True)
+    taranmis_esigi(satirlar)
     if a.json:
         with open(a.json, "w", encoding="utf-8") as f:
             json.dump({"url": a.url, "zaman": datetime.datetime.now(datetime.timezone.utc).isoformat(),

@@ -247,6 +247,33 @@ class Builder(unittest.TestCase):
         self.assertFalse(os.path.exists(self.f.target + ".yeni"))
         self.assertTrue(self.f.index.ready())
 
+    def test_refresh_name_does_not_reuse_a_published_name(self):
+        # gunluk writes to an empty folder; the published files (veri/ek) already hold this day's name
+        out = tempfile.mkdtemp()
+        try:
+            taban = os.path.join(out, "bos.db")
+            fr_dila_dizin.is_db(taban).close()
+            yazilan = fr_dila_dizin.ek_yaz(self.f.work, os.path.join(out, "ek"), taban=taban, tarih="2026-12-07",
+                                           log=quiet, dolu=["2026-12-07.jsonl.gz", "2026-12-07-2.jsonl.gz"])
+            self.assertEqual([os.path.basename(y) for y in yazilan], ["2026-12-07-3.jsonl.gz"])
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
+
+    def test_refresh_without_new_deltas_writes_nothing(self):
+        out = tempfile.mkdtemp()
+        indir, bosluk = fr_dila_dizin.indir, fr_dila_dizin.bosluk_var
+        fr_dila_dizin.indir = lambda fon, klasor, sonra="", tam=False: iter(())   # no request to DILA
+        fr_dila_dizin.bosluk_var = lambda fon, sonra: False
+        try:
+            kod = fr_dila_dizin.gunluk(self.f.ek, os.path.join(out, "indir"), os.path.join(out, "cikti"),
+                                       tarih="2026-12-08")
+            self.assertEqual(kod, 0)
+            self.assertFalse(os.listdir(os.path.join(out, "cikti")) if os.path.isdir(os.path.join(out, "cikti"))
+                             else [])
+        finally:
+            fr_dila_dizin.indir, fr_dila_dizin.bosluk_var = indir, bosluk
+            shutil.rmtree(out, ignore_errors=True)
+
     def test_split_update_files_build_the_same_index(self):
         g = Fixture(ek_target=600)                             # a few documents per file
         try:

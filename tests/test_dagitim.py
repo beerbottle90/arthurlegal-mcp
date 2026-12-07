@@ -343,6 +343,22 @@ class ScanWorkflowTest(unittest.TestCase):
         self.assertNotIn("secrets.", metin)
         for blok in (yaz, tetikle):
             self.assertNotIn("ek_tarama.py", blok)        # kaynak siteleri işleyen kod yazma yetkisiyle koşmaz
+            self.assertNotIn("fr_dila_dizin.py", blok)    # DILA arşivlerini işleyen kod da (T092)
+        fransa = _is(metin, "fransa")
+        self.assertIn("permissions:\n      contents: read\n", fransa)
+        self.assertNotIn("write", fransa)
+        self.assertIn("persist-credentials: false", fransa)
+        self.assertIn("fr_dila_dizin.py gunluk", fransa)
+
+    def test_france_refresh_writes_through_the_same_gate(self) -> None:
+        metin = _akis(TARAMA)
+        yaz = _is(metin, "yaz")
+        self.assertIn("needs: [tara, fransa]", yaz)
+        self.assertIn('python kod/indeks_ek.py dogrula --ad "$ad" "$RUNNER_TEMP/fr-ek/$f"', yaz)
+        self.assertIn("needs.yaz.result == 'success'", _is(metin, "tetikle"))
+        # Fransa'yı seçmek TR kurum listesine gitmez; yalnız Fransa koşusu "secim" taşır (denetim atlar).
+        self.assertIn("grep -vx 'fr'", _is(metin, "tara"))
+        self.assertIn('"secim": ["fr"]', _is(metin, "tara"))
 
     def test_writes_only_from_master_to_the_data_branch(self) -> None:
         metin = _akis(TARAMA)

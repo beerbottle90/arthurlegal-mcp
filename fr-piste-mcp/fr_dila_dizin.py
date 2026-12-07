@@ -346,8 +346,10 @@ def _durum_yaz(db: sqlite3.Connection, degerler: Dict[str, str]) -> None:
 # Update files
 # --------------------------------------------------------------------------- #
 def ek_yaz(yeni: str, klasor: str, taban: Optional[str] = None, tarih: Optional[str] = None,
-           log=print) -> List[str]:
-    """The documents that differ from the base as update files in ``klasor``; returns the paths written."""
+           log=print, dolu: Sequence[str] = ()) -> List[str]:
+    """The documents that differ from the base as update files in ``klasor``; returns the paths written.
+    ``dolu``: names already taken elsewhere (the published update files), so a refresh written to an empty
+    folder on the same day as an earlier file gets the next free name instead of overwriting it."""
     tarih = tarih or time.strftime("%Y-%m-%d", time.gmtime())
     gecici = None
     if not taban:
@@ -380,7 +382,7 @@ def ek_yaz(yeni: str, klasor: str, taban: Optional[str] = None, tarih: Optional[
     gruplar.append(parca)
     while gruplar:
         grup = gruplar.pop(0)
-        ad = indeks_ek.sonraki_ad(os.listdir(klasor), tarih)
+        ad = indeks_ek.sonraki_ad(list(os.listdir(klasor)) + [os.path.basename(x) for x in dolu], tarih)
         yol = os.path.join(klasor, ad)
         yeni_n = sum(1 for b in grup if b["ref"] not in taban_refler)
         indeks_ek.dosya_yaz(yol, dict(baslik, yeni=yeni_n, degisen=len(grup) - yeni_n), grup)
@@ -523,7 +525,7 @@ def gunluk(ek_klasoru: str, klasor: str, cikti: str, tarih: Optional[str] = None
         # The folders were listed just now: that is the check date the server counts staleness from.
         _durum_yaz(db, {"last_crawl": _simdi()})
         db.close()
-        ek_yaz(yeni, cikti, taban=taban, tarih=tarih)
+        ek_yaz(yeni, cikti, taban=taban, tarih=tarih, dolu=os.listdir(ek_klasoru))
         return 0
     finally:
         shutil.rmtree(calisma, ignore_errors=True)

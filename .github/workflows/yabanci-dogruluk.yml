@@ -9,6 +9,12 @@
 # kayıt dönerse iş kırmızı olur ve günlük koşuda (yalnız master) düşen her kalem için tek issue açılır.
 # Her istek ağ geçidinin sınır katmanından geçer (arthur-tr-hukuk-mcp/sinir.py); kalem başına bir iki istek.
 # Fly'a ve canlı uygulamaya dokunmaz.
+#
+# İkinci iş Fransa'dır (T092): fr_ araçları DILA açık veri dizininden cevap verir ve dizinin gömülü kopyası yoktur.
+# İş, Fly açılışındaki gibi dizini veri/ek dalındaki fr-piste-mcp eklerinden kurar (~30 sn) ve
+# fr-piste-mcp/arama_kalemleri.json kalemlerini --yerel-indeks ile ölçer. DILA'ya ya da Légifrance'a istek atmaz
+# (PISTE kimliği yok, sır yok); düşen kalem kırmızıdır ve günlük koşuda tek issue açar. Dal yoksa ya da dizin
+# kurulamazsa iş kırmızıdır: açılıştaki dizin de kurulamaz demektir.
 
 name: Yabancı kaynak doğruluğu
 
@@ -23,6 +29,8 @@ on:
       - "cz-esbirka-mcp/**"
       - "kz-adilet-mcp/**"
       - "il-knesset-mcp/**"
+      - "fr-piste-mcp/**"
+      - "indeks_ek.py"
       - "kalite/yabanci_arama_kalemleri.json"
       - "arthur-tr-hukuk-mcp/arama_dogrulugu.py"
       - ".github/workflows/yabanci-dogruluk.yml"
@@ -107,3 +115,75 @@ jobs:
       - name: Sunucu günlüğü (hata olursa)
         if: failure()
         run: tail -200 "$RUNNER_TEMP/sunucu.log"
+
+  fransa:
+    name: Bilinen sorularda doğru kayıt (Fransa DILA dizini)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write # yalnız günlük koşuda düşen kalem için issue
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+
+      - name: Fransa ekleri (veri/ek) ve dizin
+        run: |
+          python .github/dagitim/ek_getir.py --hedef "$GITHUB_WORKSPACE" --gerekli
+          cd fr-piste-mcp
+          [ -d ek ] || { echo "::error::veri/ek dalında fr-piste-mcp/ek yok"; exit 1; }
+          python fr_dila.py build --ek ek --target data/index.db
+
+      - name: Fransa arka ucunu başlat (127.0.0.1:8096)
+        working-directory: fr-piste-mcp
+        run: |
+          python server.py --transport http --host 127.0.0.1 --port 8096 > "$RUNNER_TEMP/fr-sunucu.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if python -c "import socket; socket.create_connection(('127.0.0.1', 8096), 1)" 2>/dev/null; then
+              echo "sunucu hazır"; exit 0
+            fi
+            sleep 1
+          done
+          echo "sunucu 60 sn içinde açılmadı"; cat "$RUNNER_TEMP/fr-sunucu.log"; exit 1
+
+      - name: Doğruluk
+        id: test
+        working-directory: arthur-tr-hukuk-mcp
+        run: |
+          set +e
+          python arama_dogrulugu.py --url http://127.0.0.1:8096/mcp --kalemler ../fr-piste-mcp/arama_kalemleri.json             --yerel-indeks --json "$RUNNER_TEMP/fransa.json"
+          kod=$?
+          {
+            echo "## Fransa DILA dizini doğruluğu"
+            echo
+            echo '```json'
+            cat "$RUNNER_TEMP/fransa.json" 2>/dev/null || echo "sonuç dosyası yok"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $kod
+
+      - name: Issue (düşen kalem başına)
+        if: failure() && steps.test.outcome == 'failure' && github.event_name == 'schedule' && github.ref == 'refs/heads/master'
+        working-directory: arthur-tr-hukuk-mcp
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KOSU: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          idler=$(python -c "import json,sys; print(' '.join(s['id'] for s in json.load(open(sys.argv[1], encoding='utf-8'))['sonuclar'] if s['sinif'] in ('KALDI', 'HATA', 'ERISIM')))" "$RUNNER_TEMP/fransa.json")
+          for id in $idler; do
+            baslik="Fransa dizini doğruluğu düştü: $id"
+            if gh issue list --state open --search "\"$baslik\" in:title" --json title --jq '.[].title' | grep -Fxq "$baslik"; then
+              echo "açık issue var: $baslik"; continue
+            fi
+            gh issue create --title "$baslik"               --body "$(python arama_dogrulugu.py --json "$RUNNER_TEMP/fransa.json" --issue-govdesi "$id" --kosu "$KOSU")"
+          done
+
+      - name: Sunucu günlüğü (hata olursa)
+        if: failure()
+        run: tail -200 "$RUNNER_TEMP/fr-sunucu.log"

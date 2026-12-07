@@ -17,10 +17,17 @@
 #   yaz       contents: write (+ actions: read, eseri indirmek için). Eki ve kaydı master'daki kodla denetler,
 #             veri/ek dalına commit'ler. master'a hiçbir şey yazılmaz (korumalı; GITHUB_TOKEN'la push yeni iş de
 #             tetiklemez).
+#   fransa    contents: read. Fransa DILA dizininin yenilemesi (T092, fr_dila_dizin.py gunluk): veri/ek dalındaki
+#             fr-piste-mcp ekleriyle tabanı kurar, DILA'nın tabandan sonra yayımladığı günlük deltaları indirir
+#             (sinir.py: en az 2 sn, tek istek, günlük sınır, Retry-After, 3 hatada dur) ve tek yeni ek yazar. DILA
+#             yeni tam döküm yayımlayıp aradaki deltaları kaldırdıysa (çıkış 2) iş kırmızı biter: dizin elle tam
+#             dökümden yeniden kurulur (fr-piste-mcp/README). Sunucu Fransa dizinini 10 günden eski görünce uyarır;
+#             haftada iki koşu bu eşiğin altında kalır. TR taraması bu işe bağlı değil, biri düşerse öteki yazılır.
 #   tetikle   actions: write. Fly dağıtımını workflow_dispatch ile başlatır; dağıtım daldaki ekleri imaja alır.
 # Yalnız master'da yazar ve tetikler. Elle "kuru" seçilirse yalnız tarar ve raporlar. Elle "kurum" verilirse
 # (ör. bedk ya da titck,csgb_tsg) yalnız o kurumlar taranır, yazılır ve dağıtılır: yeni eklenen kurum bütün turu
 # (~1 saat, ~200 ile 500 istek) beklemeden birkaç dakikada aranabilir olur (T087: BEDK'nin payı iki istekti).
+# "fr" adı Fransa işidir (ör. "fr" yalnız Fransa; "bedk,fr" ikisi); TR listesine gitmez.
 # Seçili koşunun özetinde "secim" alanı durur; haftalık denetim "secim" alanı boş olan son koşuyu okur. Dal push'unda koşmaz: her
 # koşu kurum sitelerine ~160 istek atar. (10.11.2026'da bir kez dal push'uyla kuru denendi: GitHub makinelerinden
 # yedi kurumun yedisi cevap verdi, 163 istek, hata yok.)
@@ -94,7 +101,15 @@ jobs:
           PYTHONIOENCODING: utf-8
           # Girdi kabuğa ortam değişkeniyle ve tırnak içinde geçer; geçerli adları ek_tarama.py planla denetler.
           KURUM: ${{ inputs.kurum }}
-        run: python arthur-tr-hukuk-mcp/ek_tarama.py tara --veri "$RUNNER_TEMP/veri" --cikti "$RUNNER_TEMP/cikti" $KURU --kurum "$KURUM"
+        run: |
+          tr_kurum=$(printf '%s' "$KURUM" | tr -d ' ' | tr ',' '\n' | grep -vx 'fr' | paste -sd, - || true)
+          if [ -n "$KURUM" ] && [ -z "$tr_kurum" ]; then
+            echo "Yalnız Fransa seçildi: TR kurum taraması atlandı."
+            echo '::notice title=kurum-tarama-ozet::{"secim": ["fr"], "belge": 0}'
+            echo "belge=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python arthur-tr-hukuk-mcp/ek_tarama.py tara --veri "$RUNNER_TEMP/veri" --cikti "$RUNNER_TEMP/cikti" $KURU --kurum "$tr_kurum"
 
       - name: Ek ve kayıt (eser)
         if: env.KURU == '' && steps.tara.outputs.belge != '0' && steps.tara.outputs.belge != ''
@@ -105,12 +120,73 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  fransa:
+    name: Fransa (DILA)
+    # Zamanlı koşu ve kurum seçilmemiş elle koşu: her zaman; seçili koşu: yalnız listede "fr" varsa.
+    if: ${{ !inputs.kurum || contains(inputs.kurum, 'fr') }}
+    runs-on: ubuntu-latest
+    # Taban 31 ekten kurulur (iş istasyonunda ~1 dk), deltalar birkaç dakika; 60 dk geniş pay.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      KURU: ${{ (github.event_name == 'push' || inputs.kuru || github.ref != 'refs/heads/master') && '1' || '' }}
+    outputs:
+      dosyalar: ${{ steps.gunluk.outputs.dosyalar }}
+      veri_sha: ${{ steps.veri.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+
+      - name: Veri dalı (yayımlanmış Fransa ekleri)
+        id: veri
+        run: python .github/dagitim/ek_getir.py --hedef "$RUNNER_TEMP/veri" --gerekli
+
+      - name: DILA günlük yenileme
+        id: gunluk
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          ek="$RUNNER_TEMP/veri/fr-piste-mcp/ek"
+          cikti="$RUNNER_TEMP/fr-cikti/fr-piste-mcp/ek"
+          [ -d "$ek" ] || { echo "::error::veri/ek dalında fr-piste-mcp/ek yok: önce tam döküm (fr_dila_dizin.py isle, ek)"; exit 1; }
+          set +e
+          python fr-piste-mcp/fr_dila_dizin.py gunluk --ek-klasor "$ek" --klasor "$RUNNER_TEMP/fr-indir" --cikti "$cikti"
+          kod=$?
+          set -e
+          if [ "$kod" -eq 2 ]; then
+            echo "::error::DILA yeni tam döküm yayımladı ya da taban eksik: Fransa dizini elle tam dökümden yeniden kurulmalı (fr-piste-mcp/README)."
+            exit 1
+          fi
+          [ "$kod" -eq 0 ] || exit "$kod"
+          dosyalar=""
+          [ -d "$cikti" ] && dosyalar=$(ls "$cikti" | paste -sd' ' -)
+          echo "dosyalar=$dosyalar" >> "$GITHUB_OUTPUT"
+          echo "::notice title=fr-dila-ozet::{\"dosyalar\": \"$dosyalar\", \"kuru\": \"$KURU\"}"
+          echo "Fransa DILA: ${dosyalar:-değişen belge yok}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fransa eki (eser)
+        if: env.KURU == '' && steps.gunluk.outputs.dosyalar != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: fr-ek
+          path: ${{ runner.temp }}/fr-cikti/fr-piste-mcp/ek/
+          retention-days: 7
+          if-no-files-found: error
+
   yaz:
     name: Veri dalına yaz
-    needs: tara
+    needs: [tara, fransa]
+    # TR ve Fransa birbirini beklemez: hangisi başarıyla yeni ek ürettiyse o yazılır (tek commit, tek dağıtım).
     if: >-
-      github.ref == 'refs/heads/master' && github.event_name != 'push' && !inputs.kuru &&
-      needs.tara.outputs.belge != '0' && needs.tara.outputs.belge != ''
+      always() && github.ref == 'refs/heads/master' && github.event_name != 'push' && !inputs.kuru && (
+        (needs.tara.result == 'success' && needs.tara.outputs.belge != '0' && needs.tara.outputs.belge != '') ||
+        (needs.fransa.result == 'success' && needs.fransa.outputs.dosyalar != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -133,37 +209,69 @@ jobs:
           path: veri
 
       - name: Taramanın eseri
+        if: needs.tara.result == 'success' && needs.tara.outputs.belge != '0' && needs.tara.outputs.belge != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n kurum-ek -D "$RUNNER_TEMP/ek"
 
+      - name: Fransa eseri
+        if: needs.fransa.result == 'success' && needs.fransa.outputs.dosyalar != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n fr-ek -D "$RUNNER_TEMP/fr-ek"
+
       - name: Denetle, commit'le, gönder
         env:
+          TR: ${{ needs.tara.result == 'success' && needs.tara.outputs.belge != '0' && needs.tara.outputs.belge != '' && '1' || '' }}
           DOSYA: ${{ needs.tara.outputs.dosya }}
           BELGE: ${{ needs.tara.outputs.belge }}
           BEKLENEN: ${{ needs.tara.outputs.veri_sha }}
+          FR_DOSYALAR: ${{ needs.fransa.result == 'success' && needs.fransa.outputs.dosyalar || '' }}
+          FR_BEKLENEN: ${{ needs.fransa.outputs.veri_sha }}
         run: |
           set -euo pipefail
-          ad=arthur-tr-hukuk-mcp
-          [[ "$DOSYA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(-[1-9][0-9]{0,2})?\.jsonl\.gz$ ]] \
-            || { echo "::error::beklenmeyen ek adı"; exit 1; }
-          [ "$(git -C veri rev-parse HEAD)" = "$BEKLENEN" ] \
-            || { echo "::error::veri/ek bu koşu sırasında ilerledi; bu ek yazılmadı, sonraki koşu yeniden bulur"; exit 1; }
-          python kod/indeks_ek.py dogrula --ad "$ad" "$RUNNER_TEMP/ek/$DOSYA" "$RUNNER_TEMP/ek/kayit.json.gz"
-          hedef="veri/$ad/ek"
-          [ ! -e "$hedef/$DOSYA" ] || { echo "::error::$DOSYA veri dalında zaten var: ekler bir kez yazılır"; exit 1; }
-          mkdir -p "$hedef"
-          install -m 644 "$RUNNER_TEMP/ek/$DOSYA" "$hedef/$DOSYA"
-          install -m 644 "$RUNNER_TEMP/ek/kayit.json.gz" "$hedef/kayit.json.gz"
-          git -C veri add -- "$ad/ek/$DOSYA" "$ad/ek/kayit.json.gz"
+          ad_kalibi='^[0-9]{4}-[0-9]{2}-[0-9]{2}(-[1-9][0-9]{0,2})?\.jsonl\.gz$'
+          bas="$(git -C veri rev-parse HEAD)"
+          mesaj=()
+          if [ -n "$TR" ]; then
+            ad=arthur-tr-hukuk-mcp
+            [[ "$DOSYA" =~ $ad_kalibi ]] || { echo "::error::beklenmeyen ek adı"; exit 1; }
+            [ "$bas" = "$BEKLENEN" ] \
+              || { echo "::error::veri/ek bu koşu sırasında ilerledi; bu ek yazılmadı, sonraki koşu yeniden bulur"; exit 1; }
+            python kod/indeks_ek.py dogrula --ad "$ad" "$RUNNER_TEMP/ek/$DOSYA" "$RUNNER_TEMP/ek/kayit.json.gz"
+            hedef="veri/$ad/ek"
+            [ ! -e "$hedef/$DOSYA" ] || { echo "::error::$DOSYA veri dalında zaten var: ekler bir kez yazılır"; exit 1; }
+            mkdir -p "$hedef"
+            install -m 644 "$RUNNER_TEMP/ek/$DOSYA" "$hedef/$DOSYA"
+            install -m 644 "$RUNNER_TEMP/ek/kayit.json.gz" "$hedef/kayit.json.gz"
+            git -C veri add -- "$ad/ek/$DOSYA" "$ad/ek/kayit.json.gz"
+            mesaj+=("Kurum kararları: $DOSYA ($BELGE belge)")
+          fi
+          if [ -n "$FR_DOSYALAR" ]; then
+            ad=fr-piste-mcp
+            [ "$bas" = "$FR_BEKLENEN" ] \
+              || { echo "::error::veri/ek Fransa yenilemesi sırasında ilerledi; Fransa eki yazılmadı, sonraki koşu yeniden yazar"; exit 1; }
+            hedef="veri/$ad/ek"
+            mkdir -p "$hedef"
+            for f in $FR_DOSYALAR; do
+              [[ "$f" =~ $ad_kalibi ]] || { echo "::error::beklenmeyen Fransa ek adı"; exit 1; }
+              python kod/indeks_ek.py dogrula --ad "$ad" "$RUNNER_TEMP/fr-ek/$f"
+              [ ! -e "$hedef/$f" ] || { echo "::error::$f veri dalında zaten var: ekler bir kez yazılır"; exit 1; }
+              install -m 644 "$RUNNER_TEMP/fr-ek/$f" "$hedef/$f"
+              git -C veri add -- "$ad/ek/$f"
+            done
+            mesaj+=("Fransa DILA: $FR_DOSYALAR")
+          fi
+          [ "${#mesaj[@]}" -gt 0 ] || { echo "yazılacak ek yok"; exit 0; }
           git -C veri -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Kurum kararları: $DOSYA ($BELGE belge)"
+            commit -q -m "$(printf '%s; ' "${mesaj[@]}" | sed 's/; $//')"
           git -C veri push origin HEAD:refs/heads/veri/ek
 
   tetikle:
     name: Fly dağıtımını başlat
     needs: yaz
+    if: ${{ always() && needs.yaz.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

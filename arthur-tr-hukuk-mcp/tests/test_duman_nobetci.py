@@ -116,3 +116,66 @@ class Kontroller(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _SahteIstemci:
+    """Arama bir sonuç, getir verilen cevabı döndürür; ağ yok."""
+
+    def __init__(self, getir_cevabi):
+        self.getir_cevabi = getir_cevabi
+
+    def cagir(self, ad, argumanlar):
+        if ad.endswith("_ara"):
+            return {"results": [{"id": "1"}], "items": [{"id": "1"}]}
+        return self.getir_cevabi
+
+
+def _kontrol(ad):
+    return next(k for k in duman_testi.KONTROLLER if k[0] == ad)
+
+
+class TaranmisSinifi(unittest.TestCase):
+    """Etik Kurulu ve TBMM'nin en yeni belgesi taranmış PDF olunca araç SCANNED_PDF verir: bu kaynak hatası değil."""
+
+    TARANMIS = {"error": "Kamu Görevlileri Etik Kurulu belgesinin PDF'inde metin katmanı yok (taranmış belge); "
+                         "sunucu OCR yapmaz.", "error_code": "SCANNED_PDF", "unavailable": True}
+
+    def test_taranmis_pdf_alarm_degil(self):
+        satir = duman_testi.kontrol_et(_SahteIstemci(self.TARANMIS), _kontrol("etik_kurulu"))
+        self.assertEqual(satir["sinif"], "TARANMIS")
+        ac, durum = nobetci.planla({"zaman": "2026-12-07", "sonuclar": [satir]}, {}, [])
+        self.assertEqual(ac, [])
+        self.assertEqual(durum["erisilemeyen_gunler"], {})
+
+    def test_baska_getir_hatasi_hala_hata(self):
+        satir = duman_testi.kontrol_et(_SahteIstemci({"error": "beklenmeyen yapı", "error_code": "PARSE"}),
+                                       _kontrol("tbmm"))
+        self.assertEqual(satir["sinif"], "HATA")
+
+    def test_504_erisim(self):
+        satir = duman_testi.kontrol_et(_SahteIstemci({"error": "HTTP 504 from https://www.ysk.gov.tr/x"}),
+                                       _kontrol("ysk"))
+        self.assertEqual(satir["sinif"], "ERISIM")
+
+    def test_cok_kaynakta_taranmis_okuyucu_suphesi(self):
+        satirlar = [{"kaynak": k, "sinif": "TARANMIS"} for k in ("a", "b", "c")]
+        with redirect_stdout(io.StringIO()):
+            duman_testi.taranmis_esigi(satirlar)
+        self.assertEqual({s["sinif"] for s in satirlar}, {"HATA"})
+        iki = [{"kaynak": k, "sinif": "TARANMIS"} for k in ("a", "b")]
+        duman_testi.taranmis_esigi(iki)
+        self.assertEqual({s["sinif"] for s in iki}, {"TARANMIS"})
+
+    def test_cikis_kodu(self):
+        def kos(siniflar):
+            orijinal = duman_testi.kontrol_et
+            sira = iter(siniflar)
+            duman_testi.kontrol_et = lambda i, k: {"kaynak": k[0], "sinif": next(sira, "TAMAM"), "sure_sn": 0.0}
+            try:
+                with redirect_stdout(io.StringIO()):
+                    return duman_testi.main(["--url", "http://127.0.0.1:9/mcp"])
+            finally:
+                duman_testi.kontrol_et = orijinal
+        self.assertEqual(kos(["TARANMIS", "TARANMIS"]), 0)
+        self.assertEqual(kos(["TARANMIS", "ERISIM"]), 2)
+        self.assertEqual(kos(["TARANMIS", "TARANMIS", "TARANMIS"]), 1)
