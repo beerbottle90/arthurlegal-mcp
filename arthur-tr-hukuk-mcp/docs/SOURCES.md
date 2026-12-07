@@ -531,7 +531,12 @@ read (T3 says so).
 
 **KGK**. The decisions page and its group pages are server rendered; the search reads the entry page, the four
 groups and at most 15 subpages one level below (about 30 s at 2 s per request on the first search, then a
-12 hour cache) and searches titles. A `get` never walks the tree: a KGK PDF is one request, a decision published
+12 hour cache) and searches titles. One call reads the tree for at most 60 s (T087 G1, 2026-12-07: the site
+accepted the connection and sent nothing, and the caller's timeout ran out before K2): a page's timeout fits the
+time left (at most 30 s), no page is asked for with less than 10 s left, and the next search goes on from the
+first page not read, so a page is asked for once per 12 hour round (a subpage that fails gets one more try in a
+later call). A partial list says so (`eksik`, `okunmayan_sayfa`, K4 and the UYARI line) and never answers "no
+decision"; a site that does not answer gets K2 within the 60 s. A `get` never walks the tree: a KGK PDF is one request, a decision published
 in the Gazette is not fetched at all and is sent to `resmi_gazete_getir` (K3). No local index: the list is small,
 titles carry the subject and the full text is one `get` away.
 

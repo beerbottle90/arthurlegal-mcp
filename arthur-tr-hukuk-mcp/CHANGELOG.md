@@ -2,6 +2,16 @@
 
 ## Yayımlanmamış
 
+### KGK aramasına süre sınırı (T087 G1)
+
+- `kurum_karari_ara(kurum="kgk")`: Kurul kararları ağacını okuma bir çağrıda en çok 60 sn sürer. Sayfanın zaman aşımı
+  kalan süreye sığar (en çok 30 sn), yeniden deneme yalnız iki deneme sığarsa gider, 10 sn'den az süreyle istek
+  gönderilmez. Site cevap vermezse K2 (UYARI satırı) bu süre içinde döner. Ağaç yarıda kalırsa sonraki arama kaldığı
+  yerden devam eder: bir sayfa on iki saatlik turda iki kez istenmez, iki grupta geçen alt sayfa bir kez istenir. Liste
+  eksikken cevap bunu söyler (`eksik`, `okunmayan_sayfa`, üç dilde K4 ve UYARI satırı); eşleşme yoksa "karar yok"
+  değil erişim hatası döner. Sınırlar ve kaynak satırı değişmedi. Ağsız test `tests/test_kgk_sure.py` (cevap vermeyen
+  yerel sunucu ve sahte saat).
+
 ### Kamu İhale Kurumu, yalnız bağlantı (T093)
 
 - `kurum_karari_ara(kurum="kik")` ve `kurum_karari_getir(kurum="kik")`: Kamu İhale Kurumu yalnız bağlantı kaynağı
