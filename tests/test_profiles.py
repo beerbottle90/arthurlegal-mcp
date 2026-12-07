@@ -146,7 +146,7 @@ class DirectoryProfile(unittest.TestCase):
         self.assertNotIn("build", server._t_status({}))   # local: nothing hosted to describe
 
     def test_directory_instructions_describe_rather_than_direct(self):
-        self.assertTrue(DIRECTORY_TEXT.startswith("ArthurLegal MCP: read-only"))
+        self.assertTrue(DIRECTORY_TEXT.startswith("Arthur MCP: read-only"))
         self.assertNotIn("MADDE ATFI KURALI", DIRECTORY_TEXT)
         self.assertNotIn("tkgm", DIRECTORY_TEXT.lower())
         self.assertNotIn("hesap_", DIRECTORY_TEXT)
@@ -230,7 +230,7 @@ class HttpRoutes(unittest.TestCase):
         self.assertTrue(all("annotations" in t for t in directory))
         init = self.post(server.DIRECTORY_PATH + "/", "initialize",
                          {"protocolVersion": "2025-06-18"})
-        self.assertTrue(init["instructions"].startswith("ArthurLegal MCP: read-only"))
+        self.assertTrue(init["instructions"].startswith("Arthur MCP: read-only"))
 
     def test_directory_reads_the_desk_view(self):
         if not DIRECTORY_VIEWS:
@@ -305,7 +305,7 @@ class OpenAIProfile(unittest.TestCase):
     def test_first_512_characters_carry_the_trigger_and_the_rule(self):
         head = OPENAI_TEXT[:512]
         self.assertIn("al_masasi", head)
-        self.assertIn("ArthurLegal Masası'nı aç", head)
+        self.assertIn("Arthur Masası'nı aç", head)
         self.assertIn("tr_mevzuat_madde_getir", head)
         self.assertIn("UYARI: veri çekilemedi", head)
 
@@ -414,7 +414,7 @@ class OpenAIRoute(unittest.TestCase):
         tools = self.post(server.OPENAI_PATH, "tools/list")["result"]["tools"]
         self.assertEqual(len(tools), len(OPENAI_TOOLS))
         init = self.post(server.OPENAI_PATH, "initialize", {"protocolVersion": "2025-06-18"})["result"]
-        self.assertTrue(init["instructions"].startswith("ArthurLegal: legal research"))
+        self.assertTrue(init["instructions"].startswith("Arthur: legal research"))
         out = self.post(server.OPENAI_PATH, "tools/call", {"name": "tkgm_konumdan_parsel", "arguments": {}})
         self.assertEqual(out.get("error", {}).get("code"), -32602, out)
 

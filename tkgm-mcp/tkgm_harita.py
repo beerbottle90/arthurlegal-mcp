@@ -805,7 +805,7 @@ UYARI_3D = ("UYARI: Bu 3B görsel gerçek (ölçülmüş ya da resmî) veriye da
 
 # Dosyadan açılan harita: tarayıcı köken gönderemez, OSM karoları engelleyebilir.
 DOSYADAN_NOTU = ("Bu harita dosyadan açıldı. OpenStreetMap, dosyadan açılan sayfaların harita karolarını "
-                 "engelleyebilir (\u201cAccess blocked\u201d). Haritayı ArthurLegal Tapu arayüzünden açın: "
+                 "engelleyebilir (\u201cAccess blocked\u201d). Haritayı ArthurTapu arayüzünden açın: "
                  "Dosyalarım sekmesi ya da Claude'un verdiği \u201carayüzde aç\u201d bağlantısı.")
 
 

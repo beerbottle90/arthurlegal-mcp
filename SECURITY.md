@@ -1,6 +1,6 @@
 # Security policy
 
-ArthurLegal MCP is a read-only legal research endpoint. Lawyers send it search queries that can contain details
+Arthur MCP is a read-only legal research endpoint. Lawyers send it search queries that can contain details
 of their matters, so we treat anything that exposes one caller's queries or results to someone else, lets a
 caller reach hosts or files the server should not touch, or runs code on the server as a security issue.
 

@@ -57,7 +57,7 @@ class Arayuz(unittest.TestCase):
     def test_sayfa_ve_logo(self):
         kod, govde, _ = self._iste("/")
         self.assertEqual(kod, 200)
-        self.assertIn("ArthurLegal", govde.decode("utf-8"))
+        self.assertIn("ArthurTapu", govde.decode("utf-8"))
         self.assertEqual(self._iste("/logo.png")[1][:4], b"\x89PNG")
 
     def test_baslik_olmadan_post_reddedilir(self):
