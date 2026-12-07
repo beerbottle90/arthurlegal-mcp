@@ -50,6 +50,9 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
                                       "(asıl ve mükerrer), tarama 60 güne kadar."},
     "anayasa.gov.tr": {"aralik_s": 2.0, "gunluk": 1000,
                        "gerekce": "AYM karar arama ve getir; güncellik denetimi kanun başına en çok 7 istek."},
+    # T089: tr_sirket_ara. ATO üye sorgusu yalnız sorulan şirket için, ilk sayfa, dizin yok.
+    "atonet.org.tr": {"aralik_s": 2.0, "gunluk": 300, "gerekce": "ATO üye sorgusu; yalnız sorulan şirket, dizin yok."},
+    "gleif.org": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": "GLEIF LEI kayıtları (açık API, CC0); sorgu başına en çok iki istek."},
     "uyusmazlik.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Uyuşmazlık Mahkemesi, düşük hacim."},
     "kaysis.gov.tr": {"aralik_s": 2.0, "gunluk": 500,
                       "gerekce": "İkincil derleme, yalnız boşluk doldurur (kanca kurulmadı: erişilemiyor)."},

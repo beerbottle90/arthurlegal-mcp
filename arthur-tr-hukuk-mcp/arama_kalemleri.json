@@ -222,6 +222,29 @@
       "olcum": "2026-12-06: sıra 1, 2, 3 (14 sonuçtan 10'u döndü; canlı uç, tek istek)."
     },
     {
+      "id": "sirket-gleif-mersis",
+      "arac": "sirket_ara",
+      "argumanlar": {"unvan": "aselsan elektronik", "il": "Ankara"},
+      "liste": "kimlik.sonuclar",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"lei": "7890008XT4M710MU8714", "mersis_no": "0086004225000018"}],
+      "yanit_icerir": {"ttsg_notu": "Resmî Gazete değildir"},
+      "kaynak": "T089: tr_sirket_ara GLEIF kimliğinden MERSİS numarasını yalnız sicil otoritesi RA000560 (MERSİS) ise verir. Beklenen kayıt ASELSAN'ın LEI kaydı; unvan Türkçe büyük harfle aranır. Yanıt TTSG'nin Resmî Gazete olmadığını söylemeli.",
+      "olcum": "2026-12-07: GECTI, sıra 1 (1 sonuç; yerel arka uç, canlı GLEIF, tek istek)."
+    },
+    {
+      "id": "sirket-ato-sorulan-once",
+      "arac": "sirket_ara",
+      "argumanlar": {"unvan": "aselsan", "il": "Ankara"},
+      "liste": "oda.sonuclar",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"sicil_no": "31177"}],
+      "kaynak": "T089: ATO üye sorgusu 'ASELSAN' için önce bir iştiraki listeler; araç GLEIF'in tam unvanıyla eşleşen kaydı (sorulan şirket, sicil 31177) öne alır, limit onu kesmesin diye. Sicil numarası ATO'nun kendi kaydıdır.",
+      "olcum": "2026-12-07: GECTI, sıra 1 (26 kayıttan 5'i döndü; düzeltmeden önce sıra 2). Yerel arka uç, canlı GLEIF ve ATO, sorgu başına iki istek."
+    },
+    {
       "id": "kurum-aihm-basvuru-no",
       "arac": "kurum_karari_ara",
       "argumanlar": {"kurum": "aihm_ceviri", "query": "Yaramuş", "limit": 10},

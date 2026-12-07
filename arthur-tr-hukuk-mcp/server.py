@@ -49,6 +49,7 @@ import retrieval  # noqa: E402
 import sources  # noqa: E402
 from sources import bedesten_ictihat, bedesten_mevzuat, anayasa, uyusmazlik, resmi_gazete, spk  # noqa: E402
 from sources import aihm_ceviri  # noqa: E402
+from sources import sirket  # noqa: E402
 from sources import mevzuat_guncellik  # noqa: E402
 from sources import uc_dil  # noqa: E402
 from textx import HAS_PYPDF  # noqa: E402
@@ -533,6 +534,11 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      Reklam Kurulu bültenleri)
    status → hangi kurum kaç belge, vektör var mı. Boş indeks ≠ karar yok.
 
+5. ŞİRKET
+   sirket_ara(unvan, mersis_no, lei, vergi_no, sicil_no, il): GLEIF kimliği ve MERSİS no, Ankara'da ATO oda kaydı,
+     TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları. TTSG Resmî Gazete değildir: resmi_gazete_* ile aranmaz.
+     İlanı, ortağı ve yetkiliyi avukat kendi girişiyle açtığı sayfadan okur (yerel tr_ticaret_sicili_*).
+
 ALINTI DİSİPLİNİ
    Her sonuçtaki `citation` alanını birebir kullanın; esas/karar numarası, tarih, RG künyesi ezberden yazılmaz.
    source_url olmayan belgeler (madde metni) için URL uydurmayın; belge adı + madde numarası ile atıf yapın.
@@ -699,6 +705,13 @@ def build_tools() -> List[Tool]:
              {"type": "object", "properties": {"ref": {"type": "string"}, "page": {"type": "integer", "default": 1},
                                                "page_chars": {"type": "integer", "default": 8000}}, "required": ["ref"]},
              _wrap(t_belge_getir)),
+        Tool("sirket_ara", "Türkiye Ticaret Sicili Gazetesi (TTSG) Resmî Gazete değildir: sicil ilanı tr_resmi_gazete_* "
+             "araçlarıyla aranmaz. Şirket kimliği ve oda kaydı: GLEIF LEI kaydı ve MERSİS numarası (devlet sicil kaydı "
+             "değildir), Ankara Ticaret Odası üye kaydı (canlı, yalnız sorulan şirket; oda üye kaydıdır), TTSG, MERSİS, "
+             "İTO, İZTO ve ATO resmî sorgu bağlantıları ve sayfaya ne yazılacağı. İlan, ortak ya da yetkili getirmez: avukat "
+             "TTSG'yi kendi e-Devlet girişiyle açar, yerel köprü (tr_ticaret_sicili_*) o sayfayı okur. Sorguya müvekkil adı "
+             "yazmayın; gerçek kişi tacir adı yalnız tam eşleşmede gösterilir.",
+             sirket.SCHEMA, _wrap(sirket.ara)),
         Tool("hukuk_arastirma_rehberi", "Hangi soru için hangi araç: mevzuat → içtihat → kurum kararı → RG teyidi akışı ve alıntı kuralları.",
              {"type": "object", "properties": {}}, _wrap(t_rehber)),
         Tool("status", "Kaynak sağlığı, yerel indeks doluluğu (kurum bazında), semantik arama durumu, hız sınırları.",
@@ -774,6 +787,13 @@ RG, sonra Bedesten; çelişki cevapta söylenir. Sonuca bağlanan
 cevapta (görüş, dilekçe, "güncel mi" sorusu ya da `last_applied_change` 180 günden yeniyse) `mevzuat_guncellik`
 çağrılır; adaylar "metne henüz işlenmemiş olabilir" diye, RG künyesi ve yürürlük tarihiyle yazılır. `eksik` alanı
 doluysa "değişiklik yok" denmez.
+
+ŞİRKET VE TİCARET SİCİLİ. `sirket_ara` şirket kimliğini (GLEIF LEI, MERSİS no), Ankara Ticaret Odası üye kaydını ve
+TTSG, MERSİS, İTO, İZTO, ATO resmî sorgu bağlantılarını verir. Ticaret Sicili Gazetesi (TTSG) Resmî Gazete değildir:
+sicil ilanı `resmi_gazete_*` ile aranmaz. İlan, ortak ve yetkili bu sunucudan gelmez: avukat TTSG, MERSİS ya da İTO
+sayfasını kendi girişiyle açar, yerel köprü (`tr_ticaret_sicili_*`, arthur-uyap) yalnız o sayfayı okur; köprü yoksa
+resmî sorgu bağlantısı verilir. LEI ve oda kaydı devlet sicil kaydı değildir; `etiket` alanı aynen aktarılır. Teyit:
+TTSG https://www.ticaretsicil.gov.tr/ · MERSİS https://mersis.ticaret.gov.tr/ · GLEIF https://search.gleif.org/.
 
 HIZ. Bedesten (içtihat + mevzuat) 10 istek / 30 sn; aynı turda 5'ten fazla çağrı göndermeyin, bu bir tempo kuralıdır, doğrulanacak madde sayısına sınır değildir; `retry: true`
 gelirse birkaç saniye bekleyip yineleyin. ictihat_semantik_ara karar başına ~4 sn sürer.

@@ -84,6 +84,15 @@ def _record(item: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+_TR_UPPER = str.maketrans("iıçğöşüâîû", "İIÇĞÖŞÜÂÎÛ")
+
+
+def _tr_upper(text: str) -> str:
+    """Turkish upper case (i to İ). GLEIF folds ASCII case but treats İ and I as different letters: on 07.12.2026
+    ``İSTANBUL`` matched 6,782 Turkish records and ``ISTANBUL`` 760."""
+    return text.translate(_TR_UPPER).upper()
+
+
 class GleifClient:
     def search(self, name: str = "", jurisdiction: str = "", city: str = "",
                status: str = "", page_size: int = 10, page: int = 1) -> Dict[str, Any]:
@@ -94,7 +103,11 @@ class GleifClient:
         if jurisdiction:
             params["filter[entity.jurisdiction]"] = jurisdiction.upper()
         if city:
-            params["filter[entity.legalAddress.city]"] = city
+            # T089: `entity.legalAddress.city` is not a filter in GLEIF's field catalogue (/api/v1/fields) and
+            # answered HTTP 400. `entity.addresses.city` is the filterable field; it matches the legal or the
+            # headquarters address city.
+            params["filter[entity.addresses.city]"] = (
+                _tr_upper(city.strip()) if jurisdiction.upper() == "TR" else city.strip())
         if status:
             params["filter[entity.status]"] = status.upper()
         if len(params) <= 2:
