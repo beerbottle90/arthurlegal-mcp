@@ -13,6 +13,8 @@ her uçta (`/mcp`, `/directory/mcp`, `/openai/mcp`) şunları denetler:
 6. Alt ailelerin açıklama kuralı (aşağıda) tutar.
 7. Ad biçimi küçük harf, rakam ve alt çizgidir; en çok 64 karakter.
 8. `tool_titles.TITLES` içindeki her ad `etkin` ya da `yapımda` bir önekle başlar.
+9. Kurum kodları (aşağıda): kodlar benzersiz ve ad biçiminde, arama ve getir aracında aynı; ayrılmış bir kod
+   canlıya girdiyse satırı bu tablodan kalkmıştır.
 
 Yeni önek ya da alt aile eklemek: önce bu tabloya satır, sonra kod. Durumlar: **etkin** (bu uçta araçları var),
 **yapımda** (açık bir görev ekliyor), **yerel** (yalnız avukatın bilgisayarındaki sunucuda; bu uçta yasak),
@@ -89,3 +91,15 @@ Bir önekin içinde, adı karışabilecek kaynaklar için aile. Ailenin araçlar
 `tr_` içinde adında `gazete` geçen her araç bu iki aileden birindedir; adında `ticaret_sicil` geçen her araç
 `tr_ticaret_sicili_` ailesindedir. Böylece "gazete" diye aranan bir araç Resmî Gazete ile Ticaret Sicili Gazetesi'ni
 adıyla ayırır.
+
+## Kurum kodları
+
+Kurum ve kurul kararları yeni önek ya da yeni araç açmaz: `tr_kurum_karari_ara` ve `tr_kurum_karari_getir` içinde
+bir `kurum` kodu olur (araç şemasındaki `kurum` listesi; canlı liste `tr_kurum_listesi`; sıra
+`arthur-tr-hukuk-mcp/sources/__init__.py` içindeki `MODULES`). Kod küçük harf, rakam ve alt çizgidir, benzersizdir.
+Canlıdaki kodlar burada yazılmaz, şemadan okunur (iki liste birbirinden kopmasın). Bu tablo yalnız yeri ayrılmış
+ya da yapımda olan kodları tutar; kod canlıya girince satırı buradan silinir.
+
+| Kod | Durum | Kurum | Not |
+|---|---|---|---|
+| `kik` | ayrılmış | Kamu İhale Kurumu (Kamu İhale Kurulu kararları) | olası adaptör, Koordinatör notu 07.12.2026; görev yok |

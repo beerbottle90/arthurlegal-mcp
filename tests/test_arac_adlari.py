@@ -177,5 +177,54 @@ class AileKurallari(unittest.TestCase):
             self.assertIn("echr_", tools["tr_kurum_karari_ara"].description or "")
 
 
+def _kurum_tablosu():
+    """Rows of '## Kurum kodları' as {kod: durum} (codes are written without a trailing underscore)."""
+    with open(TABLE_PATH, encoding="utf-8") as fh:
+        bolum = fh.read().split("## Kurum kodları", 1)[1].split("\n## ", 1)[0]
+    satirlar = {}
+    for satir in bolum.splitlines():
+        m = re.match(r"^\|\s*`([a-z0-9_]+)`\s*\|\s*([^|]+?)\s*\|", satir)
+        if m:
+            if m.group(1) in satirlar:
+                raise AssertionError("kurum tablosunda iki kez: %s" % m.group(1))
+            satirlar[m.group(1)] = m.group(2)
+    return satirlar
+
+
+class KurumKodlari(unittest.TestCase):
+    """Kurum ve kurul kararları önek açmaz, tr_kurum_karari_ara içinde kod olur (KİK için yer, 07.12.2026)."""
+
+    def _kodlar(self, tools, ad):
+        arac = next((t for t in tools if t.name == ad), None)
+        if arac is None:
+            return None
+        return list(arac.input_schema["properties"]["kurum"].get("enum") or [])
+
+    def test_tablo_okunur(self):
+        tablo = _kurum_tablosu()
+        self.assertIn("kik", tablo)
+        for kod, durum in tablo.items():
+            self.assertIn(durum, {"ayrılmış", "yapımda"}, kod)
+            self.assertRegex(kod, AD_BICIMI)
+
+    def test_kodlar_benzersiz_bicimli_ve_iki_aracta_ayni(self):
+        for profil, tools in PROFILES.items():
+            ara = self._kodlar(tools, "tr_kurum_karari_ara")
+            getir = self._kodlar(tools, "tr_kurum_karari_getir")
+            if ara is None:
+                continue  # TR backend not loaded here
+            with self.subTest(profil=profil):
+                self.assertTrue(ara)
+                self.assertEqual(len(ara), len(set(ara)))
+                for kod in ara:
+                    self.assertRegex(kod, AD_BICIMI)
+                self.assertEqual(sorted(ara), sorted(getir or []))
+
+    def test_ayrilmis_kod_canlida_degil(self):
+        canli = set(self._kodlar(MCP_TOOLS, "tr_kurum_karari_ara") or [])
+        for kod in _kurum_tablosu():
+            self.assertNotIn(kod, canli, "%s canlıda: docs/ONEKLER.md kurum kodları tablosundan satırı silin" % kod)
+
+
 if __name__ == "__main__":
     unittest.main()

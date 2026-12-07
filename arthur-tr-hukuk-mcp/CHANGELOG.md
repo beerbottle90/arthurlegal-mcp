@@ -16,7 +16,9 @@
   `echr_`, `cz_`, `kz_`, `il_` önekleri, T089'un `tr_ticaret_sicili_` ailesi, T092'nin `fr_` kullanımı) ve
   `tests/test_arac_adlari.py`: adlar benzersiz, her ad kayıtlı bir önekle başlar, önekler birbirinin öneki değil;
   `tr_` içinde adında `gazete` geçen araç Resmî Gazete ya da Ticaret Sicili Gazetesi ailesindedir ve açıklaması
-  hangisi olduğunu söyler.
+  hangisi olduğunu söyler. Kurum kararları önek açmaz, `tr_kurum_karari_ara` içinde kod olur: tablonun "Kurum
+  kodları" bölümü ayrılmış kodları tutar (`kik`, Kamu İhale Kurulu kararları için yer); test kodların benzersiz,
+  arama ve getir aracında aynı olduğunu ve ayrılmış kodun canlıda olmadığını denetler.
 - Arama doğruluk testi: kalemin `arka_uc` alanı (yoksa `tr`), `--arka-uc` ve `--gecit` seçenekleri; İsviçre ve ABD
   için kaynak başına bir ölçülmüş kalem (Fedlex, Federal Register, eCFR). Günlük iş bu kalemleri kendi arka
   uçlarında ayrı adımda ölçer. Talimatta yargı çevresi sayısı 15, önek listesinde `ch_` ve `us_`.
