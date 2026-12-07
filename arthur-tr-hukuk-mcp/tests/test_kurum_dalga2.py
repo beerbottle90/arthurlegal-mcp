@@ -721,13 +721,13 @@ class SunucuTest(unittest.TestCase):
             self.assertEqual(liste[anahtar]["tur"], tur, anahtar)
             self.assertTrue(liste[anahtar]["homepage"].startswith("https://"), anahtar)
             self.assertTrue(liste[anahtar]["label"], anahtar)
-        self.assertEqual(server.t_kurum_listesi({})["total"], 19)
+        self.assertEqual(server.t_kurum_listesi({})["total"], 24)
 
     def test_talimat_ve_rehber_kurumlari_sayar(self):
         for anahtar in YENI:
             self.assertIn(anahtar, server.INSTRUCTIONS)
             self.assertIn(anahtar, server.GUIDE)
-        self.assertIn("19 kurumun", server.INSTRUCTIONS)
+        self.assertIn("24 kurumun", server.INSTRUCTIONS)
         self.assertIn("https://inhak.adalet.gov.tr", server.INSTRUCTIONS)
         self.assertIn("yürürlükte değildir", server.INSTRUCTIONS)
 

@@ -115,6 +115,11 @@ KONTROLLER: List[Kontrol] = [
         ("hsk", {"query": "uyarma"}, "id"),
         ("aihm_ceviri", {"query": "Türkiye"}, "id"),
         ("tbmm", {"query": "kanun"}, "id"),
+        # T070 dalga 3. BEDK yalnız yerel indekste (kitap): CI'da açılan arka ucun indeksi boş, burada yok.
+        ("epdk_sicil", {"tur": "sarj_agi_isletmeci", "query": "enerji"}, "id"),
+        ("titck", {"tur": "genelge"}, "id"),
+        ("kgk", {"query": "konkordato"}, "id"),
+        ("csgb_tsg", {"query": "ek ödeme"}, "id"),
     )
 ]
 

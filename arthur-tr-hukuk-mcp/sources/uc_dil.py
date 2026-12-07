@@ -37,8 +37,12 @@ def alanlar(tablo: Dict[str, Dict[str, str]], kodlar: Iterable[str], adres: str 
 def ekle(out: Dict[str, Any], tablo: Dict[str, Dict[str, str]], kodlar: Iterable[str], adres: str = "",
          adresler: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Adds the warnings to an answer that may already carry some (an error's UYARI line stays first)."""
-    yeni = alanlar(tablo, kodlar, adres, adresler)
-    if not yeni:
+    return birlestir(out, alanlar(tablo, kodlar, adres, adresler))
+
+
+def birlestir(out: Dict[str, Any], yeni: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Merges ready warning fields (``alanlar``'s result, a Source's ``uyari``) into an answer."""
+    if not yeni or not yeni.get("uyarilar"):
         return out
     onceki = list(out.get("uyarilar") or [])
     gorulen = {u.get("kod") for u in onceki}
@@ -51,4 +55,4 @@ def ekle(out: Dict[str, Any], tablo: Dict[str, Dict[str, str]], kodlar: Iterable
     return out
 
 
-__all__ = ["VERI_CEKILEMEDI", "DILLER", "alanlar", "ekle"]
+__all__ = ["VERI_CEKILEMEDI", "DILLER", "alanlar", "ekle", "birlestir"]

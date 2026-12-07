@@ -26,7 +26,7 @@ Tool families
 ``uyusmazlik_*``   Uyuşmazlık Mahkemesi                           (live)
 ``mevzuat_*``      kanun … tebliğ, madde ağacı, gerekçe            (Bedesten, live)
 ``resmi_gazete_*`` günlük fihrist + belge                          (live)
-``kurum_karari_*`` 19 kurum (düzenleyici, denetim, disiplin, yasama)  (live + local)
+``kurum_karari_*`` 24 kurum (düzenleyici, denetim, disiplin, yasama)  (live + local)
 ``semantik_ara``   yerel indeks: hibrit (BM25 + trigram + vektör)  (local)
 ``status``         hangi kaynak ayakta, indeks ne kadar dolu
 """
@@ -49,6 +49,7 @@ import sources  # noqa: E402
 from sources import bedesten_ictihat, bedesten_mevzuat, anayasa, uyusmazlik, resmi_gazete, spk  # noqa: E402
 from sources import aihm_ceviri  # noqa: E402
 from sources import mevzuat_guncellik  # noqa: E402
+from sources import uc_dil  # noqa: E402
 from textx import HAS_PYPDF  # noqa: E402
 
 __version__ = "0.10.0"
@@ -103,7 +104,9 @@ def t_kurum_ara(args: Dict[str, Any]) -> Any:
         if k not in ("kurum", "params") and v not in (None, ""):
             merged[k] = v
     out = src.search(merged)
-    if isinstance(out, dict) and src.key in TAM_METIN_KAYNAKLARI and not out.get("error_code"):
+    if (isinstance(out, dict) and src.key in TAM_METIN_KAYNAKLARI and not out.get("error_code")
+            # TİTCK's lists (ruhsat iptal, kozmetik, fiyat) are registries: only its circulars are indexed.
+            and not (src.key == "titck" and out.get("tur") != "genelge")):
         _tam_metinle(src, out, str(merged.get("query") or "").strip())
         if src.key == "aihm_ceviri":
             aihm_ceviri.alanlari_tamamla(out)
@@ -120,6 +123,8 @@ def t_kurum_ara(args: Dict[str, Any]) -> Any:
 # fields read from the document itself (AİHM: application number, Section, the translation's own note), and a
 # query also returns the best full text matches, so a word that appears only in the reasoning is found too.
 TAM_METIN_KAYNAKLARI = {"ysk", "etik_kurulu", "hsk", "aihm_ceviri"}
+# T070: TİTCK's circulars and ÇSGB's collective agreement opinions are indexed the same way.
+TAM_METIN_KAYNAKLARI |= {"titck", "csgb_tsg"}
 _BELGE_ALANLARI = ("basvuru_no", "bolum", "karar_turu", "ceviri_notu", "kaynak")
 
 
@@ -185,13 +190,14 @@ def _yerel_kurum_ara(src: sources.Source, args: Dict[str, Any]) -> Dict[str, Any
             out["error"] = "%s bu sunucunun yerel indeksinde henüz yok." % src.label
             out["canli_yol"] = ("resmi_gazete_tara(tur='ibk', date_from, date_to) Resmî Gazete fihristini canlı tarar "
                                 "(en çok 60 gün); tek gün için resmi_gazete_fihrist(date, tur='ibk').")
-        return out
+        return uc_dil.birlestir(out, src.uyari)
     out = t_semantik_ara({"query": q, "kurum": src.key, "limit": merged.get("limit") or 10,
                           "date_from": merged.get("date_from"), "date_to": merged.get("date_to")})
     out.update({"kurum": src.key, "kaynak": src.label, "tur": src.tur(),
                 "note": "Yerel indeks araması (%s). Tam metin: kurum_karari_getir(kurum='%s', id=ref) ya da "
                         "belge_getir(ref). citation alanı birebir alıntılanır." % (src.tur(), src.key)})
-    return out
+    # T070: the source's own scope warning (BEDK: a selection from a book, not the full archive), three languages.
+    return uc_dil.birlestir(out, src.uyari)
 
 
 def _yerel_belge(src: sources.Source, args: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -211,7 +217,7 @@ def _yerel_belge(src: sources.Source, args: Dict[str, Any]) -> Optional[Dict[str
     out = paginate(doc.pop("body", "") or "", args.get("page") or 1, int(args.get("page_chars") or 8000))
     out.update({"id": ref, "ref": ref, "source_url": doc.get("url"), "citation": doc.get("citation"),
                 "title": doc.get("title"), "date": doc.get("date"), "metin_kaynagi": "yerel indeks"})
-    return out
+    return uc_dil.birlestir(out, src.uyari)
 
 
 def _epdk_arsivden(args: Dict[str, Any], canli: Dict[str, Any]) -> Dict[str, Any]:
@@ -475,6 +481,15 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      yürürlükte değildir, TBMM kabul tarihi yürürlük tarihi değildir. Her sonuçtaki 'yururluk' satırını aktarın.
    İçtihadı birleştirme: ibk (Yargıtay ve Danıştay İBK kararlarının Resmî Gazete dizini, yerel indeks) ya da
      resmi_gazete_tara(tur="ibk", date_from, date_to) / resmi_gazete_fihrist(date, tur="ibk")
+   Bilgi edinme: bedk (Bilgi Edinme Değerlendirme Kurulu; Adalet Bakanlığının kitabındaki örnek kararlar, yerel
+     indeks; seçkidir, tam arşiv değildir; künyede kitabın baskısı ve sayfası)
+   Enerji sicili: epdk_sicil (tur ile lisans, bayilik, yetki, araç ve şarj istasyonu kaydı; canlı sicil kaydıdır,
+     karar değildir; EPDK Kurul kararı için kurum='epdk')
+   İlaç ve kozmetik: titck (tur=genelge|ruhsat_iptal|kozmetik_guvensiz|referans_fiyat; listeler canlı sicil, liste
+     tarihiyle gelir; genelge metni sayfadan ve PDF'ten)
+   Muhasebe ve bağımsız denetim: kgk (KGK Kurul kararları; Resmî Gazete'de yayımlananın metni resmi_gazete_getir ile)
+   Kamu görevlileri toplu sözleşmesi: csgb_tsg (Çalışma Genel Müdürlüğünün idari görüş yazıları; yargı kararı
+     değildir; tarih ve sayı görüş yazısının PDF'inden)
    (KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bu sunucuda YOK: resmi uçları buradan güvenilir
    cevap vermiyor; bkz. status)
    Kuruma özel filtreler: kurum_listesi. Metin: kurum_karari_getir(kurum, id)
@@ -551,7 +566,10 @@ def build_tools() -> List[Tool]:
         "tur": {"type": "string", "description": "ysk: karar|ilke; etik_kurulu: ihlal|ilke; hsk: disiplin|ilke; "
                                                  "tbmm: teklif|rapor|kanun; bddk: kurul_rg|kurul_diger (verilmezse "
                                                  "ikisi), genelge|rehber|hesap_plani|duzenleme|taslak|mulga (BDDK'nın "
-                                                 "RG'de yayımlanmayan kendi belgeleri)"},
+                                                 "RG'de yayımlanmayan kendi belgeleri)"
+                                                 # T070
+                                                 "; epdk_sicil: lisans ya da sicil türü (kurum_listesi); titck: "
+                                                 "genelge|ruhsat_iptal|kozmetik_guvensiz|referans_fiyat"},
         "kanun_no": {"type": "integer", "description": "tbmm (tur=kanun): kanun numarası"},
         "params": {"type": "object", "additionalProperties": True,
                    "description": "Kuruma özel diğer filtreler (kurum_listesi.search_params)"},
@@ -667,12 +685,12 @@ def build_tools() -> List[Tool]:
 
 INSTRUCTIONS = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme, protokol, dilekçe veya karar gövdesi dâhil) yazmadan önce tr_mevzuat_madde_getir(number="6769", madde_no="120") ile metnini ve başlığını çekin; yanıttaki citation alanını birebir kullanın ve maddeye yüklediğiniz içeriğin (hakkın sahibi, şart, süre, sonuç) başlık ve metinle örtüştüğünü kontrol edin. Çekilemeyen maddeyi ezberden yazmayın; yerine açıkça "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/" yazın.
 
-arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 19 kurumun kararları + semantik arama).
+arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 24 kurumun kararları + semantik arama).
 
 ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anayasa Mahkemesi · `uyusmazlik_*` ·
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
 kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu, ysk, etik_kurulu, hsk, aihm_ceviri,
-tbmm, ibk) · `semantik_ara` yerel indeks · `status`. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
+tbmm, ibk, bedk, epdk_sicil, titck, kgk, csgb_tsg) · `semantik_ara` yerel indeks · `status`. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
 kendi nitelemesi ("gayri resmî çeviri") aynen aktarılır, "resmî çeviri" yazılmaz; bağlayıcı metin HUDOC'tadır, sonuçtaki
 `kaynak` satırı aktarılır. `tbmm` yasama belgesidir: yürürlük yalnız Resmî Gazete'den
 okunur, teklif ve rapor yürürlükte değildir, Resmî Gazete'de yayımlanmamış kanun yürürlükte değildir (`yururluk` alanı).
@@ -681,6 +699,10 @@ okunur, teklif ve rapor yürürlükte değildir, Resmî Gazete'de yayımlanmamı
 bültenleri dosya dosya taranır. KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bilinçli olarak YOK: resmi uçları
 buradan çalışmıyor (EKAP 500, reCAPTCHA, DNS, yurt dışından zaman aşımı). Bu kurumlar sorulursa bunu söyleyin;
 sonuç uydurmayın.
+`bedk` Bilgi Edinme Değerlendirme Kurulu kararlarının kitaptaki seçkisidir, tam arşiv değildir. `epdk_sicil` ve
+`titck` listeleri sicil kaydıdır, kurum kararı değildir. `kgk` Resmî Gazete'de yayımlanan kararı
+`resmi_gazete_getir`e yönlendirir. `csgb_tsg` idari görüş yazısıdır, yargı kararı değildir. Bu kaynakların her
+yanıtındaki `uyari` satırı (üç dilde `uyari_diller`) aynen aktarılır.
 
 İLK ÇAĞRI. Karmaşık soruda önce `hukuk_arastirma_rehberi`; sonuçlar ince göründüğünde `status`. Yüklenememiş
 kaynak ERİŞİLEMEZ demektir, "karar yok" demek değildir. `unavailable: true`, `upstream_blocked: true` ya da `error` / `error_code`
@@ -700,6 +722,9 @@ https://ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari · YSK 
 Etik Kurulu https://www.etik.gov.tr/kararlar/etik-ihlal-kararlari/ · HSK https://www.hsk.gov.tr/disiplin-kararlari_4242 ·
 AİHM çevirileri https://inhak.adalet.gov.tr/Home/TumHaberler/3 (bağlayıcı metin https://hudoc.echr.coe.int) · TBMM
 https://www.tbmm.gov.tr/yasama/kanun-teklifleri · İBK kararları Resmî Gazete https://www.resmigazete.gov.tr/. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
+Üçüncü dalga: BEDK https://bedk.adalet.gov.tr/ · EPDK sicili https://www.epdk.gov.tr/Detay/Icerik/3-0-226/web-servisler ·
+TİTCK https://www.titck.gov.tr/mevzuat/liste/genelge · KGK https://www.kgk.gov.tr/DynamicContentDetail/5115/Kurul-Kararlar%C4%B1 ·
+ÇSGB https://www.csgb.gov.tr/cgm/yayinlar/toplu-sozlesme-gorusleri/
 
 ALINTI. Her sonuçtaki `citation` alanı birebir kullanılır; esas/karar numarası, tarih ve RG künyesi ezberden
 yazılmaz. `source_url` olmayan belgeler için URL uydurulmaz. Özelge bağlayıcı değildir. Karar listeleri metin

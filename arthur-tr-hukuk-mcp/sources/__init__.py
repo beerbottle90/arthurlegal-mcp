@@ -95,6 +95,9 @@ MODULES = [
     # ÇSGB collective agreement opinions.
     "bedk",
     "epdk_sicil",
+    "titck",
+    "kgk",
+    "csgb_tsg",
 ]
 
 _loaded: Dict[str, Source] = {}
