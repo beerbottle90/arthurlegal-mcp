@@ -117,7 +117,7 @@
 
 ### Kurum kararları dalga 3 (T070)
 
-- `kurum_karari_ara`, `kurum_karari_getir` ve `kurum_listesi` beş yeni kaynağı kapsar (24 kurum):
+- `kurum_karari_ara`, `kurum_karari_getir` ve `kurum_listesi` beş yeni kaynağı kapsar (T071 spor kaynaklarıyla birlikte 29 karar veren kurum):
   - **BEDK** (yerel indeks): Bilgi Edinme Değerlendirme Kurulunun kitabı (4. baskı, Haziran 2026) 4982 madde madde
     bölünür: 199 örnek karar, 28 madde açıklaması, 7 yürürlükteki ilke kararı. Kurulun seçkisidir, tam arşiv
     değildir; her yanıt bunu söyler (B1). Künye kitabın baskısı ve sayfasıyla; kitap değişmedikçe yeniden indirilmez.
