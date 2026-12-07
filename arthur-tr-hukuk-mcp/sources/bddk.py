@@ -42,7 +42,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from net import HttpError
 from textx import count_hits, html_to_text, iso_tarih, paginate, pdf_to_text, strip_tags, tr_fold
-from sources import Source
+from sources import Source, normlar
 from sources.kurum_ortak import (Onbellek, erisilemez, gecersiz, istemci, kunye, liste_suz, sayi, tr_tarih,
                                  yapi_degisti)
 
@@ -83,12 +83,15 @@ UYARILAR: Dict[str, Dict[str, str]] = {
                  "Aktuallığını BDDK səhifəsindən təsdiq edin: {0}",
            "en": "This document was not published in the Official Gazette; the text was read from BDDK's own "
                  "website. Please confirm it is current on the BDDK page: {0}"},
-    "U2": {"tr": "UYARI: kademe: belirsiz. Bu belgenin normlar hiyerarşisindeki yeri resmî kaynaktan "
-                 "çıkarılamadı; dayandığı yönetmelikle birlikte değerlendiriniz.",
-           "az": "XƏBƏRDARLIQ: kademe: belirsiz. Bu sənədin normativ aktlar iyerarxiyasındakı yeri rəsmi "
-                 "mənbədən müəyyən edilə bilmədi; əsaslandığı əsasnamə ilə birlikdə qiymətləndirin.",
-           "en": "WARNING: tier: undetermined. This document's place in the hierarchy of norms could not be derived "
-                 "from the official source; read it together with the regulation it is based on."},
+    # The terms come from sources/normlar.py, the one place T064 and T065 also read them from (T085 r3, A1).
+    "U2": {"tr": normlar.kademe_belirsiz("tr") + " Bu belgenin %sndeki yeri resmî kaynaktan "
+                 "çıkarılamadı; dayandığı yönetmelikle birlikte değerlendiriniz." % normlar.HIYERARSI["tr"],
+           "az": normlar.kademe_belirsiz("az") + " Bu sənədin %sndakı yeri rəsmi "
+                 "mənbədən müəyyən edilə bilmədi; əsaslandığı əsasnamə ilə birlikdə qiymətləndirin."
+                 % normlar.HIYERARSI["az"],
+           "en": normlar.kademe_belirsiz("en") + " This document's place in the %s could not be derived "
+                 "from the official source; read it together with the regulation it is based on."
+                 % normlar.HIYERARSI["en"]},
     "U3": {"tr": "Bu belge BDDK'nın \"Mülga Düzenlemeler\" listesindedir; yürürlükte değildir.",
            "az": "Bu sənəd BDDK-nın \"Qüvvədən düşmüş tənzimləmələr\" siyahısındadır; qüvvədə deyil.",
            "en": "This document is on BDDK's list of repealed regulations; it is not in force."},

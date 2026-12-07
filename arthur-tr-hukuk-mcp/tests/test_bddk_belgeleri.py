@@ -427,6 +427,16 @@ class Sinirlar(unittest.TestCase):
         satir = sinir.SINIRLAR["bddk.org.tr"]
         self.assertGreaterEqual(satir["aralik_s"], 2.0)
         self.assertLessEqual(satir["gunluk"], 1000)
+        # T085 r3 (A1): kademe terimi tek yerde (sources/normlar.py); AZ'de "hüquqi qüvvə" (21-IVKQ m. 1.0.27).
+        from sources import normlar
+        u2 = bddk.UYARILAR["U2"]
+        self.assertTrue(u2["az"].startswith("XƏBƏRDARLIQ: hüquqi qüvvə: müəyyən edilməyib. "))
+        self.assertIn("normativ hüquqi aktların iyerarxiyasındakı", u2["az"])
+        self.assertNotIn("kademe", u2["az"])
+        self.assertTrue(u2["tr"].startswith("UYARI: kademe: belirsiz. Bu belgenin normlar hiyerarşisindeki"))
+        self.assertTrue(u2["en"].startswith("WARNING: tier: undetermined."))
+        for d in normlar.DILLER:
+            self.assertTrue(u2[d].startswith(normlar.kademe_belirsiz(d)))
         # PM G1: liste sayfası 2 MB (en büyük gerçek sayfa 645 KB), belge 16 MB.
         self.assertLessEqual(bddk.LISTE_EN_COK, 2 * 1024 * 1024)
         self.assertLessEqual(bddk.PDF_EN_COK, 16 * 1024 * 1024)
