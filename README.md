@@ -1,4 +1,4 @@
-# ArthurLegal MCP
+# Arthur MCP
 
 **Thirteen jurisdictions of legal research, plus five other sources, behind one MCP endpoint.**
 
@@ -18,7 +18,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
 [Claude connector directory](#claude-connector-directory).
 
-ArthurLegal's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
+Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
 a phone, answers at `/openai/mcp` (not listed in the directory yet), with 133 tools (132 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
@@ -32,11 +32,11 @@ Anyone with the URL can call every tool. Self-hosting? Deploy your own copy (see
 
 ## Use it directly
 
-This is the endpoint the ArthurLegal assistant packages use. You can also connect
+This is the endpoint the Arthur assistant packages use. You can also connect
 it to any MCP client on its own (Streamable HTTP transport).
 
 **Claude (claude.ai or Claude Desktop):** Settings -> Connectors -> Add custom
-connector. Name: `ArthurLegal MCP`, URL: `https://arthurlegal-mcp.fly.dev/mcp`.
+connector. Name: `Arthur MCP`, URL: `https://arthurlegal-mcp.fly.dev/mcp`.
 Leave the OAuth fields empty.
 
 **Claude Code:**
@@ -107,7 +107,7 @@ The directory listing points at a narrower profile of the same server:
   `destructiveHint: false` and `openWorldHint` (`tool_titles.py`), so Claude can run them without asking each time. Nothing on this
   endpoint writes, deletes or sends anything on your behalf.
 - **No land-registry or fee calculator tools.** The `tkgm_` and `hesap_` tools stay on `/mcp` only; the desk shows
-  ArthurTapu as available in the ArthurLegal install.
+  ArthurTapu as available in the Arthur install.
 - **The same interactive views** as `/mcp`: the article card, the decision list and the desk
   (see [Interactive views](#interactive-views-mcp-apps)).
 - **Instructions open with an English description of the tools** instead of the citation rule
@@ -190,7 +190,7 @@ brings them back for an operator).
 
 ## Interactive views (MCP Apps)
 
-In Claude (web, desktop and the iOS/Android apps) results come with ArthurLegal views. The tools'
+In Claude (web, desktop and the iOS/Android apps) results come with Arthur views. The tools'
 JSON is unchanged, so clients without MCP Apps read exactly what they read before.
 
 On `/mcp` every tool opens the same view, the desk (`ui://arthurlegal/masa.html`): Claude's full-screen
@@ -205,8 +205,8 @@ tools below and a one-line step for the rest. `/directory/mcp` keeps the two car
   verified / not verified badge. An article that could not be fetched carries the `UYARI` line.
 - `tr_ictihat_ara`: a decision list with chamber, docket numbers and date; each decision's text
   opens inside the card and can be handed to Claude for a summary.
-- `al_masasi`: ArthurLegal Masası, a full-screen desk with legislation and citation check,
-  case law, source status and the other ArthurLegal modules in one panel. On this endpoint the
+- `al_masasi`: Arthur Masası, a full-screen desk with legislation and citation check,
+  case law, source status and the other Arthur modules in one panel. On this endpoint the
   modules that run on the lawyer's computer (memory, masking, UYAP) are shown as desktop-only;
   on `/directory/mcp` land registry is shown that way too. The desk keeps its history (searches, fetched articles, answers) for 90
   days in its own storage on the device, across chats and updates; nothing is written to the server.
@@ -268,7 +268,7 @@ the fields that name them. Answers are cached (Légifrance 24 hours, Judilibre 7
 recommend) and requests pass one gate (`FR_PISTE_RPS`, default 2 a second per machine), because PISTE
 quotas belong to one application that every user shares.
 
-**Credentials.** One PISTE application owned by ArthurLegal, opened by a lead (never by an agent). Its
+**Credentials.** One PISTE application owned by Arthur, opened by a lead (never by an agent). Its
 values are Fly secrets only: never in code, logs or answers, never given to users. One command, run by
 the lead; `--stage` keeps them until the next deploy:
 
@@ -471,7 +471,7 @@ These went live after 17.11.2026 while the number stayed 1.12.1; 1.13.0 names th
 | `EMBEDDINGS_URL` | env | `https://api.voyageai.com/v1/embeddings` |
 | `EMBEDDINGS_MODEL` | env | `voyage-4-lite` -- multilingual, 1024-dim |
 | `DE_ELI_URL` | env | German backend; `off` to disable |
-| `PISTE_CLIENT_ID`, `PISTE_CLIENT_SECRET` | secret | France: the ArthurLegal PISTE application (Légifrance, Judilibre). Set by a lead only |
+| `PISTE_CLIENT_ID`, `PISTE_CLIENT_SECRET` | secret | France: the Arthur PISTE application (Légifrance, Judilibre). Set by a lead only |
 | `PISTE_KEY_ID` | secret | France: optional API key of the same application (Judilibre `KeyId` header) |
 | `PISTE_ENV` | env | `sandbox` for PISTE's test environment; unset for production |
 | `FR_PISTE_RPS` | env | France: requests per second per machine through PISTE (default 2) |

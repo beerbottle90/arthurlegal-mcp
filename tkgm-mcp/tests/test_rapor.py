@@ -149,11 +149,11 @@ class Foy(unittest.TestCase):
         metin = belge_metni(parcalar)
         for beklenen in ("PARSEL FÖYÜ", "Ankara/Çankaya/Örnek 123/4", "Çankaya", "İlçe", "Köşe sayısı",
                          "Ölçüler (hesap)", "1.200,00 m²", "140,00 m", "ITRF96 TM 3° DOM 33 (EPSG:5255)",
-                         "Düzenleme: 2026-09-20 — ArthurLegal tkgm"):
+                         "Düzenleme: 2026-09-20 — Arthur tkgm"):
             self.assertIn(beklenen, metin)
         for satir in UYARI:
             self.assertIn(satir, metin)
-        self.assertEqual(metin[-1], "Düzenleme: 2026-09-20 — ArthurLegal tkgm")
+        self.assertEqual(metin[-1], "Düzenleme: 2026-09-20 — Arthur tkgm")
         self.assertTrue(any(UYARI[0] in t for t in belge_metni(parcalar, "word/footer1.xml")))
 
     def test_sayfa_a4_ve_kenar_bosluklari_2cm(self):
@@ -404,7 +404,7 @@ class Portfoy(unittest.TestCase):
     def test_notlar_sayfasi(self):
         _, h = self._sayfa(2)
         metin = [h[k]["metin"] for k in sorted(h, key=lambda k: int(k[1:]))]
-        self.assertIn("Düzenleme: 2026-09-20 — ArthurLegal tkgm", metin)
+        self.assertIn("Düzenleme: 2026-09-20 — Arthur tkgm", metin)
         for satir in UYARI:
             self.assertIn(satir, metin)
         self.assertIn(hukuk.DOGRULAMA, metin)

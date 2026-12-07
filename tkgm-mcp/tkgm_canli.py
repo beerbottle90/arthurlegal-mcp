@@ -1039,7 +1039,7 @@ def metin_coz(metin: Any, son: Optional[float] = None, ada: Any = None,
 # arayüz aynı kalıbı sözlüğünden (ui/dil-*.json, anahtar bu metin) seçili dile çevirip doldurur.
 ONAY_KARTI_KALIBI = (
     "TKGM canlı sorgu · bu sohbet için tek onay\n\n"
-    "ArthurLegal açık kaynaklı, ticari olmayan bir projedir. Parsel bilgisi TKGM Parsel Sorgu'nun "
+    "Arthur açık kaynaklı, ticari olmayan bir projedir. Parsel bilgisi TKGM Parsel Sorgu'nun "
     "herkese açık verisinden, sizin adınıza getirilir; yer adları OpenStreetMap'te aranır.\n\n"
     "· İstekler sıraya alınır, TKGM'ye tek tek gider (dakikada en çok {0})\n"
     "· Aynı parsel bir gün önbellekten gelir\n"

@@ -16,7 +16,7 @@ dosyayla aynı yoldan okunur; sonrası (`geometri`, `kroki`, `harita`, `parsel_r
 kendi e-Devlet / Web Tapu oturumundan alır. Bu sunucu hiçbir oturuma girmez.
 
 Bağlantının bütün sınırları `tkgm_canli.py`dedir ve [docs/MANIFESTO.md](docs/MANIFESTO.md)
-bunları ArthurLegal'in kim olduğuyla birlikte anlatır (istekler bu sayfanın adresini
+bunları Arthur'un kim olduğuyla birlikte anlatır (istekler bu sayfanın adresini
 User-Agent'ta taşır):
 
 | Sınır | Değer | Nerede |
@@ -81,20 +81,20 @@ HTTP taşımasında dosya yolu kabul edilmez: kimlik doğrulamasız bir uçta yo
 sunucunun diskini internete açar. Orada parsel `icerik` ile metin olarak verilir, kroki
 `svg` alanında döner.
 
-## Tarayıcı arayüzü (ArthurLegal · Tapu)
+## Tarayıcı arayüzü (ArthurTapu)
 
     python server.py --ui        # http://127.0.0.1:8765 açılır: parseli TKGM'den getir ya da dosyayı bırak, kroki/harita/3D gör, Word föy indir
     python server.py --ui-ile    # MCP (stdio) + aynı süreçte arayüz: Claude'un okuttuğu parseller arayüzde de görünür
 
 Görünüm AL Masası'yla aynı dildedir: açık tema varsayılan (beyaz zemin, siyah yazı), koyu tema AL
 laciverti, Otomatik sistem temasına uyar; sol panelde sorgu formu ve parseller, sağda sekmeler. Renkler
-`arthurlegal-app4all` ortak tasarımından (`al.css`), arma ve simge ArthurLegal simge üreticisinden gelir.
+`arthurlegal-app4all` ortak tasarımından (`al.css`), arma ve simge Arthur simge üreticisinden gelir.
 
 **Üst şerit** (AL Masası, ArthurMask ve UYAP Dashboard'la aynı sıra): TKGM durumu (yeşil Bağlı / sarı
 Kısıtlı / gri Çevrimdışı ya da Denenmedi; `server_status`'taki son TKGM yanıtından, ölçülmemiş bağlantı
 "bağlı" gösterilmez), sürüm, **Güncellemeleri denetle**, **Aa** (yazı boyutu Normal / %115 / %130, yüksek
 karşıtlık), **ⓘ** (Yenilikler, Sistem bilgisini kopyala, Kullanıcı rehberi) ve bayraklı dil seçici.
-Güncelleme düğmesi GitHub'a kendisi bağlanmaz: yerel sunucu ArthurLegal'in `al.py guncelle --denetle
+Güncelleme düğmesi GitHub'a kendisi bağlanmaz: yerel sunucu Arthur'un `al.py guncelle --denetle
 --json` komutunu pencere açmadan çalıştırır (`GET /api/guncelleme`, düğmeye basınca `?zorla=1`); **Şimdi
 güncelle** mevcut imzalı güncelleyiciyi (`al.py guncelle`) arka planda başlatır (`POST
 /api/guncelleme/baslat`), sayfa 3 saniyede bir yoklar. Kurulum kökü `ARTHURLEGAL_KOK`, yoksa kurulumun
@@ -103,7 +103,7 @@ sayfasını açar. Bağlantılar yalnız `https://github.com/beerbottle90/` öne
 
 **Dil.** Bütün ekran metinleri Türkçe, Azerbaycanca ve İngilizcedir: anahtar Türkçe metin, değer çeviri
 (`ui/dil-az.json`, `ui/dil-en.json`); eksik çeviride `tests/test_dil.py` düşer. Dil, yazı boyutu ve
-karşıtlık ArthurLegal kuruluysa ortak tercih dosyasında (`KOK/veri/arayuz-tercihleri.json`; yalnız kendi
+karşıtlık Arthur kuruluysa ortak tercih dosyasında (`KOK/veri/arayuz-tercihleri.json`; yalnız kendi
 anahtarları yazılır, öteki arayüzlerinkiler korunur), değilse tarayıcıda durur. Araçların Claude'a giden
 çıktıları, mevzuat ve tarife alıntıları ve yer adları Türkçe kalır; 3D uyarısı ekranda seçili dildeki
 karşılığıyla, anlamı aynen korunarak gösterilir.
@@ -122,7 +122,7 @@ harita ve 3D, srcdoc'lu iframe'lerde bu politikayı miras aldığı için izin l
 adreslerdir (Leaflet için cdnjs, OSM karoları, three.js için jsDelivr, Esri karoları). Dosyadan
 (çift tıklayarak) açılan harita köken gönderemez; sayfa bunu bir notla söyler.
 
-**Arayüzde aç.** Arayüz aynı süreçte açıksa (`--ui-ile`; ArthurLegal kurulumu Tapu'yu böyle başlatır)
+**Arayüzde aç.** Arayüz aynı süreçte açıksa (`--ui-ile`; Arthur kurulumu Tapu'yu böyle başlatır)
 `harita`, `arazi_3d` ve `kroki` yanıtı `arayuzde_ac` bağlantısı da döndürür:
 `http://127.0.0.1:8765/dosya/<ad>?g=<görüntüleme belirteci>`. Görüntüleme belirteci sayfa belirtecinden
 ayrıdır, yalnız GET `/dosya/<ad>` açar, hiçbir `/api` ucunu açmaz ve başka bir sitenin sayfasına
@@ -142,7 +142,7 @@ sorulur, onaydan önce TKGM'ye istek gitmez. "Koordinatla getir" Türkiye dış�
 `GET /api/idari/coz` ile çözülüp soldaki kutulara aktarılır ve kullanıcı kontrol edip Sorgula'ya basar (mahalle
 adı birden çok mahalleye uyarsa il ve ilçe dolu gelir, mahalle listeden seçilir). "satış harcı 3.000.000 TL",
 "koridor 16 m", "önalım" gibi konu adları da burada yanıtlanır. Eşleşmeyen metin, Claude'a yapıştırılacak bir komuta dönüşür
-("ArthurLegal'de sor: … (tkgm_ref: …)") ve Kopyala düğmesiyle alınır. Claude cevabı `arayuze_yaz` ile
+("Arthur'da sor: … (tkgm_ref: …)") ve Kopyala düğmesiyle alınır. Claude cevabı `arayuze_yaz` ile
 teslim eder, cevap Cevaplar listesine düşer. Bunun için Claude Desktop'ta yerel tkgm-mcp gerekir: paylaşılan
 uç kullanıcının diskine yazamaz. O durumda cevap elle yapıştırılıp kaydedilir. Arayüz modele doğrudan
 bağlanmaz ve API anahtarı istemez.
@@ -261,7 +261,7 @@ anılır; geometri her çağrıda yeniden gönderilmez.
 
 **0.7.0 (15.11.2026)**
 - Arayüzde ortak üst şerit: TKGM durum noktası, sürüm, güncelleme denetimi ve Şimdi güncelle
-  (ArthurLegal'in güncelleyicisiyle, pencere açmadan), yazı boyutu ve yüksek karşıtlık, Yenilikler,
+  (Arthur'un güncelleyicisiyle, pencere açmadan), yazı boyutu ve yüksek karşıtlık, Yenilikler,
   Sistem bilgisini kopyala, Kullanıcı rehberi, bayraklı dil seçici.
 - Arayüzün bütün metinleri TR/AZ/EN (`ui/dil-az.json`, `ui/dil-en.json`); 3D uyarısı ve onay kartı da
   seçili dilde. MCP araçlarının Claude'a giden çıktıları Türkçe kalır.
@@ -285,7 +285,7 @@ anılır; geometri her çağrıda yeniden gönderilmez.
   dosyadan açılan harita için not; bilgi kartı katlanır, yakınlaştırma düğmeleri kartın altında kalmaz.
 - `arayuzde_ac`: harita, 3D ve kroki yanıtında arayüzde açan bağlantı (yalnız o dosyayı açan belirteçle).
 - Arayüz AL Masası'nın tasarım diline geçti (açık/koyu/otomatik tema, sol panel, yumuşak kartlar);
-  logo ve simge yeni ArthurLegal simgesinden.
+  logo ve simge yeni Arthur simgesinden.
 
 ## Test
 

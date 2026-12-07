@@ -91,12 +91,12 @@ yapay zekâ/otomatik kurallarla üretilmiş, fikir verme amaçlı bir tahmindir.
 etmeyin; kullanıcı söylerse `kat`a yazın. Uydu ya da Google görüntüsünden 3D üretilmez.
 
 AÇMA. Yanıtta `arayuzde_ac` varsa kullanıcıya dosya yolu yerine o bağlantıyı verin: harita ve 3D,
-ArthurLegal Tapu arayüzünde açılır. Dosyadan (çift tıklayarak) açılan haritada OpenStreetMap
+ArthurTapu arayüzünde açılır. Dosyadan (çift tıklayarak) açılan haritada OpenStreetMap
 karoları engellenebilir ("Access blocked"); uydu görünümü de yalnız arayüzde gelir.
 
 TOKEN. Görseller dosyaya yazılır, yol döner. `inline=true` yalnız kullanıcı SVG/HTML
 metnini açıkça istediğinde.
-Yerel arayüzün Sor sekmesinden gelen mesaj "ArthurLegal'de sor:" ile başlar: cevabı sohbette ver ve
+Yerel arayüzün Sor sekmesinden gelen mesaj "Arthur'da sor:" ile başlar: cevabı sohbette ver ve
 `arayuze_yaz` ile arayüze de teslim et (yalnız yerel kipte).""")
 
 REHBER = """TKGM araçları — ne yapar, ne yapmaz
@@ -444,7 +444,7 @@ def _rapor_md(p: Dict[str, Any], konu: Optional[str]) -> str:
     ya = lambda k: oz.get(k) or "—"   # noqa: E731
     satirlar = [
         "# Parsel raporu: %s" % parseller.etiket(p),
-        "Kaynak: %s · ArthurLegal Tapu %s" % (p["kaynak"].get("metin") or "kullanıcının dosyası", __version__),
+        "Kaynak: %s · ArthurTapu %s" % (p["kaynak"].get("metin") or "kullanıcının dosyası", __version__),
         "", "## Kimlik", "| Alan | Değer |", "|---|---|",
         "| İl / İlçe | %s / %s |" % (ya("il"), ya("ilce")),
         "| Mahalle / Mevkii | %s / %s |" % (ya("mahalle"), ya("mevkii")),
@@ -1203,7 +1203,7 @@ TUM_ARACLAR = [
     Tool("arayuze_yaz",
          "Yerel arayüzün (python server.py --ui) Sor sekmesinden gelen soruya verdiğin cevabı arayüze teslim "
          "eder: cevap çıktı klasörüne yazılır, arayüz Cevaplar altında gösterir. Kullanıcı mesajı "
-         "\"ArthurLegal'de sor:\" ile başlıyorsa cevabı sohbette ver VE bununla arayüze de gönder. Yalnız "
+         "\"Arthur'da sor:\" ile başlıyorsa cevabı sohbette ver VE bununla arayüze de gönder. Yalnız "
          "yerel kipte; metin düz metin olarak gösterilir.",
          {"type": "object", "properties": {
              "baslik": {"type": "string", "description": "kısa başlık, örn. sorunun özeti"},
