@@ -1,0 +1,84 @@
+{
+  "aciklama": "Fransa (fr-piste-mcp) arama doğruluğu kalemleri: DILA açık veri dizini (T092, A115). Hepsi yerel_indeks: yalnız dizini kurulmuş bir uçta koşar. Koşu: cd arthur-tr-hukuk-mcp && python arama_dogrulugu.py --kalemler ../fr-piste-mcp/arama_kalemleri.json --url http://127.0.0.1:8096/mcp --yerel-indeks (toplayıcıda --onek fr_). Biçim ve sınıflar arama_dogrulugu.py başındaki açıklamada.",
+  "kalemler": [
+    {
+      "id": "fr-kod-1240-sorumluluk",
+      "arac": "search_codes",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "fait quelconque dommage réparer", "code": "Code civil"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"article_id": "LEGIARTI000032041571", "article": "1240"}],
+      "yanit_icerir": {"mode": "index", "licence": "Licence Ouverte"},
+      "kaynak": "T092: haksız fiil genel hükmü. Beklenen kimlik Légifrance'ta Code civil m. 1240 (yürürlük 2016-10-01).",
+      "olcum": "2026-12-07: sıra 1 (dizin LEGI 2026-11-08 tam döküm ve 2026-12-06'ya kadar deltalar)."
+    },
+    {
+      "id": "fr-kod-1195-imprevizyon",
+      "arac": "search_codes",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "changement de circonstances imprévisible renégociation", "code": "Code civil"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"article_id": "LEGIARTI000032041302", "article": "1195"}],
+      "kaynak": "T092: aşırı ifa güçlüğü (imprévision). Code civil m. 1195.",
+      "olcum": "2026-12-07: sıra 1."
+    },
+    {
+      "id": "fr-kod-imprevizyon-kodsuz",
+      "arac": "search_codes",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "imprévision renégociation"},
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [{"article_id": "LEGIARTI000032041302"}],
+      "kaynak": "T092: aracın kendi açıklamasındaki örnek sorgu, kanunname verilmeden. 1195'te 'imprévision' sözcüğü geçmez; 'some words' basamağına iner.",
+      "olcum": "2026-12-07: sıra 3 (önünde Code de commerce D441-4, L441-8)."
+    },
+    {
+      "id": "fr-kod-mesru-mudafaa",
+      "arac": "search_codes",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "légitime défense", "code": "Code pénal"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"article_id": "LEGIARTI000006417218", "article": "122-5"}],
+      "kaynak": "T092: kanunname verilmezse Code de la défense'in kısa maddeleri öne geçiyor (anahtar sözcük sıralaması, 122-5 sıra 6); talimat ve araç açıklaması kanunname verilmesini söylüyor. Bu kalem o yolu ölçer.",
+      "olcum": "2026-12-07: sıra 2 (122-6 sıra 1); kanunnamesiz sıra 6."
+    },
+    {
+      "id": "fr-kod-35-saat",
+      "arac": "search_codes",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "durée légale travail trente-cinq heures", "code": "Code du travail"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"article_id": "LEGIARTI000033020376", "article": "L3121-27"}],
+      "kaynak": "T092: yasal çalışma süresi. Code du travail L3121-27.",
+      "olcum": "2026-12-07: sıra 1."
+    },
+    {
+      "id": "fr-constit-dernek-1971",
+      "arac": "search_constit",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "liberté d'association 1971"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"number": "71-44"}],
+      "yanit_icerir": {"mode": "index", "licence": "Licence Ouverte"},
+      "kaynak": "T092: Anayasa Konseyi 16.07.1971 tarihli 71-44 DC kararı (dernek kurma özgürlüğü).",
+      "olcum": "2026-12-07: sıra 1 (CONSTIT 2026-11-08 tam döküm ve 2026-11-23 deltası)."
+    },
+    {
+      "id": "fr-constit-gozalti-2010",
+      "arac": "search_constit",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "garde à vue", "date_from": "2010-07-30", "date_to": "2010-07-30"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"number": "2010-14/22"}],
+      "kaynak": "T092: gözaltı QPC kararı (30.07.2010, 2010-14/22 QPC); tarih süzgecinin dizinde çalıştığını da ölçer.",
+      "olcum": "2026-12-07: sıra 1."
+    }
+  ]
+}

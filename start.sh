@@ -124,6 +124,19 @@ fi
         || echo "$j embedding failed (see /tmp/$j-embed.log)" >&2
 done; echo "index updates and vectors checked" >&2) &
 
+# France (T092, A115): the DILA open data index of the codes in force and the
+# Conseil constitutionnel decisions has no baked copy. It is built here from its
+# update files alone (fr-piste-mcp/ek, from the veri/ek branch), in the
+# background, into a temporary file renamed into place only when every file
+# applied: the fr_ tools see no index or the whole index, never half of it, and
+# answer with the UYARI line until then (fr_dila.py). No vectors. A broken file
+# leaves no index rather than an incomplete one.
+if [ -d "$APP/fr-piste-mcp/ek" ]; then
+    (cd "$APP/fr-piste-mcp" && python fr_dila.py build --ek ek --target data/index.db >/tmp/fr-dila.log 2>&1 \
+        && echo "fr-piste-mcp DILA index ready (see /tmp/fr-dila.log)" >&2 \
+        || echo "fr-piste-mcp DILA index not built (see /tmp/fr-dila.log)" >&2) &
+fi
+
 cd "$APP"
 
 exec python server.py

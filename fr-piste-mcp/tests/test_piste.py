@@ -19,8 +19,11 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
+import fr_dila  # noqa: E402
 import piste  # noqa: E402
 import server  # noqa: E402
+
+NO_INDEX = os.path.join(HERE, "no-such-folder", "index.db")   # these tests are the live path only
 
 ENV = {"PISTE_CLIENT_ID": "id-123-secretish", "PISTE_CLIENT_SECRET": "s3cr3t-value-xyz", "PISTE_KEY_ID": "key-789"}
 
@@ -76,9 +79,31 @@ class Fake:
         return 404, {}, b"{}"
 
 
-def use(answers, env=ENV):
+class Clock:
+    """Monotonic clock that only moves when someone sleeps on it: the source limit's waits are recorded."""
+
+    def __init__(self):
+        self.t = 1000.0
+        self.slept = []
+
+    def __call__(self):
+        return self.t
+
+    def sleep(self, s):
+        self.slept.append(round(s, 3))
+        self.t += s
+
+
+def gate(clock, **kw):
+    lim = piste._limit_module()
+    return lim.KaynakSiniri(piste.LIMIT_HOST, saat=clock, uyku=clock.sleep, gun=lambda: "2026-12-07", **kw)
+
+
+def use(answers, env=ENV, clock=None, **gate_kw):
     fake = Fake(answers)
-    server._api = piste.Piste(env=env, transport=fake, min_interval=0, sleep=lambda s: None)
+    clock = clock or Clock()
+    server._api = piste.Piste(env=env, transport=fake, clock=clock, sleep=clock.sleep, gate=gate(clock, **gate_kw))
+    server._index = fr_dila.Index(NO_INDEX)
     return fake
 
 
@@ -95,6 +120,8 @@ class NotConfigured(unittest.TestCase):
             out = tool.handler(args)
             self.assertFalse(out["configured"], name)
             self.assertTrue(out["warning"].startswith("UYARI: veri çekilemedi, teyidiniz gerekli: https://"), name)
+            if name not in ("search_case_law", "get_case_decision"):
+                self.assertFalse(out["index"]["ready"], name)       # no index either: nothing to answer from
         self.assertEqual(fake.calls, [])
         self.assertFalse(server._t_status({})["piste"]["configured"])
 
@@ -108,7 +135,8 @@ class Legifrance(unittest.TestCase):
         self.assertEqual(out["in_force_from"], "2016-10-01")
         self.assertEqual(out["in_force_until"], "")
         self.assertEqual(out["citation"], "Art. 1240, Code civil")
-        self.assertIn("Licence Ouverte 2.0", out["licence"])
+        self.assertIn("Licence Ouverte", out["licence"])
+        self.assertEqual(out["mode"], "live")
         body = json.loads(fake.calls[-1][3])
         self.assertEqual(body, {"id": "LEGITEXT000006070721", "num": "1240"})
         self.assertEqual(fake.calls[-1][2]["Authorization"], "Bearer tok-abc")
@@ -187,24 +215,91 @@ class Gateway(unittest.TestCase):
         self.assertTrue(out["warning"].startswith("UYARI"))
         self.assertTrue(fake.calls)
 
-    def test_401_renews_token_once_and_429_waits_once(self):
-        state = {"n": 0}
-        slept = []
+    def test_401_renews_token_once(self):
+        state = {"n": 0, "tokens": 0}
 
         def t(method, url, headers, body):
             if url.endswith("/api/oauth/token"):
-                return 200, {}, json.dumps({"access_token": "tok-%d" % state["n"], "expires_in": 3600}).encode()
+                state["tokens"] += 1
+                return 200, {}, json.dumps({"access_token": "tok-%d" % state["tokens"], "expires_in": 3600}).encode()
             state["n"] += 1
-            if state["n"] == 1:
-                return 401, {}, b""
-            if state["n"] == 2:
-                return 429, {"Retry-After": "3"}, b""
-            return 200, {}, json.dumps(ART_1240).encode()
+            return (401, {}, b"") if state["n"] == 1 else (200, {}, json.dumps(ART_1240).encode())
 
-        server._api = piste.Piste(env=ENV, transport=t, min_interval=0, sleep=slept.append)
+        clock = Clock()
+        server._api = piste.Piste(env=ENV, transport=t, clock=clock, sleep=clock.sleep, gate=gate(clock))
+        server._index = fr_dila.Index(NO_INDEX)
         out = server._t_get_article({"article_id": "LEGIARTI000032041571"})
         self.assertEqual(out["article"], "1240")
-        self.assertIn(3.0, slept)
+        self.assertEqual((state["n"], state["tokens"]), (2, 2))
+
+    def test_429_is_not_retried_and_the_limit_waits_retry_after(self):
+        clock = Clock()
+        fake = use({"/consult/getArticle": (429, {"Retry-After": "30"}, b"")}, clock=clock)
+        out = server._t_get_article({"article_id": "LEGIARTI000032041571"})
+        self.assertIn("quota", out["error"])
+        self.assertIn("30 s", out["error"])
+        api = lambda: [c for c in fake.calls if "/consult/" in c[1]]  # noqa: E731
+        self.assertEqual(len(api()), 1)                         # no retry inside the call
+        blocked = server._t_get_article({"article_id": "LEGIARTI000032041571"})
+        self.assertIn("local source limit", blocked["error"])
+        self.assertEqual(len(api()), 1)                         # Retry-After not over: nothing sent
+        clock.t += 31
+        fake.answers["/consult/getArticle"] = ART_1240
+        self.assertEqual(server._t_get_article({"article_id": "LEGIARTI000032041571"})["article"], "1240")
+
+    def test_two_seconds_between_requests_one_at_a_time(self):
+        clock = Clock()
+        fake = use({"/search": SEARCH_CODES}, clock=clock)
+        server._t_search_codes({"query": "imprévision"})
+        server._t_search_codes({"query": "clause abusive"})
+        self.assertEqual(len(fake.calls), 3)                    # token, search, search
+        self.assertEqual(clock.slept, [2.0, 2.0])               # each request 2 s after the previous ended
+        self.assertEqual(server._api.status()["source_limit"]["host"], "piste.gouv.fr")
+
+    def test_three_errors_in_a_row_stop(self):
+        fake = use({"/search": (500, {}, b"")})
+        for q in ("a", "b", "c"):
+            self.assertIn("error", server._t_search_codes({"query": q}))
+        sent = len(fake.calls)
+        out = server._t_search_codes({"query": "d"})
+        self.assertIn("local source limit", out["error"])
+        self.assertEqual(len(fake.calls), sent)
+
+    def test_daily_ceiling(self):
+        fake = use({"/search": SEARCH_CODES}, gunluk=2)
+        server._t_search_codes({"query": "a"})                  # token and search: two requests
+        out = server._t_search_codes({"query": "b"})
+        self.assertIn("local source limit", out["error"])
+        self.assertEqual(len(fake.calls), 2)
+
+    def test_fr_piste_rps_only_narrows(self):
+        clock = Clock()
+        fake = use({"/search": SEARCH_CODES}, env=dict(ENV, FR_PISTE_RPS="10"), clock=clock)
+        server._t_search_codes({"query": "a"})
+        server._t_search_codes({"query": "b"})
+        self.assertEqual(clock.slept, [2.0, 2.0])               # 10 per second asked: the 2 s limit stays
+        clock = Clock()
+        use({"/search": SEARCH_CODES}, env=dict(ENV, FR_PISTE_RPS="0.2"), clock=clock)
+        server._t_search_codes({"query": "a"})
+        server._t_search_codes({"query": "b"})
+        self.assertGreaterEqual(clock.t - 1000.0, 10.0)         # 0.2 per second: 5 s between, wider than 2 s
+        self.assertTrue(fake.calls)
+
+    def test_no_limit_module_no_request(self):
+        fake = Fake({"/search": SEARCH_CODES})
+        old = piste._limit_module
+
+        def broken():
+            raise ImportError("sinir")
+        piste._limit_module = broken
+        try:
+            server._api = piste.Piste(env=ENV, transport=fake)
+            server._index = fr_dila.Index(NO_INDEX)
+            out = server._t_search_codes({"query": "x"})
+        finally:
+            piste._limit_module = old
+        self.assertIn("source limit layer could not be loaded", out["error"])
+        self.assertEqual(fake.calls, [])
 
     def test_quota_message(self):
         use({"/search": (429, {"Retry-After": "1"}, b"")})
