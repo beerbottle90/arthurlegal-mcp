@@ -170,13 +170,16 @@ class OrtakTest(unittest.TestCase):
             self.assertEqual(liste[anahtar]["tur"], tur, anahtar)
             self.assertTrue(liste[anahtar]["homepage"].startswith("https://"), anahtar)
             self.assertTrue(liste[anahtar]["label"], anahtar)
-        self.assertEqual(server.t_kurum_listesi({})["total"], 24)
+        # Sayı kayıttan: T071 (spor) aynı turda birleşince bu test ayrıca değişmez.
+        self.assertEqual(server.t_kurum_listesi({})["total"], len(server.KURUM))
 
     def test_talimat_ve_rehber_kurumlari_sayar(self):
         for anahtar in YENI:
             self.assertIn(anahtar, server.INSTRUCTIONS)
             self.assertIn(anahtar, server.GUIDE)
-        self.assertIn("24 kurumun", server.INSTRUCTIONS)
+        # Talimattaki sayı karar veren kurumlar (T071'in yalnız bağlantı kaynakları sayılmaz).
+        karar_veren = sum(1 for k in server.KURUM if getattr(k, "karar_verir", lambda: True)())
+        self.assertIn("%d kurumun" % karar_veren, server.INSTRUCTIONS)
         self.assertIn("https://www.csgb.gov.tr/cgm/yayinlar/toplu-sozlesme-gorusleri/", server.INSTRUCTIONS)
 
     def test_tam_metin_kaynaklari(self):
