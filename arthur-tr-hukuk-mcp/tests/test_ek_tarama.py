@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -167,6 +168,7 @@ class TaramaTest(unittest.TestCase):
         self.assertEqual(k["spk"]["hatalar"], [])
         self.assertEqual(k["bddk"]["bilinen_atlandi"], 1)
         self.assertEqual(ozet["hata_sayisi"], 2)
+        self.assertIsNone(ozet["secim"])                                   # bütün plan
         self.assertEqual(self.kaynaklar["ysk"].secenek["limit"], ek_tarama.DALGA2_SINIR["ysk"])
         self.assertEqual(len(self.kaynaklar["ibk"].secenek["days"]), ek_tarama.IBK_GUN)
         self.assertEqual(k["ibk"]["hatalar"], [])
@@ -194,6 +196,46 @@ class TaramaTest(unittest.TestCase):
         self.assertIsNone(ozet["dosya"])
         self.assertEqual(ozet["belge"], 6)
         self.assertFalse(os.path.exists(cikti))
+
+    def test_secili_kurum_yalniz_onu_tarar_kayit_butun_kalir(self):
+        """T087: yeni eklenen kurum tek başına taranır; öteki kurumlara istek gitmez, kayıt bütün kalır."""
+        cikti = os.path.join(self.dizin, "secili")
+        ozet = ek_tarama.tara(self.veri, cikti, tarih="2026-11-13", aralik=0, kaynaklar=self.kaynaklar,
+                              secim=["reklam_kurulu", " "])
+        self.assertEqual(ozet["secim"], ["reklam_kurulu"])
+        self.assertEqual(set(ozet["kurumlar"]), {"reklam_kurulu"})
+        for kurum in ("kvkk", "rekabet", "epdk"):
+            self.assertEqual(self.kaynaklar[kurum].secenek, {}, kurum)  # bu kurumların sitesine gidilmedi
+        self.assertIsNone(self.kaynaklar["bedk"].secenek)
+        self.assertEqual(ozet["rekabet_metin_tamamlama"], {})            # Rekabet seçilmedi: metin tamamlama yok
+        _, belgeler = E.dosya_oku(os.path.join(cikti, AD, "ek", ozet["dosya"]), AD)
+        self.assertEqual([b["ref"] for b in belgeler], ["reklam_kurulu:374:2026/1294"])
+        yeni_kayit = E.kayit_oku(os.path.join(cikti, AD, "ek", E.KAYIT_ADI), AD)
+        self.assertEqual(yeni_kayit["belge"], 6)                         # beş bilinen ve bir yeni
+        self.assertEqual(yeni_kayit["kurumlar"]["rekabet"], self.kayit["kurumlar"]["rekabet"])
+        self.assertEqual([b["ref"] for b in yeni_kayit["metinsiz"]], [b["ref"] for b in self.kayit["metinsiz"]])
+
+    def test_planda_olmayan_kurum_acik_hata_ve_hic_istek_yok(self):
+        with self.assertRaises(E.EkHatasi) as bag:
+            ek_tarama.tara(self.veri, os.path.join(self.dizin, "c"), aralik=0, kaynaklar=self.kaynaklar,
+                           secim=["bedk", "olmayan"])
+        self.assertIn("olmayan", str(bag.exception))
+        self.assertIn("bedk", str(bag.exception))                        # plandakiler listelenir
+        self.assertIsNone(self.kaynaklar["bedk"].secenek)               # hata taramadan önce
+
+    def test_komut_satiri_kurum_secenegi(self):
+        cikti = os.path.join(self.dizin, "cli")
+        with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": "", "GITHUB_OUTPUT": ""}), \
+                mock.patch("builtins.print"):
+            kod = ek_tarama.main(["tara", "--veri", self.veri, "--cikti", cikti, "--kuru", "--aralik", "0",
+                                  "--tarih", "2026-11-13", "--kurum", "reklam_kurulu,bedk"])
+        self.assertEqual(kod, 0)
+        with open(os.path.join(cikti, "ozet.json"), encoding="utf-8") as fh:
+            import json
+            ozet = json.load(fh)
+        self.assertEqual(ozet["secim"], ["bedk", "reklam_kurulu"])
+        self.assertEqual(set(ozet["kurumlar"]), {"bedk", "reklam_kurulu"})
+        self.assertEqual(self.kaynaklar["kvkk"].secenek, {})
 
     def test_kayit_yoksa_acik_hata(self):
         os.remove(os.path.join(self.veri, AD, "ek", E.KAYIT_ADI))

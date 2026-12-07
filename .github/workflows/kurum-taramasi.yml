@@ -18,7 +18,10 @@
 #             veri/ek dalına commit'ler. master'a hiçbir şey yazılmaz (korumalı; GITHUB_TOKEN'la push yeni iş de
 #             tetiklemez).
 #   tetikle   actions: write. Fly dağıtımını workflow_dispatch ile başlatır; dağıtım daldaki ekleri imaja alır.
-# Yalnız master'da yazar ve tetikler. Elle "kuru" seçilirse yalnız tarar ve raporlar. Dal push'unda koşmaz: her
+# Yalnız master'da yazar ve tetikler. Elle "kuru" seçilirse yalnız tarar ve raporlar. Elle "kurum" verilirse
+# (ör. bedk ya da titck,csgb_tsg) yalnız o kurumlar taranır, yazılır ve dağıtılır: yeni eklenen kurum bütün turu
+# (~1 saat, ~200 ile 500 istek) beklemeden birkaç dakikada aranabilir olur (T087: BEDK'nin payı iki istekti).
+# Seçili koşunun özetinde "secim" alanı durur; haftalık denetim "secim" alanı boş olan son koşuyu okur. Dal push'unda koşmaz: her
 # koşu kurum sitelerine ~160 istek atar. (10.11.2026'da bir kez dal push'uyla kuru denendi: GitHub makinelerinden
 # yedi kurumun yedisi cevap verdi, 163 istek, hata yok.)
 #
@@ -40,6 +43,10 @@ on:
         description: "Kuru koşu: tara ve raporla; veri dalına yazma, dağıtma"
         type: boolean
         default: false
+      kurum:
+        description: "Yalnız bu kurumlar, virgülle (ör. bedk). Boş: bütün plan"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -85,7 +92,9 @@ jobs:
         id: tara
         env:
           PYTHONIOENCODING: utf-8
-        run: python arthur-tr-hukuk-mcp/ek_tarama.py tara --veri "$RUNNER_TEMP/veri" --cikti "$RUNNER_TEMP/cikti" $KURU
+          # Girdi kabuğa ortam değişkeniyle ve tırnak içinde geçer; geçerli adları ek_tarama.py planla denetler.
+          KURUM: ${{ inputs.kurum }}
+        run: python arthur-tr-hukuk-mcp/ek_tarama.py tara --veri "$RUNNER_TEMP/veri" --cikti "$RUNNER_TEMP/cikti" $KURU --kurum "$KURUM"
 
       - name: Ek ve kayıt (eser)
         if: env.KURU == '' && steps.tara.outputs.belge != '0' && steps.tara.outputs.belge != ''
