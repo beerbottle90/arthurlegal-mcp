@@ -202,6 +202,9 @@ used less than 20 percent of any daily cap).
 | `tbmm` | tbmm.gov.tr, cdn.tbmm.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest; cdn.tbmm.gov.tr counts as its own host | 1000 each |
 | `ibk` | resmigazete.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | the resmigazete.gov.tr row, one cap shared with `resmi_gazete` and the currency check | 1500 (shared) |
 | `mevzuat_guncellik` (new) | adalet.gov.tr, resmigazete.gov.tr, anayasa.gov.tr | | | | | | | the hosts' own limits above | |
+| `tff_tahkim`, `tff_pfdk`, `tff_afdk` (T071) | tff.org | new | | | | | | 2 s and the rest, one host for the three boards | 500 |
+| `cas` (T071) | tas-cas.org | new | | | | | | 2 s and the rest; list page and one PDF a question | 200 |
+| `fiba_bat` (T071) | about.fiba.basketball, assets.fiba.basketball | new | | | | | | 2 s and the rest; both hosts share the fiba.basketball row | 200 |
 | KAYSİS (no hook, no step) | kaysis.gov.tr | | | | | | | reserved in the table | 500 |
 | other hosts | any | | | | | | | 2 s and the rest, shared | 1000 |
 
@@ -297,6 +300,50 @@ and EPDK. Until the bounded crawl (stop after unanswered days in a row) opens un
 page took 11 s on average from the United States when the Gazette answered). The live path needs no index:
 `resmi_gazete_tara(tur="ibk")` and `resmi_gazete_fihrist(tur="ibk")`. resmigazete.gov.tr timed out from the
 workstation on both days.
+
+## Sports law (T071, 2026-12-07)
+
+Probed on 2026-12-06 (Kalite, step 1) and read again on 2026-12-07 from the workstation, one request at a time through
+the limit layer with the open client name. Nothing is indexed and nothing is crawled: every source reads, at question
+time, only the page or the document the question needs, and keeps no copy (names in decisions are shown live only).
+Every answer says what the body is (`nitelik`: not a state source, except the Swiss court and GSB) and carries its
+warnings in Turkish, Azerbaijani and English (`uyarilar`, `uyari`, `uyari_diller`, the BDDK shape of T085).
+
+**TFF Tahkim Kurulu, PFDK, AFDK** (`tff_tahkim`, `tff_pfdk`, `tff_afdk`, `sources/tff.py`). The list pages
+(`pageID=445`, `238`, `623`) show only the latest meetings (20, 40 and 20; no pager, no count). A search reads the list
+once and filters by title, date and meeting number; the list carries no decision text, so a person, club or case number
+is searched inside one meeting with `kurum_karari_getir(id=<meeting>, query=...)`. A meeting page (`pageID=247`, `246`,
+`1272`) holds every decision of the meeting; decisions are split by their running number (1, 2, 3 ...; a line that
+starts with an article number is not a new decision) and the Arbitration Board's case and decision numbers are read
+from the first line. The page is windows-1254. robots.txt answers 404. Citation: `TFF Tahkim Kurulu, 04.12.2026
+tarihli, 66 sayılı toplantı, E.2026/449, K.2026/938`; a disciplinary board's decision is cited by its number in the
+meeting. Each answer carries the finality warning (Law No. 5894 Art. 5/3 for PFDK and AFDK, Art. 6/6 for the
+Arbitration Board, read live on 2026-12-07) and `dayanak_cagrisi` for `tr_mevzuat_madde_getir`.
+
+**CAS** (`cas`, `sources/cas.py`). The "Recent decisions" page (`/en/jurisprudence/recent-decisions`, about 300 KB,
+534 award rows on 2026-12-07; English, French and Spanish awards together) is read once per search and filtered by
+title and case number. A get reads one PDF under `/generated/assets/lists/`; by case number it first reads the list
+(two requests). The CAS case law application and its interface are not called. The site serves no robots.txt (the
+path answers with the home page). Rows without a case number (media releases, bulletins) are left out.
+
+**FIBA BAT** (`fiba_bat`, `sources/fiba_bat.py`). FIBA's awards page shows the 10 newest awards in its HTML ("Load
+More" is a script, not called): number, a date, the parties, a summary and the PDF on assets.fiba.basketball. Older
+awards are read by their PDF address under `/image/upload/` (the page links over http; the same file is read over
+https). robots.txt on both hosts closes only sign in routes. The page's date is shown but kept out of the citation:
+the page does not say which date it is.
+
+**Link only** (`sources/spor_baglanti.py`; no client, no request). `fifa` (the decision list loads from `/api/`, which
+FIFA's robots.txt disallows; the documents are on digitalhub.fifa.com, whose robots.txt disallows every path), `uefa`
+(the list loads from an undocumented interface), `isvicre_federal` (the court's site answers our client name with a
+firewall page; the answer recommends the OpenCaseLaw.ch connector and Fedlex, including how OpenCaseLaw.ch is added in
+ChatGPT according to its own page), `tff_uck`, `tff_etik`, `tff_kulup_lisans`, `tff_doping`, `gsb_tahkim` (no
+decisions published), `wada` (firewall challenge), `tdmk` (the domain did not resolve on 2026-12-06). The answer has no
+`results` key, so it cannot be read as "no decision": `tur: yalnız bağlantı`, `baglantilar`, `neden`, the S8 warning
+and, where it helps, `dayanak_cagrisi` or `ilgili`.
+
+Addresses a user gives are read only on the source's own host and listed paths (`spor_ortak.izinli`: https, exact host,
+port 443, no user info, no `..`). Accuracy items: `kurum-tff-*`, `kurum-cas-*`, `kurum-fiba-bat-getir` and one
+`kurum-*-yalniz-baglanti` item per link only source.
 
 ## Removed on 2026-09-06 (official endpoint does not answer reliably)
 

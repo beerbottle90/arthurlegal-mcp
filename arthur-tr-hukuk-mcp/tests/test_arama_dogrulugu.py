@@ -131,7 +131,9 @@ class KalemDosyasi(unittest.TestCase):
         for k in kalemler:
             with self.subTest(k["id"]):
                 self.assertIn(k["arac"], ("ictihat_ara", "mevzuat_icinde_ara", "mevzuat_ara", "aym_ara", "uyusmazlik_ara",
-                                          "kurum_karari_ara", "resmi_gazete_tara", "mevzuat_guncellik"))
+                                          "kurum_karari_ara", "resmi_gazete_tara", "mevzuat_guncellik",
+                                          # T071: spor kaynaklarında arama toplantının ya da kararın içinde yapılır.
+                                          "kurum_karari_getir"))
                 if k.get("bos_liste"):
                     # Bulunamadı kalemi: satır beklenmez, yönlendirme metni ölçülür.
                     self.assertEqual(k["beklenen"], [])
