@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kz_sahte as s  # noqa: E402
 
 SRV = s.sunucu()
+import adilet  # noqa: E402
 BELGE = (("GET https://adilet.zan.kz/api/documents/by-ngr/K940001000_",), "by_ngr_K940001000_.json.gz")
 
 
@@ -69,6 +70,28 @@ class KapsamTest(unittest.TestCase):
             kaynak = fh.read()
         self.assertIn('"api/documents/by-ngr/"', kaynak)
         self.assertNotIn("search", kaynak.split('"""', 2)[2])
+
+
+class BaslikTaramaTest(unittest.TestCase):
+    """Güvenlik incelemesi L2 (07.12.2026): h3 taraması doğrusal ve eski desenle aynı sonuç."""
+
+    ESKI = __import__("re").compile(r"(?is)<h3\b[^>]*>(.*?)</h3\s*>")
+
+    def test_eski_desenle_ayni(self) -> None:
+        import json
+
+        belge = json.loads(s.oku("by_ngr_K940001000_.json.gz").decode("utf-8"))["document"]["text_content"]
+        for html in (belge, "<h3>a</h3><h3 id=1>b<h3>c</h3>d</h3><h3>e", "<H3>x</H3 ><h3>y", "", "<h3>"):
+            self.assertEqual(adilet.basliklar(html), [(m.start(), m.group(1)) for m in self.ESKI.finditer(html)],
+                             html[:40])
+
+    def test_bozuk_html_dogrusal(self) -> None:
+        import time
+
+        for bozuk in ("<h3>" * 50000 + "Статья 2.", "<h3 " * 50000, "<h3>" * 20000 + "</h3>" * 10):
+            bas = time.perf_counter()
+            adilet.madde_html(bozuk, "2")
+            self.assertLess(time.perf_counter() - bas, 2.0, bozuk[:8])
 
 
 if __name__ == "__main__":

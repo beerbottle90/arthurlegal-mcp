@@ -27,7 +27,7 @@ ATIF_NOTU = ck.not_({
     "en": "Source: Normattiva (Istituto Poligrafico e Zecca dello Stato), CC BY 4.0. The article text is the "
           "consolidated text in force on the requested date; the publication reference is in the gazette field.",
 }, "ATIF")
-_TARIH = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_TARIH = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 _NUMARA = re.compile(r"^[0-9]{1,5}[a-z]{0,10}$")
 _MADDE = re.compile(r"^[0-9]{1,4}[a-z]{0,12}$")
 

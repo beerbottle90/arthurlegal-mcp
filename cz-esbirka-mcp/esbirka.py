@@ -18,6 +18,7 @@ Parça kimlikleri 15 Ocak 2027'ye kadar değişebilir (llms.txt); kararlı anaht
 
 from __future__ import annotations
 
+import re
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
@@ -34,6 +35,19 @@ ATIF = "e-Sbírka, Ministerstvo vnitra ČR"
 
 def akt_iri(yil: int, numara: int) -> str:
     return "%s%d/%d" % (ELI, yil, numara)
+
+
+# Sürüm IRI'si kaynaktan gelir ve ikinci sorguya <...> içinde girer: yalnız yasanın kendi ELI'si, ardından tarih
+# (0000-00-00 vyhlášené znění). Başka her biçim atlanır (güvenlik incelemesi I4, 07.12.2026).
+_SURUM_SONU = re.compile(r"^/[0-9]{4}-[0-9]{2}-[0-9]{2}/?$")
+
+
+def surum_iri_dogru(iri: str, akt: Optional[str] = None) -> bool:
+    if not isinstance(iri, str) or not iri.startswith(ELI):
+        return False
+    if akt is not None:
+        return iri.startswith(akt) and bool(_SURUM_SONU.match(iri[len(akt):]))
+    return bool(re.match(r"^[0-9]{4}/[0-9]{1,6}/[0-9]{4}-[0-9]{2}-[0-9]{2}/?$", iri[len(ELI):]))
 
 
 def portal_baglantisi(yil: int, numara: int, surum: Optional[str] = None) -> str:
@@ -66,7 +80,7 @@ def kunye(yil: int, numara: int) -> Optional[Dict[str, Any]]:
     surumler: Dict[str, Dict[str, Any]] = {}
     for s in satirlar:
         v = s.get("v")
-        if v:
+        if v and surum_iri_dogru(v, a):
             tarih = v.rstrip("/").rsplit("/", 1)[-1]
             surumler[tarih] = {"version": tarih, "in_force_from": s.get("od"),
                                "type": (s.get("typ") or "").rstrip("/").rsplit("/", 1)[-1] or None, "eli": v}
@@ -89,6 +103,11 @@ EN_COK_PARCA = 10000  # Virtuoso sıralı sorguda en çok 10000 satır verir (07
 def parcalar(surum_iri: str, paragraf: Optional[str] = None) -> List[Dict[str, str]]:
     """Sürümün metin parçaları sırasıyla, en çok ``EN_COK_PARCA``. ``paragraf`` verilirse yalnız başlık (prefix) ve
     o paragraf."""
+    if not surum_iri_dogru(surum_iri):
+        raise ck.KaynakHatasi("UPSTREAM_ERROR", "kaynağın sürüm adresi beklenen ELI biçiminde değil; sorgulanmadı",
+                              SPARQL)
+    if paragraf and not re.match(r"^[0-9]{1,4}[a-z]{0,2}$", paragraf):
+        raise ck.KaynakHatasi("BAD_REQUEST", "paragraf biçimi geçersiz", SPARQL)
     suzgec = ""
     if paragraf:
         suzgec = ('FILTER(CONTAINS(STR(?frag), "/dokument/prefix/") || CONTAINS(STR(?frag), "/par_%s/") '

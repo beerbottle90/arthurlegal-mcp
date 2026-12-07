@@ -36,7 +36,7 @@ CEVIRI_NOTU = ck.not_({
     "en": "For the Turkish Ministry of Justice translations use tr_kurum_karari_ara(kurum=\"aihm_ceviri\"); the "
           "authentic text is the Court's English or French version.",
 }, "CEVIRI")
-_TARIH = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_TARIH = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
 
 def _t_search(args: Dict[str, Any]) -> Any:

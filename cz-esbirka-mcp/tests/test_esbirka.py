@@ -138,5 +138,29 @@ class KararTest(unittest.TestCase):
         self.assertFalse(out["found"])
 
 
+class SurumAdresiTest(unittest.TestCase):
+    """Güvenlik incelemesi I4 (07.12.2026): kaynaktan gelen sürüm adresi ikinci sorguya yalnız ELI biçimindeyse girer."""
+
+    def tearDown(self) -> None:
+        s.birak()
+
+    def test_bicim(self) -> None:
+        a = esbirka.akt_iri(2012, 89)
+        self.assertTrue(esbirka.surum_iri_dogru(a + "/2026-01-01", a))
+        self.assertTrue(esbirka.surum_iri_dogru(a + "/0000-00-00"))
+        for kotu in (a + "/2026-01-01> } ; DROP", a + "/2026-01-01 x", a + "/x", "https://evil.example/a/2026-01-01",
+                     esbirka.akt_iri(2012, 90) + "/2026-01-01", a + '/2026-01-01"'):
+            self.assertFalse(esbirka.surum_iri_dogru(kotu, a), kotu)
+        self.assertFalse(esbirka.surum_iri_dogru(a + "/2026-01-01>"))
+
+    def test_kotu_adres_sorgulanmaz(self) -> None:
+        sahte = s.kur([])
+        with self.assertRaises(s.ck.KaynakHatasi):
+            esbirka.parcalar(esbirka.akt_iri(2012, 89) + "/2026-01-01> } UNION { ?s ?p ?o")
+        with self.assertRaises(s.ck.KaynakHatasi):
+            esbirka.parcalar(esbirka.akt_iri(2012, 89) + "/2026-01-01", '1") || true || ("')
+        self.assertEqual(sahte.istekler, [])
+
+
 if __name__ == "__main__":
     unittest.main()

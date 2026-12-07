@@ -11,9 +11,11 @@ Kurallar (A51, A72; kurum kancası sınırları):
   kopyalanmaz: ağ geçidinde Türkiye arka ucu onu ``sinir`` adıyla zaten yükler; tek başına çalışmada aynı dosya
   ``importlib`` ile aynı adla yüklenir. Bulunamazsa istek hiç gitmez (kapalı kalır).
 * Yeniden deneme yok: bir çağrı kaynağa en çok bir istek gönderir.
-* İstek yalnız arka ucun izinli ana bilgisayarlarına gider; başka bir ana bilgisayara yönlendirme reddedilir.
+* İstek yalnız arka ucun izinli ana bilgisayarlarına, https ile gider. Yönlendirme hiç izlenmez: izlenen her adım
+  sınır katmanının saymadığı ikinci bir istek olurdu; bu kaynakların hiçbiri yönlendirme istemez (07.12.2026).
 * İstemci adı açıktır (``UA``); tarayıcı taklidi yapılmaz.
-* Aynı istek kısa süre (``ONBELLEK_S``) önbellekten cevaplanır; hata önbelleğe alınmaz.
+* Aynı istek kısa süre (``ONBELLEK_S``) önbellekten cevaplanır; hata önbelleğe alınmaz. Önbellek bütün arka uçlarda
+  ortaktır ve bayt ile sınırlıdır (``ONBELLEK_TOPLAM_BAYT``); büyük yanıt (``ONBELLEK_KAYIT_BAYT`` üstü) saklanmaz.
 """
 
 from __future__ import annotations
@@ -36,6 +38,8 @@ ZAMAN_ASIMI_S = 30.0
 EN_COK_BAYT = 8 * 1024 * 1024
 ONBELLEK_S = 900.0
 ONBELLEK_EN_COK = 64
+ONBELLEK_TOPLAM_BAYT = 32 * 1024 * 1024  # ağ geçidinde beş arka uç tek önbelleği paylaşır (Fly makinesi 1 GB)
+ONBELLEK_KAYIT_BAYT = 1024 * 1024  # bundan büyük yanıt (tam yasa, uzun karar) her seferinde kaynaktan okunur
 
 UYARI = {
     "tr": "UYARI: veri çekilemedi, teyidiniz gerekli: {0}",
@@ -94,18 +98,19 @@ def sinir_modulu() -> Any:
 # Gönderme                                                                     #
 # --------------------------------------------------------------------------- #
 class _Yonlendirme(urllib.request.HTTPRedirectHandler):
-    """Yönlendirme yalnız izinli ana bilgisayarlara."""
+    """Yönlendirme izlenmez (modül belgesi): her 3xx bir hata olur ve ikinci istek gitmez.
+
+    Yalnız ana bilgisayara bakmak yetmezdi: http'ye düşürme, başka kapı, kullanıcı bilgili adres ve sınır katmanının
+    saymadığı adımlar (en çok 10) mümkün olurdu."""
 
     def __init__(self, izinli: Iterable[str]) -> None:
         super().__init__()
         self.izinli = {h.lower() for h in izinli}
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401 (urllib imzası)
-        host = (urllib.parse.urlsplit(newurl).hostname or "").lower()
-        if host not in self.izinli:
-            raise KaynakHatasi("UPSTREAM_ERROR", "izinli olmayan ana bilgisayara yönlendirme reddedildi: %s" % host,
-                               newurl, code)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        hedef = urllib.parse.urlsplit(newurl)
+        raise KaynakHatasi("UPSTREAM_ERROR", "kaynak yönlendirme döndürdü (HTTP %d, %s); izlenmedi"
+                           % (code, (hedef.hostname or "?")[:80]), req.full_url, code)
 
 
 def _gonder(method: str, url: str, govde: Optional[bytes], basliklar: Dict[str, str], zaman_asimi: float,
@@ -149,8 +154,34 @@ def _gonder(method: str, url: str, govde: Optional[bytes], basliklar: Dict[str, 
 
 GONDERICI: Callable[..., Tuple[int, Dict[str, str], bytes]] = _gonder
 
-_ONBELLEK: Dict[Tuple[str, str, bytes], Tuple[float, Tuple[int, Dict[str, str], bytes]]] = {}
+# anahtar -> (bitiş, yanıt, bayt). Süresi geçen kayıt her eklemede atılır; sayı ya da bayt sınırı aşılacaksa
+# bitişi en yakın olanlar çıkar.
+_ONBELLEK: Dict[Tuple[str, str, bytes], Tuple[float, Tuple[int, Dict[str, str], bytes], int]] = {}
 _ONBELLEK_KILIT = threading.Lock()
+_onbellek_bayt = 0
+
+
+def _onbellege_koy(anahtar: Tuple[str, str, bytes], simdi: float, sonuc: Tuple[int, Dict[str, str], bytes]) -> None:
+    global _onbellek_bayt
+    boyut = len(anahtar[1]) + len(anahtar[2]) + len(sonuc[2])
+    with _ONBELLEK_KILIT:
+        for k in [k for k, kayit in _ONBELLEK.items() if kayit[0] <= simdi]:
+            _onbellek_bayt -= _ONBELLEK.pop(k)[2]
+        eski = _ONBELLEK.pop(anahtar, None)
+        if eski is not None:
+            _onbellek_bayt -= eski[2]
+        if boyut > ONBELLEK_KAYIT_BAYT:
+            return
+        while _ONBELLEK and (len(_ONBELLEK) >= ONBELLEK_EN_COK or _onbellek_bayt + boyut > ONBELLEK_TOPLAM_BAYT):
+            _onbellek_bayt -= _ONBELLEK.pop(min(_ONBELLEK, key=lambda k: _ONBELLEK[k][0]))[2]
+        _ONBELLEK[anahtar] = (simdi + ONBELLEK_S, sonuc, boyut)
+        _onbellek_bayt += boyut
+
+
+def onbellek_durumu() -> Dict[str, int]:
+    """Kayıt sayısı ve toplam bayt (test ve tanı için)."""
+    with _ONBELLEK_KILIT:
+        return {"kayit": len(_ONBELLEK), "bayt": _onbellek_bayt}
 
 
 def istek(method: str, url: str, *, izinli: Iterable[str], govde: Any = None, kabul: str = "application/json",
@@ -175,17 +206,15 @@ def istek(method: str, url: str, *, izinli: Iterable[str], govde: Any = None, ka
         if kayit and kayit[0] > simdi:
             return kayit[1]
     sonuc = GONDERICI(method, url, govde, hdrs, zaman_asimi, en_cok_bayt, izinli_)
-    with _ONBELLEK_KILIT:
-        if len(_ONBELLEK) >= ONBELLEK_EN_COK:
-            for k in sorted(_ONBELLEK, key=lambda k: _ONBELLEK[k][0])[: ONBELLEK_EN_COK // 4]:
-                _ONBELLEK.pop(k, None)
-        _ONBELLEK[anahtar] = (simdi + ONBELLEK_S, sonuc)
+    _onbellege_koy(anahtar, simdi, sonuc)
     return sonuc
 
 
 def onbellegi_bosalt() -> None:
+    global _onbellek_bayt
     with _ONBELLEK_KILIT:
         _ONBELLEK.clear()
+        _onbellek_bayt = 0
 
 
 def json_al(method: str, url: str, **kw: Any) -> Any:
@@ -235,14 +264,39 @@ def not_(metinler: Dict[str, str], kod: str) -> Dict[str, str]:
 # --------------------------------------------------------------------------- #
 # Metin                                                                        #
 # --------------------------------------------------------------------------- #
-_BLOK = re.compile(r"(?is)<(script|style|head)\b.*?</\1\s*>")
+# Kaynaktan gelen HTML bozuk olabilir: desenler doğrusal kalır (kapanmayan binlerce "<script" ya da "<" ikinci
+# dereceden yavaşlamaya yol açmaz; güvenlik incelemesi L2, 07.12.2026).
+_BLOK_AC = re.compile(r"(?i)<(script|style|head)\b[^<>]*>?")
+_BLOK_KAPA = {ad: re.compile(r"(?i)</%s\s*>" % ad) for ad in ("script", "style", "head")}
 _SATIR = re.compile(r"(?i)<\s*(br|/p|/div|/h[1-6]|/li|/tr|/table|/blockquote|/article|/section)\s*/?>")
-_ETIKET = re.compile(r"(?s)<[^>]+>")
+_ETIKET = re.compile(r"<[^<>]*>")
+
+
+def _bloklari_at(t: str) -> str:
+    """``<script>``, ``<style>``, ``<head>`` bloklarını kapanışlarıyla birlikte atar. Kapanmayan blok atılmaz (yalnız
+    açılış etiketi gider), bir adın kapanışı bir kez bulunamazsa o ad için bir daha aranmaz."""
+    out: List[str] = []
+    i = 0
+    kapanmayan = set()
+    while True:
+        m = _BLOK_AC.search(t, i)
+        if m is None:
+            out.append(t[i:])
+            return "".join(out)
+        out.append(t[i:m.start()])
+        out.append(" ")
+        ad = m.group(1).lower()
+        k = None if ad in kapanmayan else _BLOK_KAPA[ad].search(t, m.end())
+        if k is None:
+            kapanmayan.add(ad)
+            i = m.end()
+        else:
+            i = k.end()
 
 
 def html_metne(html: str) -> str:
     """HTML'den düz metin: betik ve stil atılır, blok sonları satır olur, boşluk sadeleşir."""
-    t = _BLOK.sub(" ", html or "")
+    t = _bloklari_at(html or "")
     t = _SATIR.sub("\n", t)
     t = _ETIKET.sub(" ", t)
     t = _html.unescape(t).replace("\xa0", " ").replace("\r", "")
@@ -267,6 +321,6 @@ def parcala(metin: str, baslangic: int = 0, uzunluk: int = 20000) -> Dict[str, A
 def tam_sayi(deger: Any, varsayilan: int, en_az: int, en_cok: int) -> int:
     try:
         n = int(deger)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return varsayilan
     return max(en_az, min(n, en_cok))

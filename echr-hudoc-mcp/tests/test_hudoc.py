@@ -122,5 +122,22 @@ class AciklamaTest(unittest.TestCase):
         self.assertIn('tr_kurum_karari_ara(kurum="aihm_ceviri")', SRV.INSTRUCTIONS)
 
 
+class RakamTest(unittest.TestCase):
+    """Güvenlik incelemesi I1 (07.12.2026): doğrulayıcılar yalnız ASCII rakam kabul eder."""
+
+    def tearDown(self) -> None:
+        s.birak()
+
+    def test_ascii_olmayan_rakam_istek_gondermez(self) -> None:
+        sahte = s.kur([])
+        self.assertEqual(s.arac(SRV, "get_document", item_id="００１-１２")["error_code"],
+                         "BAD_REQUEST")
+        self.assertEqual(s.arac(SRV, "search", application_number="١٤٣/١٧")["error_code"],
+                         "BAD_REQUEST")
+        self.assertEqual(s.arac(SRV, "search", query="x", date_from="٢٠٢٠-01-01")["error_code"],
+                         "BAD_REQUEST")
+        self.assertEqual(sahte.istekler, [])
+
+
 if __name__ == "__main__":
     unittest.main()

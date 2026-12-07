@@ -11,9 +11,14 @@
   kayıt numarasıyla); `il_search_laws`, `il_get_law` (İsrail, Knesset OData, yasa künyesi). `/mcp`, `/openai/mcp` ve
   `/directory/mcp` aynı.
 - Ortak istemci `canli_kaynak.py` (asıl kopya `it-normattiva-mcp`'de, ötekiler bayt bayt aynı): her istek `sinir.py`
-  sınır katmanından geçer (en az 2 sn, tek istek, günlük üst sınır, Retry-After, art arda 3 hatada durma), izin
-  listesi dışına yönlendirme reddedilir, 8 MB ve 30 sn sınırı, yeniden deneme yok, 15 dk önbellek. Kaynak
-  okunamazsa UYARI satırı üç dilde (TR, AZ, EN) ve resmî sayfanın bağlantısıyla.
+  sınır katmanından geçer (en az 2 sn, tek istek, günlük üst sınır, Retry-After, art arda 3 hatada durma), yalnız
+  https ve izinli ana bilgisayar, yönlendirme hiç izlenmez, 8 MB ve 30 sn sınırı, yeniden deneme yok, 15 dk
+  önbellek (beş arka uçta toplam 32 MB, 1 MB üstü yanıt saklanmaz). Kaynak okunamazsa UYARI satırı üç dilde
+  (TR, AZ, EN) ve resmî sayfanın bağlantısıyla.
+- Güvenlik incelemesi (07.12.2026): önbellek bayt sınırı, yönlendirme reddi, bozuk HTML'de doğrusal tarama
+  (`canli_kaynak.html_metne`, Adilet başlık taraması), doğrulayıcılarda yalnız ASCII rakam, e-Sbírka sürüm adresi
+  ikinci sorguya girmeden denetlenir, `yabanci-dogruluk.yml`'de belirteç `.git/config`'te kalmaz ve issue izni yalnız
+  işte. Fikstürden AİHM bildirim ekindeki başvurucu tablosu (doğum tarihi ve yeri) çıkarıldı.
 - Künye kaynağın kendi alanlarından, kalıcı resmî bağlantıyla. Belgelenmemiş uçlar (HUDOC, Adilet, Çek mahkeme kaydı
   alanları) 07.12.2026 canlı yanıtlarıyla sabitlendi; kodda ve `docs/SOURCES.md`'de yazılı.
 - AİHM: `echr_search` HUDOC arayüzünün kendi sıralama modelini gönderir; göndermeyince başvuru numarasıyla aramada

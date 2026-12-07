@@ -322,9 +322,13 @@ module of these backends opens a network connection (the same test checks this).
 so the default applies (at least 2 s between requests, one at a time, 1000 a day for the whole server, scaled by the
 machine count, the server's `Retry-After`, a 5 min stop after 3 errors in a row). When the limit is reached nothing
 is sent and the tool returns `error_code: UPSTREAM_RATE_LIMIT` with the three language UYARI line. The client
-sends `Arthur/1.0 (+https://arthurlegal.ai; resmi kaynak, tek istek)`, follows no redirect to a host outside the
-backend's allowlist, reads at most 8 MB, waits at most 30 s, never retries, and answers the same request from a
-15 minute cache (errors are not cached).
+sends `Arthur/1.0 (+https://arthurlegal.ai; resmi kaynak, tek istek)`, speaks https only to the backend's
+allowlisted hosts, follows no redirect at all (each hop would be a second request the limit layer does not count;
+none of these endpoints redirects, all ten tools checked live on 2026-12-07), reads at most 8 MB, waits at most
+30 s, never retries, and answers the same request from a 15 minute cache. The cache is shared by the five backends
+and capped at 32 MB in all; a response over 1 MB is not kept, expired entries go on every insert, errors are not
+cached. HTML from the source is turned into text with scans that stay linear on broken markup (thousands of
+unclosed `<script>` or `<h3>` tags).
 
 **Requests per call.** `it_search_acts` 1, `it_get_article` 1; `echr_search` 1, `echr_get_document` 2 (record and
 body); `cz_get_act` 2 (act record and the version's text fragments), `cz_court_decisions_by_date` 1,

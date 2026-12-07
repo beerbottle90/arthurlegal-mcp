@@ -104,7 +104,11 @@ class IsAkisiTest(unittest.TestCase):
         with open(AKIS, encoding="utf-8") as fh:
             akis = fh.read()
         self.assertIn("--kalemler ../kalite/yabanci_arama_kalemleri.json", akis)
-        self.assertIn("permissions:\n  contents: read\n  issues: write\n", akis)
+        # Üst düzeyde yalnız okuma; issue yazma izni işte; checkout belirteci .git/config'te bırakmaz (güvenlik I6).
+        self.assertIn("permissions:\n  contents: read\n\n", akis)
+        self.assertIn("    permissions:\n      contents: read\n      issues: write", akis)
+        self.assertIn("persist-credentials: false", akis)
+        self.assertNotIn("pull_request_target", akis)
         self.assertNotIn("secrets.", akis)
         for satir in akis.split("\n"):
             if "uses:" in satir:

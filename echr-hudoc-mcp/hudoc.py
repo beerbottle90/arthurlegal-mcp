@@ -25,8 +25,8 @@ IZINLI = ("hudoc.echr.coe.int",)
 SECIM = ("itemid,docname,appno,ecli,kpdate,doctype,languageisocode,importance,respondent,"
          "documentcollectionid2,conclusion,originatingbody")
 KOLEKSIYONLAR = ("JUDGMENTS", "DECISIONS", "GRANDCHAMBER")
-_ITEMID = re.compile(r"^\d{3}-\d{1,7}$")
-_APPNO = re.compile(r"^\d{1,6}/\d{2}$")
+_ITEMID = re.compile(r"^[0-9]{3}-[0-9]{1,7}$")
+_APPNO = re.compile(r"^[0-9]{1,6}/[0-9]{2}$")
 _KOD3 = re.compile(r"^[A-Z]{3}$")
 _TEMIZ = re.compile(r"[^\w\s'\-./]", re.UNICODE)
 _ONEM = {"1": "key case", "2": "level 1", "3": "level 2", "4": "level 3"}

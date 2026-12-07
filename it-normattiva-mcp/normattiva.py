@@ -37,9 +37,9 @@ URN_TURLERI = {
     "LEGGE": "legge", "DECRETO-LEGGE": "decreto.legge", "DECRETO LEGISLATIVO": "decreto.legislativo",
     "DECRETO DEL PRESIDENTE DELLA REPUBBLICA": "decreto.del.presidente.della.repubblica",
 }
-_URN = re.compile(r"^urn:nir:[a-z.]+:[a-z.]+:\d{4}(-\d{2}-\d{2})?;[0-9a-z]+"
-                  r"(~art\d+[a-z]*|:\d+~art\d+[a-z]*)?(@originale|!vig=\d{4}-\d{2}-\d{2})?$")
-_KOD = re.compile(r"\s*\(\s*\d{2}[A-Z]\d{5}\s*\)\s*$")
+_URN = re.compile(r"^urn:nir:[a-z.]+:[a-z.]+:[0-9]{4}(-[0-9]{2}-[0-9]{2})?;[0-9a-z]+"
+                  r"(~art[0-9]+[a-z]*|:[0-9]+~art[0-9]+[a-z]*)?(@originale|!vig=[0-9]{4}-[0-9]{2}-[0-9]{2})?$")
+_KOD = re.compile(r"\s*\(\s*[0-9]{2}[A-Z][0-9]{5}\s*\)\s*$")
 
 
 def portal_baglantisi(data_gu: str, codice: str) -> str:

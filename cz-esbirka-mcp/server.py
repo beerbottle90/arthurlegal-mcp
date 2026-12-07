@@ -47,7 +47,7 @@ KESIK = {
     "en": "The source returns at most %d text fragments per query; this act's text stops there. Pass paragraph for "
           "a single paragraph." % esb.EN_COK_PARCA,
 }
-_TARIH = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_TARIH = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 _PARAGRAF = re.compile(r"^[0-9]{1,4}[a-z]{0,2}$")
 
 

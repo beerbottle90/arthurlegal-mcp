@@ -127,13 +127,51 @@ class GondermeTest(unittest.TestCase):
             self._gonder(opener)
         self.assertEqual(cm.exception.kod, "UPSTREAM_ERROR")
 
-    def test_baska_ana_bilgisayara_yonlendirme_reddedilir(self) -> None:
+    def test_hicbir_yonlendirme_izlenmez(self) -> None:
+        # Aynı ana bilgisayar da olsa: http'ye düşürme, başka kapı, kullanıcı bilgili adres (güvenlik incelemesi L1).
         y = ck._Yonlendirme(("hudoc.echr.coe.int",))
         req = urllib.request.Request(self.URL)
-        with self.assertRaises(ck.KaynakHatasi):
-            y.redirect_request(req, None, 302, "Found", Message(), "https://evil.example/x")
-        self.assertIsNotNone(y.redirect_request(req, None, 302, "Found", Message(),
-                                                "https://hudoc.echr.coe.int/eng?i=001-1"))
+        for hedef in ("https://evil.example/x", "https://hudoc.echr.coe.int/eng?i=001-1",
+                      "http://hudoc.echr.coe.int/x", "ftp://hudoc.echr.coe.int/x", "https://hudoc.echr.coe.int:8443/",
+                      "https://evil.example\\@hudoc.echr.coe.int/x"):
+            with self.assertRaises(ck.KaynakHatasi) as cm:
+                y.redirect_request(req, None, 302, "Found", Message(), hedef)
+            self.assertEqual(cm.exception.kod, "UPSTREAM_ERROR")
+            self.assertIn("izlenmedi", cm.exception.mesaj)
+
+    def test_yonlendirmede_ikinci_istek_gitmez(self) -> None:
+        # Gerçek bir yerel sunucu 302 döndürür: istemci tek istek gönderir ve sınır kapısından bir kez çıkar.
+        import http.server
+        import threading
+
+        gelen = []
+
+        class _Isleyici(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802 (http.server imzası)
+                gelen.append(self.path)
+                self.send_response(302)
+                self.send_header("Location", "/ikinci")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *a):
+                pass
+
+        sunucu = http.server.HTTPServer(("127.0.0.1", 0), _Isleyici)
+        threading.Thread(target=sunucu.serve_forever, daemon=True).start()
+        try:
+            sinir = _SahteSinir()
+            sys.modules["sinir"] = sinir
+            url = "http://127.0.0.1:%d/ilk" % sunucu.server_address[1]
+            with self.assertRaises(ck.KaynakHatasi) as cm:
+                ck._gonder("GET", url, None, {"User-Agent": ck.UA}, 5, 1000, ("127.0.0.1",))
+            self.assertIn("HTTP 302", cm.exception.mesaj)
+            self.assertEqual(gelen, ["/ilk"])
+            self.assertEqual([o for o in sinir.olay if o == "gir"], ["gir"])
+            self.assertEqual(sinir.olay[-1][0], "cik")
+        finally:
+            sunucu.shutdown()
+            sunucu.server_close()
 
 
 class GercekSinirTest(unittest.TestCase):
@@ -184,6 +222,33 @@ class IstekTest(unittest.TestCase):
                 ck.json_al("GET", "https://api.normattiva.it/kotu", izinli=("api.normattiva.it",))
         self.assertEqual(len(sahte.istekler), 3)
 
+    def test_onbellek_bayt_ile_sinirli(self) -> None:
+        # Güvenlik incelemesi M1: beş arka uç tek önbelleği paylaşır; toplam bayt ve tek kayıt boyutu sınırlı.
+        rotalar = [(("/k%d" % i,), b"x" * 1000) for i in range(8)] + [(("/buyuk",), b"y" * 2000)]
+        with mock.patch.object(ck, "ONBELLEK_TOPLAM_BAYT", 3500), mock.patch.object(ck, "ONBELLEK_KAYIT_BAYT", 1500):
+            sahte = s.kur(rotalar)
+            for i in range(8):
+                ck.istek("GET", "https://api.normattiva.it/k%d" % i, izinli=("api.normattiva.it",))
+                self.assertLessEqual(ck.onbellek_durumu()["bayt"], 3500)
+            self.assertEqual(ck.onbellek_durumu()["kayit"], 3)
+            ck.istek("GET", "https://api.normattiva.it/k7", izinli=("api.normattiva.it",))
+            self.assertEqual(len(sahte.istekler), 8)  # en yenisi önbellekte
+            for _ in range(2):
+                ck.istek("GET", "https://api.normattiva.it/buyuk", izinli=("api.normattiva.it",))
+            self.assertEqual(len(sahte.istekler), 10)  # büyük yanıt saklanmaz
+            self.assertEqual(ck.onbellek_durumu()["kayit"], 3)
+
+    def test_suresi_gecen_kayit_eklemede_atilir(self) -> None:
+        s.kur([])
+        sonuc = (200, {}, b"z" * 100)
+        ck._onbellege_koy(("GET", "https://a/1", b""), 0.0, sonuc)
+        ck._onbellege_koy(("GET", "https://a/2", b""), 10.0, sonuc)
+        self.assertEqual(ck.onbellek_durumu()["kayit"], 2)
+        ck._onbellege_koy(("GET", "https://a/3", b""), ck.ONBELLEK_S + 5.0, sonuc)
+        self.assertEqual(ck.onbellek_durumu()["kayit"], 2)  # 1 atıldı, 2 ve 3 kaldı
+        ck._onbellege_koy(("GET", "https://a/3", b""), ck.ONBELLEK_S + 6.0, sonuc)
+        self.assertEqual(ck.onbellek_durumu(), {"kayit": 2, "bayt": 2 * (len("https://a/2") + 100)})
+
     def test_json_olmayan_yanit(self) -> None:
         s.kur([(("x",), b"<html>")])
         with self.assertRaises(ck.KaynakHatasi) as cm:
@@ -204,12 +269,32 @@ class SonucTest(unittest.TestCase):
     def test_html_metne(self) -> None:
         t = ck.html_metne("<head><title>x</title></head><script>alert(1)</script><p>Bir&nbsp;iki</p><p>üç</p>")
         self.assertEqual(t, "Bir iki\nüç")
+        t = ck.html_metne("<SCRIPT type=x>a</script ><Style>b</STYLE><header>Baş</header><p>son</p>")
+        self.assertEqual(t, "Baş son")  # <header> bir <head> değildir, atılmaz
+        # Kapanmayan blok metni yutmaz (</head> yazılmamış sayfa gövdeyi kaybetmez).
+        self.assertEqual(ck.html_metne("<head><title>x</title><p>gövde</p>"), "x gövde")
+
+    def test_bozuk_html_dogrusal(self) -> None:
+        # Güvenlik incelemesi L2: eski desenler 80 bin "<" ile 4 sn sürüyordu (ikinci dereceden).
+        import time as _t
+
+        for bozuk in ("<" * 200000, "<script" * 50000, "<style>" * 50000 + "x", "<a " * 100000,
+                      "<head>" * 30000 + "</head>"):
+            bas = _t.perf_counter()
+            ck.html_metne(bozuk)
+            self.assertLess(_t.perf_counter() - bas, 1.5, bozuk[:12])
 
     def test_parcala_kotu_girdi(self) -> None:
         out = ck.parcala("a" * 1000, "abc", None)
         self.assertEqual((out["offset"], out["total_chars"], out["next_offset"]), (0, 1000, None))
         out = ck.parcala("a" * 1000, 400, 10)
         self.assertEqual((len(out["text"]), out["next_offset"]), (500, 900))
+
+    def test_tam_sayi_tasma(self) -> None:
+        # JSON çözücü Infinity kabul eder; int(inf) OverflowError verir (güvenlik incelemesi I2).
+        self.assertEqual(ck.tam_sayi(float("inf"), 10, 1, 20), 10)
+        self.assertEqual(ck.tam_sayi(float("nan"), 10, 1, 20), 10)
+        self.assertEqual(ck.tam_sayi("15", 10, 1, 20), 15)
 
     def test_metinde_tire_yok(self) -> None:
         for sablon in (ck.UYARI, ck.BULUNAMADI):

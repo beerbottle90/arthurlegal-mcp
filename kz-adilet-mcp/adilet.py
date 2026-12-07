@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 import urllib.parse
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import canli_kaynak as ck
 
@@ -24,8 +24,11 @@ SITE = "https://adilet.zan.kz/"
 IZINLI = ("adilet.zan.kz",)
 ATIF = "НЦПС «Әділет» (adilet.zan.kz)"
 _NGR = re.compile(r"^[A-Za-z0-9_]{5,20}$")
-_MADDE = re.compile(r"^\d{1,4}(-\d{1,3})?$")
-_H3 = re.compile(r"(?is)<h3\b[^>]*>(.*?)</h3\s*>")
+_MADDE = re.compile(r"^[0-9]{1,4}(-[0-9]{1,3})?$")
+# Açılış ve kapanış ayrı aranır, eşleştirme tek geçişte: kapanmayan binlerce <h3> ikinci dereceden yavaşlamaz
+# (güvenlik incelemesi L2, 07.12.2026).
+_H3_AC = re.compile(r"(?i)<h3\b[^<>]*>")
+_H3_KAPA = re.compile(r"(?i)</h3\s*>")
 
 
 def ngr_dogru(ngr: str) -> bool:
@@ -75,14 +78,33 @@ def kunye(d: Dict[str, Any], ngr: str) -> Dict[str, Any]:
     }
 
 
+def basliklar(html: str) -> List[Tuple[int, str]]:
+    """Her ``<h3>`` başlığının başladığı yer ve iç HTML'i, sırayla. Bir açılış kendisinden sonraki ilk kapanışla
+    eşleşir; arada kalan açılışlar o başlığın içindedir (eski ``<h3>(.*?)</h3>`` deseniyle aynı sonuç)."""
+    kapanislar = [k for k in _H3_KAPA.finditer(html)]
+    out: List[Tuple[int, str]] = []
+    j, son = 0, 0
+    for m in _H3_AC.finditer(html):
+        if m.start() < son:
+            continue
+        while j < len(kapanislar) and kapanislar[j].start() < m.end():
+            j += 1
+        if j == len(kapanislar):
+            break
+        out.append((m.start(), html[m.end():kapanislar[j].start()]))
+        son = kapanislar[j].end()
+    return out
+
+
 def madde_html(html: str, madde: str) -> Optional[str]:
     """``Статья <madde>.`` başlığından bir sonraki başlığa (h3) kadar olan HTML. Yoksa None."""
+    html = html or ""
     bas = None
-    for m in _H3.finditer(html or ""):
-        icerik = ck.html_metne(m.group(1))
+    desen = re.compile(r"^Статья\s+%s\.(\s|$)" % re.escape(madde))
+    for yer, ic in basliklar(html):
         if bas is None:
-            if re.match(r"^Статья\s+%s\.(\s|$)" % re.escape(madde), icerik):
-                bas = m.start()
+            if desen.match(ck.html_metne(ic)):
+                bas = yer
         else:
-            return html[bas:m.start()]
+            return html[bas:yer]
     return html[bas:] if bas is not None else None
