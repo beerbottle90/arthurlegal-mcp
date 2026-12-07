@@ -772,7 +772,7 @@ def _belge(parsel: Dict[str, Any], yer: Dict[str, Any], konu: Optional[str], tar
     s += [_par(_run(satir, boyut=17, renk="555555"), once=160 if i == 0 else 0, sonra=0)
           for i, satir in enumerate(UYARI)]
     if tarih:
-        s.append(_par(_run("Düzenleme: %s — Arthur tkgm" % tarih, boyut=17, renk="555555"), once=60))
+        s.append(_par(_run("Düzenleme: %s, Arthur tkgm" % tarih, boyut=17, renk="555555"), once=60))
     return (_XML + '<w:document xmlns:w="%s" xmlns:r="%s/relationships" '
             'xmlns:wp="%s/wordprocessingDrawing" xmlns:a="%s/main" xmlns:pic="%s/picture"><w:body>%s'
             '<w:sectPr><w:footerReference w:type="default" r:id="rIdAlt"/>'
@@ -1041,7 +1041,7 @@ def portfoy_xlsx(parseller: Sequence[Dict[str, Any]], tarih: str = "") -> bytes:
 
     notlar = ["PARSEL PORTFÖYÜ — NOTLAR"]
     if tarih:
-        notlar.append("Düzenleme: %s — Arthur tkgm" % tarih)
+        notlar.append("Düzenleme: %s, Arthur tkgm" % tarih)
     notlar += list(UYARI) + [
         "Hesap alanı ITRF96 TM 3° düzleminde Gauss formülüyle bulunur. Dosyadaki alanla fark bir "
         "işarettir, hata tespiti değildir.",

@@ -192,7 +192,7 @@ def ciz(parsel: Dict[str, Any], komsular: Optional[List[Dict[str, Any]]] = None,
                                                tr_bicim(olcu["alan_belirsizligi_m2"], 1),
                                                tr_bicim(olcu["kenar_belirsizligi_m"], 1)))
     if tarih:
-        satirlar.append("Düzenleme: %s — Arthur tkgm" % tarih)
+        satirlar.append("Düzenleme: %s, Arthur tkgm" % tarih)
     y = _FY + _FH + 8.0
     for satir in satirlar:
         s.append(_metin(_FX, y, satir, 3.0, "start", hale=False))

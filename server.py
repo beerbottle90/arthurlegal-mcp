@@ -964,7 +964,7 @@ INSTRUCTIONS_HEADER = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme
 
 CANLI VERİ: Araç veri getiremezse (hata, `error_code`, `unavailable`, `upstream_blocked`, onay yok) hafızadan doldurmayın; aynı UYARI satırını aracın `source_url`'si ya da kaynağın resmî giriş sayfasıyla yazın; bağlantı uydurulmaz, "[doğrulayın]" etiketi kullanılmaz.
 
-Arthur — 19 yargı çevresi, AİHM ve 5 ek kaynak (LEI, doktrin, sözleşme, tapu-kadastro, hesap kartları) tek uçta.
+Arthur: 19 yargı çevresi, AİHM ve 5 ek kaynak (LEI, doktrin, sözleşme, tapu-kadastro, hesap kartları) tek uçta.
 
 ARAÇ ÖNEKLERİ. Her araştırma aracı ait olduğu yargı çevresinin ya da kaynağın önekini taşır:
 `tr_` Türkiye (içtihat, mevzuat, EPDK/Rekabet/SPK/BDDK/KVKK/BTK/GİB/Sigorta Tahkim/RTÜK, TİHEK, TBB Disiplin Kurulu,
@@ -1004,7 +1004,7 @@ hukukun doğru alıntılanması için gereken disiplinlerdir.
 # The desk cannot read the chat, so the hand-over rule is an instruction of this endpoint. It goes
 # right after the two data rules: a host may show only the beginning of long instructions.
 if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
-    _head, _sep, _rest = INSTRUCTIONS_HEADER.partition("\n\nArthur — ")
+    _head, _sep, _rest = INSTRUCTIONS_HEADER.partition("\n\nArthur: ")
     # The model rule follows it, still inside the part every host shows: the server cannot switch the model or
     # the effort, so a chat running on a model that fell short in the measurements says so once.
     _model = ("\n\n" + al_arayuz.model_kurali()) if hasattr(al_arayuz, "model_kurali") else ""
