@@ -398,7 +398,10 @@ index is refreshed without a full image:
 - [`.github/workflows/kurum-taramasi.yml`](.github/workflows/kurum-taramasi.yml) runs on Mondays
   and Thursdays at 03:30 UTC (most boards meet on Thursdays; Monday leaves about four days for
   publication and finishes before the weekly audit at 06:00 UTC), or by hand (`kuru`: report
-  only). There is no baked index on GitHub's machines; a small registry on the `veri/ek` branch
+  only; `kurum`: only these regulators, comma separated, e.g. `bedk`, so a newly added source is
+  searchable within minutes instead of after the full run of about an hour; its summary carries
+  `secim`, and the weekly audit reads the last run without it). There is no baked index on
+  GitHub's machines; a small registry on the `veri/ek` branch
   (`arthur-tr-hukuk-mcp/ek/kayit.json.gz`: every known ref, and the Rekabet decisions still
   without text) stands in for it. [`arthur-tr-hukuk-mcp/ek_tarama.py`](arthur-tr-hukuk-mcp/ek_tarama.py)
   runs the same `crawl.py --only-new` path (a ref it does not know is new, whatever its decision

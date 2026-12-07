@@ -256,7 +256,10 @@ def _gunluk(kurum: str, hatalar: List[str]) -> Callable[[str], None]:
 
 def tara(veri: str, cikti: str, kuru: bool = False, tarih: Optional[str] = None, aralik: float = 1.0,
          kaynaklar: Optional[Dict[str, Any]] = None, rekabet_aday: int = REKABET_ADAY,
-         kaynak_butce_s: float = KAYNAK_BUTCE_S, plan_butce_s: float = PLAN_BUTCE_S) -> Dict[str, Any]:
+         kaynak_butce_s: float = KAYNAK_BUTCE_S, plan_butce_s: float = PLAN_BUTCE_S,
+         secim: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+    """``secim``: yalnız bu kurumlar taranır (T087: yeni eklenen kurum, bütün turu beklemeden birkaç dakikada).
+    Boşsa bütün plan. Kayıt yine bütündür: seçilmeyen kurumların ref'leri olduğu gibi kalır."""
     t0 = time.time()
     tarih = tarih or time.strftime("%Y-%m-%d", time.gmtime())
     ek_klasoru = os.path.join(veri, AD, "ek")
@@ -266,6 +269,14 @@ def tara(veri: str, cikti: str, kuru: bool = False, tarih: Optional[str] = None,
                                  "'Indexes')" % (AD, indeks_ek.KAYIT_ADI))
     kayit = indeks_ek.kayit_oku(kayit_yolu, AD)
     bilinen = {r for b in kayit["kurumlar"].values() for r in b["refler"]}
+    tam_plan = plan(kayit)
+    secim = sorted({k.strip() for k in (secim or ()) if k and k.strip()})
+    if secim:
+        bilinmeyen = [k for k in secim if k not in {ad for ad, _ in tam_plan}]
+        if bilinmeyen:
+            raise indeks_ek.EkHatasi("taranacak kurum planda yok: %s; plandakiler: %s" % (
+                ", ".join(bilinmeyen), ", ".join(ad for ad, _ in tam_plan)))
+        tam_plan = [(ad, secenek) for ad, secenek in tam_plan if ad in secim]
     kaynaklar = kaynaklar if kaynaklar is not None else sources.load_all()
     is_klasoru = tempfile.mkdtemp(prefix="ek-tarama-")
     try:
@@ -276,7 +287,7 @@ def tara(veri: str, cikti: str, kuru: bool = False, tarih: Optional[str] = None,
 
         kurumlar: Dict[str, Dict[str, Any]] = {}
         with _Kibar(aralik, butce_s=kaynak_butce_s) as kibar:
-            for kurum, secenek in plan(kayit):
+            for kurum, secenek in tam_plan:
                 kibar.basla(kurum)
                 hatalar: List[str] = []
                 t1 = time.time()
@@ -316,17 +327,20 @@ def tara(veri: str, cikti: str, kuru: bool = False, tarih: Optional[str] = None,
                 sys.stderr.write("ek_tarama: %s bitti: %.1f sn, %d istek%s\n" % (
                     kurum, time.time() - t1, kibar.istek.get(kurum, 0), ", DURDU" if kurum in kibar.durdu else ""))
 
-            kibar.basla("rekabet")
-            kibar.durdu.pop("rekabet", None)
-            kibar.ardisik["rekabet"] = 0
-            hatalar = kurumlar["rekabet"]["hatalar"]
-            t1 = time.time()
-            try:
-                tamamlama = crawl._backfill(idx, list(METINSIZ_KURUMLAR), rekabet_aday, _gunluk("rekabet", hatalar))
-            except Exception as exc:  # noqa: BLE001
-                tamamlama = {}
-                hatalar.append("metin tamamlama düştü: %s: %s" % (type(exc).__name__, str(exc)[:200]))
-            kurumlar["rekabet"]["sure_sn"] = round(kurumlar["rekabet"]["sure_sn"] + time.time() - t1, 1)
+            tamamlama: Dict[str, Any] = {}
+            if "rekabet" in kurumlar:                  # seçili koşuda Rekabet yoksa metin tamamlama da yok
+                kibar.basla("rekabet")
+                kibar.durdu.pop("rekabet", None)
+                kibar.ardisik["rekabet"] = 0
+                hatalar = kurumlar["rekabet"]["hatalar"]
+                t1 = time.time()
+                try:
+                    tamamlama = crawl._backfill(idx, list(METINSIZ_KURUMLAR), rekabet_aday,
+                                                _gunluk("rekabet", hatalar))
+                except Exception as exc:  # noqa: BLE001
+                    tamamlama = {}
+                    hatalar.append("metin tamamlama düştü: %s: %s" % (type(exc).__name__, str(exc)[:200]))
+                kurumlar["rekabet"]["sure_sn"] = round(kurumlar["rekabet"]["sure_sn"] + time.time() - t1, 1)
             for kurum in kurumlar:
                 kurumlar[kurum]["istek"] = kibar.istek.get(kurum, 0)
 
@@ -377,6 +391,8 @@ def tara(veri: str, cikti: str, kuru: bool = False, tarih: Optional[str] = None,
     hata_sayisi = sum(len(b.get("hatalar", [])) for b in kurumlar.values())
     return {
         "surum": 1, "indeks": AD, "tarih": tarih, "kuru": kuru, "dosya": dosya,
+        # Seçili koşu (yalnız bu kurumlar); null ise bütün plan. Haftalık denetim tam koşuyu okur.
+        "secim": secim or None,
         "belge": len(belgeler), "yeni": baslik["yeni"], "metin_eklenen": baslik["degisen"],
         "kurumlar": kurumlar, "rekabet_metin_tamamlama": tamamlama.get("rekabet", {}),
         "hata_sayisi": hata_sayisi,
@@ -404,7 +420,8 @@ def _github_yaz(ozet: Dict[str, Any]) -> None:
                 kurum, b.get("yeni", 0), b.get("metin_eklenen", 0), b.get("en_yeni_tarih", "") or "-",
                 b.get("istek", 0), "; ".join(b.get("hatalar", []))[:200].replace("|", "/") or "-"))
         with open(yol, "a", encoding="utf-8") as fh:
-            fh.write("## Kurum kararı taraması %s%s\n\n" % (ozet["tarih"], " (kuru)" if ozet["kuru"] else ""))
+            fh.write("## Kurum kararı taraması %s%s\n\n" % (ozet["tarih"], (" (kuru)" if ozet["kuru"] else "") + (
+                " (yalnız %s)" % ", ".join(ozet["secim"]) if ozet.get("secim") else "")))
             fh.write("Ek dosyası: %s, %d belge (yeni %d, metni gelen %d), %d istek, %.0f sn.\n\n" % (
                 ozet["dosya"] or "yok", ozet["belge"], ozet["yeni"], ozet["metin_eklenen"], ozet["istek"],
                 ozet["sure_sn"]))
@@ -424,6 +441,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     t.add_argument("--kuru", action="store_true", help="hiçbir şey yazmadan yalnız rapor")
     t.add_argument("--tarih", help="YYYY-MM-DD (varsayılan bugün, UTC)")
     t.add_argument("--aralik", type=float, default=1.0, help="aynı sunucuya iki istek arası en az sn")
+    t.add_argument("--kurum", default="", help="yalnız bu kurumlar, virgülle (ör. bedk); boşsa bütün plan")
     k = alt.add_parser("kayit", help="bir tam indeksten kayıt")
     k.add_argument("--indeks", required=True)
     k.add_argument("--cikti", required=True)
@@ -444,7 +462,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
     os.makedirs(a.cikti, exist_ok=True)
     try:
-        ozet = tara(a.veri, a.cikti, a.kuru, a.tarih, a.aralik)
+        ozet = tara(a.veri, a.cikti, a.kuru, a.tarih, a.aralik, secim=a.kurum.split(","))
     except indeks_ek.EkHatasi as exc:
         print("::error title=kurum-tarama::%s" % exc)
         return 1
