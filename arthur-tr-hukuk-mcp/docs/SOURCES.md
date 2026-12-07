@@ -29,6 +29,11 @@ time; "Local" = crawled into `data/index.db` for `semantik_ara`.
 | `aihm_ceviri` | ECtHR judgments and decisions on Türkiye, Turkish translations of the Ministry of Justice | `inhak.adalet.gov.tr/Home/TumHaberler/3` → `/Home/SayfaDetay/<slug>` → `/Resimler/SayfaDokuman/<file>.pdf` | HTML list + PDF | ✅ | ✅ | `AİHM, İKİNCİ BÖLÜM, Yaramuş / Türkiye, Başvuru No. 41852/23, 09.06.2026, KABUL EDİLEBİLİRLİK HAKKINDA KARAR, Adalet Bakanlığı Türkçe çevirisi` |
 | `tbmm` | TBMM bills, committee reports (sıra sayısı), adopted laws | `tbmm.gov.tr/Yasama/Kanun-Teklifleri-Sonuc-Sayfa`, `/Yasama/KomisyonRaporlari-Sonuc-Sayfa`, `/Yasama/Kanun-Sorgu-Sonuc-Sayfa` → `/Yasama/Kanun/<guid>`, `/Yasama/KanunTeklifi/<guid>`, `cdn.tbmm.gov.tr/KKBSPublicFile/...pdf` | JSON GET + HTML + PDF | ✅ | — | `7429 sayılı ELEKTRİK PİYASASI KANUNU …, TBMM kabul tarihi 22.12.2022, 28.12.2022 tarihli ve 32057 sayılı Resmî Gazete` |
 | `ibk` | İçtihadı birleştirme kararları (Yargıtay, Danıştay) as published in the Gazette | the RG fihrist (`resmigazete.gov.tr/eskiler/...`) → the decision's own page or PDF | fihrist filter + HTML/PDF | getir only | ✅ | `Danıştay İçtihatları Birleştirme Kurulu, E. 2021/5, K. 2024/2, RG 16.04.2025, S. 32872` |
+| `bedk` | Bilgi Edinme Değerlendirme Kurulu: the Board's own selection (sample decisions under each article of Law 4982, article notes, principle decisions in force) | `bedk.adalet.gov.tr/SayfaDetay/kararlar13072021121109` → `/Resimler/SayfaDokuman/<stamp>BEDK Kararları Işığında ….pdf` (one book, 676 pages) | HTML link + one PDF, split by article | no | ✅ | `Bilgi Edinme Değerlendirme Kurulu, 05.05.2021 tarihli ve 2021/703 sayılı karar (Bilgi Edinme Değerlendirme Kurulu Kararları Işığında Bilgi Edinme Hakkı Kanunu, 4. baskı, Haziran 2026, s. 98)` |
+| `epdk_sicil` | EPDK licence and charging station registries (35 registries) | `apigateway.epdk.gov.tr/<name>/` (Swagger 2.0 at `?swagger`, listed on `epdk.gov.tr/Detay/Icerik/3-0-226/web-servisler`) | JSON GET with body | ✅ (registry) | no | `EPDK Şarj Ağı İşletmeci Lisansı sicil kaydı, ŞH/11009-4/00008, ZES DİJİTAL TİCARET ANONİM ŞİRKETİ, durum ONAYLANDI (EPDK web servisi, sorgu tarihi 07.12.2026)` |
+| `titck` | TİTCK circulars; licence cancellation, unsafe cosmetics and reference price lists | `titck.gov.tr/mevzuat/liste/genelge?page=N` → `/mevzuat/<slug>` → `/storage/Archive/<yyyy>/legislation/<file>.pdf`; `/dinamikmodul/76`, `/113`, `/100` (Excel or HTML table) | HTML + PDF; stdlib XLSX reader (`xlsx.py`) | ✅ | ✅ (circulars) | `Türkiye İlaç ve Tıbbi Cihaz Kurumu, Ürün Tipi-1 ve Ürün TİP-19 Biyosidal Ürünlere İlişkin 2026/1 Sayılı Genelge, 11.11.2026 tarihli` |
+| `kgk` | KGK Board decisions (standards, training and authorisation, oversight, other) | `kgk.gov.tr/DynamicContentDetail/5115/Kurul-Kararları` → group pages → subpages (one level), KGK PDFs, Gazette links | HTML cards (`data-href`) + PDF; Gazette decisions go to `resmi_gazete_getir` | ✅ | no | `Kamu Gözetimi, Muhasebe ve Denetim Standartları Kurumu, Konkordato Denetimlerinin … Kurul Kararı (23.03.2020)` |
+| `csgb_tsg` | ÇSGB Directorate General of Labour opinions on public servants' collective agreements | `csgb.gov.tr/cgm/yayinlar/toplu-sozlesme-gorusleri/` → `/Media/<id>/<file>.pdf` | HTML list + PDF | ✅ | ✅ | `Çalışma ve Sosyal Güvenlik Bakanlığı Çalışma Genel Müdürlüğü, toplu sözleşme görüşü, Konu: …` (date and number only when the published letter prints them) |
 
 ## Details worth knowing
 
@@ -201,6 +206,11 @@ used less than 20 percent of any daily cap).
 | `aihm_ceviri` | inhak.adalet.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | the adalet.gov.tr row: 3.5 s, one cap shared with Bedesten | 6000 (shared) |
 | `tbmm` | tbmm.gov.tr, cdn.tbmm.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest; cdn.tbmm.gov.tr counts as its own host | 1000 each |
 | `ibk` | resmigazete.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | the resmigazete.gov.tr row, one cap shared with `resmi_gazete` and the currency check | 1500 (shared) |
+| `bedk` (T070) | bedk.adalet.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | the adalet.gov.tr row: 3.5 s, one cap shared with Bedesten | 6000 (shared) |
+| `epdk_sicil` (T070) | apigateway.epdk.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | the epdk.gov.tr row (no own row: an own row would loosen nothing but would split the cap) | 1000 (shared) |
+| `titck` (T070) | titck.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | own row: 2 s, one at a time, cap, Retry-After, stop after 3 | 500 |
+| `kgk` (T070) | kgk.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | own row: same | 300 |
+| `csgb_tsg` (T070) | csgb.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | own row: same | 300 |
 | `mevzuat_guncellik` (new) | adalet.gov.tr, resmigazete.gov.tr, anayasa.gov.tr | | | | | | | the hosts' own limits above | |
 | `tff_tahkim`, `tff_pfdk`, `tff_afdk` (T071) | tff.org | new | | | | | | 2 s and the rest, one host for the three boards | 500 |
 | `cas` (T071) | tas-cas.org | new | | | | | | 2 s and the rest; list page and one PDF a question | 200 |
@@ -357,10 +367,60 @@ port 443, no user info, no `..`). Accuracy items: `kurum-tff-*`, `kurum-cas-*`, 
 The adapters live in git history (`git show db9a7ea^:ArthurLegalTR/sources/<name>.py`). Re-adding one requires a
 live search **and** fetch to pass from the deployed machine, not from a browser.
 
+## Wave 3 (T070, 2026-12-07: BEDK, EPDK registry, TİTCK, KGK, ÇSGB; UYAP Emsal measured)
+
+Checked again on 2026-12-07 from the workstation before any code. robots.txt: bedk.adalet.gov.tr and csgb.gov.tr
+answer 404, kgk.gov.tr answers its own 404 page with status 200 (no rules), titck.gov.tr answers HTTP 500 (A74: the
+pages are read at the polite rate with the open client name), apigateway.epdk.gov.tr is a documented service.
+None of the five sites has a terms of use page against reading what they publish; no login, CAPTCHA or firewall
+is met on the paths used. Every request goes through the T063 limit (table above): no new row loosens an existing
+one.
+
+**BEDK**. The Board publishes no decision database. Its decisions page links one book, "Bilgi Edinme
+Değerlendirme Kurulu Kararları Işığında Bilgi Edinme Hakkı Kanunu" (4th edition, June 2026, 3.3 MB, 676 pages).
+`bedk.crawl` splits it by article of Law 4982: 199 sample decisions (165 with date and number, older ones without,
+cited by the book's page), 28 article notes, 7 principle decisions in force (the same seven as the table of
+contents) and the table of contents. Parsing takes about 20 s; the book is downloaded again only when its file
+stamp changes (`bedk:kitap:<stamp>` record). Fewer than 20 sample decisions means the layout changed: nothing is
+written. Every answer says it is the Board's selection, not the full archive (B1). Decisions are already
+anonymised in the book.
+
+**EPDK registry**. EPDK lists its web services on its own page; each registry has a Swagger 2.0 description
+without authentication. The client was written from those files and checked against live answers. A registry row
+is not a Board decision: every answer says so (S1) and points to `kurum='epdk'`. The tax number column is never
+shown (it can identify a sole trader); `vergi_no` still searches. Nothing is stored.
+
+**TİTCK**. Circulars are searched in the live list and indexed with their text (page and PDF). Some circulars are
+scanned PDFs with a one line note on the page (2026/1 on 2026-12-07): the answer names the scanned attachment
+(`taranmis_ekler`, T5) and the index skips it instead of storing the note as the circular. The three lists are
+registries read live once per six hours and never indexed; an Excel file is read with the standard library
+(`xlsx.py`, parts over 40 MB refused). The retail drug price list (`/dinamikmodul/88`) asks for a login and is not
+read (T3 says so).
+
+**KGK**. The decisions page and its group pages are server rendered; the search reads the entry page, the four
+groups and at most 15 subpages one level below (about 30 s at 2 s per request on the first search, then a
+12 hour cache) and searches titles. A `get` never walks the tree: a KGK PDF is one request, a decision published
+in the Gazette is not fetched at all and is sent to `resmi_gazete_getir` (K3). No local index: the list is small,
+titles carry the subject and the full text is one `get` away.
+
+**ÇSGB**. The list gives the subject of each opinion and its PDF; date and number are read only from the letter's
+head (between the number line and the subject line, never an "İlgi" date). Most published letters are the
+Ministry's cleaned copies without that head (2026-12-07): the answer says the date and number are not in the
+published text (C3) and the citation uses the subject line. Opinions are indexed once (`csgb_tsg:<id>`, the same
+id as the live result, so `_tam_metinle` finds the full text).
+
+**UYAP Emsal** (measured, no adapter). The application bundle of emsal.uyap.gov.tr calls
+`bedesten.adalet.gov.tr/emsal-karar/` (`getEmsalKarar`, `getKararSayisi`, `getBirimler`, `getDocContent`) with the
+decision types KYB, YERELHUKUK, ISTINAFHUKUK and UYUSMAZLIK: the backend `ictihat_ara` already uses. A count by
+count comparison would call an undocumented interface and waits for the owner's decision (A72).
+
+Scheduled scan: `bedk` (one book, about 30 s), `titck` (circulars, at most 30 new a run, about 250 s the first
+time) and `csgb_tsg` (at most 30 a run, about 45 s) are in `ek_tarama.plan`, far under the 900 s budget per source.
+`epdk_sicil` and `kgk` are live only.
+
 ## Not included (and why)
 
 - Kamu Denetçiliği Kurumu: unreachable from abroad on 2026-12-05 (see wave 1 above).
-- KGK (Kamu Gözetimi Kurumu): decision list is loaded client-side; not reverse-engineered yet.
 - SEDDK: no public decision listing found.
-- EPDK licence registries (`apigateway.epdk.gov.tr/*LisansiSorgula`): Swagger-documented, useful, but a
-  registry rather than decisions — a natural next adapter.
+- TİTCK retail drug price list (`/dinamikmodul/88`): behind a login (wave 3, 2026-12-07).
+- UYAP Emsal: the same Bedesten backend and decision types as `ictihat_ara` (wave 3 above); no second adapter.

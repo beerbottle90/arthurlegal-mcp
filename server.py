@@ -93,7 +93,7 @@ STDLIB_BACKENDS = [
     # canonical copy (with dotless-ı query expansion); the other backends here carry it
     # byte for byte (tests/test_retrieval.py), so edit it there first and copy it over.
     ("tr", os.path.join(AL, "arthur-tr-hukuk-mcp"), "srv_tr",
-     "🇹🇷 Türkiye: içtihat + mevzuat + 24 kurumun kararları + Resmî Gazete"),
+     "🇹🇷 Türkiye: içtihat + mevzuat + 29 kurumun kararları + Resmî Gazete"),
     ("nl", os.path.join(ROOT, "nl-rechtspraak-mcp"), "srv_nl", "🇳🇱 Hollanda — içtihat + mevzuat"),
     ("pl", os.path.join(ROOT, "pl-sejm-mcp"), "srv_pl", "🇵🇱 Polonya — mevzuat"),
     ("at", os.path.join(ROOT, "at-ris-mcp"), "srv_at", "🇦🇹 Avusturya — mevzuat + içtihat"),
@@ -912,6 +912,7 @@ Arthur — 13 yargı çevresi ve 5 ek kaynak (LEI, doktrin, sözleşme, tapu-kad
 ARAÇ ÖNEKLERİ. Her araştırma aracı ait olduğu yargı çevresinin ya da kaynağın önekini taşır:
 `tr_` Türkiye (içtihat, mevzuat, EPDK/Rekabet/SPK/BDDK/KVKK/BTK/GİB/Sigorta Tahkim/RTÜK, TİHEK, TBB Disiplin Kurulu,
 Sayıştay Temyiz Kurulu, Reklam Kurulu, YSK, Kamu Görevlileri Etik Kurulu, HSK, AİHM kararlarının Türkçe çevirileri,
+Bilgi Edinme Değerlendirme Kurulu, EPDK lisans sicili, TİTCK, KGK Kurul kararları, ÇSGB toplu sözleşme görüşleri,
 TBMM teklif ve komisyon raporları, İBK dizini, Resmî Gazete, semantik arşiv; KİK/TÜRKPATENT/İSTAÇ/Kamu Denetçiliği YOK,
 resmi uçları buradan cevap vermiyor) · `nl_` Hollanda · `pl_` Polonya ·
 `at_` Avusturya · `ie_` İrlanda · `fi_` Finlandiya · `es_` İspanya · `fr_` Fransa · `uk_` Birleşik Krallık ·
@@ -925,7 +926,7 @@ hesaplamayın; cevapta aracın tazelik satırını aynen yazın.
 `status` ve `al_` Arthur Masası araçları bu uca aittir, bir yargı çevresine değil.
 
 TÜRKİYE İÇİN GİRİŞ NOKTASI: karmaşık Türk hukuku sorusunda önce `tr_hukuk_arastirma_rehberi`
-(hangi soru için hangi araç), sonra `tr_kurum_listesi` (24 kurumun filtreleri, canlı mı yerel indeks mi; spor kurumlarında yalnız bağlantı olanlar da).
+(hangi soru için hangi araç), sonra `tr_kurum_listesi` (29 kurumun filtreleri, canlı mı yerel indeks mi; spor kurumlarında yalnız bağlantı olanlar da).
 
 Bu kozmetik değil: `get_act` alttaki sunucularda altı ayrı şeydir; önek, İspanyol
 sorusunun Fin mevzuatıyla cevaplanmasını engeller.

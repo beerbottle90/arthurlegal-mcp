@@ -284,6 +284,62 @@
       "olcum": "2026-12-07 05:11 (build r2): sıra 1 (1 sonuç), durum mülga, U3 yanıtta; bu bilgisayardan 1 liste isteği, 2,1 sn."
     },
     {
+      "id": "kurum-bedk-ilke-2016-1",
+      "arac": "kurum_karari_ara",
+      "yerel_indeks": true,
+      "argumanlar": {"kurum": "bedk", "query": "ilke kararı 2016/1"},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"ref": "bedk:ilke:2016/1"}],
+      "yanit_icerir": {"uyari": "tam arşiv değildir"},
+      "kaynak": "T070: BEDK kitabı (4. baskı, Haziran 2026) yerel indekse bölündü; seçkidir, tam arşiv değil (B1). Beklenen kayıt kitabın Ek 1'indeki 04.08.2016 tarihli ve 2016/1 sayılı ilke kararı (olağanüstü hal KHK'ları kapsamındaki tedbir ve işlemlerle ilgili bilgi edinme başvuruları; metin kurum_karari_getir ile okundu, s. 649). Yalnız yerel indeksi olan uçta koşar (--yerel-indeks).",
+      "olcum": "2026-12-07: sıra 1 (10 sonuç), B1 yanıtta; yerel arka uç, indekste yalnız BEDK kitabı (235 kayıt: 199 örnek, 28 açıklama, 7 ilke, içindekiler), vektörsüz sözcük araması."
+    },
+    {
+      "id": "kurum-epdk-sicil-sarj",
+      "arac": "kurum_karari_ara",
+      "argumanlar": {"kurum": "epdk_sicil", "tur": "sarj_agi_isletmeci", "query": "ZES"},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"lisansNo": "ŞH/11009-4/00008"}],
+      "yanit_icerir": {"uyari": "sicil kaydıdır"},
+      "kaynak": "T070: EPDK lisans sicili resmî web servisinden canlı (apigateway.epdk.gov.tr, Swagger şeması). Beklenen kayıt şarj ağı işletmeci lisansı ŞH/11009-4/00008 (lisans sahibi ZES DİJİTAL TİCARET ANONİM ŞİRKETİ); yanıt sicil kaydı olduğunu, kurul kararı olmadığını söylemeli (S1). Vergi numarası gösterilmez.",
+      "olcum": "2026-12-07: sıra 1 (1 sonuç), S1 yanıtta; bu bilgisayardan tek istek, 0,2 sn."
+    },
+    {
+      "id": "kurum-titck-genelge-2026-1",
+      "arac": "kurum_karari_ara",
+      "argumanlar": {"kurum": "titck", "tur": "genelge", "query": "2026/1"},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"sayi": "2026/1", "tarih": "11.11.2026"}],
+      "yanit_icerir": {"uyari": "Resmî Gazete'de yayımlanmaz"},
+      "kaynak": "T070: TİTCK genelge listesi canlı (titck.gov.tr/mevzuat/liste/genelge). Beklenen kayıt 11.11.2026 tarihli ve 2026/1 sayılı Ürün Tipi-1 ve Ürün TİP-19 Biyosidal Ürünlere İlişkin Genelge; genelge RG'de yayımlanmaz (T4). Bu genelgenin eki taranmış PDF: getirme yanıtı bunu T5 ile söyler, metni uydurmaz.",
+      "olcum": "2026-12-07: sıra 1 (1 sonuç), T4 yanıtta; bu bilgisayardan liste için 2 istek, 4,7 sn."
+    },
+    {
+      "id": "kurum-kgk-konkordato",
+      "arac": "kurum_karari_ara",
+      "argumanlar": {"kurum": "kgk", "query": "konkordato"},
+      "ilk_n": 5,
+      "en_az": 2,
+      "beklenen": [{"tarih": "23.03.2020", "bicim": "pdf"}, {"id": "https://www.resmigazete.gov.tr/eskiler/2025/10/20251017-9.pdf"}, {"id": "https://www.resmigazete.gov.tr/eskiler/2025/10/20251004-7.pdf"}],
+      "yanit_icerir": {"uyari": "bir alt düzeyindeki"},
+      "kaynak": "T070: KGK Kurul Kararları sayfası ve bir alt düzeyi canlı (on iki saatlik önbellek). Beklenen kayıtlar başlığından nesnel: üçünün de konusu konkordato denetimleri; 23.03.2020 tarihli karar KGK'nin kendi PDF'i (metin okundu: Karar No 75935942-050.01.04-[01/47]), öteki ikisi Resmî Gazete'de yayımlanmış kararlar (17.10.2025 ve 04.10.2025 sayıları), getirme resmi_gazete_getir'e yönlendirir (K3).",
+      "olcum": "2026-12-07: sıra 1, 2, 3 (3 sonuç), K1 yanıtta; bu bilgisayardan ilk aramada ağaç okuması (giriş, 4 grup, alt sayfalar; istekler arası 2 sn), 29,8 sn; sonraki aramalar önbellekten."
+    },
+    {
+      "id": "kurum-csgb-teknik-sef",
+      "arac": "kurum_karari_ara",
+      "argumanlar": {"kurum": "csgb_tsg", "query": "teknik şef"},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"id": "mgfgwj3c"}],
+      "yanit_icerir": {"uyari": "idari görüş yazısıdır"},
+      "kaynak": "T070: ÇSGB Çalışma Genel Müdürlüğü toplu sözleşme görüşleri listesi canlı. Beklenen kayıt teknik şeflerin 2025/1 sayılı Kamu Görevlileri Hakem Kurulu Kararının 52 nci maddesi kapsamında ilave ek ödemeden faydalanabileceğine ilişkin görüş (metin PDF'ten okundu, 2 sayfa). Yayımlanan metinde tarih ve sayı yok; getirme yanıtı bunu C3 ile söyler. Bakanlık eski görüşleri sayfadan kaldırırsa kalem gerekçeyle güncellenir.",
+      "olcum": "2026-12-07: sıra 1 (1 sonuç), C1 yanıtta; bu bilgisayardan tek liste isteği, 0,3 sn."
+    },
+    {
       "id": "guncellik-2942-aym-islenmemis",
       "arac": "mevzuat_guncellik",
       "argumanlar": {

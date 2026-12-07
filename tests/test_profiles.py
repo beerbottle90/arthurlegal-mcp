@@ -437,6 +437,24 @@ class OpenAIKurumlar(unittest.TestCase):
         for ad in ("TİHEK", "RTÜK", "Sayıştay", "Reklam Kurulu", "TBB"):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
+    def test_openai_dalga3_ayni_kurumlar(self):
+        """T070: dalga 3 kurumları (BEDK, EPDK sicili, TİTCK, KGK, ÇSGB) /openai/mcp'de /mcp ile aynı türde."""
+        beklenen = {"bedk": "yerel indeks", "epdk_sicil": "canlı sicil", "titck": "canlı + yerel indeks",
+                    "kgk": "canlı", "csgb_tsg": "canlı + yerel indeks"}
+        for araclar in (OPENAI_TOOLS, server._tools):
+            arac = {t.name: t for t in araclar}
+            out = arac["tr_kurum_listesi"].handler({})
+            if isinstance(out, dict) and "content" in out:
+                out = json.loads(out["content"][0]["text"])
+            tur = {k["key"]: k["tur"] for k in out["kurumlar"]}
+            for anahtar, t in beklenen.items():
+                self.assertEqual(tur.get(anahtar), t, anahtar)
+            enum = arac["tr_kurum_karari_ara"].input_schema["properties"]["kurum"].get("enum") or []
+            for anahtar in beklenen:
+                self.assertIn(anahtar, enum)
+        for ad in ("Bilgi Edinme Değerlendirme Kurulu", "TİTCK", "KGK", "ÇSGB"):
+            self.assertIn(ad, OPENAI_TEXT, ad)
+
     def test_openai_dalga2_ayni_kurumlar(self):
         """T062: dalga 2 kurumları (YSK, Etik Kurulu, HSK, AİHM çevirileri, TBMM, İBK) /openai/mcp'de de aynı."""
         arac = {t.name: t for t in OPENAI_TOOLS}
@@ -448,7 +466,7 @@ class OpenAIKurumlar(unittest.TestCase):
             self.assertEqual(tur.get(anahtar), "canlı + yerel indeks", anahtar)
         self.assertEqual(tur.get("tbmm"), "canlı")
         self.assertEqual(tur.get("ibk"), "yerel indeks")
-        self.assertEqual(len(tur), 34)   # 19 + spor hukuku (T071): 5 karar veren, 10 yalnız bağlantı
+        self.assertEqual(len(tur), 39)   # 19 + dalga 3 (T070) 5 + spor hukuku (T071): 5 karar veren, 10 yalnız bağlantı
         self.assertIn("kanun_no", arac["tr_mevzuat_gerekce"].input_schema["properties"])
         for ad in ("YSK", "Etik Kurulu", "HSK", "AİHM", "TBMM", "İBK"):
             self.assertIn(ad, OPENAI_TEXT, ad)

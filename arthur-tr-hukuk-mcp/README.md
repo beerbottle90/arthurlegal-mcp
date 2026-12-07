@@ -3,7 +3,7 @@
 > Eski adı **ArthurLegalTR** (23.09.2026'da değişti: ArthurLegal paket deposuyla karışıyordu).
 > İşlev ve araç adları (`tr_`) aynı.
 
-**Türk hukuku tek MCP ucunda: içtihat, mevzuat, 24 kurumun kararları, Resmî Gazete ve semantik arama.**
+**Türk hukuku tek MCP ucunda: içtihat, mevzuat, 29 kurumun kararları, Resmî Gazete ve semantik arama.**
 
 Yargıtay · Danıştay · BAM · yerel mahkeme · KYB · Anayasa Mahkemesi · Uyuşmazlık Mahkemesi ·
 mevzuat (12 tür, madde ağacı, gerekçe) · Resmî Gazete · **Rekabet Kurumu · EPDK · SPK · BDDK ·
@@ -52,7 +52,7 @@ HTTP (claude.ai connector, Copilot Studio): `python server.py --transport http -
 | Uyuşmazlık | `uyusmazlik_ara` `uyusmazlik_getir` | kararlar.uyusmazlik.gov.tr |
 | Mevzuat | `mevzuat_ara` `mevzuat_getir` `mevzuat_icindekiler` `mevzuat_madde_getir` `mevzuat_gerekce` `mevzuat_icinde_ara` | Bedesten mevzuat |
 | Resmî Gazete | `resmi_gazete_fihrist` `resmi_gazete_getir` `resmi_gazete_ek_sayfa` `resmi_gazete_tara` | resmigazete.gov.tr |
-| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 24 kurum, tek arayüz (Reklam Kurulu ve İBK dizini yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı, 10 spor kurumu yalnız bağlantı |
+| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 29 kurum, tek arayüz (Reklam Kurulu, İBK dizini ve BEDK seçkisi yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı, 10 spor kurumu yalnız bağlantı |
 | Yerel indeks | `semantik_ara` `belge_getir` | `data/index.db` |
 | Yardımcı | `hukuk_arastirma_rehberi` `status` | — |
 

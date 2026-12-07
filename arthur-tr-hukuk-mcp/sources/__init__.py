@@ -33,6 +33,7 @@ class Source:
                  crawl: Optional[Callable[..., Dict[str, Any]]] = None,
                  live: bool = True, search_schema: Optional[Dict[str, Any]] = None,
                  get_schema: Optional[Dict[str, Any]] = None,
+                 tur_etiketi: str = "", uyari: Optional[Dict[str, Any]] = None,
                  extra_tools: Optional[List[Any]] = None,
                  homepage: str = "", nitelik: str = "",
                  baglanti: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None) -> None:
@@ -47,6 +48,12 @@ class Source:
         self.crawlable = crawl is not None
         self.search_schema = search_schema or {}
         self.get_schema = get_schema or {}
+        # T070: a registry (EPDK licences, TİTCK lists) is neither a decision source nor an index; the label says
+        # so in the tool list ("canlı sicil"). Empty: the label follows live and crawlable as before.
+        self.tur_etiketi = tur_etiketi
+        # T070: the source's own scope warning in three languages (``uyarilar``, ``uyari``, ``uyari_diller``),
+        # attached by the server to every answer of a source whose search runs in the local index (BEDK).
+        self.uyari = uyari or {}
         self.extra_tools = extra_tools or []
         self.homepage = homepage
         # The issuing body's legal nature when it is not a state source (T071: "devlet kaynağı değil, ...").
@@ -68,6 +75,8 @@ class Source:
             return "yalnız bağlantı"
         if self.live and self.crawlable:
             return "canlı + yerel indeks"
+        if self.tur_etiketi:  # T070: a live registry that is not indexed says what it is ("canlı sicil")
+            return self.tur_etiketi
         return "canlı" if self.live else "yerel indeks"
 
     def karar_verir(self) -> bool:
@@ -99,6 +108,13 @@ MODULES = [
     "etik_kurulu",
     "hsk",
     "aihm_ceviri",
+    # T070, third wave: BEDK examples, EPDK licence registry, TİTCK lists and circulars, KGK Board decisions,
+    # ÇSGB collective agreement opinions.
+    "bedk",
+    "epdk_sicil",
+    "titck",
+    "kgk",
+    "csgb_tsg",
     "tbmm",
     "ibk",
     # Sports law (T071): TFF boards live, CAS and FIBA BAT live per requested decision, the rest link only.

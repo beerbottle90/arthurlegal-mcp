@@ -721,15 +721,15 @@ class SunucuTest(unittest.TestCase):
             self.assertEqual(liste[anahtar]["tur"], tur, anahtar)
             self.assertTrue(liste[anahtar]["homepage"].startswith("https://"), anahtar)
             self.assertTrue(liste[anahtar]["label"], anahtar)
-        # 19 kurum + spor hukuku (T071): 5 karar veren (TFF üç kurul, CAS, FIBA BAT) ve 10 yalnız bağlantı.
-        self.assertEqual(server.t_kurum_listesi({})["total"], 34)
+        # 19 kurum + dalga 3 (T070) 5 + spor hukuku (T071): 5 karar veren (TFF üç kurul, CAS, FIBA BAT) ve 10 yalnız bağlantı.
+        self.assertEqual(server.t_kurum_listesi({})["total"], 39)
 
     def test_talimat_ve_rehber_kurumlari_sayar(self):
         for anahtar in YENI:
             self.assertIn(anahtar, server.INSTRUCTIONS)
             self.assertIn(anahtar, server.GUIDE)
         karar_veren = sum(1 for s in server.KURUM if s.karar_verir())
-        self.assertEqual(karar_veren, 24)
+        self.assertEqual(karar_veren, 29)
         self.assertIn("%d kurumun" % karar_veren, server.INSTRUCTIONS)
         self.assertIn("https://inhak.adalet.gov.tr", server.INSTRUCTIONS)
         self.assertIn("yürürlükte değildir", server.INSTRUCTIONS)

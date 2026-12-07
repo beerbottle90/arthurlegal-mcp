@@ -65,6 +65,19 @@ only from the Gazette fihrist (`resmi_gazete.ibk_alanlari`); it is not in the sc
 YSK's CAPTCHA search is never called. AİHM source lines quote the translation's own note ("gayri resmî çeviri")
 and never say "resmî çeviri".
 
+## Institution adapters (wave 3, 2026-12-07)
+
+`bedk` is a local index built from one book (`bedk.kitap_bol`; no live search, a `get` reads the index first).
+`epdk_sicil` is a live registry (`tur_etiketi="canlı sicil"`), never stored; it never shows the tax number.
+`titck` is live for its three lists (registries, six hour cache) and indexes only circulars; `_tam_metinle` runs
+only for `tur="genelge"`. `kgk` is live only: the search walks the entry page, the groups and one level of
+subpages (12 hour cache); a `get` never walks the tree (`Onbellek.varsa`) and never fetches a Gazette decision
+(it points to `resmi_gazete_getir`). `csgb_tsg` is live and crawlable; the crawl ref is `csgb_tsg:<live id>`.
+A `Source.uyari` (three languages, `sources/uc_dil.py`) is the source's scope warning: the server adds it to local
+index answers and to `get` with `uc_dil.birlestir`, which keeps an error's UYARI line first. Date and number
+fields are read from the document or left empty with a warning (C3, T5); never guessed. UYAP Emsal has no
+adapter (same Bedesten backend as `ictihat`).
+
 ## Aggregator integration
 
 `server.py` exposes module-level `TOOLS` and `_t_status`; arthurlegal-mcp loads this directory first so its
