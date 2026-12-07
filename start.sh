@@ -96,6 +96,14 @@ ek_uygula() {
         || echo "$1 index updates: a file was skipped or failed (see /tmp/$1-ek.log)" >&2
 }
 
+# Marker files: written right after each index update step, so the France build
+# below starts only when every update has finished (T087: built in parallel, it
+# starved the Turkish update and the live check timed out). A step with no index
+# writes its marker at once.
+EK_HAZIR="${EK_HAZIR:-/tmp/ek-hazir}"
+rm -rf "$EK_HAZIR"
+mkdir -p "$EK_HAZIR"
+
 # The Turkish index is baked with its documents but vectorised on the machine:
 # the workstation that crawls it has no Voyage key, so vectors for the
 # configured model are filled here, in the background, with the platform
@@ -104,10 +112,13 @@ ek_uygula() {
 if [ -f "$APP/arthur-tr-hukuk-mcp/data/index.db" ]; then
     (
         ek_uygula arthur-tr-hukuk-mcp
+        touch "$EK_HAZIR/tr"
         if [ -n "$EMBEDDINGS_API_KEY" ]; then
             (cd "$APP/arthur-tr-hukuk-mcp" && python crawl.py --embed-only >/tmp/tr-embed.log 2>&1         && echo "arthur-tr-hukuk-mcp vectors ready" >&2 || echo "arthur-tr-hukuk-mcp embedding failed (see /tmp/tr-embed.log)" >&2)
         fi
     ) &
+else
+    touch "$EK_HAZIR/tr"
 fi
 
 # The other five indexes are baked with their vectors, but a refresh run on the
@@ -115,10 +126,16 @@ fi
 # only the missing vectors here, one index after another, in the background; an
 # index that is complete costs one query. The server picks the new vectors up on
 # its own (`PRAGMA data_version`), and those documents are found by keyword
-# until then. Each index takes its updates first (ek_uygula above).
-(for j in pl-sejm-mcp ie-statutebook-mcp nl-rechtspraak-mcp fi-finlex-mcp es-boe-mcp; do
+# until then. Each index takes its updates first (ek_uygula above): all five
+# updates, then the marker, then the vectors.
+DIGER="pl-sejm-mcp ie-statutebook-mcp nl-rechtspraak-mcp fi-finlex-mcp es-boe-mcp"
+(for j in $DIGER; do
     [ -f "$APP/$j/data/index.db" ] || continue
     ek_uygula "$j"
+done
+touch "$EK_HAZIR/diger"
+for j in $DIGER; do
+    [ -f "$APP/$j/data/index.db" ] || continue
     [ -n "$EMBEDDINGS_API_KEY" ] || continue
     (cd "$APP/$j" && python -c "import sys; sys.path.insert(0, '.'); from retrieval import Index; print(Index('data/index.db').embed_missing())" >"/tmp/$j-embed.log" 2>&1) \
         || echo "$j embedding failed (see /tmp/$j-embed.log)" >&2
@@ -131,10 +148,25 @@ done; echo "index updates and vectors checked" >&2) &
 # applied: the fr_ tools see no index or the whole index, never half of it, and
 # answer with the UYARI line until then (fr_dila.py). No vectors. A broken file
 # leaves no index rather than an incomplete one.
+# It waits for the markers of every index update above (at most FR_EK_BEKLEME
+# seconds, 1200 by default; then it starts anyway and says so) and runs at a
+# lower priority, so it never holds back the Turkish update or the server.
 if [ -d "$APP/fr-piste-mcp/ek" ]; then
-    (cd "$APP/fr-piste-mcp" && python fr_dila.py build --ek ek --target data/index.db >/tmp/fr-dila.log 2>&1 \
-        && echo "fr-piste-mcp DILA index ready (see /tmp/fr-dila.log)" >&2 \
-        || echo "fr-piste-mcp DILA index not built (see /tmp/fr-dila.log)" >&2) &
+    (
+        bekle=0
+        sinir="${FR_EK_BEKLEME:-1200}"
+        until [ -f "$EK_HAZIR/tr" ] && [ -f "$EK_HAZIR/diger" ]; do
+            if [ "$bekle" -ge "$sinir" ]; then
+                echo "fr-piste-mcp: index updates not finished after $sinir s; building the DILA index anyway" >&2
+                break
+            fi
+            sleep 5
+            bekle=$((bekle + 5))
+        done
+        cd "$APP/fr-piste-mcp" && nice -n 10 python fr_dila.py build --ek ek --target data/index.db >/tmp/fr-dila.log 2>&1 \
+            && echo "fr-piste-mcp DILA index ready (see /tmp/fr-dila.log)" >&2 \
+            || echo "fr-piste-mcp DILA index not built (see /tmp/fr-dila.log)" >&2
+    ) &
 fi
 
 cd "$APP"

@@ -15,8 +15,10 @@ import os
 import shutil
 import sqlite3
 import struct
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -320,6 +322,56 @@ class AcilisTest(unittest.TestCase):
         self.assertLess(dongu, metin.index('[ -n "$EMBEDDINGS_API_KEY" ] || continue'))
         self.assertLess(metin.index("ek_uygula() {"), tr)
         self.assertLess(tr, metin.index("exec python server.py"))
+
+    def test_fransa_eklerden_sonra_dusuk_oncelikle(self) -> None:
+        # T087: Fransa kurulumu TR ekiyle aynı anda koşunca TR ekini geciktirdi, canlı denetim zaman aşımına düştü.
+        with open(os.path.join(ROOT, "start.sh"), encoding="utf-8") as fh:
+            metin = fh.read()
+        kurulum = metin.index("fr_dila.py build")
+        self.assertLess(metin.index('until [ -f "$EK_HAZIR/tr" ] && [ -f "$EK_HAZIR/diger" ]'), kurulum)
+        self.assertIn("nice -n 10 python fr_dila.py build", metin)
+        self.assertLess(metin.index('ek_uygula arthur-tr-hukuk-mcp\n        touch "$EK_HAZIR/tr"'), kurulum)
+        self.assertLess(metin.index('done\ntouch "$EK_HAZIR/diger"'), metin.index("embed_missing()"))
+
+    @unittest.skipUnless(shutil.which("sh") and shutil.which("nice"), "sh ve nice yok")
+    def test_fransa_kurulumu_ek_bitince_baslar(self) -> None:
+        # start.sh sahte python ile koşar: TR eki 2 sn sürer; Fransa kurulumu ondan ve öteki eklerden sonra başlar.
+        with tempfile.TemporaryDirectory() as app:
+            shutil.copy(os.path.join(ROOT, "start.sh"), os.path.join(app, "start.sh"))
+            for j in ("arthur-tr-hukuk-mcp", "pl-sejm-mcp"):
+                os.makedirs(os.path.join(app, j, "data"))
+                os.makedirs(os.path.join(app, j, "ek"))
+                open(os.path.join(app, j, "data", "index.db"), "wb").close()
+            os.makedirs(os.path.join(app, "fr-piste-mcp", "ek"))
+            open(os.path.join(app, ".crawled"), "w").close()
+            bin_ = os.path.join(app, "bin")
+            os.makedirs(bin_)
+            kayit = os.path.join(app, "kayit.txt")
+            with open(os.path.join(bin_, "python"), "w", newline="\n") as fh:
+                fh.write('#!/bin/sh\necho "basla $*" >> "$KAYIT"\n'
+                         'case "$*" in *indeks_ek.py*arthur-tr-hukuk-mcp*) sleep 2;; esac\n'
+                         'echo "bitti $*" >> "$KAYIT"\n')
+            os.chmod(os.path.join(bin_, "python"), 0o755)
+            ortam = dict(os.environ, KAYIT=kayit, EK_HAZIR=os.path.join(app, "hazir"), INDEX_SOURCE=app,
+                         PATH=bin_ + os.pathsep + os.environ.get("PATH", ""))
+            ortam.pop("EMBEDDINGS_API_KEY", None)
+            subprocess.run([shutil.which("sh"), os.path.join(app, "start.sh")], env=ortam, timeout=60,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            satirlar: list = []
+            son = time.time() + 30
+            while time.time() < son:
+                with open(kayit, encoding="utf-8") as fh:
+                    satirlar = fh.read().splitlines()
+                if any(s.startswith("bitti") and "fr_dila.py build" in s for s in satirlar):
+                    break
+                time.sleep(0.5)
+
+            def sira(onek: str, parca: str) -> int:
+                return next(i for i, s in enumerate(satirlar) if s.startswith(onek) and parca in s)
+
+            fransa = sira("basla", "fr_dila.py build")
+            self.assertLess(sira("bitti", "--ad arthur-tr-hukuk-mcp"), fransa, satirlar)
+            self.assertLess(sira("bitti", "--ad pl-sejm-mcp"), fransa, satirlar)
 
 
 if __name__ == "__main__":
