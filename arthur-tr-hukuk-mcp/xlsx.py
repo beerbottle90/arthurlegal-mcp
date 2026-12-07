@@ -51,11 +51,18 @@ def _metin(el) -> str:
 
 
 def sayfalar(veri: bytes) -> List[Tuple[str, List[List[str]]]]:
-    """``[(sheet name, rows)]`` in workbook order; a row is a list of cell strings (empty cells are "")."""
+    """``[(sheet name, rows)]`` in workbook order; a row is a list of cell strings (empty cells are "").
+
+    Any broken file (bad zip, a part whose checksum fails, XML that does not parse) raises ``XlsxHatasi``, so
+    the caller answers with its UYARI line instead of an unexpected error."""
     try:
-        z = zipfile.ZipFile(io.BytesIO(veri))
-    except zipfile.BadZipFile as exc:
-        raise XlsxHatasi("XLSX değil: %s" % exc)
+        return _sayfalar(veri)
+    except (zipfile.BadZipFile, ET.ParseError, EOFError, KeyError) as exc:
+        raise XlsxHatasi("XLSX okunamadı: %s" % exc)
+
+
+def _sayfalar(veri: bytes) -> List[Tuple[str, List[List[str]]]]:
+    z = zipfile.ZipFile(io.BytesIO(veri))
     with z:
         paylasilan: List[str] = []
         ham = _parca(z, "xl/sharedStrings.xml")

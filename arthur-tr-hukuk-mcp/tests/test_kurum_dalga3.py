@@ -444,6 +444,12 @@ class TitckTest(_Istemci):
         self.assertEqual(xlsx.tarih("2014/690"), "2014/690")
         with self.assertRaises(xlsx.XlsxHatasi):
             xlsx.sayfalar(b"zip degil")
+        # A zip whose workbook part is not XML: the caller must still get XlsxHatasi (its UYARI line).
+        tampon = io.BytesIO()
+        with zipfile.ZipFile(tampon, "w") as z:
+            z.writestr("xl/workbook.xml", "<workbook><sheets>")
+        with self.assertRaises(xlsx.XlsxHatasi):
+            xlsx.sayfalar(tampon.getvalue())
 
     def test_ruhsat_iptal_listesi_iki_baslik_bicimi(self):
         kayitlar = titck.ruhsat_iptalleri(RUHSAT)
