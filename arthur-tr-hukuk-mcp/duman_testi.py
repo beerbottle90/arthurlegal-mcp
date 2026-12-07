@@ -7,7 +7,8 @@ görmek. Her kaynak için sonuç şu sınıflardan biridir:
   ADRES       istemci "host outside this upstream refused" dedi: kurum başka bir alan
               adına yönlendiriyor ya da belgeyi başka alandan veriyor. Düzeltme: ilgili
               kaynağın Http(...) çağrısına allowed_domains (net.py).
-  ERISIM      zaman aşımı, bağlantı hatası, 5xx: kurum o an erişilemez (tekrar dene)
+  ERISIM      zaman aşımı, bağlantı hatası, 5xx (500 dahil): kurum o an erişilemez (tekrar dene);
+              üç gün üst üste sürerse duman_nobetci.py issue açar
   BOS         arama hiç sonuç döndürmedi (sorgu ya da sayfa yapısı değişmiş olabilir)
   TARANMIS    arama sonuç verdi, getir PDF'i kurumun adresinden indirdi ama belge taranmış
               (error_code SCANNED_PDF): araç tasarlandığı cevabı verdi, kaynak sağlam. Kurumun
@@ -137,7 +138,7 @@ def _sinif(hata: str) -> str:
         return "ADRES"
     if "http_max_bytes" in kucuk:
         return "HATA"
-    if any(s in kucuk for s in ("timed out", "zaman aşımı", "http 0 ", "http 502", "http 503", "http 504",
+    if any(s in kucuk for s in ("timed out", "zaman aşımı", "http 0 ", "http 500", "http 502", "http 503", "http 504",
                                 "connection", "temporarily")):
         return "ERISIM"
     return "HATA"

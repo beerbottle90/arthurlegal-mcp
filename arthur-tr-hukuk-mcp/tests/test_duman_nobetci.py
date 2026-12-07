@@ -157,6 +157,12 @@ class TaranmisSinifi(unittest.TestCase):
                                        _kontrol("ysk"))
         self.assertEqual(satir["sinif"], "ERISIM")
 
+    def test_500_erisim(self):
+        # 07.12 dal koşusu: KVKK listesi bir kez HTTP 500 verdi, hemen sonra cevap verdi
+        satir = duman_testi.kontrol_et(_SahteIstemci({"error": "KVKK kaynağına erişilemedi: HTTP 500 from https://x"}),
+                                       _kontrol("kvkk"))
+        self.assertEqual(satir["sinif"], "ERISIM")
+
     def test_cok_kaynakta_taranmis_okuyucu_suphesi(self):
         satirlar = [{"kaynak": k, "sinif": "TARANMIS"} for k in ("a", "b", "c")]
         with redirect_stdout(io.StringIO()):
