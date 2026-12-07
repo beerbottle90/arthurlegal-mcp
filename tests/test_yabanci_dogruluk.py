@@ -1,0 +1,117 @@
+"""Yabancı kaynak doğruluk kalemleri (T088): kalem dosyası kodla tutarlı, kayıtlı yanıtlarla geçer, iş akışı ayrı.
+
+``kalite/yabanci_arama_kalemleri.json`` canlı ölçülür (.github/workflows/yabanci-dogruluk.yml). Bu test ağsızdır:
+her kalemin aracı ve argümanları arka uçta var mı, her kaynağın en az bir kalemi var mı, ve fikstürü olan kalemler
+arka ucun 07.12.2026'da kaydedilmiş yanıtıyla ``arama_dogrulugu.degerlendir``'den GECTI alıyor mu. Kod bir alanın
+adını değiştirirse kalem burada düşer, günlük koşuyu beklemez.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+KALEMLER = os.path.join(ROOT, "kalite", "yabanci_arama_kalemleri.json")
+AKIS = os.path.join(ROOT, ".github", "workflows", "yabanci-dogruluk.yml")
+ARKA_UCLAR = {"it": "it-normattiva-mcp", "echr": "echr-hudoc-mcp", "cz": "cz-esbirka-mcp",
+              "kz": "kz-adilet-mcp", "il": "il-knesset-mcp"}
+
+sys.path.insert(0, os.path.join(ROOT, "arthur-tr-hukuk-mcp"))
+import arama_dogrulugu as ad  # noqa: E402
+
+# Kalem kimliği: (önek, kayıtlı yanıt rotaları). Rotalar arka ucun kendi testlerindekiyle aynı fikstürlerdir.
+FIKSTURLU = {
+    "it-legge-241-madde-2": ("it", [(("POST", "dettaglio-atto-urn", ";241~art2\""), "urn_legge_1990_241_art2.json")]),
+    "echr-demirtas-2": ("echr", [(("app/query/results", 'appno:"14305/17"'), "query_appno_14305_17.json")]),
+    "cz-obcansky-zakonik-2991": ("cz", [(("SELECT ?cit", "/sb/2012/89>"), "sparql_kunye_2012_89.json"),
+                                       (("SELECT ?frag", "/sb/2012/89/", '"/par_2991/"'),
+                                        "sparql_parcalar_2012_89_par2991.json")]),
+    "cz-soud-2026-12-01-89-2012": ("cz", [(("/api/opendata/2026/12/01?page=1",), "opendata_2026_12_01_page1.json")]),
+    "kz-gk-statya-2": ("kz", [(("GET https://adilet.zan.kz/api/documents/by-ngr/K940001000_",),
+                               "by_ngr_K940001000_.json.gz")]),
+    "il-chok-hachozim": ("il", [(("KNS_IsraelLaw?", "substringof('חוק החוזים',Name)"), "israellaw_name_chozim.json")]),
+}
+
+
+def _yardimci(onek: str):
+    """Arka ucun sahte istemci yardımcısı (``<önek>_sahte``), kendi dosyasından."""
+    ad_ = onek + "_sahte"
+    if ad_ not in sys.modules:
+        yol = os.path.join(ROOT, ARKA_UCLAR[onek], "tests", ad_ + ".py")
+        spec = importlib.util.spec_from_file_location(ad_, yol)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[ad_] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[ad_]
+
+
+def _kalemler():
+    with open(KALEMLER, encoding="utf-8") as fh:
+        return json.load(fh)["kalemler"]
+
+
+class KalemDosyasiTest(unittest.TestCase):
+    def test_her_kaynagin_kalemi_var_ve_alanlar_tam(self) -> None:
+        kalemler = _kalemler()
+        self.assertEqual(len({k["id"] for k in kalemler}), len(kalemler))
+        onekler = set()
+        for k in kalemler:
+            onek, _, arac = k["arac"].partition("_")
+            self.assertIn(onek, ARKA_UCLAR, k["id"])
+            onekler.add(onek)
+            for alan in ("kaynak", "olcum", "beklenen"):
+                self.assertTrue(k.get(alan), "%s: %s" % (k["id"], alan))
+            self.assertTrue(k["olcum"].startswith("2026-12-07"), k["id"])
+        self.assertEqual(onekler, set(ARKA_UCLAR))
+
+    def test_arac_ve_argumanlar_arka_ucta_var(self) -> None:
+        for k in _kalemler():
+            onek, _, arac = k["arac"].partition("_")
+            srv = _yardimci(onek).sunucu()
+            arac_ = next((t for t in srv.TOOLS if t.name == arac), None)
+            self.assertIsNotNone(arac_, k["id"])
+            bilinmeyen = set(k["argumanlar"]) - set(arac_.input_schema.get("properties", {}))
+            self.assertEqual(bilinmeyen, set(), k["id"])
+
+    def test_bugune_bagli_surum_sabit_tarihle(self) -> None:
+        for k in _kalemler():
+            if k["arac"] == "cz_get_act":
+                self.assertIn("in_force_on", k["argumanlar"], k["id"])
+
+
+class KayitliYanitlaTest(unittest.TestCase):
+    def test_fiksturlu_kalemler_gecer(self) -> None:
+        kalemler = {k["id"]: k for k in _kalemler()}
+        for kimlik, (onek, rotalar) in FIKSTURLU.items():
+            with self.subTest(kimlik):
+                s = _yardimci(onek)
+                s.kur(rotalar)
+                try:
+                    kalem = kalemler[kimlik]
+                    sonuc = s.arac(s.sunucu(), kalem["arac"].partition("_")[2], **kalem["argumanlar"])
+                finally:
+                    s.birak()
+                satir = ad.degerlendir(kalem, sonuc)
+                self.assertEqual(satir["sinif"], "GECTI", satir)
+
+
+class IsAkisiTest(unittest.TestCase):
+    def test_ayri_gunluk_is_dagitim_kapisinda_degil(self) -> None:
+        with open(AKIS, encoding="utf-8") as fh:
+            akis = fh.read()
+        self.assertIn("--kalemler ../kalite/yabanci_arama_kalemleri.json", akis)
+        self.assertIn("permissions:\n  contents: read\n  issues: write\n", akis)
+        self.assertNotIn("secrets.", akis)
+        for satir in akis.split("\n"):
+            if "uses:" in satir:
+                self.assertRegex(satir.split("uses:", 1)[1].split("#")[0].strip(), r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+        with open(os.path.join(ROOT, ".github", "workflows", "fly-dagitim.yml"), encoding="utf-8") as fh:
+            self.assertNotIn("yabanci_arama_kalemleri", fh.read())
+
+
+if __name__ == "__main__":
+    unittest.main()

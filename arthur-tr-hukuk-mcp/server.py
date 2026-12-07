@@ -468,7 +468,7 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
    Kamu görevlisi etiği: etik_kurulu (etik ihlal ve ilke kararları; yayımlanan seçki, tam arşiv değil)
    Hâkim ve savcı disiplini: hsk (anonimleştirilmiş örnek disiplin kararları ve ilke kararları; seçki)
    AİHM: aihm_ceviri (Adalet Bakanlığı Türkçe çevirileri, kendi nitelemesiyle 'gayri resmî çeviri', 'resmî çeviri'
-     yazmayın; bağlayıcı metin HUDOC'ta, 'kaynak' satırını aktarın;
+     yazmayın; bağlayıcı metin HUDOC'ta (ağ geçidinde echr_search, echr_get_document), 'kaynak' satırını aktarın;
      başvuru numarası ve çevirinin kendi notu karar metninden)
    Yasama: tbmm (tur=teklif|rapor|kanun; kanun teklifi, komisyon raporu ve sıra sayısı, kabul edilen kanun).
      Yürürlük YALNIZ Resmî Gazete'den: teklif ve rapor yürürlükte değildir; Resmî Gazete'de yayımlanmamış kanun
@@ -632,7 +632,9 @@ def build_tools() -> List[Tool]:
                                         "başlıktan; mahkeme, kurul, esas ve karar numarasıyla)"},
                  "date_from": {"type": "string"}, "date_to": {"type": "string"}}}, _wrap(rg.scan)),
         Tool("kurum_karari_ara", "Düzenleyici kurum kararlarında arama — tek arayüz: " + ", ".join(KURUM_KEYS) +
-             ". Kuruma özel filtreler için kurum_listesi.", {"type": "object", "properties": common_kurum_props,
+             ". Kuruma özel filtreler için kurum_listesi. kurum=\"aihm_ceviri\" AİHM kararlarının Adalet Bakanlığı "
+             "Türkçe çevirileridir; Mahkemenin bağlayıcı metni ve künyesi (ECLI) ağ geçidinde echr_search ve "
+             "echr_get_document ile HUDOC'tan okunur.", {"type": "object", "properties": common_kurum_props,
                                                              "required": ["kurum"]}, _wrap(t_kurum_ara)),
         Tool("kurum_karari_getir", "Kurum kararı / belgesi tam metni (sayfalı). id kurum_karari_ara sonucundan.",
              {"type": "object", "properties": {"kurum": {"type": "string", "enum": KURUM_KEYS}, "id": {"type": "string"},
@@ -673,7 +675,8 @@ ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anay
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
 kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu, ysk, etik_kurulu, hsk, aihm_ceviri,
 tbmm, ibk) · `semantik_ara` yerel indeks · `status`. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
-kendi nitelemesi ("gayri resmî çeviri") aynen aktarılır, "resmî çeviri" yazılmaz; bağlayıcı metin HUDOC'tadır, sonuçtaki
+kendi nitelemesi ("gayri resmî çeviri") aynen aktarılır, "resmî çeviri" yazılmaz; bağlayıcı metin HUDOC'tadır (ağ
+geçidinde `echr_search` ve `echr_get_document`), sonuçtaki
 `kaynak` satırı aktarılır. `tbmm` yasama belgesidir: yürürlük yalnız Resmî Gazete'den
 okunur, teklif ve rapor yürürlükte değildir, Resmî Gazete'de yayımlanmamış kanun yürürlükte değildir (`yururluk` alanı).
 `etik_kurulu` ve `hsk` kurulların yayımladığı seçkidir, tam arşiv değildir (`kapsam`).
