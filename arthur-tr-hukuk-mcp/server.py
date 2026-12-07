@@ -48,8 +48,8 @@ import retrieval  # noqa: E402
 import sources  # noqa: E402
 from sources import bedesten_ictihat, bedesten_mevzuat, anayasa, uyusmazlik, resmi_gazete, spk  # noqa: E402
 from sources import aihm_ceviri  # noqa: E402
-from sources import mevzuat_guncellik  # noqa: E402
 from sources import sirket  # noqa: E402
+from sources import mevzuat_guncellik  # noqa: E402
 from textx import HAS_PYPDF  # noqa: E402
 
 __version__ = "0.10.0"
@@ -495,6 +495,11 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      Reklam Kurulu bültenleri)
    status → hangi kurum kaç belge, vektör var mı. Boş indeks ≠ karar yok.
 
+5. ŞİRKET
+   sirket_ara(unvan, mersis_no, lei, vergi_no, sicil_no, il): GLEIF kimliği ve MERSİS no, Ankara'da ATO oda kaydı,
+     TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları. TTSG Resmî Gazete değildir: resmi_gazete_* ile aranmaz.
+     İlanı, ortağı ve yetkiliyi avukat kendi girişiyle açtığı sayfadan okur (yerel tr_ticaret_sicili_*).
+
 ALINTI DİSİPLİNİ
    Her sonuçtaki `citation` alanını birebir kullanın; esas/karar numarası, tarih, RG künyesi ezberden yazılmaz.
    source_url olmayan belgeler (madde metni) için URL uydurmayın; belge adı + madde numarası ile atıf yapın.
@@ -680,10 +685,7 @@ arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 19 
 ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anayasa Mahkemesi · `uyusmazlik_*` ·
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
 kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu, ysk, etik_kurulu, hsk, aihm_ceviri,
-tbmm, ibk) · `semantik_ara` yerel indeks · `sirket_ara` şirket kimliği (GLEIF LEI, MERSİS no) ve ATO oda kaydı ·
-`status`. Ticaret Sicili Gazetesi (TTSG) Resmî Gazete değildir: sicil ilanı `resmi_gazete_*` ile aranmaz; ilanı avukat
-kendi e-Devlet girişiyle açar, yerel köprü (`tr_ticaret_sicili_*`, arthur-uyap) o sayfayı okur. LEI ve oda kaydı devlet
-sicil kaydı değildir; `etiket` alanı aynen aktarılır. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
+tbmm, ibk) · `semantik_ara` yerel indeks · `status`. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
 kendi nitelemesi ("gayri resmî çeviri") aynen aktarılır, "resmî çeviri" yazılmaz; bağlayıcı metin HUDOC'tadır, sonuçtaki
 `kaynak` satırı aktarılır. `tbmm` yasama belgesidir: yürürlük yalnız Resmî Gazete'den
 okunur, teklif ve rapor yürürlükte değildir, Resmî Gazete'de yayımlanmamış kanun yürürlükte değildir (`yururluk` alanı).
@@ -710,8 +712,7 @@ Sayıştay https://www.sayistay.gov.tr/KararlarTemyiz · Reklam Kurulu
 https://ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari · YSK https://www.ysk.gov.tr/tr/karar/listesi ·
 Etik Kurulu https://www.etik.gov.tr/kararlar/etik-ihlal-kararlari/ · HSK https://www.hsk.gov.tr/disiplin-kararlari_4242 ·
 AİHM çevirileri https://inhak.adalet.gov.tr/Home/TumHaberler/3 (bağlayıcı metin https://hudoc.echr.coe.int) · TBMM
-https://www.tbmm.gov.tr/yasama/kanun-teklifleri · İBK kararları Resmî Gazete https://www.resmigazete.gov.tr/ · TTSG
-https://www.ticaretsicil.gov.tr/ · MERSİS https://mersis.ticaret.gov.tr/ · GLEIF https://search.gleif.org/. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
+https://www.tbmm.gov.tr/yasama/kanun-teklifleri · İBK kararları Resmî Gazete https://www.resmigazete.gov.tr/. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
 
 ALINTI. Her sonuçtaki `citation` alanı birebir kullanılır; esas/karar numarası, tarih ve RG künyesi ezberden
 yazılmaz. `source_url` olmayan belgeler için URL uydurulmaz. Özelge bağlayıcı değildir. Karar listeleri metin
@@ -730,6 +731,13 @@ RG, sonra Bedesten; çelişki cevapta söylenir. Sonuca bağlanan
 cevapta (görüş, dilekçe, "güncel mi" sorusu ya da `last_applied_change` 180 günden yeniyse) `mevzuat_guncellik`
 çağrılır; adaylar "metne henüz işlenmemiş olabilir" diye, RG künyesi ve yürürlük tarihiyle yazılır. `eksik` alanı
 doluysa "değişiklik yok" denmez.
+
+ŞİRKET VE TİCARET SİCİLİ. `sirket_ara` şirket kimliğini (GLEIF LEI, MERSİS no), Ankara Ticaret Odası üye kaydını ve
+TTSG, MERSİS, İTO, İZTO, ATO resmî sorgu bağlantılarını verir. Ticaret Sicili Gazetesi (TTSG) Resmî Gazete değildir:
+sicil ilanı `resmi_gazete_*` ile aranmaz. İlan, ortak ve yetkili bu sunucudan gelmez: avukat TTSG, MERSİS ya da İTO
+sayfasını kendi girişiyle açar, yerel köprü (`tr_ticaret_sicili_*`, arthur-uyap) yalnız o sayfayı okur; köprü yoksa
+resmî sorgu bağlantısı verilir. LEI ve oda kaydı devlet sicil kaydı değildir; `etiket` alanı aynen aktarılır. Teyit:
+TTSG https://www.ticaretsicil.gov.tr/ · MERSİS https://mersis.ticaret.gov.tr/ · GLEIF https://search.gleif.org/.
 
 HIZ. Bedesten (içtihat + mevzuat) 10 istek / 30 sn; aynı turda 5'ten fazla çağrı göndermeyin, bu bir tempo kuralıdır, doğrulanacak madde sayısına sınır değildir; `retry: true`
 gelirse birkaç saniye bekleyip yineleyin. ictihat_semantik_ara karar başına ~4 sn sürer.
