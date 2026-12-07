@@ -308,6 +308,18 @@ page took 11 s on average from the United States when the Gazette answered). The
 `resmi_gazete_tara(tur="ibk")` and `resmi_gazete_fihrist(tur="ibk")`. resmigazete.gov.tr timed out from the
 workstation on both days.
 
+## Removed on 2026-09-06 (official endpoint does not answer reliably)
+
+| Kurum | What happened | Evidence |
+|---|---|---|
+| KİK (EKAP v2) | signed JSON API answers HTTP 500 with both the 2026-05 and 2026-09 header schemes | `POST /b_ihalearaclari/api/KurulKararlari/GetKurulKararlari` → 500 "Sunucu hatası oluştu" |
+| Sayıştay (re-added 2026-12-05) | WAF answered 418 to every DataTables POST, from Fly and from a workstation; on 2026-12-05 the page's own flow (token and cookie) answers from the workstation and from abroad | `POST /KararlarTemyiz/DataTablesList` → 418 then, 200 now |
+| TÜRKPATENT | no decision database; research portal needs a reCAPTCHA v3 token per call | `/yidk-kararlari` 404 shell, `/api/research` 500 |
+| İSTAÇ | `istac.org.tr` does not resolve (Fly, workstation) and does not answer by IP | `getaddrinfo failed` / connect timeout |
+
+The adapters live in git history (`git show db9a7ea^:ArthurLegalTR/sources/<name>.py`). Re-adding one requires a
+live search **and** fetch to pass from the deployed machine, not from a browser.
+
 ## Wave 3 (T070, 2026-12-07: BEDK, EPDK registry, TİTCK, KGK, ÇSGB; UYAP Emsal measured)
 
 Checked again on 2026-12-07 from the workstation before any code. robots.txt: bedk.adalet.gov.tr and csgb.gov.tr
@@ -358,18 +370,6 @@ count comparison would call an undocumented interface and waits for the owner's 
 Scheduled scan: `bedk` (one book, about 30 s), `titck` (circulars, at most 30 new a run, about 250 s the first
 time) and `csgb_tsg` (at most 30 a run, about 45 s) are in `ek_tarama.plan`, far under the 900 s budget per source.
 `epdk_sicil` and `kgk` are live only.
-
-## Removed on 2026-09-06 (official endpoint does not answer reliably)
-
-| Kurum | What happened | Evidence |
-|---|---|---|
-| KİK (EKAP v2) | signed JSON API answers HTTP 500 with both the 2026-05 and 2026-09 header schemes | `POST /b_ihalearaclari/api/KurulKararlari/GetKurulKararlari` → 500 "Sunucu hatası oluştu" |
-| Sayıştay (re-added 2026-12-05) | WAF answered 418 to every DataTables POST, from Fly and from a workstation; on 2026-12-05 the page's own flow (token and cookie) answers from the workstation and from abroad | `POST /KararlarTemyiz/DataTablesList` → 418 then, 200 now |
-| TÜRKPATENT | no decision database; research portal needs a reCAPTCHA v3 token per call | `/yidk-kararlari` 404 shell, `/api/research` 500 |
-| İSTAÇ | `istac.org.tr` does not resolve (Fly, workstation) and does not answer by IP | `getaddrinfo failed` / connect timeout |
-
-The adapters live in git history (`git show db9a7ea^:ArthurLegalTR/sources/<name>.py`). Re-adding one requires a
-live search **and** fetch to pass from the deployed machine, not from a browser.
 
 ## Not included (and why)
 

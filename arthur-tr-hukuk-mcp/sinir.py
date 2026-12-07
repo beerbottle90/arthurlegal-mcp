@@ -66,7 +66,6 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
     "rtuk.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "RTÜK kararları; canlı, düşük hacim."},
     "sayistay.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Sayıştay kararları; canlı, düşük hacim."},
     "barobirlik.org.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TBB disiplin kararları; canlı, düşük hacim."},
-    "tihek.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TİHEK kararları; canlı, düşük hacim."},
     # T070, üçüncü dalga. BEDK (bedk.adalet.gov.tr) adalet.gov.tr satırında, EPDK sicili (apigateway.epdk.gov.tr)
     # epdk.gov.tr satırında kalır: ikisi de zaten eşleştikleri daha sıkı satırı korur.
     "titck.gov.tr": {"aralik_s": 2.0, "gunluk": 500,
@@ -77,6 +76,7 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
                               "bir istek."},
     "csgb.gov.tr": {"aralik_s": 2.0, "gunluk": 300,
                     "gerekce": "ÇSGB toplu sözleşme görüşleri; liste altı saatte bir, görüş başına bir PDF isteği."},
+    "tihek.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TİHEK kararları; canlı, düşük hacim."},
 }
 
 
