@@ -65,9 +65,10 @@ or other confidential facts into queries; mask documents locally first (for
 example with [ArthurMask](https://github.com/beerbottle90/arthur-mask)).
 
 Türkiye (`tr_`) is the largest backend: Yargıtay/Danıştay/BAM case law, AYM,
-Uyuşmazlık, all legislation types, Resmî Gazete, and eight regulators (EPDK,
-Rekabet, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim) behind one
-`tr_kurum_karari_ara` interface, plus a locally indexed
+Uyuşmazlık, all legislation types, Resmî Gazete, and decisions of 29 regulators and public bodies
+(EPDK, Rekabet, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim and others) behind one
+`tr_kurum_karari_ara` interface, with official links to 11 more (`tr_kurum_listesi` lists all 40;
+`tests/test_kurum_sayisi.py` keeps these numbers equal to it), plus a locally indexed
 archive for `tr_semantik_ara`. Source: the `arthur-tr-hukuk-mcp/` folder (formerly `ArthurLegalTR/`).
 
 The archive holds the decisions' text, not just their titles: 19,627 documents on 2026-11-13, every one

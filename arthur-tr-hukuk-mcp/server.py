@@ -26,8 +26,8 @@ Tool families
 ``uyusmazlik_*``   Uyuşmazlık Mahkemesi                           (live)
 ``mevzuat_*``      kanun … tebliğ, madde ağacı, gerekçe            (Bedesten, live)
 ``resmi_gazete_*`` günlük fihrist + belge                          (live)
-``kurum_karari_*`` 29 kurum (düzenleyici, denetim, disiplin, yasama, spor) (live + local) + 10 spor kurumu
-                   yalnız bağlantı (resmî sayfa ve neden)
+``kurum_karari_*`` karar veren kurumlar (düzenleyici, denetim, disiplin, yasama, spor) (live + local) +
+                   yalnız bağlantı kurumları (spor ve KİK; resmî sayfa ve neden); sayılar `kurum_listesi`'nde
 ``semantik_ara``   yerel indeks: hibrit (BM25 + trigram + vektör)  (local)
 ``status``         hangi kaynak ayakta, indeks ne kadar dolu
 """

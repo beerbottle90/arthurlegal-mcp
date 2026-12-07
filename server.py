@@ -93,7 +93,7 @@ STDLIB_BACKENDS = [
     # canonical copy (with dotless-ı query expansion); the other backends here carry it
     # byte for byte (tests/test_retrieval.py), so edit it there first and copy it over.
     ("tr", os.path.join(AL, "arthur-tr-hukuk-mcp"), "srv_tr",
-     "🇹🇷 Türkiye: içtihat + mevzuat + 29 kurumun kararları + Resmî Gazete"),
+     "🇹🇷 Türkiye: içtihat + mevzuat + kurum ve kurul kararları + Resmî Gazete"),
     ("nl", os.path.join(ROOT, "nl-rechtspraak-mcp"), "srv_nl", "🇳🇱 Hollanda — içtihat + mevzuat"),
     ("pl", os.path.join(ROOT, "pl-sejm-mcp"), "srv_pl", "🇵🇱 Polonya — mevzuat"),
     ("at", os.path.join(ROOT, "at-ris-mcp"), "srv_at", "🇦🇹 Avusturya — mevzuat + içtihat"),
@@ -794,8 +794,51 @@ def build() -> None:
         _t_status,
     ))
     _attach_views()
+    _kurum_sayilarini_yaz()
     for tool in _tools:
         annotate(tool)
+
+
+# Institution counts in the three headers (/mcp, /directory/mcp, /openai/mcp) are not written by hand: build()
+# reads them from the Turkish backend's own list, the one tr_kurum_listesi returns (KURUM; a source either
+# returns decisions or is an official link only). The headers carry <TR_...> markers until then.
+def _tr_kurum_sayilari() -> Optional[Tuple[int, int, int]]:
+    """(decision giving, link only, total) from the loaded Turkish backend; None when it did not load."""
+    kurum = getattr(sys.modules.get("srv_tr"), "KURUM", None)
+    if not kurum:
+        return None
+    karar = sum(1 for s in kurum if s.karar_verir())
+    return karar, len(kurum) - karar, len(kurum)
+
+
+def _kurum_metinleri() -> Dict[str, str]:
+    sayi = _tr_kurum_sayilari()
+    if sayi is None:
+        return {
+            "<TR_KURUM_EN>": "decisions of regulators and public bodies (Assembly bills and reports, ECtHR Turkish "
+                             "translations)",
+            "<TR_LISTE_EN>": "lists the regulators and public bodies, whether each is live, a local index or an "
+                             "official link only",
+            "<TR_LISTE_TR>": "kurumların filtreleri, canlı mı yerel indeks mi, yalnız bağlantı olanlar da",
+        }
+    karar, baglanti, toplam = sayi
+    return {
+        "<TR_KURUM_EN>": "decisions of %d regulators and public bodies (Assembly bills and reports, ECtHR Turkish "
+                         "translations)%s" % (karar, " and official links to %d more" % baglanti if baglanti else ""),
+        "<TR_LISTE_EN>": "lists all %d regulators and public bodies, whether each is live, a local index or an "
+                         "official link only" % toplam,
+        "<TR_LISTE_TR>": "%d kurum: karar veren %d, yalnız bağlantı %d; filtreleri, canlı mı yerel indeks mi"
+                         % (toplam, karar, baglanti),
+    }
+
+
+def _kurum_sayilarini_yaz() -> None:
+    """Fill the <TR_...> markers of the three headers; called by build() once the backends are loaded."""
+    global INSTRUCTIONS_HEADER, DIRECTORY_INSTRUCTIONS_HEADER, OPENAI_INSTRUCTIONS_HEADER
+    for isaret, metin in _kurum_metinleri().items():
+        INSTRUCTIONS_HEADER = INSTRUCTIONS_HEADER.replace(isaret, metin)
+        DIRECTORY_INSTRUCTIONS_HEADER = DIRECTORY_INSTRUCTIONS_HEADER.replace(isaret, metin)
+        OPENAI_INSTRUCTIONS_HEADER = OPENAI_INSTRUCTIONS_HEADER.replace(isaret, metin)
 
 
 # --------------------------------------------------------------------------- #
@@ -944,7 +987,7 @@ hesaplamayın; cevapta aracın tazelik satırını aynen yazın.
 `status` ve `al_` Arthur Masası araçları bu uca aittir, bir yargı çevresine değil.
 
 TÜRKİYE İÇİN GİRİŞ NOKTASI: karmaşık Türk hukuku sorusunda önce `tr_hukuk_arastirma_rehberi`
-(hangi soru için hangi araç), sonra `tr_kurum_listesi` (29 kurumun filtreleri, canlı mı yerel indeks mi; spor kurumlarında yalnız bağlantı olanlar da).
+(hangi soru için hangi araç), sonra `tr_kurum_listesi` (<TR_LISTE_TR>).
 
 Bu kozmetik değil: `get_act` alttaki sunucularda altı ayrı şeydir; önek, İspanyol
 sorusunun Fin mevzuatıyla cevaplanmasını engeller.
@@ -978,7 +1021,7 @@ if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
 DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across nineteen jurisdictions and the European Court of Human Rights, plus legal-entity identity (LEI), open-access legal scholarship and published resource contracts, behind one endpoint.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, decisions of nineteen regulators and public bodies (Assembly bills and reports, ECtHR Turkish translations), a local semantic archive) · `nl_` Netherlands · `pl_` Poland · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `fr_` France · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `ch_` Switzerland (Fedlex metadata, versions and official links; no text) · `us_` United States (Federal Register and eCFR metadata, versions and official links; no text) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts (ResourceContracts.org) · `it_` Italy · `cz_` Czechia · `kz_` Kazakhstan (by registration number) · `il_` Israel (law references) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `nl_` Netherlands · `pl_` Poland · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `fr_` France · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `ch_` Switzerland (Fedlex metadata, versions and official links; no text) · `us_` United States (Federal Register and eCFR metadata, versions and official links; no text) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts (ResourceContracts.org) · `it_` Italy · `cz_` Czechia · `kz_` Kazakhstan (by registration number) · `il_` Israel (law references) · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 CITATIONS. Results carry a `citation` field built from the official record, and a `source_url` where the source provides one; both are meant to be quoted as returned. For a Turkish statutory article, `tr_mevzuat_madde_getir` returns the article text, its heading and a ready citation in one call.
@@ -987,7 +1030,7 @@ UNAVAILABLE SOURCES. When an official source cannot be reached, a tool returns a
 
 INTERACTIVE VIEWS. In clients that render MCP Apps, `tr_mevzuat_madde_getir` shows its result as an article card, `tr_ictihat_ara` as a list of decisions, and `al_masasi` opens the Arthur desk (Turkish interface: legislation, case law and regulator decisions in one panel). Other clients receive the same data as text.
 
-ENTRY POINTS. `tr_hukuk_arastirma_rehberi` maps Turkish research questions to the right tools; `tr_kurum_listesi` lists the regulators and public bodies, whether each is live or a local index, and their filters.
+ENTRY POINTS. `tr_hukuk_arastirma_rehberi` maps Turkish research questions to the right tools; `tr_kurum_listesi` <TR_LISTE_EN>, and their filters.
 
 Each section below describes one jurisdiction's sources and citation conventions."""
 
@@ -1061,12 +1104,12 @@ OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, 
 DESK. <ILK_ARAC> Then research and deliver the full answer with al_masaya_yaz; then write a two or three sentence summary in the chat and say the full answer is on the desk (if al_masaya_yaz fails, write the full answer in the chat). The desk checks the article citations of the answer against the official text itself. If the user asks for a file (Word, Excel, CSV), put its content in the dosyalar field of al_masaya_yaz: the desk offers it for download; do not also build it with code execution.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, decisions of nineteen regulators and public bodies (Assembly bills and reports, ECtHR Turkish translations), a local semantic archive) · `nl_` Netherlands · `pl_` Poland · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `fr_` France · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `ch_` Switzerland (Fedlex metadata, versions and official links; no text) · `us_` United States (Federal Register and eCFR metadata, versions and official links; no text) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `cz_` Czechia · `kz_` Kazakhstan (by registration number) · `il_` Israel (law references) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `nl_` Netherlands · `pl_` Poland · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `fr_` France · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `ch_` Switzerland (Fedlex metadata, versions and official links; no text) · `us_` United States (Federal Register and eCFR metadata, versions and official links; no text) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `cz_` Czechia · `kz_` Kazakhstan (by registration number) · `il_` Israel (law references) · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 UNAVAILABLE SOURCES. An error (`error`, `error_code`) or a result marked `unavailable` / `upstream_blocked` means the answer is missing, not that no such law or decision exists. `status` shows which jurisdictions are loaded.
 
-ENTRY POINTS. `tr_hukuk_arastirma_rehberi` maps Turkish research questions to the right tools; `tr_kurum_listesi` lists the regulators and public bodies, whether each is live or a local index, and their filters.
+ENTRY POINTS. `tr_hukuk_arastirma_rehberi` maps Turkish research questions to the right tools; `tr_kurum_listesi` <TR_LISTE_EN>, and their filters.
 
 Each section below describes one jurisdiction's sources and citation conventions."""
 # T007 (25.11.2026): the first call rule is one sentence everywhere; its English form lives in arayuz/al_arayuz.py
