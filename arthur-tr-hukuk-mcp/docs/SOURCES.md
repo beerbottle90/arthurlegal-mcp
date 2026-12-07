@@ -203,6 +203,8 @@ used less than 20 percent of any daily cap).
 | `ibk` | resmigazete.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | the resmigazete.gov.tr row, one cap shared with `resmi_gazete` and the currency check | 1500 (shared) |
 | `mevzuat_guncellik` (new) | adalet.gov.tr, resmigazete.gov.tr, anayasa.gov.tr | | | | | | | the hosts' own limits above | |
 | KAYSİS (no hook, no step) | kaysis.gov.tr | | | | | | | reserved in the table | 500 |
+| `fr_` (PISTE: Légifrance, Judilibre; T092) | oauth.piste.gouv.fr, api.piste.gouv.fr: one source, `piste.gouv.fr` | `FR_PISTE_RPS`, 2 a second per machine | lock per process | none | 429: waited at most 10 s, then retried once | none | yes (module client) | 2 s and the rest, shared; `FR_PISTE_RPS` only narrows; a 429 is not retried, its Retry-After holds the next request; no limit module, no request | 1000 |
+| DILA open data (France index builder `fr-piste-mcp/fr_dila_dizin.py`; workstation or GitHub, never the server) | echanges.dila.gouv.fr | (new) | | | | | | 2 s and the rest; robots.txt answers 404 | 1000 |
 | other hosts | any | | | | | | | 2 s and the rest, shared | 1000 |
 
 Scheduled scan (`ek_tarama.py`): on top of the per host limit, every source in the plan stops after 3
@@ -317,3 +319,20 @@ live search **and** fetch to pass from the deployed machine, not from a browser.
 - SEDDK: no public decision listing found.
 - EPDK licence registries (`apigateway.epdk.gov.tr/*LisansiSorgula`): Swagger-documented, useful, but a
   registry rather than decisions — a natural next adapter.
+
+## France: DILA open data (T092, 2026-12-07)
+
+PISTE (Légifrance and Judilibre APIs) needs an account with a company code; DILA publishes the same funds as bulk
+dumps without one (A115). Checked live on 2026-12-07 at https://echanges.dila.gouv.fr/OPENDATA/ (robots.txt: 404):
+
+| Fund | Full dump | Size | Newest delta | Licence (data.gouv.fr) | In Arthur |
+|---|---|---|---|---|---|
+| LEGI | 2026-11-08 | 1.26 GB | 2026-12-06 | Licence Ouverte / Open Licence (Etalab) | index: articles in force of the codes in force |
+| CONSTIT | 2026-11-08 | 13.5 MB | 2026-11-23 | Licence Ouverte / Open Licence (Etalab) | index: every decision |
+| CASS | 2026-11-08 | 251 MB | 2026-12-04 | Licence Ouverte | not indexed (size; Judilibre live once PISTE exists) |
+| JADE | 2026-11-08 | 1.2 GB | 2026-12-05 | Licence Ouverte | not indexed (size); ArianeWeb and open data links |
+
+The licence allows reuse, commercial included, if the source and the date of its last update are named and no
+official character is suggested: every answer from the index carries `dump_date`, the licence line, a TR AZ EN
+source line and the Légifrance link. The server never contacts DILA; the index arrives as update files
+(`fr-piste-mcp/ek` on `veri/ek`) and is built at boot. Builder, sizes and daily plan: `fr-piste-mcp/README.md`.

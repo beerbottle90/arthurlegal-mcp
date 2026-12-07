@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""fr-piste-mcp — French law LIVE from the official APIs on PISTE. Stdlib only.
+"""fr-piste-mcp: French law from official sources. Stdlib only.
 
     python server.py                                 # stdio
     python server.py --transport http --port 8096    # http://127.0.0.1:8096/mcp
 
-The aggregator loads it under the fr_ prefix. No crawl and no index: every
-answer comes from the official source when it is asked for.
+The aggregator loads it under the fr_ prefix. Two official sources:
 
-    Légifrance API (DILA)        codes and articles in force, Conseil constitutionnel
+    Légifrance API (DILA)        codes and articles, Conseil constitutionnel   live, needs PISTE
+    DILA open data (LEGI, CONSTIT) the same two funds as bulk dumps            index, no account
     Judilibre API (Cour de cass.) Cour de cassation, cours d'appel, tribunaux judiciaires,
-                                  tribunaux de commerce, conseils de prud'hommes
+                                  tribunaux de commerce, conseils de prud'hommes  live, needs PISTE
 
-Credentials come only from the server environment (see piste.py). Without them
-every tool answers "not configured" with the UYARI line; nothing is guessed.
+Codes and Conseil constitutionnel (T092, A115). With PISTE credentials the four tools ask Légifrance live;
+without them, or when the live call fails, they answer from the DILA open data index (fr_dila.py) with the
+date of the dump, the licence line and the Légifrance link of every article or decision. Without either the
+tools answer with the UYARI line; nothing is guessed.
+
+Judicial decisions stay live only: Judilibre needs PISTE, and the bulk dumps of the Cour de cassation (CASS)
+and of the administrative courts (JADE) are not indexed here (size; see README).
 
 Judges and court clerks. Reusing their identity data to evaluate, analyse,
 compare or predict their professional practice is a criminal offence in France
@@ -32,6 +37,7 @@ import os
 import re
 from typing import Any, Dict, List, Optional
 
+import fr_dila
 import piste
 from mcpcore import McpError, Tool, run
 
@@ -39,6 +45,7 @@ __version__ = piste.__version__
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _api = piste.Piste()
+_index = fr_dila.Index()
 
 WARN_LF = "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.legifrance.gouv.fr/"
 WARN_JL = "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.courdecassation.fr/recherche-judilibre"
@@ -48,9 +55,9 @@ CONSEIL_ETAT = {
     "note": "Conseil d'État and administrative courts: no live API is used here yet. Give the lawyer "
             "these official links (ArianeWeb search; open data of the administrative courts).",
 }
-LICENCE_LF = ("Source: DILA, Légifrance (API Légifrance), Licence Ouverte 2.0; retrieved %s. Not an official "
+LICENCE_LF = ("Source: DILA, Légifrance (API Légifrance), Licence Ouverte (Etalab); retrieved %s. Not an official "
               "publication: the authentic text is the one published in the Journal officiel.")
-LICENCE_JL = ("Source: Cour de cassation, Judilibre open data, Licence Ouverte 2.0; last update %s. "
+LICENCE_JL = ("Source: Cour de cassation, Judilibre open data, Licence Ouverte (Etalab); last update %s. "
               "Pseudonymised by the Cour de cassation; not changed here.")
 
 # Légifrance filter names used below. The Swagger (2.4.2) documents the filter shape
@@ -75,12 +82,21 @@ try:
 except (OSError, ValueError):
     CODES = {}
 
-INSTRUCTIONS = """Fransız hukuku, resmî kaynaktan CANLI: Légifrance API (DILA) ve Judilibre API (Cour de cassation), PISTE üzerinden.
+INSTRUCTIONS = """Fransız hukuku, resmî kaynaktan: kanunnameler ve Anayasa Konseyi kararları DILA'nın (Légifrance'ı yayımlayan kurum) açık veri dökümünden kurulan dizinden ya da PISTE yapılandırılmışsa Légifrance API'sinden canlı; yargı kararları Judilibre API'sinden (Cour de cassation) canlı.
 
 NE ZAMAN. Kanunname maddesi: get_article(code="Code civil", num="1240"). Kanunnamelerde
 konu araması: search_codes. Anayasa Konseyi (Conseil constitutionnel): search_constit,
 get_constit_decision. Yargıtay (Cour de cassation), istinaf (cours d'appel), ilk derece
 (tribunaux judiciaires), ticaret ve iş mahkemeleri: search_case_law, get_case_decision.
+
+DİZİN. Cevapta "mode": "index" varsa metin DILA dökümündendir: `dump_date` (döküm tarihi) ve
+`source_line` satırını (tr, az, en) kullanıcının dilinde cevaba yazın, atıfla birlikte `url`
+(Légifrance) bağlantısını verin. Dizin yalnız bugün yürürlükte olan madde sürümlerini taşır;
+geçmiş bir tarihteki sürüm sorulursa dönen `as_of_note` satırını aynen yazın. `warning_stale`
+varsa onu da aynen yazın. Yargı kararları (search_case_law) dizinde yoktur, yalnız canlıdır.
+Dizin anahtar sözcükle ve ilgiye göre sıralar: kanunname belliyse search_codes'a `code` verin
+(ör. "légitime défense" için Code pénal), yoksa aynı sözcüğü taşıyan başka kanunnamenin kısa
+maddeleri öne geçebilir.
 
 DANIŞTAY. Conseil d'État ve idare mahkemeleri burada canlı aranmaz: kullanıcıya ArianeWeb
 (https://www.conseil-etat.fr/arianeweb/) ve idari yargı açık verisi
@@ -170,7 +186,178 @@ def _fail(exc: Exception, warning: str) -> Dict[str, Any]:
 
 
 def _article_url(article_id: str) -> str:
-    return "https://www.legifrance.gouv.fr/codes/article_lc/%s" % article_id
+    return fr_dila.article_url(article_id)
+
+
+def _code_url(code_id: str) -> str:
+    return "https://www.legifrance.gouv.fr/codes/texte_lc/%s" % code_id
+
+
+# --------------------------------------------------------------------------- #
+# DILA open data index (no PISTE account): answers carry mode "index", the dump
+# date, the licence and a TR AZ EN source line (fr_dila.Index.source).
+# --------------------------------------------------------------------------- #
+def _use_index(exc: Optional[Exception] = None) -> bool:
+    """The index answers when PISTE is not configured, or when the live call failed for a reason that is not
+    the lawyer's question (quota, outage, refused application). A ready index is required either way."""
+    return _index.ready()
+
+
+def _not_ready(warning: str) -> Dict[str, Any]:
+    out = _not_configured(warning)
+    out["index"] = {"ready": False, "warning": fr_dila.NOT_READY}
+    return out
+
+
+def _live_note(exc: Optional[Exception]) -> Dict[str, Any]:
+    if exc is None or isinstance(exc, piste.NotConfigured):
+        return {}
+    return {"live_error": str(exc)[:300],
+            "live_note": "The live Légifrance call failed; this answer comes from the DILA open data index."}
+
+
+def _row_article(r: Any, text_chars: int = 600) -> Dict[str, Any]:
+    m = fr_dila.meta(r)
+    return {"code": m.get("code") or CODES.get(r["court"], ""), "code_id": r["court"],
+            "section": fr_dila.section(r), "article": m.get("num", ""), "article_id": r["ref"],
+            "legal_status": r["status"], "in_force_from": r["date"], "in_force_until": m.get("fin", ""),
+            "excerpt": (r["snip"] if "snip" in r.keys() else (r["body"] or ""))[:text_chars],
+            "citation": r["citation"], "url": r["url"]}
+
+
+def _idx_search_codes(query: str, code: Optional[Dict[str, str]], args: Dict[str, Any],
+                      exc: Optional[Exception] = None) -> Dict[str, Any]:
+    page = max(1, int(args.get("page") or 1))
+    size = max(1, min(25, int(args.get("limit") or 10)))
+    rung, total, rows = _index.search(query, "code", court=code["id"] if code else "",
+                                      limit=size, offset=(page - 1) * size)
+    out: Dict[str, Any] = {"mode": "index", "query": query, "code": code["title"] if code else None,
+                           "page": page, "total": total, "returned": len(rows), "match": rung,
+                           "results": [_row_article(r) for r in rows],
+                           "note": "Read the article with get_article before quoting it."}
+    out.update(_index.source("legi"))
+    as_of = str(args.get("as_of") or "").strip()
+    if as_of and as_of < _today():
+        out["as_of_note"] = {k: v.format(url="https://www.legifrance.gouv.fr/")
+                             for k, v in fr_dila.NOT_IN_INDEX_VERSION.items()}
+    out.update(_live_note(exc))
+    return out
+
+
+def _pick_version(rows: List[Any], as_of: str) -> Optional[Any]:
+    """The version in force on as_of (default today) among the in-force versions of the index."""
+    day = as_of or _today()
+    for r in rows:
+        if (r["date"] or "0") <= day < (fr_dila.meta(r).get("fin") or "9999"):
+            return r
+    return None
+
+
+def _idx_get_article(args: Dict[str, Any], exc: Optional[Exception] = None) -> Dict[str, Any]:
+    article_id = str(args.get("article_id") or "").strip()
+    as_of = str(args.get("as_of") or "").strip()
+    code: Optional[Dict[str, str]] = None
+    if article_id:
+        row = _index.by_ref(article_id)
+        rows = [row] if row is not None and row["subject"] == "code" and row["status"] in fr_dila.IN_FORCE else []
+        if row is not None and row["subject"] == "code" and not rows:
+            out = {"mode": "index", "error": "Article %s is no longer in force in the DILA index (status %s)."
+                                             % (article_id, row["status"]),
+                   "url": _article_url(article_id),
+                   "note": "Check the version in force on Légifrance (url)."}
+            out.update(_index.source("legi"))
+            return out
+        if not rows:
+            out = {"mode": "index", "error": "Article %s is not in the DILA index: it is not in force, or not an "
+                                             "article of a code in force." % article_id,
+                   "url": _article_url(article_id),
+                   "note": "Check it on Légifrance (url); the index holds the articles in force only."}
+            out.update(_index.source("legi"))
+            return out
+    else:
+        num = str(args.get("num") or "").strip()
+        code = resolve_code(str(args.get("code") or ""))
+        if not code:
+            return {"error": "Unknown code: %s" % args.get("code"), "candidates": _code_candidates(str(args.get("code")))}
+        rows = _index.article(code["id"], num)
+        if not rows:
+            out = {"mode": "index",
+                   "error": "No article %s in force in the %s in the DILA index." % (num, code["title"]),
+                   "nearby": _index.nearby(code["id"], num), "url": _code_url(code["id"]),
+                   "note": "The article may be repealed, renumbered or not yet in force: check the code on "
+                           "Légifrance (url)."}
+            out.update(_index.source("legi"))
+            return out
+    art = _pick_version(rows, as_of)
+    as_of_note = None
+    if art is None:
+        art = rows[0]
+        if as_of:
+            as_of_note = {k: v.format(url=art["url"]) for k, v in fr_dila.NOT_IN_INDEX_VERSION.items()}
+    m = fr_dila.meta(art)
+    text = art["body"] or ""
+    page = max(1, int(args.get("page") or 1))
+    out = {"mode": "index", "code": m.get("code") or (code or {}).get("title", ""), "code_id": art["court"],
+           "article": m.get("num", ""), "article_id": art["ref"], "status": art["status"],
+           "in_force_from": art["date"], "in_force_until": m.get("fin", ""), "section": fr_dila.section(art),
+           "text": text[(page - 1) * PAGE_CHARS: page * PAGE_CHARS], "nota": (m.get("nota") or "")[:2000],
+           "versions": (m.get("versions") or [])[:20], "citation": art["citation"], "url": art["url"]}
+    later = [r for r in rows if r["ref"] != art["ref"] and (r["date"] or "") > (art["date"] or "")]
+    if later:
+        out["upcoming_version"] = {"article_id": later[0]["ref"], "status": later[0]["status"],
+                                   "in_force_from": later[0]["date"], "url": later[0]["url"]}
+    if as_of_note:
+        out["as_of_note"] = as_of_note
+    if len(text) > page * PAGE_CHARS:
+        out["next_page"] = page + 1
+    out.update(_index.source("legi"))
+    out.update(_live_note(exc))
+    return out
+
+
+def _row_decision(r: Any) -> Dict[str, Any]:
+    m = fr_dila.meta(r)
+    return {"id": r["ref"], "title": m.get("title") or r["title"], "date": r["date"],
+            "number": m.get("number", ""), "nature": m.get("nature", ""), "solution": r["status"],
+            "ecli": m.get("ecli", ""), "court": r["court"] or "Conseil constitutionnel",
+            "citation": r["citation"], "url": r["url"]}
+
+
+def _idx_search_constit(query: str, args: Dict[str, Any], exc: Optional[Exception] = None) -> Dict[str, Any]:
+    page = max(1, int(args.get("page") or 1))
+    size = max(1, min(25, int(args.get("limit") or 10)))
+    rung, total, rows = _index.search(query, "constit", date_from=str(args.get("date_from") or ""),
+                                      date_to=str(args.get("date_to") or ""), limit=size, offset=(page - 1) * size)
+    results = []
+    for r in rows:
+        d = _row_decision(r)
+        d["excerpt"] = (r["snip"] or "")[:600]
+        results.append(d)
+    out: Dict[str, Any] = {"mode": "index", "query": query, "page": page, "total": total, "returned": len(rows),
+                           "match": rung, "results": results,
+                           "note": "Read a decision with get_constit_decision(id) before quoting it."}
+    out.update(_index.source("constit"))
+    out.update(_live_note(exc))
+    return out
+
+
+def _idx_get_constit_decision(did: str, args: Dict[str, Any], exc: Optional[Exception] = None) -> Dict[str, Any]:
+    r = _index.by_ref(did)
+    if r is None or r["subject"] != "constit":
+        out = {"mode": "index", "error": "Decision %s is not in the DILA index." % did, "url": fr_dila.constit_url(did),
+               "note": "Check it on Légifrance (url)."}
+        out.update(_index.source("constit"))
+        return out
+    text = r["body"] or ""
+    page = max(1, int(args.get("page") or 1))
+    out = _row_decision(r)
+    out.update({"mode": "index", "text": text[(page - 1) * PAGE_CHARS: page * PAGE_CHARS],
+                "titre_jo": fr_dila.meta(r).get("titre_jo", ""), "url_cc": fr_dila.meta(r).get("url_cc", "")})
+    if len(text) > page * PAGE_CHARS:
+        out["next_page"] = page + 1
+    out.update(_index.source("constit"))
+    out.update(_live_note(exc))
+    return out
 
 
 def _search_body(fond: str, query: str, filtres: List[Dict[str, Any]], page: int, size: int,
@@ -196,6 +383,8 @@ def _t_search_codes(args: Dict[str, Any]) -> Any:
         if not code:
             return {"error": "Unknown code: %s" % args["code"], "candidates": _code_candidates(str(args["code"]))}
         filtres.append({"facette": FACET_CODE, "valeurs": [code["title"]]})
+    if not _api.configured:
+        return _idx_search_codes(query, code, args) if _use_index() else _not_ready(WARN_LF)
     filtres.append({"facette": FACET_DATE_VERSION, "singleDate": str(args.get("as_of") or _today())})
     page = max(1, int(args.get("page") or 1))
     size = max(1, min(25, int(args.get("limit") or 10)))
@@ -203,7 +392,7 @@ def _t_search_codes(args: Dict[str, Any]) -> Any:
         data = _api.call("POST", piste.LEGIFRANCE + "/search",
                          payload=_search_body("CODE_DATE", query, filtres, page, size, "ARTICLE"), ttl=TTL_LF)
     except Exception as exc:  # noqa: BLE001
-        return _fail(exc, WARN_LF)
+        return _idx_search_codes(query, code, args, exc) if _use_index(exc) else _fail(exc, WARN_LF)
     out: List[Dict[str, Any]] = []
     for r in data.get("results") or []:
         title = (r.get("titles") or [{}])[0]
@@ -219,7 +408,7 @@ def _t_search_codes(args: Dict[str, Any]) -> Any:
                     "excerpt": _plain(" … ".join(ex.get("values") or []))[:600],
                     "citation": ("Art. %s, %s" % (ex.get("num", ""), title.get("title", ""))).strip(", "),
                     "url": _article_url(aid) if aid else ""})
-    return {"query": query, "code": code["title"] if code else None, "page": page,
+    return {"mode": "live", "query": query, "code": code["title"] if code else None, "page": page,
             "total": data.get("totalResultNumber"), "returned": len(out), "results": out,
             "licence": LICENCE_LF % _today(),
             "note": "Read the article with get_article before quoting it."}
@@ -227,10 +416,14 @@ def _t_search_codes(args: Dict[str, Any]) -> Any:
 
 def _t_get_article(args: Dict[str, Any]) -> Any:
     article_id = str(args.get("article_id") or "").strip()
+    if article_id and not re.fullmatch(r"LEGIARTI\d{12}", article_id):
+        raise McpError("article_id is a LEGIARTI id, e.g. LEGIARTI000032041571")
+    if not article_id and (not args.get("code") or not str(args.get("num") or "").strip()):
+        raise McpError("Give code and num (code='Code civil', num='1240') or article_id.")
+    if not _api.configured:
+        return _idx_get_article(args) if _use_index() else _not_ready(WARN_LF)
     try:
         if article_id:
-            if not re.fullmatch(r"LEGIARTI\d{12}", article_id):
-                raise McpError("article_id is a LEGIARTI id, e.g. LEGIARTI000032041571")
             data = _api.call("POST", piste.LEGIFRANCE + "/consult/getArticle", payload={"id": article_id}, ttl=TTL_LF)
             code = None
         else:
@@ -255,14 +448,15 @@ def _t_get_article(args: Dict[str, Any]) -> Any:
     except McpError:
         raise
     except Exception as exc:  # noqa: BLE001
-        return _fail(exc, WARN_LF)
+        return _idx_get_article(args, exc) if _use_index(exc) else _fail(exc, WARN_LF)
     text = _plain(art.get("texteHtml") or art.get("texte") or "")
     page = max(1, int(args.get("page") or 1))
     chunk = text[(page - 1) * PAGE_CHARS: page * PAGE_CHARS]
     code_title = (code or {}).get("title") or ((art.get("textTitles") or [{}])[0].get("titre", ""))
     aid = art.get("id", "")
     out = {
-        "code": code_title, "article": art.get("num", ""), "article_id": aid, "status": art.get("etat", ""),
+        "mode": "live", "code": code_title, "article": art.get("num", ""), "article_id": aid,
+        "status": art.get("etat", ""),
         "in_force_from": _date(art.get("dateDebut")), "in_force_until": _date(art.get("dateFin")),
         "section": art.get("fullSectionsTitre", ""), "text": chunk,
         "nota": _plain(art.get("notaHtml") or art.get("nota") or "")[:2000],
@@ -294,13 +488,15 @@ def _t_search_constit(args: Dict[str, Any]) -> Any:
     if args.get("date_from") or args.get("date_to"):
         filtres.append({"facette": FACET_DATE_DECISION, "dates": {
             "start": str(args.get("date_from") or "1958-01-01"), "end": str(args.get("date_to") or _today())}})
+    if not _api.configured:
+        return _idx_search_constit(query, args) if _use_index() else _not_ready(WARN_LF)
     page = max(1, int(args.get("page") or 1))
     size = max(1, min(25, int(args.get("limit") or 10)))
     try:
         data = _api.call("POST", piste.LEGIFRANCE + "/search",
                          payload=_search_body("CONSTIT", query, filtres, page, size), ttl=TTL_LF)
     except Exception as exc:  # noqa: BLE001
-        return _fail(exc, WARN_LF)
+        return _idx_search_constit(query, args, exc) if _use_index(exc) else _fail(exc, WARN_LF)
     out = []
     for r in data.get("results") or []:
         t = (r.get("titles") or [{}])[0]
@@ -308,8 +504,8 @@ def _t_search_constit(args: Dict[str, Any]) -> Any:
         out.append({"id": cid, "title": t.get("title", ""), "date": _date(r.get("date") or r.get("dateSignature")),
                     "nature": r.get("nature", ""), "number": r.get("num", ""),
                     "url": "https://www.legifrance.gouv.fr/cons/id/%s" % cid if cid else ""})
-    return {"query": query, "page": page, "total": data.get("totalResultNumber"), "returned": len(out),
-            "results": out, "licence": LICENCE_LF % _today(),
+    return {"mode": "live", "query": query, "page": page, "total": data.get("totalResultNumber"),
+            "returned": len(out), "results": out, "licence": LICENCE_LF % _today(),
             "note": "Read a decision with get_constit_decision(id) before quoting it."}
 
 
@@ -317,17 +513,19 @@ def _t_get_constit_decision(args: Dict[str, Any]) -> Any:
     did = str(args.get("id") or "").strip()
     if not re.fullmatch(r"CONSTEXT\d{12}", did):
         raise McpError("id is a CONSTEXT id from search_constit, e.g. CONSTEXT000022762681")
+    if not _api.configured:
+        return _idx_get_constit_decision(did, args) if _use_index() else _not_ready(WARN_LF)
     try:
         data = _api.call("POST", piste.LEGIFRANCE + "/consult/juri", payload={"textId": did}, ttl=TTL_LF)
     except Exception as exc:  # noqa: BLE001
-        return _fail(exc, WARN_LF)
+        return _idx_get_constit_decision(did, args, exc) if _use_index(exc) else _fail(exc, WARN_LF)
     t = data.get("text") or {}
     if not t:
         return {"error": "No such decision in Légifrance", "warning": WARN_LF}
     text = _plain(t.get("texteHtml") or t.get("texte") or "")
     page = max(1, int(args.get("page") or 1))
     out = _decision_fields(t)
-    out.update({"text": text[(page - 1) * PAGE_CHARS: page * PAGE_CHARS],
+    out.update({"mode": "live", "text": text[(page - 1) * PAGE_CHARS: page * PAGE_CHARS],
                 "url": "https://www.legifrance.gouv.fr/cons/id/%s" % did,
                 "citation": ("Cons. const., %s, n° %s" % (out["date"], out["number"])).strip(", n° "),
                 "licence": LICENCE_LF % _today()})
@@ -412,11 +610,17 @@ def _t_get_case_decision(args: Dict[str, Any]) -> Any:
 
 
 def _t_status(args: Dict[str, Any]) -> Any:
-    return {"server": "fr-piste-mcp", "version": __version__, "mode": "live (no local index)",
+    live = _api.configured
+    idx = _index.status()
+    mode = {"codes_and_constit": "live (Légifrance), index as fallback" if live else
+            ("index (DILA open data)" if idx.get("ready") else "not configured, index not ready"),
+            "case_law": "live (Judilibre)" if live else "not configured"}
+    return {"server": "fr-piste-mcp", "version": __version__, "mode": mode,
             "sources": {"legifrance": "https://api.piste.gouv.fr" + piste.LEGIFRANCE,
-                        "judilibre": "https://api.piste.gouv.fr" + piste.JUDILIBRE},
-            "piste": _api.status(), "codes_known": len(CODES), "conseil_etat": CONSEIL_ETAT,
-            "licence": "Licence Ouverte 2.0 (DILA; Cour de cassation)",
+                        "judilibre": "https://api.piste.gouv.fr" + piste.JUDILIBRE,
+                        "dila_open_data": "https://echanges.dila.gouv.fr/OPENDATA/"},
+            "piste": _api.status(), "dila_index": idx, "codes_known": len(CODES), "conseil_etat": CONSEIL_ETAT,
+            "licence": "Licence Ouverte / Open Licence, Etalab (DILA; Cour de cassation)",
             "facets_to_confirm_on_first_live_call": [FACET_CODE, FACET_DATE_VERSION, FACET_DATE_DECISION]}
 
 
@@ -425,8 +629,11 @@ _PAGE = {"type": "integer", "minimum": 1, "default": 1}
 
 TOOLS = [
     Tool("search_codes",
-         "Search French codes in force (Légifrance, live): article level, French terms. Optional code "
-         "('Code civil', 'Code de commerce', 'Code du travail' or a LEGITEXT id) and as_of date. Returns "
+         "Search the articles in force of the French codes, French terms: from the DILA open data index "
+         "(Légifrance's own data; dump date in the answer) or live from Légifrance when PISTE is configured. "
+         "Optional code ('Code civil', 'Code de commerce', 'Code du travail' or a LEGITEXT id): give it when "
+         "the code is known, the index ranks by keyword relevance and short articles of another code that share "
+         "the words can come first ('légitime défense' without a code: the Code de la défense). Returns "
          "article numbers, LEGIARTI ids, excerpts and Légifrance links.",
          {"type": "object", "properties": {
              "query": {"type": "string", "description": "French words, e.g. 'imprévision renégociation'."},
@@ -436,9 +643,11 @@ TOOLS = [
           "required": ["query"]},
          _t_search_codes),
     Tool("get_article",
-         "Text of one article of a French code (Légifrance, live): code='Code civil', num='1240', or "
-         "article_id='LEGIARTI…'. With the status, in-force dates, versions, section and link; as_of "
-         "gives the version in force on that date.",
+         "Text of one article of a French code: code='Code civil', num='1240', or article_id='LEGIARTI…'. "
+         "From the DILA open data index (the version in force; dump date and licence line in the answer) or "
+         "live from Légifrance when PISTE is configured. With status, in-force dates, versions, section and "
+         "the Légifrance link; as_of gives the version in force on that date (live), the index holds the "
+         "versions in force only.",
          {"type": "object", "properties": {
              "code": {"type": "string", "description": "Code name or LEGITEXT id."},
              "num": {"type": "string", "description": "Article number: '1240', 'L442-1', 'R123-4'."},
@@ -446,8 +655,8 @@ TOOLS = [
              "as_of": _DATE, "page": _PAGE}},
          _t_get_article),
     Tool("search_constit",
-         "Search Conseil constitutionnel decisions (Légifrance CONSTIT, live): QPC, DC and others. French "
-         "terms; optional date range.",
+         "Search Conseil constitutionnel decisions (CONSTIT: DILA open data index, or Légifrance live when "
+         "PISTE is configured): QPC, DC and others. French terms; optional date range.",
          {"type": "object", "properties": {
              "query": {"type": "string"}, "date_from": _DATE, "date_to": _DATE, "page": _PAGE,
              "limit": {"type": "integer", "minimum": 1, "maximum": 25, "default": 10}},
@@ -478,7 +687,8 @@ TOOLS = [
          "date, number, ECLI, solution, applied texts and the Cour de cassation open data line.",
          {"type": "object", "properties": {"id": {"type": "string"}, "page": _PAGE}, "required": ["id"]},
          _t_get_case_decision),
-    Tool("server_status", "Whether the PISTE credentials are set, requests sent, cache, last error.",
+    Tool("server_status", "Whether the PISTE credentials are set, the DILA index (dump dates, counts), requests "
+                          "sent, the source limit, last error.",
          {"type": "object", "properties": {}}, _t_status),
 ]
 

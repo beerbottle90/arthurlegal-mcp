@@ -2,6 +2,27 @@
 
 ## Yayımlanmamış
 
+### Fransa: DILA açık veri dizini, PISTE hesabı olmadan (T092, A115)
+
+* `fr_search_codes`, `fr_get_article`, `fr_search_constit`, `fr_get_constit_decision` PISTE yapılandırılmamışken
+  DILA'nın hesapsız açık veri dökümlerinden kurulan dizinden cevap verir (`fr-piste-mcp/fr_dila.py`): yürürlükteki
+  kanunnamelerin yürürlükteki maddeleri (LEGI, 168.123 madde sürümü, 75 kanunname) ve bütün Anayasa Konseyi
+  kararları (CONSTIT, 7.429). Her cevapta `mode: index`, `dump_date`, Licence Ouverte satırı, TR, AZ, EN `source_line`
+  ve Légifrance bağlantısı; geçmiş tarih sorulursa `as_of_note`, ileride yürürlüğe girecek sürüm `upcoming_version`,
+  dizin 10 günden eskiyse `warning_stale`. PISTE varsa canlı Légifrance önce, canlı çağrı düşerse dizin.
+* Dizin sunucuya ek dosyalarıyla gelir (`veri/ek` dalında `fr-piste-mcp/ek`, `indeks_ek.py` biçimi, dosya başına en
+  çok 12 MB açık, 31 dosya, 56 MB sıkışık); `start.sh` açılışta arka planda `fr_dila.py build` ile geçici dosyaya
+  kurar, tamamı uygulanınca yerine koyar (iş istasyonunda 28 sn, en yüksek bellek 198 MB, dizin 597 MB). Sunucu
+  DILA'ya hiç gitmez. Kurucu `fr_dila_dizin.py` (iş istasyonu ya da GitHub): arşivi akış olarak okur, her isteği kaynak sınırından geçirir; `gunluk` yalnız yeni deltaları indirir.
+* Cour de cassation (CASS) ve idari yargı (JADE) dökümleri güncel ama dizine alınmadı (sıkışık 1,45 GB, 1 GB
+  bellekli makine; yargı kararları PISTE gelince Judilibre'den canlı): `fr-piste-mcp/README.md`.
+* PISTE istemcisi kaynak sınırına alındı (`FR_PISTE_RPS` düzeltmesi): token ve API istekleri `sinir.py`'den geçer
+  (en az 2 sn, tek istek, günlük sınır, Retry-After, art arda 3 hatada durma; iki PISTE ana bilgisayarı tek kaynak).
+  `FR_PISTE_RPS` yalnız daraltır; 429 çağrı içinde yeniden denenmez; sınır modülü yüklenemezse istek gitmez.
+* Doğruluk testine Fransa kalemleri: `fr-piste-mcp/arama_kalemleri.json` (7 kalem, `yerel_indeks`, betik `--kalemler`).
+* `indeks_ek.py`: ek dosyası 1 MB'lık parçalarla okunur (her dosyada 512 MB'lık tek okuma yerine; Windows'ta MemoryError
+  veriyordu); açılmış boy sınırı aynı.
+
 ### Kaynak sırası, güncellik denetimi ve kaynak sınırı (T063)
 
 - Her dış kaynağa ana bilgisayar başına, işlem genelinde sınır (`sinir.py`, `net.Http` içinde): istekler arası en

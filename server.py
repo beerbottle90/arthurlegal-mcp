@@ -100,11 +100,11 @@ STDLIB_BACKENDS = [
     ("ie", os.path.join(ROOT, "ie-statutebook-mcp"), "srv_ie", "🇮🇪 İrlanda — Act'ler"),
     ("fi", os.path.join(ROOT, "fi-finlex-mcp"), "srv_fi", "🇫🇮 Finlandiya — mevzuat"),
     ("es", os.path.join(ROOT, "es-boe-mcp"), "srv_es", "🇪🇸 İspanya — mevzuat"),
-    # French law live from the official APIs on PISTE (Légifrance: codes, Conseil constitutionnel;
-    # Judilibre: judicial courts). The PISTE credentials are Fly secrets (fr-piste-mcp/piste.py);
-    # without them the tools answer "not configured" with the UYARI line. No index.
+    # French law (fr-piste-mcp): codes and Conseil constitutionnel from the DILA open data index built at
+    # boot from fr-piste-mcp/ek (T092, A115), or live from Légifrance when the PISTE credentials (Fly
+    # secrets) exist; judicial courts live from Judilibre with the same credentials, else the UYARI line.
     ("fr", os.path.join(ROOT, "fr-piste-mcp"), "srv_fr",
-     "🇫🇷 Fransa — kanunnameler, Anayasa Konseyi, yargı kararları (canlı: Légifrance, Judilibre)"),
+     "🇫🇷 Fransa: kanunnameler ve Anayasa Konseyi (DILA açık veri dizini ya da Légifrance), yargı kararları (Judilibre)"),
     ("uk", os.path.join(ROOT, "uk-legislation-mcp"), "srv_uk",
      "🇬🇧 Birleşik Krallık — mevzuat + işlenmemiş tadiller"),
     ("eu", os.path.join(ROOT, "eu-cellar-mcp"), "srv_eu",

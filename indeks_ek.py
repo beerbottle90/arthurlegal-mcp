@@ -103,14 +103,25 @@ def _gz_oku(yol: str, sikisik: int, acik: int) -> bytes:
     boyut = os.path.getsize(yol)
     if boyut > sikisik:
         raise EkHatasi("dosya çok büyük (%d bayt, sınır %d)" % (boyut, sikisik))
+    # 1 MB'lık parçalarla: read(acik + 1) tek seferde 512 MB'lık tampon ayırıyordu (Windows'ta MemoryError,
+    # 1 GB'lık makinede gereksiz yük; T092, 07.12.2026). Sınır aynı: aşan dosya okunurken durur.
+    parcalar: List[bytes] = []
+    toplam = 0
     try:
         with gzip.open(yol, "rb") as fh:
-            veri = fh.read(acik + 1)
+            while True:
+                parca = fh.read(1 << 20)
+                if not parca:
+                    break
+                toplam += len(parca)
+                if toplam > acik:
+                    break
+                parcalar.append(parca)
     except (OSError, EOFError, zlib.error) as exc:
         raise EkHatasi("gzip okunamadı (yarım ya da bozuk): %s" % str(exc)[:120]) from None
-    if len(veri) > acik:
+    if toplam > acik:
         raise EkHatasi("açılmış içerik %d baytı aşıyor" % acik)
-    return veri
+    return b"".join(parcalar)
 
 
 def belge_dogrula(belge: Any) -> Dict[str, Any]:
