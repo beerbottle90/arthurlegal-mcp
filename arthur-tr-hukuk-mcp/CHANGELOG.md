@@ -2,6 +2,19 @@
 
 ## Yayımlanmamış
 
+### Kamu İhale Kurumu, yalnız bağlantı (T093)
+
+- `kurum_karari_ara(kurum="kik")` ve `kurum_karari_getir(kurum="kik")`: Kamu İhale Kurumu yalnız bağlantı kaynağı
+  (T071 kalıbı, `sources/kik.py`; istek yok, istemci yok). Cevap Kurul kararları, Kurul karar tutanakları, itirazen
+  şikâyet başvurusu sorgulama, yasak sorgulama, EKAP ihale araması ve KİK portalının resmî sayfalarını, kararın neden
+  okunmadığını (EKAP sorguları Cloudflare Turnstile insan doğrulaması ve girişe yönlendiren isimsiz kota arkasında;
+  Arthur doğrulamayı ve girişi kullanıcı adına yapmaz) ve düzenleyici kurul kararları için Resmî Gazete çağrısını
+  (`resmi_gazete_tara(query="Kamu İhale Kurulu")`, `resmi_gazete_cagrisi`) verir. `results` taşımaz, "karar yok"
+  diye okunamaz. Uyarılar üç dilde (S8 ve KIK1).
+- Sunucu talimatı ve araştırma rehberindeki "KİK YOK" cümlesi kaldırıldı; TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği
+  Kurumu için cümle kalır. Kurum sayısı 29 karar veren ve 11 yalnız bağlantı (40 toplam). Doğruluk testine bir kalem
+  (`kurum-kik-yalniz-baglanti`). EKAP'a yerel köprü ayrı görev.
+
 ### Spor hukuku kaynakları (T071)
 
 - `kurum_karari_ara` ve `kurum_karari_getir` üç TFF kurulunu kapsar: `tff_tahkim` (Tahkim Kurulu), `tff_pfdk`, `tff_afdk`.

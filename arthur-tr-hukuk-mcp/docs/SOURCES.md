@@ -359,7 +359,7 @@ port 443, no user info, no `..`). Accuracy items: `kurum-tff-*`, `kurum-cas-*`, 
 
 | Kurum | What happened | Evidence |
 |---|---|---|
-| KİK (EKAP v2) | signed JSON API answers HTTP 500 with both the 2026-05 and 2026-09 header schemes | `POST /b_ihalearaclari/api/KurulKararlari/GetKurulKararlari` → 500 "Sunucu hatası oluştu" |
+| KİK (EKAP v2; link only since 2026-12-07, see T093 below) | signed JSON API answers HTTP 500 with both the 2026-05 and 2026-09 header schemes | `POST /b_ihalearaclari/api/KurulKararlari/GetKurulKararlari` → 500 "Sunucu hatası oluştu" |
 | Sayıştay (re-added 2026-12-05) | WAF answered 418 to every DataTables POST, from Fly and from a workstation; on 2026-12-05 the page's own flow (token and cookie) answers from the workstation and from abroad | `POST /KararlarTemyiz/DataTablesList` → 418 then, 200 now |
 | TÜRKPATENT | no decision database; research portal needs a reCAPTCHA v3 token per call | `/yidk-kararlari` 404 shell, `/api/research` 500 |
 | İSTAÇ | `istac.org.tr` does not resolve (Fly, workstation) and does not answer by IP | `getaddrinfo failed` / connect timeout |
@@ -417,6 +417,28 @@ count comparison would call an undocumented interface and waits for the owner's 
 Scheduled scan: `bedk` (one book, about 30 s), `titck` (circulars, at most 30 new a run, about 250 s the first
 time) and `csgb_tsg` (at most 30 a run, about 45 s) are in `ek_tarama.plan`, far under the 900 s budget per source.
 `epdk_sicil` and `kgk` are live only.
+
+## KİK, link only (T093, 2026-12-07)
+
+Probed on 2026-12-07 from the workstation with the open client name, 2.5 s between requests, 16 requests in all
+(robots, home pages and the application's public static files; the query interface was never called). EKAP v2
+(`ekapv2.kik.gov.tr`) is an Angular application. Its shared module binds a Cloudflare Turnstile human verification to
+every service base (`/b_ihalearaclari`, `/b_ihalearama`, `/b_han`): the browser solves the challenge, the token goes
+to `/b_han/api/human-verification/verify` in the `X-Turnstile-Token` header and the server recognises the check by a
+cookie. An anonymous quota answers 429 `API_QUOTA_EXCEEDED` with `suggestSignIn`, and the shell then sends the
+visitor to the sign in page. Every answer sets an F5 application firewall cookie. This is a protection against
+automated access: no remote adapter is written, and Arthur does not pass the check or sign in on a user's behalf
+(decision A123: link now, a local bridge later as a separate task). `www.kik.gov.tr` did not complete a TLS
+handshake with the workstation; `www.ihale.gov.tr`, the KİK portal, links to the EKAP queries.
+
+`kik` (`sources/kik.py`; no client, no request) answers `kurum_karari_ara` and `kurum_karari_getir` in the T071 link
+only shape: `tur: yalnız bağlantı`, six `baglantilar` (Board decisions, Board decision minutes, complaint query,
+debarment query, EKAP tender search, KİK portal), `neden`, the S8 and KIK1 warnings in three languages, and no
+`results` key. KİK's regulatory Board decisions are published in the Resmî Gazete's Kurul Kararları section and are
+read with `resmi_gazete_tara(query="Kamu İhale Kurulu")` (`resmi_gazete_cagrisi`). Checked live on 2026-12-07: for
+23.08.2024 the call returns one item, RG 23.08.2024, S. 32641, "Kamu İhale Kurulunun 12/06/2024 Tarihli ve
+2024/DK.D-105 Sayılı Kararı"; the same day's Kamu İhale Genel Tebliği change does not match. No `sinir.py` line: no
+host is called. Accuracy item: `kurum-kik-yalniz-baglanti`.
 
 ## Not included (and why)
 

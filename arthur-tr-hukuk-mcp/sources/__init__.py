@@ -115,6 +115,9 @@ MODULES = [
     "titck",
     "kgk",
     "csgb_tsg",
+    # T093: Kamu İhale Kurumu, link only (EKAP queries sit behind a human verification check; RG for regulatory
+    # Board decisions).
+    "kik",
     "tbmm",
     "ibk",
     # Sports law (T071): TFF boards live, CAS and FIBA BAT live per requested decision, the rest link only.

@@ -466,7 +466,7 @@ class OpenAIKurumlar(unittest.TestCase):
             self.assertEqual(tur.get(anahtar), "canlı + yerel indeks", anahtar)
         self.assertEqual(tur.get("tbmm"), "canlı")
         self.assertEqual(tur.get("ibk"), "yerel indeks")
-        self.assertEqual(len(tur), 39)   # 19 + dalga 3 (T070) 5 + spor hukuku (T071): 5 karar veren, 10 yalnız bağlantı
+        self.assertEqual(len(tur), 40)   # 19 + dalga 3 (T070) 5 + spor (T071) 5 karar veren, 10 yalnız bağlantı + KİK (T093)
         self.assertIn("kanun_no", arac["tr_mevzuat_gerekce"].input_schema["properties"])
         for ad in ("YSK", "Etik Kurulu", "HSK", "AİHM", "TBMM", "İBK"):
             self.assertIn(ad, OPENAI_TEXT, ad)
@@ -494,6 +494,27 @@ class OpenAIKurumlar(unittest.TestCase):
         self.assertIn("OpenCaseLaw.ch", out["uyari"])
         for ad in ("tff_tahkim", "cas", "fiba_bat", "5894"):
             self.assertIn(ad, OPENAI_TEXT, ad)
+
+    def test_openai_kik_yalniz_baglanti_ayni(self):
+        """T093: KİK /openai/mcp'de /mcp ile aynı: yalnız bağlantı, sonuç listesi yok, üç dilde uyarı, RG çağrısı."""
+        arac = {t.name: t for t in OPENAI_TOOLS}
+
+        def cagir(ad, args):
+            out = arac[ad].handler(args)
+            if isinstance(out, dict) and "content" in out:
+                out = json.loads(out["content"][0]["text"])
+            return out
+
+        liste = {k["key"]: k for k in cagir("tr_kurum_listesi", {})["kurumlar"]}
+        self.assertEqual(liste["kik"]["tur"], "yalnız bağlantı")
+        for ad in ("tr_kurum_karari_ara", "tr_kurum_karari_getir"):
+            out = cagir(ad, {"kurum": "kik", "query": "itirazen şikâyet", "id": "x"})
+            self.assertNotIn("results", out, ad)
+            self.assertEqual([u["kod"] for u in out["uyarilar"]], ["S8", "KIK1"], ad)
+            self.assertEqual(set(out["uyari_diller"]), {"tr", "az", "en"}, ad)
+            self.assertEqual(out["resmi_gazete_cagrisi"]["query"], "Kamu İhale Kurulu", ad)
+        self.assertIn("Kamu İhale Kurulu", OPENAI_TEXT)
+        self.assertNotIn("KİK, TÜRKPATENT", OPENAI_TEXT)
 
 
 if __name__ == "__main__":

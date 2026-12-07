@@ -913,8 +913,8 @@ ARAÇ ÖNEKLERİ. Her araştırma aracı ait olduğu yargı çevresinin ya da ka
 `tr_` Türkiye (içtihat, mevzuat, EPDK/Rekabet/SPK/BDDK/KVKK/BTK/GİB/Sigorta Tahkim/RTÜK, TİHEK, TBB Disiplin Kurulu,
 Sayıştay Temyiz Kurulu, Reklam Kurulu, YSK, Kamu Görevlileri Etik Kurulu, HSK, AİHM kararlarının Türkçe çevirileri,
 Bilgi Edinme Değerlendirme Kurulu, EPDK lisans sicili, TİTCK, KGK Kurul kararları, ÇSGB toplu sözleşme görüşleri,
-TBMM teklif ve komisyon raporları, İBK dizini, Resmî Gazete, semantik arşiv; KİK/TÜRKPATENT/İSTAÇ/Kamu Denetçiliği YOK,
-resmi uçları buradan cevap vermiyor) · `nl_` Hollanda · `pl_` Polonya ·
+TBMM teklif ve komisyon raporları, İBK dizini, Resmî Gazete, semantik arşiv; KİK yalnız resmî bağlantı (EKAP sorguları
+insan doğrulaması arkasında), TÜRKPATENT/İSTAÇ/Kamu Denetçiliği YOK, resmi uçları buradan cevap vermiyor) · `nl_` Hollanda · `pl_` Polonya ·
 `at_` Avusturya · `ie_` İrlanda · `fi_` Finlandiya · `es_` İspanya · `fr_` Fransa · `uk_` Birleşik Krallık ·
 `eu_` AB (CELLAR) · `jp_` Japonya · `az_` Azerbaycan · `de_` Almanya ·
 `gleif_` tüzel kişi kimliği (LEI) · `scholar_` doktrin · `contracts_` sözleşme emsali ·
