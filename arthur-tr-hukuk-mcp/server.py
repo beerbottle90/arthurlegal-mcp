@@ -549,7 +549,9 @@ def build_tools() -> List[Tool]:
         "issue": {"type": "integer", "description": "sigorta_tahkim: dergi sayısı"},
         "number": {"type": "integer", "description": "spk: bülten sayısı"},
         "tur": {"type": "string", "description": "ysk: karar|ilke; etik_kurulu: ihlal|ilke; hsk: disiplin|ilke; "
-                                                 "tbmm: teklif|rapor|kanun"},
+                                                 "tbmm: teklif|rapor|kanun; bddk: kurul_rg|kurul_diger (verilmezse "
+                                                 "ikisi), genelge|rehber|hesap_plani|duzenleme|taslak|mulga (BDDK'nın "
+                                                 "RG'de yayımlanmayan kendi belgeleri)"},
         "kanun_no": {"type": "integer", "description": "tbmm (tur=kanun): kanun numarası"},
         "params": {"type": "object", "additionalProperties": True,
                    "description": "Kuruma özel diğer filtreler (kurum_listesi.search_params)"},

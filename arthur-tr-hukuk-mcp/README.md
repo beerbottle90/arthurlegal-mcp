@@ -22,7 +22,7 @@ Said Sürücü'nün `yargi-mcp` / `mevzuat-mcp` çalışması Türk yargı kayna
 konuştuğunu ortaya koydu ([ATTRIBUTION.md](ATTRIBUTION.md)). Bu sunucu o bilgiyi alır, çerçeveyi
 ve ücretli anahtarları bırakır, enerji/finans pratiğinin gerçekten atıf yaptığı sektör
 düzenleyicilerini — EPDK Kurul kararları ağacı, SPK haftalık bültenleri, BDDK'nın iki karar
-listesi, Sigorta Tahkim dergileri — ekler ve hepsinin arkasına, Türkçe sorunun
+listesi ve RG'de yayımlanmayan genelge, rehber, taslak ve mülga belgeleri (canlı, dizinsiz), Sigorta Tahkim dergileri — ekler ve hepsinin arkasına, Türkçe sorunun
 kelime paylaşmadığı kararı da bulabilen bir yerel indeks koyar.
 
 ## Kurulum
@@ -97,6 +97,7 @@ kullanmayın**; `query` kullanın ya da `esik=0` ile tam listeyi alın. Modelin 
 kurum_karari_ara(kurum="epdk", query="lisanssız üretim", market="elektrik")
 kurum_karari_ara(kurum="rekabet", query="enerji", decision_type="birlesme_devralma")
 kurum_karari_ara(kurum="bddk", query="faaliyet izni", year=2026)
+kurum_karari_ara(kurum="bddk", tur="genelge", query="2025/1")   # RG'de yayımlanmayan BDDK belgesi: genelge, rehber, hesap_plani, taslak, mulga
 kurum_karari_ara(kurum="sigorta_tahkim", query="kasko", issue=66)
 kurum_karari_ara(kurum="spk", year=2026)  →  spk_bulten_icinde_ara(bulten="2026/27", query="halka arz")
 kurum_karari_getir(kurum="epdk", id="https://www.epdk.gov.tr/Detay/DownloadDocument?id=…")
