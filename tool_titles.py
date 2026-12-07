@@ -53,6 +53,7 @@ TITLES: Dict[str, str] = {
     "tr_kurum_karari_ara": "Türkiye: search regulator decisions",
     "tr_kurum_karari_getir": "Türkiye: get a regulator decision",
     "tr_kurum_listesi": "Türkiye: list supported regulators",
+    "tr_sirket_ara": "Türkiye: company identity (LEI, MERSİS) and chamber record",
     "tr_spk_bulten_icinde_ara": "Türkiye: search within a Capital Markets Board bulletin",
     "tr_semantik_ara": "Türkiye: hybrid search of the local archive",
     "tr_belge_getir": "Türkiye: get a local archive document",

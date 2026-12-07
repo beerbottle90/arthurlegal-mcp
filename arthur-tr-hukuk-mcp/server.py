@@ -49,6 +49,7 @@ import sources  # noqa: E402
 from sources import bedesten_ictihat, bedesten_mevzuat, anayasa, uyusmazlik, resmi_gazete, spk  # noqa: E402
 from sources import aihm_ceviri  # noqa: E402
 from sources import mevzuat_guncellik  # noqa: E402
+from sources import sirket  # noqa: E402
 from textx import HAS_PYPDF  # noqa: E402
 
 __version__ = "0.10.0"
@@ -657,6 +658,13 @@ def build_tools() -> List[Tool]:
              {"type": "object", "properties": {"ref": {"type": "string"}, "page": {"type": "integer", "default": 1},
                                                "page_chars": {"type": "integer", "default": 8000}}, "required": ["ref"]},
              _wrap(t_belge_getir)),
+        Tool("sirket_ara", "Türkiye Ticaret Sicili Gazetesi (TTSG) Resmî Gazete değildir: sicil ilanı tr_resmi_gazete_* "
+             "araçlarıyla aranmaz. Şirket kimliği ve oda kaydı: GLEIF LEI kaydı ve MERSİS numarası (devlet sicil kaydı "
+             "değildir), Ankara Ticaret Odası üye kaydı (canlı, yalnız sorulan şirket; oda üye kaydıdır), TTSG, MERSİS, "
+             "İTO, İZTO ve ATO resmî sorgu bağlantıları ve sayfaya ne yazılacağı. İlan, ortak ya da yetkili getirmez: avukat "
+             "TTSG'yi kendi e-Devlet girişiyle açar, yerel köprü (tr_ticaret_sicili_*) o sayfayı okur. Sorguya müvekkil adı "
+             "yazmayın; gerçek kişi tacir adı yalnız tam eşleşmede gösterilir.",
+             sirket.SCHEMA, _wrap(sirket.ara)),
         Tool("hukuk_arastirma_rehberi", "Hangi soru için hangi araç: mevzuat → içtihat → kurum kararı → RG teyidi akışı ve alıntı kuralları.",
              {"type": "object", "properties": {}}, _wrap(t_rehber)),
         Tool("status", "Kaynak sağlığı, yerel indeks doluluğu (kurum bazında), semantik arama durumu, hız sınırları.",
@@ -672,7 +680,10 @@ arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 19 
 ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anayasa Mahkemesi · `uyusmazlik_*` ·
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
 kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu, ysk, etik_kurulu, hsk, aihm_ceviri,
-tbmm, ibk) · `semantik_ara` yerel indeks · `status`. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
+tbmm, ibk) · `semantik_ara` yerel indeks · `sirket_ara` şirket kimliği (GLEIF LEI, MERSİS no) ve ATO oda kaydı ·
+`status`. Ticaret Sicili Gazetesi (TTSG) Resmî Gazete değildir: sicil ilanı `resmi_gazete_*` ile aranmaz; ilanı avukat
+kendi e-Devlet girişiyle açar, yerel köprü (`tr_ticaret_sicili_*`, arthur-uyap) o sayfayı okur. LEI ve oda kaydı devlet
+sicil kaydı değildir; `etiket` alanı aynen aktarılır. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
 kendi nitelemesi ("gayri resmî çeviri") aynen aktarılır, "resmî çeviri" yazılmaz; bağlayıcı metin HUDOC'tadır, sonuçtaki
 `kaynak` satırı aktarılır. `tbmm` yasama belgesidir: yürürlük yalnız Resmî Gazete'den
 okunur, teklif ve rapor yürürlükte değildir, Resmî Gazete'de yayımlanmamış kanun yürürlükte değildir (`yururluk` alanı).
@@ -699,7 +710,8 @@ Sayıştay https://www.sayistay.gov.tr/KararlarTemyiz · Reklam Kurulu
 https://ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari · YSK https://www.ysk.gov.tr/tr/karar/listesi ·
 Etik Kurulu https://www.etik.gov.tr/kararlar/etik-ihlal-kararlari/ · HSK https://www.hsk.gov.tr/disiplin-kararlari_4242 ·
 AİHM çevirileri https://inhak.adalet.gov.tr/Home/TumHaberler/3 (bağlayıcı metin https://hudoc.echr.coe.int) · TBMM
-https://www.tbmm.gov.tr/yasama/kanun-teklifleri · İBK kararları Resmî Gazete https://www.resmigazete.gov.tr/. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
+https://www.tbmm.gov.tr/yasama/kanun-teklifleri · İBK kararları Resmî Gazete https://www.resmigazete.gov.tr/ · TTSG
+https://www.ticaretsicil.gov.tr/ · MERSİS https://mersis.ticaret.gov.tr/ · GLEIF https://search.gleif.org/. Derin bağlantı tahminle kurulmaz; "[doğrulayın]" türü etiket kullanılmaz.
 
 ALINTI. Her sonuçtaki `citation` alanı birebir kullanılır; esas/karar numarası, tarih ve RG künyesi ezberden
 yazılmaz. `source_url` olmayan belgeler için URL uydurulmaz. Özelge bağlayıcı değildir. Karar listeleri metin

@@ -1,0 +1,186 @@
+{
+ "meta": {
+  "goldenCopy": {
+   "publishDate": "2026-12-06T16:00:00Z"
+  },
+  "pagination": {
+   "currentPage": 1,
+   "perPage": 3,
+   "from": 1,
+   "to": 1,
+   "total": 1,
+   "lastPage": 1
+  }
+ },
+ "links": {
+  "first": "https://api.gleif.org/api/v1/lei-records?filter%5Bentity.jurisdiction%5D=TR&filter%5Bfulltext%5D=ASELSAN+ELEKTRON%C4%B0K&page%5Bnumber%5D=1&page%5Bsize%5D=3",
+  "last": "https://api.gleif.org/api/v1/lei-records?filter%5Bentity.jurisdiction%5D=TR&filter%5Bfulltext%5D=ASELSAN+ELEKTRON%C4%B0K&page%5Bnumber%5D=1&page%5Bsize%5D=3"
+ },
+ "data": [
+  {
+   "type": "lei-records",
+   "id": "7890008XT4M710MU8714",
+   "attributes": {
+    "lei": "7890008XT4M710MU8714",
+    "entity": {
+     "legalName": {
+      "name": "ASELSAN ELEKTRONİK SANAYİ VE TİCARET ANONİM ŞİRKETİ",
+      "language": "tr"
+     },
+     "otherNames": [],
+     "transliteratedOtherNames": [],
+     "legalAddress": {
+      "language": "tr",
+      "addressLines": [
+       "MEHMET AKİF ERSOY MAH. İSTİKLAL MARŞI CADDESİ NO: 16 İÇ KAPI NO: 0 YENİMAHALLE / ANKARA"
+      ],
+      "addressNumber": null,
+      "addressNumberWithinBuilding": null,
+      "mailRouting": null,
+      "city": "ANKARA",
+      "region": "TR-06",
+      "country": "TR",
+      "postalCode": "06370"
+     },
+     "headquartersAddress": {
+      "language": "tr",
+      "addressLines": [
+       "Mehmet Akif Ersoy Mahallesi İstiklal Marşı Caddesi No16 Yenimahalle"
+      ],
+      "addressNumber": null,
+      "addressNumberWithinBuilding": null,
+      "mailRouting": null,
+      "city": "ANKARA",
+      "region": "TR-06",
+      "country": "TR",
+      "postalCode": "06370"
+     },
+     "registeredAt": {
+      "id": "RA000560",
+      "other": null
+     },
+     "registeredAs": "0086004225000018",
+     "jurisdiction": "TR",
+     "category": "GENERAL",
+     "legalForm": {
+      "id": "W2SQ",
+      "other": null
+     },
+     "associatedEntity": {
+      "lei": null,
+      "name": null
+     },
+     "status": "ACTIVE",
+     "expiration": {
+      "date": null,
+      "reason": null
+     },
+     "successorEntity": {
+      "lei": null,
+      "name": null
+     },
+     "successorEntities": [],
+     "creationDate": "1975-11-13T22:00:00Z",
+     "subCategory": null,
+     "otherAddresses": [],
+     "eventGroups": [
+      {
+       "groupType": "STANDALONE",
+       "events": [
+        {
+         "validationDocuments": "SUPPORTING_DOCUMENTS",
+         "effectiveDate": "2026-01-04T22:00:00Z",
+         "recordedDate": "2026-01-07T22:00:00Z",
+         "type": "CHANGE_HQ_ADDRESS",
+         "status": "COMPLETED"
+        }
+       ]
+      },
+      {
+       "groupType": "STANDALONE",
+       "events": [
+        {
+         "validationDocuments": "SUPPORTING_DOCUMENTS",
+         "effectiveDate": "2026-01-04T22:00:00Z",
+         "recordedDate": "2026-01-07T22:00:00Z",
+         "type": "CHANGE_LEGAL_ADDRESS",
+         "status": "COMPLETED"
+        }
+       ]
+      },
+      {
+       "groupType": "STANDALONE",
+       "events": [
+        {
+         "validationDocuments": "SUPPORTING_DOCUMENTS",
+         "effectiveDate": "2025-01-16T22:00:00Z",
+         "recordedDate": "2025-01-16T22:00:00Z",
+         "type": "CHANGE_LEGAL_ADDRESS",
+         "status": "COMPLETED"
+        }
+       ]
+      }
+     ]
+    },
+    "registration": {
+     "initialRegistrationDate": "2020-01-14T22:00:00Z",
+     "lastUpdateDate": "2026-01-07T22:00:00Z",
+     "status": "ISSUED",
+     "nextRenewalDate": "2027-01-17T21:59:59Z",
+     "managingLou": "789000TVSB96MCOKSB52",
+     "corroborationLevel": "FULLY_CORROBORATED",
+     "validatedAt": {
+      "id": "RA000560",
+      "other": null
+     },
+     "validatedAs": "0086004225000018",
+     "otherValidationAuthorities": []
+    },
+    "bic": null,
+    "mic": null,
+    "ocid": null,
+    "qcc": null,
+    "gem": null,
+    "spglobal": [
+     "879838"
+    ],
+    "conformityFlag": "CONFORMING"
+   },
+   "relationships": {
+    "managing-lou": {
+     "links": {
+      "related": "https://api.gleif.org/api/v1/lei-records/7890008XT4M710MU8714/managing-lou"
+     }
+    },
+    "lei-issuer": {
+     "links": {
+      "related": "https://api.gleif.org/api/v1/lei-records/7890008XT4M710MU8714/lei-issuer"
+     }
+    },
+    "field-modifications": {
+     "links": {
+      "related": "https://api.gleif.org/api/v1/lei-records/7890008XT4M710MU8714/field-modifications"
+     }
+    },
+    "direct-parent": {
+     "links": {
+      "reporting-exception": "https://api.gleif.org/api/v1/lei-records/7890008XT4M710MU8714/direct-parent-reporting-exception"
+     }
+    },
+    "ultimate-parent": {
+     "links": {
+      "reporting-exception": "https://api.gleif.org/api/v1/lei-records/7890008XT4M710MU8714/ultimate-parent-reporting-exception"
+     }
+    },
+    "isins": {
+     "links": {
+      "related": "https://api.gleif.org/api/v1/lei-records/7890008XT4M710MU8714/isins"
+     }
+    }
+   },
+   "links": {
+    "self": "https://api.gleif.org/api/v1/lei-records/7890008XT4M710MU8714"
+   }
+  }
+ ]
+}

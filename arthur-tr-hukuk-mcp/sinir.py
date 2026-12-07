@@ -67,6 +67,9 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
     "sayistay.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Sayıştay kararları; canlı, düşük hacim."},
     "barobirlik.org.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TBB disiplin kararları; canlı, düşük hacim."},
     "tihek.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TİHEK kararları; canlı, düşük hacim."},
+    # T089: tr_sirket_ara. ATO üye sorgusu yalnız sorulan şirket için, ilk sayfa, dizin yok.
+    "atonet.org.tr": {"aralik_s": 2.0, "gunluk": 300, "gerekce": "ATO üye sorgusu; yalnız sorulan şirket, dizin yok."},
+    "gleif.org": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": "GLEIF LEI kayıtları (açık API, CC0); sorgu başına en çok iki istek."},
 }
 
 
