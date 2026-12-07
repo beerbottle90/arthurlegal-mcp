@@ -2,6 +2,20 @@
 
 ## Yayımlanmamış
 
+### Bekçi açıkları (T087 takipleri)
+
+- Günlük duman testi: getir taranmış bir PDF bulursa (`error_code` SCANNED_PDF) sonuç yeni `TARANMIS` sınıfıdır,
+  alarm değildir: arama sonuç verdi, belge kurumun adresinden indi, araç tasarlandığı cevabı verdi. Etik Kurulu ve
+  TBMM'nin en yeni belgeleri görüntü PDF'i (ABBYY FineReader ve Adobe Scan çıktısı, metin katmanı 0). Bir koşuda en az
+  üç kaynak taranmış dönerse PDF okuyucu şüphelidir ve hepsi `HATA` olur. YSK'nin 504'ü zaten `ERISIM` sınıfındaydı;
+  HTTP 500 de artık `ERISIM` (07.12 dal koşusunda KVKK bir kez 500 verdi, hemen sonra cevap verdi). Kalıcıysa üç
+  günlük sayaç issue açar.
+- Kurum taraması (`kurum-taramasi.yml`) Fransa DILA dizinini de yeniler (`fr_dila_dizin.py gunluk`, ayrı `fransa`
+  işi, aynı sınır katmanı); yeni ek aynı yazma kapısından `veri/ek`'e girer. Elle koşuda `kurum: fr` yalnız Fransa.
+  `gunluk` yeni eki yayımlanmış eklerin adlarını ezmeden adlandırır.
+- Yabancı kaynak doğruluğu (`yabanci-dogruluk.yml`) Fransa kalemlerini de koşar: dizin `veri/ek`'ten kurulur,
+  DILA'ya istek gitmez.
+
 ### KGK aramasına süre sınırı (T087 G1)
 
 - `kurum_karari_ara(kurum="kgk")`: Kurul kararları ağacını okuma bir çağrıda en çok 60 sn sürer. Sayfanın zaman aşımı
