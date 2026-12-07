@@ -30,7 +30,8 @@ class Source:
                  live: bool = True, search_schema: Optional[Dict[str, Any]] = None,
                  get_schema: Optional[Dict[str, Any]] = None,
                  extra_tools: Optional[List[Any]] = None,
-                 homepage: str = "") -> None:
+                 homepage: str = "", tur_etiketi: str = "",
+                 uyari: Optional[Dict[str, Any]] = None) -> None:
         self.key = key
         self.label = label
         self.kind = kind
@@ -44,13 +45,21 @@ class Source:
         self.get_schema = get_schema or {}
         self.extra_tools = extra_tools or []
         self.homepage = homepage
+        # T070: a registry (EPDK licences, TİTCK lists) is neither a decision source nor an index; the label says
+        # so in the tool list ("canlı sicil"). Empty: the label follows live and crawlable as before.
+        self.tur_etiketi = tur_etiketi
+        # T070: the source's own scope warning in three languages (``uyarilar``, ``uyari``, ``uyari_diller``),
+        # attached by the server to every answer of a source whose search runs in the local index (BEDK).
+        self.uyari = uyari or {}
 
     def describe(self) -> Dict[str, Any]:
         return {"key": self.key, "label": self.label, "kind": self.kind, "live": self.live,
                 "crawlable": self.crawlable, "homepage": self.homepage, "tur": self.tur()}
 
     def tur(self) -> str:
-        """How the source answers, in the words the tool list shows: live, local index or both."""
+        """How the source answers, in the words the tool list shows: live, local index, both, or a registry."""
+        if self.tur_etiketi:
+            return self.tur_etiketi
         if self.live and self.crawlable:
             return "canlı + yerel indeks"
         return "canlı" if self.live else "yerel indeks"
@@ -82,6 +91,10 @@ MODULES = [
     "aihm_ceviri",
     "tbmm",
     "ibk",
+    # T070, third wave: BEDK examples, EPDK licence registry, TİTCK lists and circulars, KGK Board decisions,
+    # ÇSGB collective agreement opinions.
+    "bedk",
+    "epdk_sicil",
 ]
 
 _loaded: Dict[str, Source] = {}
