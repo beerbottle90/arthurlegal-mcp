@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""arthurlegal-mcp — every ArthurLegal jurisdiction server behind one endpoint.
+"""arthurlegal-mcp — every Arthur jurisdiction server behind one endpoint.
 
     python server.py                                 # stdio
     python server.py --transport http --port 8900    # http://127.0.0.1:8900/mcp
@@ -785,7 +785,7 @@ def build() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# MCP Apps: ArthurLegal Masası and the in-chat cards
+# MCP Apps: Arthur Masası and the in-chat cards
 # --------------------------------------------------------------------------- #
 # The views live in arayuz/ (a copy; their home is the private arthurlegal-app4all
 # repository, synced with its sunucu/esitle.py). A host that renders MCP Apps
@@ -811,7 +811,7 @@ REMOTE_MODULES = {
     "uyap": {"durum": "masaustu"}, "donna": {"durum": "hazir"},
 }
 # The directory profile has no tkgm_ tools, so the desk shows land registry as
-# available in the ArthurLegal install instead of handing Claude a parcel request.
+# available in the Arthur install instead of handing Claude a parcel request.
 DIRECTORY_MODULES = dict(REMOTE_MODULES, tapu={"durum": "masaustu"})
 
 _resources: List[Resource] = []
@@ -858,7 +858,7 @@ def _attach_views() -> None:
     _tools.append(Tool(
         tanim["name"], tanim["description"], tanim["inputSchema"],
         # Claude reports its own model name (the desk cannot see it, and no server can change it): the desk shows
-        # whether the chat runs on the model ArthurLegal's measurements recommend; on a model that fell short the
+        # whether the chat runs on the model Arthur's measurements recommend; on a model that fell short the
         # note asks Claude to tell the user once. Older interface copies have no such parameter.
         lambda args: al_arayuz.masa_cevabi("uzak", able, REMOTE_MODULES, args.get("bolum"), args.get("baglayicilar"),
                                            yerele_devret=args.get("uzakta_kal") is not True,
@@ -907,7 +907,7 @@ INSTRUCTIONS_HEADER = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme
 
 CANLI VERİ: Araç veri getiremezse (hata, `error_code`, `unavailable`, `upstream_blocked`, onay yok) hafızadan doldurmayın; aynı UYARI satırını aracın `source_url`'si ya da kaynağın resmî giriş sayfasıyla yazın; bağlantı uydurulmaz, "[doğrulayın]" etiketi kullanılmaz.
 
-ArthurLegal — 13 yargı çevresi ve 5 ek kaynak (LEI, doktrin, sözleşme, tapu-kadastro, hesap kartları) tek uçta.
+Arthur — 13 yargı çevresi ve 5 ek kaynak (LEI, doktrin, sözleşme, tapu-kadastro, hesap kartları) tek uçta.
 
 ARAÇ ÖNEKLERİ. Her araştırma aracı ait olduğu yargı çevresinin ya da kaynağın önekini taşır:
 `tr_` Türkiye (içtihat, mevzuat, EPDK/Rekabet/SPK/BDDK/KVKK/BTK/GİB/Sigorta Tahkim/RTÜK, TİHEK, TBB Disiplin Kurulu,
@@ -922,7 +922,7 @@ koordinat ya da yer adı; dosya İSTEMEYİN), rapor, ölçü, kroki; ilk canlı 
 önce `tkgm_baslangic`. `hesap_` hesap kartları: avukatlık asgari ücreti, yargı harcı, gider avansı, faiz dökümü
 (kanuni, ticari temerrüt), kıdem ve ihbar tazminatı (brüt); hesabı kod yapar, tutarı ve oranı kendiniz
 hesaplamayın; cevapta aracın tazelik satırını aynen yazın.
-`status` ve `al_` ArthurLegal Masası araçları bu uca aittir, bir yargı çevresine değil.
+`status` ve `al_` Arthur Masası araçları bu uca aittir, bir yargı çevresine değil.
 
 TÜRKİYE İÇİN GİRİŞ NOKTASI: karmaşık Türk hukuku sorusunda önce `tr_hukuk_arastirma_rehberi`
 (hangi soru için hangi araç), sonra `tr_kurum_listesi` (19 kurumun filtreleri, canlı mı yerel indeks mi).
@@ -942,7 +942,7 @@ hukukun doğru alıntılanması için gereken disiplinlerdir.
 # The desk cannot read the chat, so the hand-over rule is an instruction of this endpoint. It goes
 # right after the two data rules: a host may show only the beginning of long instructions.
 if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
-    _head, _sep, _rest = INSTRUCTIONS_HEADER.partition("\n\nArthurLegal — ")
+    _head, _sep, _rest = INSTRUCTIONS_HEADER.partition("\n\nArthur — ")
     # The model rule follows it, still inside the part every host shows: the server cannot switch the model or
     # the effort, so a chat running on a model that fell short in the measurements says so once.
     _model = ("\n\n" + al_arayuz.model_kurali()) if hasattr(al_arayuz, "model_kurali") else ""
@@ -956,7 +956,7 @@ if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
 # (build_directory) are the same as on /mcp, in their own language and with their own
 # usage rules; only the Turkish one loses its opening citation rule. The facts are the
 # same as in INSTRUCTIONS_HEADER.
-DIRECTORY_INSTRUCTIONS_HEADER = """ArthurLegal MCP: read-only legal research across thirteen jurisdictions, plus legal-entity identity (LEI), open-access legal scholarship and published resource contracts, behind one endpoint.
+DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across thirteen jurisdictions, plus legal-entity identity (LEI), open-access legal scholarship and published resource contracts, behind one endpoint.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
 `tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, decisions of nineteen regulators and public bodies (Assembly bills and reports, ECtHR Turkish translations), a local semantic archive) · `nl_` Netherlands · `pl_` Poland · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `fr_` France · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts (ResourceContracts.org).
@@ -966,7 +966,7 @@ CITATIONS. Results carry a `citation` field built from the official record, and 
 
 UNAVAILABLE SOURCES. When an official source cannot be reached, a tool returns an error (`error`, `error_code`) or a result marked `unavailable` / `upstream_blocked`, together with the official source page. That means the answer is missing, not that no such law or decision exists. `status` shows which jurisdictions are loaded and how much each has indexed.
 
-INTERACTIVE VIEWS. In clients that render MCP Apps, `tr_mevzuat_madde_getir` shows its result as an article card, `tr_ictihat_ara` as a list of decisions, and `al_masasi` opens the ArthurLegal desk (Turkish interface: legislation, case law and regulator decisions in one panel). Other clients receive the same data as text.
+INTERACTIVE VIEWS. In clients that render MCP Apps, `tr_mevzuat_madde_getir` shows its result as an article card, `tr_ictihat_ara` as a list of decisions, and `al_masasi` opens the Arthur desk (Turkish interface: legislation, case law and regulator decisions in one panel). Other clients receive the same data as text.
 
 ENTRY POINTS. `tr_hukuk_arastirma_rehberi` maps Turkish research questions to the right tools; `tr_kurum_listesi` lists the regulators and public bodies, whether each is live or a local index, and their filters.
 
@@ -1037,7 +1037,7 @@ def build_directory() -> Tuple[List[Tool], str, List[Resource]]:
 # OpenAI profile header. ChatGPT reads the first 512 characters most closely, so they carry
 # the desk trigger and the citation rule on their own; the rest describes the tools. Host
 # neutral: no client name, no model advice (ChatGPT models are not measured yet).
-OPENAI_INSTRUCTIONS_HEADER = """ArthurLegal: legal research for lawyers in Türkiye, thirteen jurisdictions behind one endpoint. If the user says "ArthurLegal Masası'nı aç", "masayı aç" or names a desk module, call al_masasi. Before writing any Turkish statutory article, fetch it with tr_mevzuat_madde_getir and quote its `citation` verbatim; never cite from memory. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz gerekli: <official source URL>" and do not fill the gap.
+OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, thirteen jurisdictions behind one endpoint. If the user says "Arthur Masası'nı aç", "masayı aç" or names a desk module, call al_masasi. Before writing any Turkish statutory article, fetch it with tr_mevzuat_madde_getir and quote its `citation` verbatim; never cite from memory. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz gerekli: <official source URL>" and do not fill the gap.
 
 DESK. <ILK_ARAC> Then research and deliver the full answer with al_masaya_yaz; then write a two or three sentence summary in the chat and say the full answer is on the desk (if al_masaya_yaz fails, write the full answer in the chat). The desk checks the article citations of the answer against the official text itself. If the user asks for a file (Word, Excel, CSV), put its content in the dosyalar field of al_masaya_yaz: the desk offers it for download; do not also build it with code execution.
 
@@ -1115,7 +1115,7 @@ def build_openai() -> Tuple[List[Tool], str, List[Resource]]:
             except al_arayuz.TeslimHatasi as exc:
                 raise McpError(str(exc)) from None
         # 24.11.2026 kullanıcı kararı ("Şimdi ChatGPT'ye de ekle"): Claude'daki uzak uç gibi ChatGPT'de de bu iki araç
-        # bilgisayardaki ArthurLegal'in (arthurlegal-yerel) aynı adlı aracını önce kullandırır.
+        # bilgisayardaki Arthur'un (arthurlegal-yerel) aynı adlı aracını önce kullandırır.
         tanim = al_arayuz.teslim_araci("uzak")
         tools.append(Tool(tanim["name"], tanim["description"], tanim["inputSchema"], hand_over,
                           meta=al_arayuz.arac_meta("al_masaya_yaz", web)))

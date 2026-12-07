@@ -185,10 +185,10 @@ TITLES: Dict[str, str] = {
     "de_gesetz_ara": "Germany: find a statute by name (gesetze-im-internet.de)",
     # Whole endpoint
     "status": "Status of every jurisdiction",
-    "al_masasi": "ArthurLegal desk (interactive view)",
-    "al_masaya_yaz": "Show the answer on the ArthurLegal desk",
-    "al_dosya": "Build a delivered file for the ArthurLegal desk",
-    "al_masada_basla": "Put the question on the ArthurLegal desk",
+    "al_masasi": "Arthur desk (interactive view)",
+    "al_masaya_yaz": "Show the answer on the Arthur desk",
+    "al_dosya": "Build a delivered file for the Arthur desk",
+    "al_masada_basla": "Put the question on the Arthur desk",
     # Fee calculator cards (Türkiye)
     "hesap_kalemleri": "Türkiye: fee calculator menu",
     "hesap_vekalet_ucreti": "Türkiye: attorney minimum fee (tariff calculation)",

@@ -263,7 +263,7 @@ def durum() -> Dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- #
-# ArthurLegal kurulumu: güncelleme denetimi, sistem bilgisi, ortak tercihler   #
+# Arthur kurulumu: güncelleme denetimi, sistem bilgisi, ortak tercihler   #
 # --------------------------------------------------------------------------- #
 # Ortak üst şeridin sözleşmesi (AL v3.3.1): arayüz GitHub'a kendisi bağlanmaz; yerel sunucu AL'nin
 # `al.py guncelle` alt sürecini pencere açmadan çağırır. AL kurulu değilse (geliştirme, tek başına
@@ -357,12 +357,12 @@ def _al_komutu(bayraklar: List[str], sure: int) -> Dict[str, Any]:
                            stdin=subprocess.DEVNULL, capture_output=True, timeout=sure, env=_utf8_ortam(),
                            **_surec_ayarlari())
     except subprocess.TimeoutExpired:
-        return {"durum": "hata", "hata": _m("ArthurLegal yanıt vermedi (zaman aşımı).")}
+        return {"durum": "hata", "hata": _m("Arthur yanıt vermedi (zaman aşımı).")}
     except OSError:
-        return {"durum": "hata", "hata": _m("ArthurLegal başlatılamadı.")}
+        return {"durum": "hata", "hata": _m("Arthur başlatılamadı.")}
     veri = _son_json(r.stdout.decode("utf-8", "replace"))
     if veri is None:
-        return {"durum": "hata", "hata": _m("Bu ArthurLegal sürümü güncelleme denetimini desteklemiyor; "
+        return {"durum": "hata", "hata": _m("Bu Arthur sürümü güncelleme denetimini desteklemiyor; "
                                             "kurulum sayfasından yeni sürümü indirin.")}
     return veri
 
@@ -400,7 +400,7 @@ def guncelleme_baslat() -> Dict[str, Any]:
     kez başlatılmaz: bu süreçteki alt süreç ya da AL'nin kendi kaydı (`guncelleme.calisiyor`, kilit dosyası)."""
     if not al_kurulu():
         return {"ok": False, "al_yok": True, "kurulum_sayfasi": kurulum_sayfasi(),
-                "hata": _m("ArthurLegal kurulumu bulunamadı")}
+                "hata": _m("Arthur kurulumu bulunamadı")}
     if _surec_calisiyor():
         return {"ok": True, "zaten": True}
     durum_ = guncelleme_denetle()
@@ -882,7 +882,7 @@ def calistir(tools: List[Tool], port: int = VARSAYILAN_KAPI, tarayici: bool = Tr
         return
     adres = "http://127.0.0.1:%d/" % httpd.server_address[1]
     _ADRES["kendi"] = adres
-    sys.stderr.write("ArthurLegal · Tapu arayüzü: %s  (çıktılar: %s)\n" % (adres, kaynak.cikti_klasoru()))
+    sys.stderr.write("ArthurTapu arayüzü: %s  (çıktılar: %s)\n" % (adres, kaynak.cikti_klasoru()))
     if tarayici:
         threading.Timer(0.6, webbrowser.open, args=(adres,)).start()
     try:

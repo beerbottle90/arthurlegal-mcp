@@ -1,12 +1,12 @@
-# ArthurLegal MCP: privacy policy
+# Arthur MCP: privacy policy
 
 Effective: 13 November 2026
 
-This policy covers the hosted ArthurLegal MCP endpoints:
+This policy covers the hosted Arthur MCP endpoints:
 
 - `https://arthurlegal-mcp.fly.dev/directory/mcp` (the profile listed in the Claude connector
   directory), and
-- `https://arthurlegal-mcp.fly.dev/mcp` (the full endpoint used by the ArthurLegal packages).
+- `https://arthurlegal-mcp.fly.dev/mcp` (the full endpoint used by the Arthur packages).
 
 The service is operated by DATS Web3 Solutions, Inc. Contact details are at the end.
 
@@ -48,14 +48,14 @@ public legal documents so that later searches are faster. Nothing you send is ad
 ## Interactive views
 
 In Claude, some results are shown as interactive views (an article card, a decision list and
-the ArthurLegal desk). The views are part of the service's response and run inside Claude, in
+the Arthur desk). The views are part of the service's response and run inside Claude, in
 a sandbox. To start, each view loads one pinned open-source library (the MCP Apps client) from
 the public CDN unpkg.com, so that CDN sees your device's connection data (such as its IP address)
 under its own terms. A view sends nothing to the service on its own: it calls the same tools
 Claude does, through Claude, and only when you act in it. Links in a view to official sources
 (such as mevzuat.gov.tr) open only when you click them.
 
-The cards keep no data after they are closed. The ArthurLegal desk keeps a history on your device,
+The cards keep no data after they are closed. The Arthur desk keeps a history on your device,
 in its own browser storage: for each question, the question, the steps taken and Claude's answer,
 for 90 days, after which it deletes them; the desk's History screen clears it at any time. While a
 research is running, the desk also keeps that work on the device for 30 minutes, so another
@@ -72,7 +72,7 @@ service.
 | Parcel identifiers and parcel data (land-registry tools, `/mcp` only) | Kept in memory for up to 24 hours, to avoid repeat requests to TKGM and to enforce its rate limits; never written to disk or to logs. |
 | Request logs | The service writes none, apart from the German tools' audit line (see that row). Its host, Fly.io (primary region: Amsterdam, the Netherlands), processes connection data such as IP addresses and timestamps to run its network, under the [Fly.io Privacy Statement](https://fly.io/legal/privacy-policy). |
 | Index of public legal documents | Kept and refreshed; contains official publications only. |
-| ArthurLegal desk history | On your device only, in the desk's own storage: questions, steps and answers for 90 days, the running research for 30 minutes (see Interactive views). Not sent to the service. |
+| Arthur desk history | On your device only, in the desk's own storage: questions, steps and answers for 90 days, the running research for 30 minutes (see Interactive views). Not sent to the service. |
 
 ## Who else receives data
 
