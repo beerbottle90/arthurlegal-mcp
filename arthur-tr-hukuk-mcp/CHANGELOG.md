@@ -2,6 +2,25 @@
 
 ## Yayımlanmamış
 
+### Spor hukuku kaynakları (T071)
+
+- `kurum_karari_ara` ve `kurum_karari_getir` üç TFF kurulunu kapsar: `tff_tahkim` (Tahkim Kurulu), `tff_pfdk`, `tff_afdk`.
+  Canlı ve dizinsiz: arama kurulun liste sayfasını (yalnız son toplantılar) bir kez okur, kişi, kulüp ya da esas
+  numarası toplantının kararları içinde `kurum_karari_getir(id, query)` ile aranır. Künye yayımlanan alanlardan:
+  toplantı tarihi ve sayısı, Tahkim'de esas ve karar numarası, disiplin kurullarında karar sırası. Her sonuçta
+  "devlet kaynağı değil, federasyon kurulu" niteliği, 5894 sayılı Kanun m. 5/3 ya da m. 6/6 kesinlik uyarısı ve
+  madde metni için `tr_mevzuat_madde_getir` çağrısı (`dayanak_cagrisi`).
+- `cas` (Spor Tahkim Mahkemesi) ve `fiba_bat` (FIBA Basketbol Tahkim Mahkemesi): yalnız sorulan karar canlı okunur.
+  Arama kurumun kendi liste sayfasını bir kez okur, getir yalnız o kararın PDF'ini; dizin ve toplu tarama yok,
+  kullanıcının verdiği adres yalnız kurumun kendi PDF yolunda okunur. Metin özgün dilde.
+- Yalnız bağlantı (istek yok, karar okunmaz): `fifa`, `uefa`, `isvicre_federal` (OpenCaseLaw.ch ve Fedlex bağlayıcı
+  önerisi, ChatGPT notuyla), `tff_uck`, `tff_etik`, `tff_kulup_lisans`, `tff_doping`, `gsb_tahkim`, `wada`, `tdmk`.
+  Cevap resmî sayfayı ve kararın neden okunmadığını verir; `results` taşımaz, "karar yok" diye okunamaz.
+- Bütün uyarılar üç dilde (`uyarilar`, `uyari`, `uyari_diller`). Kanca sınırı `sinir.py`'de: tff.org 500, tas-cas.org
+  200, fiba.basketball 200 günlük; en az 2 sn, tek istek. `Source` iki alan kazandı: `nitelik` ve `baglanti`
+  (yalnız bağlantı); bir modül birden çok kaynağı `SOURCES` ile verebilir. Kurum sayısı 24 (karar veren) ve 10
+  yalnız bağlantı. Doğruluk testine 16 kalem (`kurum_karari_getir` kalemi de ölçülür).
+
 ### Kaynak sırası, güncellik denetimi ve kaynak sınırı (T063)
 
 - Her dış kaynağa ana bilgisayar başına, işlem genelinde sınır (`sinir.py`, `net.Http` içinde): istekler arası en

@@ -67,6 +67,14 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
     "sayistay.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Sayıştay kararları; canlı, düşük hacim."},
     "barobirlik.org.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TBB disiplin kararları; canlı, düşük hacim."},
     "tihek.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TİHEK kararları; canlı, düşük hacim."},
+    # Spor hukuku (T071): yalnız sorulan karar canlı okunur; dizin, toplu tarama ve geriye dönük tarama yok.
+    "tff.org": {"aralik_s": 2.0, "gunluk": 500,
+                "gerekce": "TFF Tahkim Kurulu, PFDK, AFDK kararları; canlı, dizinsiz, soru başına bir iki istek."},
+    "tas-cas.org": {"aralik_s": 2.0, "gunluk": 200,
+                    "gerekce": "CAS kararları; liste sayfası ve sorulan kararın PDF'i, soru başına en çok iki istek."},
+    "fiba.basketball": {"aralik_s": 2.0, "gunluk": 200,
+                        "gerekce": "FIBA BAT kararları; about ve assets alt alanları aynı sınırı paylaşır, soru başına "
+                                   "en çok iki istek."},
 }
 
 
