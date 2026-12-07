@@ -355,6 +355,26 @@ Addresses a user gives are read only on the source's own host and listed paths (
 port 443, no user info, no `..`). Accuracy items: `kurum-tff-*`, `kurum-cas-*`, `kurum-fiba-bat-getir` and one
 `kurum-*-yalniz-baglanti` item per link only source.
 
+## Switzerland and United States (T090, 2026-12-07)
+
+Two backends of their own next to this one, in the hosted endpoint under `ch_` and `us_`: `ch-fedlex-mcp/` and
+`us-federal-mcp/`. Both are live, keep no index, ask for no key or account, and pass every request through this
+folder's `sinir.py` with their own host values (a table in each client, `fedlex.SINIRLAR` and `usfed.SINIRLAR`; the
+machine share is applied as above). Neither reads the text of a norm: the text sits behind paths that robots.txt
+closes or behind an access page, so the answer gives the citation built from the source's own fields and the
+permanent official link. Live smoke test and recorded fixtures on 2026-12-07 (`duman.py` in each folder); three
+items in the accuracy test (`arama_kalemleri.json`, field `arka_uc`).
+
+| key | Publisher | Upstream | Method | Interval | Daily cap | Not read (robots.txt or access page) | Citation shape |
+|---|---|---|---|---|---|---|---|
+| `ch` | Swiss Federal Chancellery (Fedlex) | `fedlex.data.admin.ch/sparqlendpoint` | SPARQL POST, JSON results | 2 s | 500 | `/filestore/` (the act files) | `SR 220, Bundesgesetz vom 30. März 1911 … (OR), https://fedlex.data.admin.ch/eli/cc/27/317_321_377` |
+| `us` Federal Register | Office of the Federal Register | `www.federalregister.gov/api/v1/documents.json`, `/documents/<number>.json` | JSON GET, named fields only | 2 s | 500 | the full text pages (access page) | `Regulations Implementing the Privacy Act, 91 FR 75462 (2026-11-23), document 2026-23762` |
+| `us` eCFR | Office of the Federal Register and GPO | `www.ecfr.gov/api/search/v1/results`, `/api/versioner/v1/versions/title-<n>.json` | JSON GET | 2 s | 500 | `/api/versioner/v1/full/`, `/api/renderer/v1/content/`, `/on/`, `/compare/`, `/search` | `12 CFR 1026.1` with `https://www.ecfr.gov/current/title-12/section-1026.1` |
+
+Not included, and why: Swiss Federal Supreme Court decisions (`bger.ch`: reuse terms not confirmed, the home page
+sits behind a firewall page), the United States Code through govinfo and bills through Congress.gov (both ask for an
+api.data.gov key; no key is opened for Arthur), CourtListener (a third party service with its own account).
+
 ## Removed on 2026-09-06 (official endpoint does not answer reliably)
 
 | Kurum | What happened | Evidence |

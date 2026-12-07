@@ -21,6 +21,13 @@ Yalnız standart kütüphane; istemci duman_testi.Istemci. Bedesten hız sınır
 ``"yerel_indeks": true`` taşıyan kalem yerel indeksi olan bir uçta ölçülür (Reklam Kurulu gibi canlı araması
 olmayan kurumlar); CI'da açılan arka ucun indeksi boştur, bu kalemler ``--yerel-indeks`` verilmedikçe koşmaz.
 Günlük koşu: .github/workflows/arama-dogrulugu.yml. Dağıtım kapısı: .github/workflows/fly-dagitim.yml.
+
+``"arka_uc"`` kalemin hangi arka uçta ölçüldüğünü söyler (ağ geçidindeki önekiyle: ``ch`` İsviçre, ``us`` ABD);
+alan yoksa ``tr``. Varsayılan koşu yalnız TR kalemlerini seçer; öteki arka uç kendi ucunda ``--arka-uc`` ile
+koşar (T090). Ağ geçidinde ``--gecit --arka-uc hepsi`` her kalemin aracına kendi arka ucunun önekini koyar:
+
+  python arama_dogrulugu.py --url http://127.0.0.1:8072/mcp --arka-uc ch       # ch-fedlex-mcp tek başına
+  python arama_dogrulugu.py --url https://…/mcp --gecit --arka-uc hepsi        # ağ geçidi, bütün kalemler
 """
 
 from __future__ import annotations
@@ -116,10 +123,17 @@ def _yanit_metni(kalem: Dict[str, Any], sonuc: Dict[str, Any], satir: Dict[str, 
     return satir
 
 
+def kalem_arka_ucu(kalem: Dict[str, Any]) -> str:
+    """Kalemin arka ucu, ağ geçidindeki önekiyle (tr, ch, us); alan yoksa tr."""
+    return str(kalem.get("arka_uc") or "tr")
+
+
 def secilenler(kalemler: List[Dict[str, Any]], adlar: Optional[List[str]] = None,
-                yerel_indeks: bool = False) -> List[Dict[str, Any]]:
-    """Koşacak kalemler: adı verilmişse yalnız onlar; yerel indeks isteyen kalem yalnız ``yerel_indeks`` ile."""
-    return [k for k in kalemler if (not adlar or k["id"] in adlar) and (yerel_indeks or not k.get("yerel_indeks"))]
+                yerel_indeks: bool = False, arka_uc: str = "tr") -> List[Dict[str, Any]]:
+    """Koşacak kalemler: adı verilmişse yalnız onlar; yerel indeks isteyen kalem yalnız ``yerel_indeks`` ile;
+    yalnız ``arka_uc`` arka ucunun kalemleri (``hepsi``: ağ geçidinde bütün arka uçlar)."""
+    return [k for k in kalemler if (not adlar or k["id"] in adlar) and (yerel_indeks or not k.get("yerel_indeks"))
+            and (arka_uc == "hepsi" or kalem_arka_ucu(k) == arka_uc)]
 
 
 def kalem_calistir(istemci: Istemci, kalem: Dict[str, Any]) -> Dict[str, Any]:
@@ -164,6 +178,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Arama doğruluk testi")
     p.add_argument("--url", default="http://127.0.0.1:8000/mcp", help="MCP ucu (…/mcp)")
     p.add_argument("--onek", default="", help="araç adı öneki; ağ geçidinde tr_")
+    p.add_argument("--arka-uc", default="tr", help="yalnız bu arka ucun kalemleri: tr (varsayılan), ch, us ya da hepsi")
+    p.add_argument("--gecit", action="store_true",
+                   help="uç ağ geçidi: her kalemin aracına kendi arka ucunun öneki konur (tr_, ch_, us_); --onek yok sayılır")
     p.add_argument("--kalemler", default=KALEMLER)
     p.add_argument("--kalem", action="append", help="yalnız bu kalem(ler)")
     p.add_argument("--json", help="sonucu bu dosyaya yaz")
@@ -182,9 +199,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     istemci = Istemci(a.url, a.onek)
     satirlar: List[Dict[str, Any]] = []
-    for kalem in secilenler(list(kalemler.values()), a.kalem, a.yerel_indeks):
+    for kalem in secilenler(list(kalemler.values()), a.kalem, a.yerel_indeks, a.arka_uc):
         if satirlar and a.bekleme:
             time.sleep(a.bekleme)
+        istemci.onek = kalem_arka_ucu(kalem) + "_" if a.gecit else a.onek
         s = kalem_calistir(istemci, kalem)
         satirlar.append(s)
         siralar = ",".join(str(x["sira"] or "-") for x in s.get("siralar", []))
