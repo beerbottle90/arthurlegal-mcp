@@ -79,6 +79,13 @@ LISTE_58 = _duz([_satir("/Mevzuat/DokumanGetir/1357", "Bankalarca Kamuya Açıkl
                         "ve Genel Gerekçe")])
 LISTE_63 = _duz([_satir("/Mevzuat/DokumanGetir/1354", "2015/1 sayılı Genelge"),
                  _satir("/Mevzuat/DokumanGetir/1311", "Faiz Oranın Riskinin Yönetimine İlişkin Rehber"),
+                 # RG'de yayımlanan türden üç norm, BDDK'nın kendi PDF'iyle (QA r1 B1).
+                 _satir("/Mevzuat/DokumanGetir/1323", "Faizsiz Bankacılık İlke ve Standartlarına Uyuma İlişkin "
+                        "Tebliğ"),
+                 _satir("/Mevzuat/DokumanGetir/1310", "Bankacılık Hesaplarından Kaynaklanan Faiz Oranı Riskinin "
+                        "Standart Şok Y&#246;ntemiyle &#214;l&#231;&#252;lmesine ve Değerlendirilmesine İlişkin "
+                        "Y&#246;netmelik"),
+                 _satir("/Mevzuat/DokumanGetir/1230", "4389 sayılı Bankalar Kanunu"),
                  _satir("https://www.resmigazete.gov.tr/eskiler/2006/11/20061101-13.htm",
                         "Bankaların Kredi İşlemlerine İlişkin Y&#246;netmelik", "webLink")])
 LISTE_56 = ('<ul><li><a href="/Mevzuat/DokumanGetir/1353">(19.11.2026-11605) Kredi Kartı Asgari Ödeme Tutarının '
@@ -142,7 +149,9 @@ class _Temel(unittest.TestCase):
     def setUp(self):
         for liste in bddk._LISTELER.values():
             liste.temizle()
+        bddk._METINLER.temizle()
         self.addCleanup(lambda: [liste.temizle() for liste in bddk._LISTELER.values()])
+        self.addCleanup(bddk._METINLER.temizle)
         eski_http, eski_pdf = bddk._http, bddk.pdf_to_text
         self.addCleanup(setattr, bddk, "_http", eski_http)
         self.addCleanup(setattr, bddk, "pdf_to_text", eski_pdf)
@@ -191,6 +200,18 @@ class ListeAyristirma(_Temel):
         taslak = bddk.satirlar(LISTE_58, 58)[0]
         self.assertEqual(taslak["durum"], "taslak")
         self.assertNotIn("kademe", taslak)
+
+    def test_rg_turundeki_mulga_norm_u1_almaz(self):
+        # QA r1 B1: RG'de yayımlanan tebliğ, yönetmelik ve kanun "RG'de yayımlanmamıştır" diye dönmez.
+        mulga = {s["id"]: s for s in bddk.satirlar(LISTE_63, 63) if s["id"]}
+        for did, asil, kademe in (("1323", "teblig", "adsız düzenleyici işlem"), ("1310", "yonetmelik", "yönetmelik"),
+                                  ("1230", "kanun", "kanun")):
+            s = mulga[did]
+            self.assertEqual((s["asil_tur"], s["kademe"], s["durum"]), (asil, kademe, "mülga"), did)
+            self.assertNotIn("rg_yayimi", s, did)
+            self.assertTrue(s["rg_kopyasi"], did)
+        self.assertIs(mulga["1311"]["rg_yayimi"], False)       # rehber RG'de yayımlanmaz
+        self.assertIs(mulga["1354"]["rg_yayimi"], False)       # genelge de
 
     def test_asiri_buyuk_liste_yapi_degisti(self):
         eski = bddk.LISTE_EN_COK
@@ -310,6 +331,48 @@ class Getir(_Temel):
         self.assertIn("yürürlükte değildir", out["uyari"])
         self.assertEqual(out["kunye_alanlari"]["yazi_tarihi"], "02.02.2015")
 
+    def test_mulga_rg_normu_aramada_ve_getirmede_u6(self):
+        ara = bddk.search({"tur": "mulga", "query": "Faizsiz Bankacılık"})
+        self.assertEqual(ara["results"][0]["id"], "1323")
+        kodlar = [u["kod"] for u in ara["uyarilar"]]
+        self.assertNotIn("U1", kodlar)
+        self.assertEqual(kodlar, ["U3", "U6"])
+        self.assertNotIn("yayımlanmamıştır", ara["uyari"])
+        for did in ("1323", "1310", "1230"):
+            out = bddk.get({"id": did})
+            kodlar = [u["kod"] for u in out["uyarilar"]]
+            self.assertNotIn("U1", kodlar, did)
+            self.assertEqual(kodlar, ["U3", "U6"], did)
+            self.assertNotIn("rg_yayimi", out, did)
+            u6 = out["uyarilar"][-1]
+            self.assertIn("mevzuat.gov.tr", u6["tr"])
+            self.assertIn("Rəsmi Qəzetdə dərc edilən", u6["az"])
+            self.assertIn("Official Gazette", u6["en"])
+
+    def test_genelge_yeni_surecte_de_u1(self):
+        # QA r1 B2: liste önbelleği boşken (Fly'da öteki makine) genelge getirmesi U1 verir.
+        out = bddk.get({"id": "1296"})
+        self.assertNotIn("Liste/50", " ".join(self.http.cagrilar))
+        self.assertEqual(out["tur_kaynagi"], "metin (belgenin BDDK listesindeki yeri bu süreçte okunmadı)")
+        self.assertEqual((out["tur"], out["kademe"], out["rg_yayimi"]), ("genelge", "adsız düzenleyici işlem", False))
+        self.assertEqual([u["kod"] for u in out["uyarilar"]], ["U1"])
+        self.assertIn("Resmî Gazete'de yayımlanmamıştır", out["uyari"])
+
+    def test_belge_metni_bellekte_tekrar_indirilmez(self):
+        # PM G3: aynı belgenin sonraki sayfası BDDK'ya yeniden gitmez; en çok 4 belge, 30 dakika, diske yazılmaz.
+        bddk.get({"id": "1043", "page": 1, "page_chars": 100})
+        ilk = list(self.http.cagrilar)
+        ikinci = bddk.get({"id": "1043", "page": 2, "page_chars": 100})
+        self.assertEqual(self.http.cagrilar, ilk)
+        self.assertEqual(ilk.count("/Mevzuat/DokumanGetir/1043"), 1)
+        self.assertEqual(ikinci["id"], "1043")
+        self.assertEqual((bddk._METINLER.sure, bddk._METINLER.en_cok), (30 * 60, 4))
+        for did in ("1296", "1291", "1354", "1353"):
+            bddk.get({"id": did})
+        self.assertIsNone(bddk._METINLER.al("1043"))           # beşinci belge en eskisini düşürür
+        bddk._METINLER._d["1296"] = (bddk._METINLER._d["1296"][0] - 31 * 60,) + bddk._METINLER._d["1296"][1:]
+        self.assertIsNone(bddk._METINLER.al("1296"))           # 30 dakika geçince yeniden okunur
+
     def test_taslak(self):
         out = bddk.get({"id": "1357"})
         self.assertEqual((out["tur"], out["durum"]), ("taslak", "taslak"))
@@ -364,6 +427,9 @@ class Sinirlar(unittest.TestCase):
         satir = sinir.SINIRLAR["bddk.org.tr"]
         self.assertGreaterEqual(satir["aralik_s"], 2.0)
         self.assertLessEqual(satir["gunluk"], 1000)
+        # PM G1: liste sayfası 2 MB (en büyük gerçek sayfa 645 KB), belge 16 MB.
+        self.assertLessEqual(bddk.LISTE_EN_COK, 2 * 1024 * 1024)
+        self.assertLessEqual(bddk.PDF_EN_COK, 16 * 1024 * 1024)
 
     def test_yeni_turler_dizine_girmez(self):
         class Dizin:

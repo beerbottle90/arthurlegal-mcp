@@ -250,7 +250,7 @@
       "beklenen": [{"id": "1296"}],
       "yanit_icerir": {"uyari": "Resmî Gazete'de yayımlanmamıştır"},
       "kaynak": "T085 (A104): RG'de yayımlanmayan BDDK genelgesi, BDDK'nın kendi listesinden (Liste/50, Genelgeler bölümü). Beklenen kayıt 2025/1 sayılı Genelge (Bankacılık Hesaplarından Kaynaklanan Faiz Oranı Riskinin Standart Yaklaşımla Ölçülmesi), DokumanGetir/1296; metin 06.12.2026'da PDF'ten okundu: 'GENELGE (2025/1)', 29/05/2025 tarihli ve 11216 sayılı Kurul Kararı ile onaylanan, son değişiklik 20/8/2026 ve 11559. Yanıt RG'de yayımlanmadığını söylemeli (U1).",
-      "olcum": "2026-12-07 03:33: sıra 1 (1 sonuç), U1 yanıtta; bu bilgisayardan 4 liste isteği, 2 sn arayla, 6,6 sn."
+      "olcum": "2026-12-07 05:11 (build r2): sıra 1 (1 sonuç), U1 yanıtta; bu bilgisayardan 4 liste isteği, 2 sn arayla, 6,6 sn. Yeni süreçte doğrudan getirmede de U1 (B2)."
     },
     {
       "id": "kurum-bddk-mulga-rehber",
@@ -261,7 +261,7 @@
       "beklenen": [{"id": "1311", "durum": "mülga"}],
       "yanit_icerir": {"uyari": "yürürlükte değildir"},
       "kaynak": "T085 (A104): mülga belge yürürlükte gibi gösterilmez. 1311 BDDK'nın Mülga Düzenlemeler listesinde (Liste/63) 'Faiz Oranın Riskinin Yönetimine İlişkin Rehber' adıyla duruyor (sorgu BDDK'nın kendi yazımıyla); onu kaldıran rehber 1291 (17 Nisan 2025, 11197; m. 71: 31/03/2016 tarihli ve 6827 sayılı Kurul Kararı ile yürürlüğe konulan rehber yürürlükten kaldırılmıştır), metin 06.12.2026'da okundu. Yanıt durum mülga ve U3 taşımalı.",
-      "olcum": "2026-12-07 03:33: sıra 1 (1 sonuç), durum mülga, U3 yanıtta; bu bilgisayardan 1 liste isteği, 2,2 sn."
+      "olcum": "2026-12-07 05:11 (build r2): sıra 1 (1 sonuç), durum mülga, U3 yanıtta; bu bilgisayardan 1 liste isteği, 2,1 sn."
     },
     {
       "id": "guncellik-2942-aym-islenmemis",
