@@ -45,8 +45,15 @@ def _norm(deger: Any) -> str:
     return " ".join(metin.split())
 
 
-def _liste(sonuc: Dict[str, Any]) -> Optional[List[Dict[str, Any]]]:
-    for anahtar in ("results", "items"):
+def _liste(sonuc: Dict[str, Any], yol: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
+    """Sonuç listesi: kalem ``liste`` verdiyse o alan (noktalı yol, ör. ``taranan.aym.metinde_anilan``), yoksa
+    results, items ya da adaylar (tr_mevzuat_guncellik)."""
+    if yol:
+        deger: Any = sonuc
+        for parca in yol.split("."):
+            deger = deger.get(parca) if isinstance(deger, dict) else None
+        return [s for s in deger if isinstance(s, dict)] if isinstance(deger, list) else None
+    for anahtar in ("results", "items", "adaylar"):
         liste = sonuc.get(anahtar)
         if isinstance(liste, list):
             return [s for s in liste if isinstance(s, dict)]
@@ -67,11 +74,18 @@ def degerlendir(kalem: Dict[str, Any], sonuc: Dict[str, Any]) -> Dict[str, Any]:
             sinif = "ERISIM"
         satir.update(sinif=sinif, ayrinti=hata[:300])
         return satir
-    liste = _liste(sonuc)
+    liste = _liste(sonuc, kalem.get("liste"))
     if liste is None:
-        satir.update(sinif="HATA", ayrinti="yanıtta results/items listesi yok")
+        satir.update(sinif="HATA", ayrinti="yanıtta %s listesi yok" % (kalem.get("liste") or "results/items/adaylar"))
         return satir
     ilk_n = int(kalem.get("ilk_n", 10))
+    if kalem.get("bos_liste"):
+        # Bulunamadı kalemi: liste boş beklenir, ölçülen şey yanıtın yönlendirmesidir (T063 r2).
+        if liste:
+            satir.update(sinif="KALDI", donen=len(liste), ayrinti="boş liste beklenirken %d sonuç" % len(liste))
+            return satir
+        satir.update(sinif="GECTI", donen=0)
+        return _yanit_metni(kalem, sonuc, satir)
     en_az = int(kalem.get("en_az", 1))
     siralar = []
     for beklenen in kalem["beklenen"]:
@@ -84,11 +98,21 @@ def degerlendir(kalem: Dict[str, Any], sonuc: Dict[str, Any]) -> Dict[str, Any]:
         satir["ayrinti"] = "%d/%d beklenen kayıt ilk %d sonuçta (en az %d gerekiyordu)" % (
             bulunan, len(siralar), ilk_n, en_az)
         return satir
+    return _yanit_metni(kalem, sonuc, satir)
+
+
+def _yanit_metni(kalem: Dict[str, Any], sonuc: Dict[str, Any], satir: Dict[str, Any]) -> Dict[str, Any]:
     # İsteğe bağlı: yanıtın üst düzey alanlarında bulunması gereken metin (ör. yanıltıcı sonuçta uyarı notu).
     eksik = [alan for alan, parca in (kalem.get("yanit_icerir") or {}).items()
              if _norm(parca) not in _norm(sonuc.get(alan))]
     if eksik:
         satir.update(sinif="KALDI", ayrinti="yanıtta beklenen alan ya da metin yok: %s" % ", ".join(eksik))
+        return satir
+    # İsteğe bağlı: bulunmaması gereken metin (ör. ölü adrese yönlendirme).
+    fazla = [alan for alan, parca in (kalem.get("yanit_icermez") or {}).items()
+             if _norm(parca) in _norm(sonuc.get(alan))]
+    if fazla:
+        satir.update(sinif="KALDI", ayrinti="yanıtta olmaması gereken metin var: %s" % ", ".join(fazla))
     return satir
 
 

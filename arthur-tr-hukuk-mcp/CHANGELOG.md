@@ -2,6 +2,44 @@
 
 ## Yayımlanmamış
 
+### Kaynak sırası, güncellik denetimi ve kaynak sınırı (T063)
+
+- Her dış kaynağa ana bilgisayar başına, işlem genelinde sınır (`sinir.py`, `net.Http` içinde): istekler arası en
+  az 2 sn (Bedesten 3,5 sn), aynı anda tek istek, günlük üst sınır, 429 ve 503'te Retry-After (Retry-After taşıyan
+  503 yeniden denenmez), art arda 3 hatada 5 dk durma. Zamanlanmış taramalar da aynı sınırdan geçer. Sınır dolunca
+  `error_code: UPSTREAM_RATE_LIMIT`, `retry_after_s` ve UYARI satırı (`mcpcore.sinir_esitle`). Yerel adresler
+  sınırsız. Denetim tablosu `docs/SOURCES.md`.
+- `mevzuat_getir` ve `mevzuat_madde_getir`: `last_applied_change` (metne işlenmiş son değişiklik, metnin sonundaki
+  değişiklik tablosundan, ek istek yok; tablo yoksa "okunamadı"). Madde getirmede tam metin bu çağrıda yoksa alan
+  "okunamadı" der. Son değişiklik 180 günden yakınsa `guncellik_onerisi`.
+- Yeni araç `mevzuat_guncellik` (`tr_mevzuat_guncellik`, `/mcp` ve `/openai/mcp`; `sources/mevzuat_guncellik.py`): Bedesten'de kanunu numarasıyla
+  anan yeni kayıtlar (RG sayısıyla sıralı; yalnız anan kayıt `yalniz_anan`), AYM norm denetimi kararları (tırnaklı
+  arama, bütün sayfalar, konu tam metin; hüküm bölümünden iptal ya da ret; ertelenmiş iptalin tarihi RG tarihinden
+  hesaplanır), Bedesten'in kapsam sınırından sonraki RG fihristi (asıl ve mükerrer, kısa zaman aşımı, art arda 2
+  okunamayan günde durur, `devam`). Aday RG künyesi, bağlantı ve "metne henüz işlenmemiş olabilir" notu taşır.
+- `mevzuat_ara` boş dönerse `sonraki_adim`: Resmî Gazete; teyit için https://www.mevzuat.gov.tr/ bağlantısı.
+  `uyari` TR UYARI satırıdır, `uyari_diller` aynı uyarıyı TR, AZ ve EN verir. `mevzuat_guncellik` kanunu
+  bulamazsa aynı yönlendirmeyi verir. KAYSİS adımı yok (A98): kaysis.gov.tr 06.12.2026 gündüz yoklamasında
+  Türkiye'den bütün adresleri mevzuat içermeyen detsis.gov.tr'ye yönleniyor, yurt dışından zaman aşımı; kanca
+  kurulmadı, yerine ikincil kaynak ayrı görevde aranıyor. Doğruluk testine kalem: bulunamadı yanıtı KAYSİS'e
+  yönlendirmez (`bos_liste`, `yanit_icermez`; doğruluk betiği bu iki alanı okur).
+- `kaynak_yoklama.py` ve `kaynak-yoklama.yml`: yeni kaynağa kanca atmadan önce robots, giriş, CAPTCHA ve WAF
+  yoklaması (GitHub makinesinden).
+- Rehber ve sunucu talimatı: okuma sırası (Bedesten, yoksa RG, teyit için mevzuat.gov.tr), çelişki sırası (RG,
+  sonra Bedesten) ve güncellik denetiminin ne zaman çağrılacağı. Doğruluk testine iki kalem (2942: metne işlenmemiş AYM
+  iptali aday; 2004: metne işlenmiş iptal aday değil); doğruluk betiği `adaylar` listesini ve `liste` alanıyla
+  noktalı yolu okur.
+- Zamanlanmış tarama (`ek_tarama.py`): taramadaki her kaynak art arda 3 hatada (5xx, 429, bağlantı yok) durur ve
+  UYARI satırını hataya yazar; kaynak başına 900 sn, plan için 100 dk bütçe; her kaynak için başlangıç ve bitiş
+  satırı (süre, istek sayısı). İBK taraması geri geldi (son 14 RG günü); `ibk.crawl` art arda 3 okunamayan günde
+  kendisi de durur, zaman aşımı 90 sn yerine 45 sn.
+- r3: tablodaki sınır bütün sunucunun toplamıdır; birden çok makinede her işlem payını alır (aralık makine
+  sayısıyla çarpılır, günlük sınır bölünür; `sinir.makine_sayisi`, `KAYNAK_MAKINE_SAYISI`, yoksa
+  `TKGM_MAKINE_SAYISI`, yoksa Fly'da 2). Bu bir sıkılaştırmadır. `net.Http`'de istek kurulumu da `try` içinde:
+  kurulamayan istek sınırı kilitli bırakmaz. Doğruluk testine kalem: Bedesten'de olmayan yönetmelik RG
+  taramasıyla bulunur (`rg-bedestende-olmayan-yonetmelik`). `docs/SOURCES.md` denetim tablosunda dalga 2
+  kaynakları (YSK, Etik Kurulu, HSK, AİHM çevirileri, TBMM, İBK) tek tek.
+
 ### 0.10.0: kurum kararları dalga 2 (T062)
 
 - `kurum_karari_ara`, `kurum_karari_getir` ve `kurum_listesi` altı yeni kaynağı kapsar (19 kurum):

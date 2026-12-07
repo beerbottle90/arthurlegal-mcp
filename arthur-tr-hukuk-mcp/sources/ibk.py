@@ -31,7 +31,9 @@ SON_GUNLER = 14
 PENCERE = 120
 
 _http = istemci(rg.BASE, ("www.resmigazete.gov.tr", "resmigazete.gov.tr"), accept="text/html,application/pdf,*/*",
-                timeout=90.0)
+                timeout=45.0)
+# T063 (A51, A65): art arda bu kadar okunamayan gün (zaman aşımı, 5xx, sınır) taramayı durdurur.
+ARDISIK_HATA = 3
 _KIMLIK = re.compile(r"^(?:ibk:)?(\d{8})-(\d{1,3})$")
 _DOSYA = re.compile(r"/eskiler/\d{4}/\d{2}/(\d{8})-(\d{1,3})\.(?:htm|html|pdf)$", re.I)
 
@@ -134,8 +136,9 @@ def crawl(index, days: Optional[Sequence[str]] = None, log=print, ocr: bool = Tr
     words, ``meta.metin = "taranmis_pdf"`` says the text is not there and where the page image is."""
     bugun = datetime.date.today()
     gunler = list(days) if days else [(bugun - datetime.timedelta(days=i)).isoformat() for i in range(SON_GUNLER)]
-    yeni = okunan = bos = 0
+    yeni = okunan = bos = ardisik = 0
     son_hata: Optional[HttpError] = None
+    durdu = ""
     for g in gunler:
         gun = datetime.date.fromisoformat(g)
         url = _gun_url(gun)
@@ -144,10 +147,18 @@ def crawl(index, days: Optional[Sequence[str]] = None, log=print, ocr: bool = Tr
         except HttpError as exc:
             if exc.status == 404:
                 bos += 1
+                ardisik = 0
                 continue
             son_hata = exc
+            ardisik += 1
             log("ibk: %s fihrist okunamadı: %s" % (g, exc))
+            if ardisik >= ARDISIK_HATA or exc.status == 429:
+                durdu = ("art arda %d gün okunamadı, tarama durdu (%s). UYARI: veri çekilemedi, teyidiniz gerekli: "
+                         "%s/" % (ardisik, g, rg.BASE))
+                log("ibk: " + durdu)
+                break
             continue
+        ardisik = 0
         okunan += 1
         for k in gun_kalemleri(html, url)["kalemler"]:
             if not k["id"]:
@@ -174,9 +185,12 @@ def crawl(index, days: Optional[Sequence[str]] = None, log=print, ocr: bool = Tr
                                    "karar_no": k.get("karar_no", ""), "rg_tarih": k["rg_tarih"],
                                    "rg_sayi": k["rg_sayi"]}})
             yeni += 1
-    if not okunan and son_hata is not None:
+    if not okunan and son_hata is not None and not durdu:
         raise son_hata
-    return {"indexed": yeni, "okunan_sayfa": okunan, "yayim_yok": bos, "gun": len(gunler)}
+    out = {"indexed": yeni, "okunan_sayfa": okunan, "yayim_yok": bos, "gun": len(gunler)}
+    if durdu:
+        out["durdu"] = durdu
+    return out
 
 
 GET_SCHEMA = {"type": "object", "properties": {

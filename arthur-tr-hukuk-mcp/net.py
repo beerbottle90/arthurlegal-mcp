@@ -33,6 +33,8 @@ import urllib.request
 import zlib
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
+import sinir
+
 __all__ = ["ACIK_UA", "Http", "HttpError", "TokenBucket", "UA", "chain_context", "decode", "qs"]
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -291,9 +293,21 @@ class Http:
             attempt += 1
             if self.bucket:
                 self.bucket.acquire()
-            req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
+            # T063: ana bilgisayar başına, işlem genelinde kaynak sınırı (sinir.py). Her deneme ayrı istek sayılır.
+            sinir_ = sinir.al(url)
+            if sinir_ is not None:
+                try:
+                    sinir_.gir()
+                except sinir.SinirDoldu as exc:
+                    raise HttpError(429, url, sinir.mesaj(urllib.parse.urlsplit(url).hostname or exc.host,
+                                                          exc.neden, exc.bekle_s).encode("utf-8"),
+                                    {"X-Kaynak-Siniri": "1", "Retry-After": "%.0f" % exc.bekle_s}) from None
+            durum_, ra_ = 0, None
             try:
+                # Request kurulumu da try içinde: geçersiz adres ya da başlık ValueError verirse finally sınırı bırakır.
+                req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
                 with self.opener.open(req, timeout=timeout or self.timeout) as resp:
+                    durum_ = resp.status
                     raw = resp.read(MAX_BYTES + 1)
                     if len(raw) > MAX_BYTES:
                         raise HttpError(0, url, b"response larger than HTTP_MAX_BYTES refused")
@@ -304,6 +318,7 @@ class Http:
             except urllib.error.HTTPError as exc:
                 raw = exc.read(64 * 1024) if hasattr(exc, "read") else b""
                 rh = {k: v for k, v in (exc.headers.items() if exc.headers else [])}
+                durum_, ra_ = exc.code, rh.get("Retry-After")
                 body = _inflate(raw, rh, url)
                 if exc.code == 429 and self.bucket:
                     try:
@@ -311,7 +326,8 @@ class Http:
                     except ValueError:
                         ra = 30.0
                     self.bucket.penalize(max(1.0, min(ra, 60.0)) + 0.5)
-                if exc.code in (502, 503, 504) and attempt <= retries:
+                # 503 ile Retry-After geldiyse sunucunun istediği bekleme beklenir: yeniden deneme yok.
+                if exc.code in (502, 503, 504) and attempt <= retries and not (exc.code == 503 and ra_):
                     time.sleep(1.5 * attempt)
                     continue
                 raise HttpError(exc.code, url, body, rh) from None
@@ -329,6 +345,9 @@ class Http:
                     time.sleep(1.5 * attempt)
                     continue
                 raise HttpError(0, url, str(exc).encode()) from None
+            finally:
+                if sinir_ is not None:
+                    sinir_.cik(durum_, ra_)
 
     # -- conveniences ----------------------------------------------------- #
     def get(self, path: str, params=None, headers=None, timeout=None) -> Tuple[bytes, Dict[str, str], str]:

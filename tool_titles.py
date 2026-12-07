@@ -45,6 +45,7 @@ TITLES: Dict[str, str] = {
     "tr_mevzuat_madde_getir": "Türkiye: get a statutory article with citation",
     "tr_mevzuat_gerekce": "Türkiye: get legislative rationale",
     "tr_mevzuat_icinde_ara": "Türkiye: search within one piece of legislation",
+    "tr_mevzuat_guncellik": "Türkiye: check legislation for changes not yet applied",
     "tr_resmi_gazete_fihrist": "Türkiye: Official Gazette daily index",
     "tr_resmi_gazete_getir": "Türkiye: get an Official Gazette document",
     "tr_resmi_gazete_ek_sayfa": "Türkiye: read one page of an Official Gazette annex",

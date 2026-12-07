@@ -112,7 +112,6 @@ class TaramaTest(unittest.TestCase):
                                                   "Dosya No: 2026/1294", "2026-10-08"), _onek="reklam_kurulu:374:")]),
         }
         self.kaynaklar.update({k: _Dalga2() for k in ("ysk", "etik_kurulu", "hsk", "aihm_ceviri", "ibk")})
-        # ibk sahtesi kasıtlı: planda olmadığı için çağrılmamalı (A65).
         self._eski = sources.load_all
         sources.load_all = lambda: self.kaynaklar           # crawl._backfill kaynağı buradan alır
         self.addCleanup(setattr, sources, "load_all", self._eski)
@@ -133,7 +132,8 @@ class TaramaTest(unittest.TestCase):
         self.assertEqual(p["reklam_kurulu"], {"limit": ek_tarama.REKLAM_BULTEN})
         for k, sinir in ek_tarama.DALGA2_SINIR.items():                    # T062: yalnız yeni, sınırlı
             self.assertEqual(p[k], {"limit": sinir})
-        self.assertNotIn("ibk", p)                                          # A65: İBK zamanlanmış taramada yok
+        self.assertEqual(len(p["ibk"]["days"]), ek_tarama.IBK_GUN)          # T063: İBK sınırlı haliyle geri
+        self.assertEqual(p["ibk"]["days"][0], "2026-11-13")
         self.assertEqual(dict(ek_tarama.plan(self.kayit, time.strptime("2027-01-03", "%Y-%m-%d")))["spk"],
                          {"years": [2026, 2027]})
 
@@ -163,8 +163,8 @@ class TaramaTest(unittest.TestCase):
         self.assertEqual(k["bddk"]["bilinen_atlandi"], 1)
         self.assertEqual(ozet["hata_sayisi"], 2)
         self.assertEqual(self.kaynaklar["ysk"].secenek["limit"], ek_tarama.DALGA2_SINIR["ysk"])
-        self.assertIsNone(self.kaynaklar["ibk"].secenek, "İBK zamanlanmış taramada çağrılmaz (A65)")
-        self.assertNotIn("ibk", k)
+        self.assertEqual(len(self.kaynaklar["ibk"].secenek["days"]), ek_tarama.IBK_GUN)
+        self.assertEqual(k["ibk"]["hatalar"], [])
         self.assertEqual(k["ysk"]["hatalar"], [], "yeni kayıt yok ama sayfa okundu: alarm değil")
         self.assertEqual(self.kaynaklar["rekabet"].secenek["max_pages"], 10)
         self.assertTrue(self.kaynaklar["epdk"].secenek["fetch_text"])

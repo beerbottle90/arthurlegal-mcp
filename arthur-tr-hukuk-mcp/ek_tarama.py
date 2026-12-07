@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import datetime
 import importlib.util
 import json
 import os
@@ -61,6 +62,15 @@ REKLAM_BULTEN = 20
 # İkinci dalga (T062) liste kaynakları: koşu başına indirilecek en çok belge. Belge başına bir istek (AİHM'de
 # karar sayfası ve PDF, iki istek), istekler arası en az 2 sn; ilk koşular geçmişi doldurur, sonra yalnız yeni.
 DALGA2_SINIR = {"ysk": 80, "etik_kurulu": 40, "hsk": 60, "aihm_ceviri": 100}
+# İBK dizini: koşu başına geriye bakılan Resmî Gazete günü (gün başına bir fihrist isteği, en az 2 sn ara).
+IBK_GUN = 14
+# T063 (A51, A65): taramadaki her kaynak art arda bu kadar hatada (5xx, 429, bağlantı yok) durur.
+ARDISIK_HATA = 3
+# Kaynak başına süre bütçesi: 06.12.2026 kuru taramasında (run 47587583771) en uzun kaynak EPDK 608 sn, YSK 388,
+# AİHM 402; bütçe bunun yaklaşık bir buçuk katı. Bütçeyi aşan kaynak durdurulur, sonraki koşu kaldığı yerden sürer.
+KAYNAK_BUTCE_S = 900.0
+# Bütün plan için bütçe: işin 150 dk sınırından önce, rapor ve yükleme payı kalacak biçimde.
+PLAN_BUTCE_S = 6000.0
 
 
 def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> List[tuple]:
@@ -93,9 +103,15 @@ def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> Lis
         ("aihm_ceviri", {"limit": DALGA2_SINIR["aihm_ceviri"]}),
         ("rekabet", {"pages": 10}),
         ("epdk", {"fetch_text": True}),
-        # İBK dizini (ibk.crawl) zamanlanmış taramada yok (A65): Resmî Gazete cevap vermeyince gün başına yaklaşık
-        # 3 dk bekliyordu ve 05.12 kuru koşusu 150 dk sınırında kesildi. Sınırlı haliyle açılışı T063'te.
+        # İBK: son IBK_GUN günün fihristi; istekler sinir.py'den (resmigazete.gov.tr için en az 2 sn), art arda
+        # 3 hatada ibk.crawl kendisi de durur.
+        ("ibk", {"days": _ibk_gunleri(bugun)}),
     ]
+
+
+def _ibk_gunleri(bugun: time.struct_time) -> List[str]:
+    gun = datetime.date(bugun.tm_year, bugun.tm_mon, bugun.tm_mday)
+    return [(gun - datetime.timedelta(days=i)).isoformat() for i in range(IBK_GUN)]
 
 
 # --------------------------------------------------------------------------- #
@@ -151,15 +167,37 @@ class _Sayan(crawl._Tagged):
         return var
 
 
-class _Kibar:
-    """Bütün kaynak istekleri: kurum başına sayılır, aynı sunucuya iki istek arasında en az ``aralik`` sn."""
+class KaynakDurdu(RuntimeError):
+    """Bir kaynağın taraması bu koşuda durdu (art arda hata ya da süre bütçesi). HttpError değildir: kaynak
+    modüllerinin "bu belge okunamadı, sonrakine geç" yakalaması onu yutup döngüyü sürdüremez."""
 
-    def __init__(self, aralik: float) -> None:
+
+class _Kibar:
+    """Bütün kaynak istekleri: kurum başına sayılır, aynı sunucuya iki istek arasında en az ``aralik`` sn.
+
+    T063: kaynak art arda ``ARDISIK_HATA`` hatada ya da ``butce_s`` dolunca durur; o kaynağa sonraki her istek
+    ağa çıkmadan ``KaynakDurdu`` ile döner."""
+
+    def __init__(self, aralik: float, butce_s: float = KAYNAK_BUTCE_S) -> None:
         self.aralik = aralik
+        self.butce_s = butce_s
         self.kurum = ""
+        self.bas = time.monotonic()
         self.istek: Dict[str, int] = collections.Counter()
+        self.ardisik: Dict[str, int] = collections.Counter()
+        self.durdu: Dict[str, str] = {}
         self._son: Dict[str, float] = {}
         self._asil = None
+
+    def basla(self, kurum: str) -> None:
+        self.kurum = kurum
+        self.bas = time.monotonic()
+
+    def _durdur(self, sunucu: str, neden: str) -> "KaynakDurdu":
+        mesaj = "%s taraması durdu: %s. UYARI: veri çekilemedi, teyidiniz gerekli: https://%s/" % (
+            self.kurum, neden, sunucu)
+        self.durdu.setdefault(self.kurum, mesaj)
+        return KaynakDurdu(self.durdu[self.kurum])
 
     def __enter__(self) -> "_Kibar":
         self._asil = asil = net.Http.request
@@ -167,12 +205,27 @@ class _Kibar:
 
         def request(http, method, path, *args, **kwargs):
             sunucu = urllib.parse.urlsplit(http._url(path)).hostname or ""
+            kurum = kibar.kurum
+            if kurum in kibar.durdu:
+                raise KaynakDurdu(kibar.durdu[kurum])
+            if time.monotonic() - kibar.bas > kibar.butce_s:
+                raise kibar._durdur(sunucu, "süre bütçesi %d sn doldu" % kibar.butce_s)
             bekle = kibar._son.get(sunucu, -1e9) + kibar.aralik - time.monotonic()
             if bekle > 0:
                 time.sleep(bekle)
             kibar._son[sunucu] = time.monotonic()
-            kibar.istek[kibar.kurum] += 1
-            return asil(http, method, path, *args, **kwargs)
+            kibar.istek[kurum] += 1
+            try:
+                yanit = asil(http, method, path, *args, **kwargs)
+            except net.HttpError as exc:
+                if exc.status in (0, 429) or exc.status >= 500:
+                    kibar.ardisik[kurum] += 1
+                    if kibar.ardisik[kurum] >= ARDISIK_HATA:
+                        raise kibar._durdur(sunucu, "art arda %d hata (son: HTTP %s)" % (
+                            kibar.ardisik[kurum], exc.status)) from exc
+                raise
+            kibar.ardisik[kurum] = 0
+            return yanit
 
         net.Http.request = request
         return self
@@ -192,7 +245,8 @@ def _gunluk(kurum: str, hatalar: List[str]) -> Callable[[str], None]:
 
 
 def tara(veri: str, cikti: str, kuru: bool = False, tarih: Optional[str] = None, aralik: float = 1.0,
-         kaynaklar: Optional[Dict[str, Any]] = None, rekabet_aday: int = REKABET_ADAY) -> Dict[str, Any]:
+         kaynaklar: Optional[Dict[str, Any]] = None, rekabet_aday: int = REKABET_ADAY,
+         kaynak_butce_s: float = KAYNAK_BUTCE_S, plan_butce_s: float = PLAN_BUTCE_S) -> Dict[str, Any]:
     t0 = time.time()
     tarih = tarih or time.strftime("%Y-%m-%d", time.gmtime())
     ek_klasoru = os.path.join(veri, AD, "ek")
@@ -211,14 +265,21 @@ def tara(veri: str, cikti: str, kuru: bool = False, tarih: Optional[str] = None,
         once.close()
 
         kurumlar: Dict[str, Dict[str, Any]] = {}
-        with _Kibar(aralik) as kibar:
+        with _Kibar(aralik, butce_s=kaynak_butce_s) as kibar:
             for kurum, secenek in plan(kayit):
-                kibar.kurum = kurum
+                kibar.basla(kurum)
                 hatalar: List[str] = []
                 t1 = time.time()
                 src = kaynaklar.get(kurum)
                 sonuc: Dict[str, Any] = {}
                 atlanan = 0
+                if time.time() - t0 > plan_butce_s:
+                    hatalar.append("atlandı: plan bütçesi %d sn doldu; sonraki koşuda taranır" % plan_butce_s)
+                    kurumlar[kurum] = {"yeni": 0, "bilinen_atlandi": 0, "istek": 0, "sure_sn": 0.0,
+                                       "hatalar": hatalar, "durdu": "plan bütçesi"}
+                    sys.stderr.write("ek_tarama: %s atlandı (plan bütçesi)\n" % kurum)
+                    continue
+                sys.stderr.write("ek_tarama: %s başladı\n" % kurum)
                 if src is None or not getattr(src, "crawlable", True):
                     hatalar.append("kaynak yüklenemedi: %s" % sources.failed().get(kurum, "?"))
                 else:
@@ -226,16 +287,28 @@ def tara(veri: str, cikti: str, kuru: bool = False, tarih: Optional[str] = None,
                         sonuc, tagged = crawl.tara_kurum(idx, kurum, src, log=_gunluk(kurum, hatalar),
                                                          tagged=_Sayan(idx, kurum, only_new=True), **secenek)
                         atlanan = tagged.skipped
+                    except KaynakDurdu:
+                        pass                                   # gerekçe kibar.durdu'da, aşağıda yazılır
                     except Exception as exc:  # noqa: BLE001 - bir kurum ötekileri durdurmasın
                         hatalar.append("tarama düştü: %s: %s" % (type(exc).__name__, str(exc)[:200]))
                     idx.db.commit()
+                    if kurum in kibar.durdu:
+                        hatalar.append(kibar.durdu[kurum])
+                    elif (sonuc or {}).get("durdu"):           # kaynak kendisi durdu (ibk.crawl)
+                        hatalar.append("%s taraması durdu: %s" % (kurum, sonuc["durdu"]))
                     if (not hatalar and not (sonuc or {}).get("indexed") and not atlanan
                             and not (sonuc or {}).get("okunan_sayfa")):
                         hatalar.append("kaynak hiç kayıt döndürmedi (erişim engeli ya da sayfa yapısı değişti?)")
                 kurumlar[kurum] = {"yeni": 0, "bilinen_atlandi": atlanan, "istek": 0,
                                    "sure_sn": round(time.time() - t1, 1), "hatalar": hatalar}
+                if kurum in kibar.durdu:
+                    kurumlar[kurum]["durdu"] = kibar.durdu[kurum]
+                sys.stderr.write("ek_tarama: %s bitti: %.1f sn, %d istek%s\n" % (
+                    kurum, time.time() - t1, kibar.istek.get(kurum, 0), ", DURDU" if kurum in kibar.durdu else ""))
 
-            kibar.kurum = "rekabet"
+            kibar.basla("rekabet")
+            kibar.durdu.pop("rekabet", None)
+            kibar.ardisik["rekabet"] = 0
             hatalar = kurumlar["rekabet"]["hatalar"]
             t1 = time.time()
             try:
