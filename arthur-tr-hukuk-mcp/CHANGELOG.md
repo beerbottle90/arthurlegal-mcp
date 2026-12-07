@@ -77,6 +77,34 @@
   `entity.addresses.city`; TR sorgusunda şehir Türkçe büyük harfle gider (GLEIF İ ile I'yı ayırır: 07.12.2026'da
   `İSTANBUL` 6.782, `ISTANBUL` 760 kayıt).
 
+### Yabancı resmî kaynaklar canlı (T088)
+
+- Ağ geçidine beş arka uç, on araç; hepsi resmî kaynağı soru gelince canlı okur, indeks ve toplu indirme yok:
+  `it_search_acts`, `it_get_article` (İtalya, Normattiva API Open Data, CC BY 4.0); `echr_search`,
+  `echr_get_document` (AİHM, HUDOC); `cz_get_act` (Çekya, e-Sbírka SPARQL), `cz_court_decisions_by_date`,
+  `cz_get_court_decision` (rozhodnuti.justice.cz açık verisi); `kz_get_document` (Kazakistan, Adilet, yalnız devlet
+  kayıt numarasıyla); `il_search_laws`, `il_get_law` (İsrail, Knesset OData, yasa künyesi). `/mcp`, `/openai/mcp` ve
+  `/directory/mcp` aynı.
+- Ortak istemci `canli_kaynak.py` (asıl kopya `it-normattiva-mcp`'de, ötekiler bayt bayt aynı): her istek `sinir.py`
+  sınır katmanından geçer (en az 2 sn, tek istek, günlük üst sınır, Retry-After, art arda 3 hatada durma), yalnız
+  https ve izinli ana bilgisayar, yönlendirme hiç izlenmez, 8 MB ve 30 sn sınırı, yeniden deneme yok, 15 dk
+  önbellek (beş arka uçta toplam 32 MB, 1 MB üstü yanıt saklanmaz). Kaynak okunamazsa UYARI satırı üç dilde
+  (TR, AZ, EN) ve resmî sayfanın bağlantısıyla.
+- Güvenlik incelemesi (07.12.2026): önbellek bayt sınırı, yönlendirme reddi, bozuk HTML'de doğrusal tarama
+  (`canli_kaynak.html_metne`, Adilet başlık taraması), doğrulayıcılarda yalnız ASCII rakam, e-Sbírka sürüm adresi
+  ikinci sorguya girmeden denetlenir, `yabanci-dogruluk.yml`'de belirteç `.git/config`'te kalmaz ve issue izni yalnız
+  işte. Fikstürden AİHM bildirim ekindeki başvurucu tablosu (doğum tarihi ve yeri) çıkarıldı.
+- Künye kaynağın kendi alanlarından, kalıcı resmî bağlantıyla. Belgelenmemiş uçlar (HUDOC, Adilet, Çek mahkeme kaydı
+  alanları) 07.12.2026 canlı yanıtlarıyla sabitlendi; kodda ve `docs/SOURCES.md`'de yazılı.
+- AİHM: `echr_search` HUDOC arayüzünün kendi sıralama modelini gönderir; göndermeyince başvuru numarasıyla aramada
+  Büyük Daire kararı 22 sonucun sonuncusuydu, şimdi ilki. `tr_kurum_karari_ara(kurum="aihm_ceviri")` ile
+  `echr_search` ve `echr_get_document` açıklamalarında birbirini adıyla anar.
+- İtalya: Normattiva ilgi sırası vermez, tarih sırası verir; açıklama ve talimat bunu söyler, bilinen işleme yıl ve
+  tür koduyla ya da doğrudan `it_get_article` ile gidilir. Sıralama uydurulmaz.
+- Doğruluk: `kalite/yabanci_arama_kalemleri.json` (yedi kalem, her kaynaktan en az biri, 07.12.2026 canlı ölçüldü)
+  ve günlük `yabanci-dogruluk.yml`; dağıtım kapısına girmez. Kayıtlı yanıtlarla çevrimdışı denetim
+  `tests/test_yabanci_dogruluk.py`.
+
 ### Kaynak sırası, güncellik denetimi ve kaynak sınırı (T063)
 
 - Her dış kaynağa ana bilgisayar başına, işlem genelinde sınır (`sinir.py`, `net.Http` içinde): istekler arası en

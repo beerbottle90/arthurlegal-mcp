@@ -406,6 +406,87 @@ Not included, and why: Swiss Federal Supreme Court decisions (`bger.ch`: reuse t
 sits behind a firewall page), the United States Code through govinfo and bills through Congress.gov (both ask for an
 api.data.gov key; no key is opened for Arthur), CourtListener (a third party service with its own account).
 
+## Foreign official sources read live (T088, 2026-12-07)
+
+Five backends read an official source when a question comes; there is no index and nothing is crawled. Each was
+probed live on 2026-12-07 before any code (robots.txt, terms of use or licence, the endpoint itself), from the
+workstation in Türkiye; the terms pages were read in the built in browser pane because the Brave extension was not
+connected that day. Fly Amsterdam was not probed (no requests from the live app). Every source below has a confirmed
+licence or condition, so every tool is on by default.
+
+| prefix | source | endpoint | documented or pinned | terms (checked 2026-12-07) | citation fields |
+|---|---|---|---|---|---|
+| `it_` | Normattiva (IPZS) | `api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/`: `ricerca/semplice`, `atto/dettaglio-atto-urn` (POST, JSON) | documented: "Specifiche API Open Data" (rev. 09/01/2025) and `openapi-bff-opendata.json` | CC BY 4.0 since 1 January 2026 | `LEGGE 7 agosto 1990, n. 241, art. 2` from the act's own type, date, number and article; URN and portal link |
+| `echr_` | HUDOC (European Court of Human Rights) | `hudoc.echr.coe.int/app/query/results`, `/app/conversion/docx/html/body` (GET) | **pinned**: the endpoints the HUDOC page itself calls; no public API document | "© ECHR-CEDH", free reproduction for information and education, commercial use needs written permission; no robots.txt | case title, application number, date and ECLI as HUDOC prints them; `itemid` link |
+| `cz_` (acts) | e-Sbírka (Ministry of the Interior) | `opendata.eselpoint.gov.cz/sparql` (GET, SPARQL JSON) | documented: `opendata.eselpoint.gov.cz/llms.txt` | national catalogue record: CC0 equivalent, no copyright work, no database right, no personal data; attribution "e-Sbírka, Ministerstvo vnitra ČR" | `526/1990 Sb., § 1, ve znění účinném od 13. 5. 2026` from the act citation and version date; ELI and portal link |
+| `cz_` (courts) | rozhodnuti.justice.cz (Ministry of Justice) | `/api/opendata/{y}/{m}/{d}?page=N`, `/api/finaldoc/{uuid}` (GET, JSON) | documented tree on `/opendata/`; record fields **pinned** from the 2026-12-07 answer | national catalogue record: CC0 equivalent; the record says it holds personal data (decisions are anonymised, the judge is named); no robots.txt (404) | court, case number, `ze dne D. M. YYYY`, ECLI, decision link |
+| `kz_` | Adilet (НЦПС «Әділет») | `adilet.zan.kz/api/documents/by-ngr/{NGR}` (GET, JSON) | **pinned**: the endpoint the Adilet page itself calls | robots.txt `Disallow: /api/` with `Allow: /api/documents/by-ngr/`; terms: texts of normative legal acts are not copyright works, professional use free, source "НЦПС «Әділет»", no overloading robots | official Russian title and adoption line, registration number, article; Russian, Kazakh and English page links |
+| `il_` | Knesset OData | `knesset.gov.il/Odata/ParliamentInfo.svc/KNS_IsraelLaw` (GET, OData v3 JSON) | documented `$metadata`; query shape pinned from the 2026-12-07 answers | laws are public domain; non commercial use with the source "אתר הכנסת"; the site invites app developers to the OData service; robots.txt does not close `/Odata/` | Hebrew law name as the source prints it, law id, publication date, validity; Knesset law page link |
+
+**One client, one limit.** All five use one shared client, `canli_kaynak.py` (the master copy lives in
+`it-normattiva-mcp`; the others are byte copies, checked by `tests/test_canli_kaynak_kopyalari.py`). No other
+module of these backends opens a network connection (the same test checks this). Every request passes through
+`arthur-tr-hukuk-mcp/sinir.py` before it is sent and reports back after it: the six hosts have no row of their own,
+so the default applies (at least 2 s between requests, one at a time, 1000 a day for the whole server, scaled by the
+machine count, the server's `Retry-After`, a 5 min stop after 3 errors in a row). When the limit is reached nothing
+is sent and the tool returns `error_code: UPSTREAM_RATE_LIMIT` with the three language UYARI line. The client
+sends `Arthur/1.0 (+https://arthurlegal.ai; resmi kaynak, tek istek)`, speaks https only to the backend's
+allowlisted hosts, follows no redirect at all (each hop would be a second request the limit layer does not count;
+none of these endpoints redirects, all ten tools checked live on 2026-12-07), reads at most 8 MB, waits at most
+30 s, never retries, and answers the same request from a 15 minute cache. The cache is shared by the five backends
+and capped at 32 MB in all; a response over 1 MB is not kept, expired entries go on every insert, errors are not
+cached. HTML from the source is turned into text with scans that stay linear on broken markup (thousands of
+unclosed `<script>` or `<h3>` tags).
+
+**Requests per call.** `it_search_acts` 1, `it_get_article` 1; `echr_search` 1, `echr_get_document` 2 (record and
+body); `cz_get_act` 2 (act record and the version's text fragments), `cz_court_decisions_by_date` 1,
+`cz_get_court_decision` 1; `kz_get_document` 1; `il_search_laws` 1, `il_get_law` 1 (law, documents and bindings in
+one `$expand`).
+
+**Warnings.** When a source cannot be read the result carries `uyari` (Turkish) and `uyarilar` with the same line
+in Turkish, Azerbaijani and English, pointing at the official page: `UYARI: veri çekilemedi, teyidiniz gerekli:
+<link>`. A record that does not exist answers `found: false` with the `NOT_FOUND` line, never an empty success.
+
+**Known limits.**
+
+- Normattiva: search returns matches in date order, not by relevance, and matches the words anywhere in the text:
+  "procedimento amministrativo" gave 2179 acts and Law 241/1990 was not on the first page. The title search of
+  `ricerca/avanzata` (`titoloRicerca`) matches the words one by one (884 acts, same date order), so it is not used.
+  No order is invented here: the description sends a known act to year and act type code (241/1990 ninth of 15)
+  or straight to `it_get_article`. A URN that the service cannot resolve answers HTTP 500 rather than 404; the tool
+  turns it into the UYARI line with the portal link. `atto/dettaglio-atto` (lookup by internal code) answered "Errore generico" even
+  with the manual's own example body on 2026-12-07 and is not used.
+- HUDOC: undocumented. If the answer changes shape the tool returns the UYARI line, not an empty list. The
+  relevance order is HUDOC's own: its search page sends `rankingModelId=11111111-0000-0000-0000-000000000000`
+  (pinned from the 2026-12-07 answers, `hudoc.SIRALAMA_MODELI`). Without it the order is arbitrary: for application
+  14305/17 the Grand Chamber judgment (001-207173) was 22nd of 22 and a Polish summary first; with it the judgment is
+  first. With a free text query the ranking model also leaves out translations that match only through their
+  metadata ("pre-trial detention", Türkiye, Grand Chamber, 2015 to 2026: 13 without, 8 with; the five missing are
+  translations, every English and French judgment stays). `newest_first` sorts by date and sends no ranking model. The Turkish
+  translations of the Ministry of Justice stay in `tr_kurum_karari_ara(kurum="aihm_ceviri")`; the two tools name
+  each other in their descriptions, and HUDOC is the binding text.
+- e-Sbírka: the open data does not carry the text of every version (some versions had no fragments on 2026-12-07);
+  the tool says so with `METIN_YOK` and does not fall back to an older version. An ordered SPARQL query returns at
+  most 10000 rows (30000 gave HTTP 500, Virtuoso SR353), so a whole act longer than that is marked `truncated`;
+  ask for a paragraph. Fragment ids may change until 15 January 2027 (llms.txt); the ELI address is the stable
+  key. Daily dumps are never downloaded (llms.txt allows one a day after 05.00; this tool asks for one act).
+- rozhodnuti.justice.cz: no free text search. The tool lists the decisions published on one day, 100 a page, and
+  filters that page by court, keyword or cited provision.
+- Adilet: no search. robots.txt keeps search results closed, so the tool takes only the state registration number
+  (NGR, for example `K940001000_`) and reads the Russian text; Kazakh and English pages are linked.
+- Knesset: OData carries the reference, validity and amendment bindings, not the text of the law. The law page on
+  `main.knesset.gov.il` asks robots for a challenge; the tool never opens it and gives the link for a person.
+  Publication references through `KNS_Law` did not resolve on 2026-12-07 and are not used.
+- Matsne (Georgia) is out of scope for T088.
+
+**Accuracy items.** `kalite/yabanci_arama_kalemleri.json` holds seven questions with a known answer, at least one
+per source, measured live on 2026-12-07 (all passed on `/mcp`, `/openai/mcp` and `/directory/mcp`). The same
+script as the Turkish items measures them through the gateway every day
+(`.github/workflows/yabanci-dogruluk.yml`, 08:17 Türkiye time); they are not part of the deploy gate, because an
+outage abroad should not stop a deploy of the Turkish tools. A failed item opens one issue. Offline,
+`tests/test_yabanci_dogruluk.py` runs six of the items against the recorded answers in each backend's
+`tests/fixtures`, so a renamed field fails in CI before the daily run.
+
 ## Removed on 2026-09-06 (official endpoint does not answer reliably)
 
 | Kurum | What happened | Evidence |

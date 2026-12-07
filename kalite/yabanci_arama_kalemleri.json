@@ -1,0 +1,81 @@
+{
+  "aciklama": "Yabancı resmî kaynakların (T088: it_, echr_, cz_, kz_, il_) doğruluk kalemleri. Biçim arthur-tr-hukuk-mcp/arama_kalemleri.json ile aynıdır ve aynı betikle ölçülür, ama ağ geçidinde (araç adları önekli, --onek boş): python arthur-tr-hukuk-mcp/arama_dogrulugu.py --url http://127.0.0.1:8000/mcp --kalemler kalite/yabanci_arama_kalemleri.json. Günlük koşu .github/workflows/yabanci-dogruluk.yml; dağıtım kapısına girmez. Tek kayıt getiren araçlarda liste olarak yanıtın 'notes' alanı (kaynak satırı, kod ATIF) kullanılır, ölçülen şey 'yanit_icerir'deki künye ve metindir. Bugüne bağlı sürüm seçen kalemler sabit bir tarih verir (in_force_on), yeni sürüm yayımlanınca kalem düşmesin. Beklenen kayıt canlı ölçülmüş kayıttır; 'olcum' alanında tarih ve sıra.",
+  "kalemler": [
+    {
+      "id": "it-legge-241-yil-tur",
+      "arac": "it_search_acts",
+      "argumanlar": {"query": "procedimento amministrativo", "year": 1990, "act_type_code": "PLE", "limit": 20},
+      "ilk_n": 20,
+      "en_az": 1,
+      "beklenen": [{"act_type": "LEGGE", "number": "241", "date": "1990-08-07"}],
+      "kaynak": "T088: Normattiva ilgi sırası vermez, tarih sırası verir; süzgeçsiz aynı sorguda (2179 sonuç) 241/1990 ilk sayfada yok. Açıklama bilinen işleme yıl ve tür koduyla gitmeyi söyler; bu kalem o yolun işlediğini ölçer.",
+      "olcum": "2026-12-07: sıra 9 (15 sonuç)."
+    },
+    {
+      "id": "it-legge-241-madde-2",
+      "arac": "it_get_article",
+      "argumanlar": {"act_type": "legge", "date": "1990-08-07", "number": "241", "article": "2"},
+      "liste": "notes",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"kod": "ATIF"}],
+      "yanit_icerir": {"citation": "LEGGE 7 agosto 1990, n. 241, art. 2", "text": "(Conclusione del procedimento)"},
+      "kaynak": "T088: tür, tarih ve numarayla madde getirme; künye kaynağın kendi alanlarından.",
+      "olcum": "2026-12-07: künye ve madde başlığı yanıtta (8165 karakter)."
+    },
+    {
+      "id": "echr-demirtas-2",
+      "arac": "echr_search",
+      "argumanlar": {"application_number": "14305/17", "limit": 5},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"item_id": "001-207173"}],
+      "kaynak": "T088: HUDOC arayüzünün sıralama modeli gönderilmeyince sıra keyfîydi: Büyük Daire kararı (001-207173) 22 sonucun sonuncusu, Lehçe özet çevirisi ilkiydi. Modelle HUDOC'un kendi ilgi sırası (echr-hudoc-mcp/hudoc.py SIRALAMA_MODELI).",
+      "olcum": "2026-12-07: modelsiz sıra 22/22, modelle sıra 1/22."
+    },
+    {
+      "id": "cz-obcansky-zakonik-2991",
+      "arac": "cz_get_act",
+      "argumanlar": {"year": 2012, "number": 89, "paragraph": "2991", "in_force_on": "2026-06-30"},
+      "liste": "versions",
+      "ilk_n": 30,
+      "en_az": 1,
+      "beklenen": [{"version": "2026-01-01"}],
+      "yanit_icerir": {"citation": "89/2012 Sb., § 2991, ve znění účinném od 1. 1. 2026", "text": "Kdo se na úkor jiného bez spravedlivého důvodu obohatí, musí ochuzenému vydat, oč se obohatil."},
+      "kaynak": "T088: e-Sbírka SPARQL; yürürlük tarihine göre sürüm seçimi ve paragraf kesimi (sebepsiz zenginleşme, § 2991).",
+      "olcum": "2026-12-07: bugünkü sürüm 2026-01-01 (15 sürüm, son sürüm 2027-01-01), metin 337 karakter."
+    },
+    {
+      "id": "cz-soud-2026-12-01-89-2012",
+      "arac": "cz_court_decisions_by_date",
+      "argumanlar": {"date": "2026-12-01", "page": 1, "provision": "89/2012"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"decision_id": "f7ed6d6b-8489-421a-beac-5abc6f84841b", "case_number": "30 C 136/2026-41"}],
+      "kaynak": "T088: rozhodnuti.justice.cz açık verisi; yayım gününe göre liste ve atıf yapılan hüküm süzgeci (sayfa 0'dan başlar, 1 ikinci sayfa).",
+      "olcum": "2026-12-07: sayfa 1 (296 kararın 101 ile 200 arası), süzgeçten 68 karar, beklenen sıra 1."
+    },
+    {
+      "id": "kz-gk-statya-2",
+      "arac": "kz_get_document",
+      "argumanlar": {"registration_number": "K940001000_", "article": "2"},
+      "liste": "notes",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"kod": "ATIF"}],
+      "yanit_icerir": {"citation": "Гражданский кодекс Республики Казахстан (Общая часть) (Кодекс Республики Казахстан от 27 декабря 1994 года № 268-XIII), статья 2", "text": "Статья 2. Основные начала гражданского законодательства"},
+      "kaynak": "T088: Adilet yalnız devlet kayıt numarasıyla (NGR); madde kesimi bir sonraki madde başlığında durur.",
+      "olcum": "2026-12-07: künye ve madde 2 (1242 karakter)."
+    },
+    {
+      "id": "il-chok-hachozim",
+      "arac": "il_search_laws",
+      "argumanlar": {"name_contains": "חוק החוזים", "limit": 5},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"israel_law_id": 2000292, "publication_date": "1973-04-19"}],
+      "kaynak": "T088: Knesset OData ada göre arama; Sözleşmeler Kanunu (Genel Hükümler) 1973 ilk sırada.",
+      "olcum": "2026-12-07: sıra 1 (4 sonuç)."
+    }
+  ]
+}

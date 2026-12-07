@@ -1,0 +1,109 @@
+# Yabancı resmî kaynakların doğruluk testi (T088: it_, echr_, cz_, kz_, il_).
+#
+# Arama doğruluğu (arama-dogrulugu.yml) Türkiye arka ucunu ölçer; bu iş ağ geçidini açar ve cevabı bilinen
+# sorularda (kalite/yabanci_arama_kalemleri.json) beklenen kaydın ilk sıralarda, künyenin ve metnin yanıtta olup
+# olmadığına bakar. Aynı betik (arthur-tr-hukuk-mcp/arama_dogrulugu.py), dil modeli yok, sır yok.
+#
+# Dağıtım kapısına girmez: beş kaynak yurt dışında, birinin o günkü kesintisi Türkiye araçlarının dağıtımını
+# durdurmamalı. Kaynak cevap vermezse kalem ERISIM olur, iş yeşil kalır ve uyarı yazar; kaynak cevap verip yanlış
+# kayıt dönerse iş kırmızı olur ve günlük koşuda (yalnız master) düşen her kalem için tek issue açılır.
+# Her istek ağ geçidinin sınır katmanından geçer (arthur-tr-hukuk-mcp/sinir.py); kalem başına bir iki istek.
+# Fly'a ve canlı uygulamaya dokunmaz.
+
+name: Yabancı kaynak doğruluğu
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # her gün 08:17 (Türkiye)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "it-normattiva-mcp/**"
+      - "echr-hudoc-mcp/**"
+      - "cz-esbirka-mcp/**"
+      - "kz-adilet-mcp/**"
+      - "il-knesset-mcp/**"
+      - "kalite/yabanci_arama_kalemleri.json"
+      - "arthur-tr-hukuk-mcp/arama_dogrulugu.py"
+      - ".github/workflows/yabanci-dogruluk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yabanci-dogruluk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dogruluk:
+    name: Bilinen sorularda doğru kayıt (yabancı kaynaklar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write # yalnız günlük koşuda düşen kalem için issue
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # yabancı yanıtları işleyen adımlar belirteci görmez
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11" # Dockerfile: python:3.11-slim
+
+      - name: Paketler
+        run: pip install "pypdf==6.21.4" "numpy==2.4.6" # Dockerfile ile aynı sürümler
+
+      - name: Ağ geçidini başlat (127.0.0.1:8000)
+        run: |
+          python server.py --transport http --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/sunucu.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if python -c "import socket; socket.create_connection(('127.0.0.1', 8000), 1)" 2>/dev/null; then
+              echo "sunucu hazır"; exit 0
+            fi
+            sleep 1
+          done
+          echo "sunucu 60 sn içinde açılmadı"; cat "$RUNNER_TEMP/sunucu.log"; exit 1
+
+      - name: Doğruluk
+        id: test
+        working-directory: arthur-tr-hukuk-mcp
+        run: |
+          set +e
+          python arama_dogrulugu.py --url http://127.0.0.1:8000/mcp --kalemler ../kalite/yabanci_arama_kalemleri.json \
+            --bekleme 2.5 --json "$RUNNER_TEMP/yabanci.json"
+          kod=$?
+          {
+            echo "## Yabancı kaynak doğruluğu"
+            echo
+            echo '```json'
+            cat "$RUNNER_TEMP/yabanci.json" 2>/dev/null || echo "sonuç dosyası yok"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$kod" -eq 2 ]; then
+            echo "::warning::Yalnız ERISIM: kaynak o an cevap vermedi, doğruluk ölçülemedi (yarın yeniden)."
+            exit 0
+          fi
+          exit $kod
+
+      - name: Issue (düşen kalem başına)
+        if: failure() && steps.test.outcome == 'failure' && github.event_name == 'schedule' && github.ref == 'refs/heads/master'
+        working-directory: arthur-tr-hukuk-mcp
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KOSU: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          idler=$(python -c "import json,sys; print(' '.join(s['id'] for s in json.load(open(sys.argv[1], encoding='utf-8'))['sonuclar'] if s['sinif'] in ('KALDI', 'HATA')))" "$RUNNER_TEMP/yabanci.json")
+          for id in $idler; do
+            baslik="Yabancı kaynak doğruluğu düştü: $id"
+            if gh issue list --state open --search "\"$baslik\" in:title" --json title --jq '.[].title' | grep -Fxq "$baslik"; then
+              echo "açık issue var: $baslik"; continue
+            fi
+            gh issue create --title "$baslik" \
+              --body "$(python arama_dogrulugu.py --json "$RUNNER_TEMP/yabanci.json" --issue-govdesi "$id" --kosu "$KOSU")"
+          done
+
+      - name: Sunucu günlüğü (hata olursa)
+        if: failure()
+        run: tail -200 "$RUNNER_TEMP/sunucu.log"
