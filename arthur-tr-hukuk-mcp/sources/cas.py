@@ -38,7 +38,8 @@ NITELIK = "devlet kaynağı değil, uluslararası spor tahkim kurumu (Court of A
 KURUM_ADLARI = {"kurum_tr": "Spor Tahkim Mahkemesi (CAS, Lozan)", "kurum_az": "İdman Arbitraj Məhkəməsi (CAS, Lozanna)",
                 "kurum_en": "the Court of Arbitration for Sport (CAS, Lausanne)"}
 
-_SATIR = re.compile(r'<a href="(\\?generated[\\/]assets[\\/]lists[\\/][^"]+?\.pdf)"[^>]*>.*?'
+# The title is read only inside the same anchor, so a link without a title cannot borrow the next row's title.
+_SATIR = re.compile(r'<a href="(\\?generated[\\/]assets[\\/]lists[\\/][^"]+?\.pdf)"[^>]*>(?:(?!</a>).)*?'
                     r'<div class="quick-link-text"[^>]*>\s*<span[^>]*>(.*?)</span>', re.S | re.I)
 # "CAS 2024/A/10474", "TAS 2025/A/12062", "2024/ADD/92", "CAS AG 26/01", "CAS A1/2020": the forms on the page.
 _NO = re.compile(r"(?:\b(?:CAS|TAS)\s+)?(?:\d{4}/[A-Z]{1,5}/\d{1,6}|AG\s+\d{1,3}/\d{2,4}|A\d{1,2}/\d{4})")

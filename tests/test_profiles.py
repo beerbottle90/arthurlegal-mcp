@@ -453,6 +453,30 @@ class OpenAIKurumlar(unittest.TestCase):
         for ad in ("YSK", "Etik Kurulu", "HSK", "AİHM", "TBMM", "İBK"):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
+    def test_openai_spor_kaynaklari_ayni(self):
+        """T071: spor kaynakları /openai/mcp'de /mcp ile aynı tür ve nitelikle; yalnız bağlantı cevabı orada da sonuç
+        listesi taşımaz."""
+        arac = {t.name: t for t in OPENAI_TOOLS}
+
+        def cagir(ad, args):
+            out = arac[ad].handler(args)
+            if isinstance(out, dict) and "content" in out:
+                out = json.loads(out["content"][0]["text"])
+            return out
+
+        liste = {k["key"]: k for k in cagir("tr_kurum_listesi", {})["kurumlar"]}
+        for anahtar in ("tff_tahkim", "tff_pfdk", "tff_afdk", "cas", "fiba_bat"):
+            self.assertEqual(liste[anahtar]["tur"], "canlı", anahtar)
+            self.assertIn("devlet kaynağı değil", liste[anahtar]["nitelik"], anahtar)
+        for anahtar in ("fifa", "uefa", "isvicre_federal", "tff_uck", "tff_etik", "tff_kulup_lisans", "tff_doping",
+                        "gsb_tahkim", "wada", "tdmk"):
+            self.assertEqual(liste[anahtar]["tur"], "yalnız bağlantı", anahtar)
+        out = cagir("tr_kurum_karari_ara", {"kurum": "isvicre_federal"})
+        self.assertNotIn("results", out)
+        self.assertIn("OpenCaseLaw.ch", out["uyari"])
+        for ad in ("tff_tahkim", "cas", "fiba_bat", "5894"):
+            self.assertIn(ad, OPENAI_TEXT, ad)
+
 
 if __name__ == "__main__":
     unittest.main()

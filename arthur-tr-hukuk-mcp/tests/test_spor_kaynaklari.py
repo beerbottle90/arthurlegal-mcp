@@ -169,6 +169,15 @@ class IzinliAdres(unittest.TestCase):
                      "https://www.tas-cas.org/en/jurisprudence/a.pdf", "", "javascript:alert(1)"):
             self.assertFalse(izinli(kotu, "www.tas-cas.org", yol), kotu)
 
+    def test_ters_bolu_ve_denetim_karakteri_reddedilir(self):
+        # Bazı sunucular ters bölüyü "/" gibi okur; ".." böyle geri açılmasın.
+        yol = ("/generated/assets/lists/",)
+        for kotu in ("https://www.tas-cas.org/generated/assets/lists/%5C..%5C..%5Cen/a.pdf",
+                     "https://www.tas-cas.org/generated/assets/lists/..%5Cx.pdf",
+                     "https://www.tas-cas.org/generated/assets/lists/a%0d%0aX:%20y/b.pdf",
+                     "https://www.tas-cas.org/generated/assets/lists/a%00.pdf"):
+            self.assertFalse(spor_ortak.izinli(kotu, "www.tas-cas.org", yol), kotu)
+
     def test_fifa_ve_uefa_kapali_yollari_okunmaz(self):
         # robots.txt'in kapattığı yollar ve belgelenmemiş arayüzler hiçbir modülün izin listesinde yok.
         for url in ("https://inside.fifa.com/api/x", "https://digitalhub.fifa.com/m/x.pdf",
@@ -306,6 +315,15 @@ class Cas(unittest.TestCase):
                                             "Final%20Award%20CAS%2010474%20(for%20publ.).pdf")
         self.assertEqual(satirlar[1]["baslik"], "TAS 2025/A/12062 Club Ejemplo c. Federación & Liga")
         self.assertEqual(satirlar[0]["citation"], satirlar[0]["baslik"])
+
+    def test_basliksiz_baglanti_sonraki_satirin_basligini_almaz(self):
+        # Başlıksız bir PDF bağlantısı, sonraki satırın başlığıyla eşleşip yanlış belgeyi karar gibi göstermemeli.
+        sayfa = ('<html><body><a href="generated\\assets\\lists\\ccc333\\Media release.pdf"><img src="x.svg" /></a>'
+                 + _cas_satir("generated\\assets\\lists\\aaa111\\Award 10474.pdf", "CAS 2024/A/10474 Örnek v. Deneme")
+                 + "</body></html>")
+        satirlar = cas.liste_cozumle(sayfa)
+        self.assertEqual([s["id"] for s in satirlar],
+                         ["https://www.tas-cas.org/generated/assets/lists/aaa111/Award%2010474.pdf"])
 
     def test_arama_tek_istek_ve_uyarilar(self):
         out = server.t_kurum_ara({"kurum": "cas", "query": "10474"})
@@ -453,6 +471,14 @@ class KurumListesi(unittest.TestCase):
             self.assertEqual(http.headers["User-Agent"], net.ACIK_UA)
             self.assertTrue(http.allowed("https://%s/x" % host), host)
             self.assertFalse(http.allowed("https://evil.example/x"), host)
+
+    def test_her_istemci_sertifikayi_dogrular(self):
+        # test_net_guvenlik yalnız "_http" adlı istemciye bakar; FIBA'nın iki istemcisi de burada denetlenir.
+        for mod in (tff, cas, fiba_bat):
+            istemciler = [v for v in vars(mod).values() if isinstance(v, net.Http)]
+            self.assertTrue(istemciler, mod.__name__)
+            for http in istemciler:
+                self.assertTrue(http.verify, mod.__name__)
 
 
 if __name__ == "__main__":

@@ -152,7 +152,8 @@ def izinli(url: str, host: str, yollar: Iterable[str]) -> bool:
     if p.username or p.password:
         return False
     yol = urllib.parse.unquote(p.path or "")
-    if ".." in yol.split("/"):
+    # A backslash or a control character is refused: some servers read a backslash as "/", which would reopen "..".
+    if "\\" in yol or any(ord(ch) < 32 for ch in yol) or ".." in yol.split("/"):
         return False
     return any(yol.startswith(y) for y in yollar)
 
