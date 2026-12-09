@@ -7,12 +7,12 @@ Kingdom · European Union · Japan · Azerbaijan · Germany · United States · 
 Kazakhstan · European Court of Human Rights · legal scholarship · signed resource contracts ·
 GLEIF entity identity · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
-144 tools on `/mcp` (143 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+147 tools on `/mcp` (146 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
-The same server also answers at `/directory/mcp` with the 118 read-only tools listed in the
+The same server also answers at `/directory/mcp` with the 121 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
 Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
@@ -20,7 +20,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 
 Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 138 tools (137 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 141 tools (140 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -526,7 +526,9 @@ times faster; without it the ranking is the same.
   [Removed sources](#removed-sources-t099-2026-12)): Poland, Switzerland and Israel, two Dutch tools, the two
   Judilibre tools while PISTE is not configured, and 13 Turkish institution keys. Sixteen jurisdictions; 27
   institutions, all returning decisions. The deploy check accepts that the Polish index leaves `status`; any other
-  index leaving is still an error. Deploy by hand with "Araç sayısı bilerek azaldı".
+  index leaving is still an error. Deploy by hand with "Araç sayısı bilerek azaldı". Tool counts 160 to 147
+  on `/mcp`, 134 to 121 on `/directory/mcp`, 154 to 141 on `/openai/mcp` (the counts above also catch up with the
+  three United States Code tools of T100).
 
 ## Changes since 1.14.0 (1.15.0)
 
