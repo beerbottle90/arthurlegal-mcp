@@ -41,7 +41,7 @@ Ukrayna eklenirse `ua_` olur.
 | `de_` | etkin | Almanya: NeuRIS, RII, DIP, OLDP (vekil `de-eli`) ve gesetze-im-internet.de | `de-gii-mcp` ve vekil süreç | iki arka uç aynı önekte, adlar ayrı |
 | `az_` | etkin | Azerbaycan: e-qanun | `eqanun-api` | |
 | `ch_` | etkin | İsviçre: Fedlex (Federal Şansölyelik) | `ch-fedlex-mcp` | T090; Federal Mahkeme kapalı (güvenlik duvarı) |
-| `us_` | etkin | ABD: eCFR, Federal Register | `us-federal-mcp` | T090; govinfo ve Congress.gov anahtar ister, kapalı |
+| `us_` | etkin | ABD: Federal Register, eCFR, United States Code (govinfo) | `us-federal-mcp` | T090; T100 tam metin; US Code araması `GOVINFO_API_KEY` ister, Congress.gov yok |
 | `gleif_` | etkin | Tüzel kişi kimliği (LEI) | `gleif-mcp` | ülke değil |
 | `scholar_` | etkin | Açık erişimli hukuk doktrini | `lex-scholar-api` | ülke değil |
 | `contracts_` | etkin | ResourceContracts.org | `resourcecontracts-api` | ülke değil |

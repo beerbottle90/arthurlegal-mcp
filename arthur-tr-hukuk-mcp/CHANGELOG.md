@@ -2,6 +2,31 @@
 
 ## Yayımlanmamış
 
+### ABD tam metin: soruyla arama ve en ilgili metinler (T100)
+
+- `us_` araçları artık metin getirir. Soru üç uçta aranır: Federal Register API, eCFR araması (bölüm başına tek
+  satır, güncel sürüm önce) ve yeni `us_search_uscode` (govinfo arama, `collection:USCODE`, ilgi sırası). En ilgili
+  iki üç sonucun tam metni getirme araçlarıyla okunur: `us_get_federal_register_document` artık `text` verir (govinfo
+  HTML baskısı); yeni `us_get_cfr_section` eCFR'den bölüm metnini metin tarihiyle verir, `date` ile geçmiş tarihteki
+  metni; eCFR cevap vermezse govinfo yıllık baskısı, baskı tarihi ve üç dilde uyarıyla; yeni `us_get_uscode_section`
+  bölüm metnini baskı yılı ve uyarısıyla verir. Metin pencereli (`max_chars` varsayılan 20.000, `next_offset`).
+- US Code araması api.data.gov anahtarı ister (`GOVINFO_API_KEY`, yalnız başlıkta gider); anahtar yoksa araç `NO_KEY`
+  ve UYARI satırı döner, bölüm atıfla getirilir.
+- İstemci: dört host (`www.federalregister.gov`, `www.ecfr.gov`, `www.govinfo.gov`, `api.govinfo.gov`), her biri
+  ortak sınır katmanında; yönlendirme yalnız bu hostlara ve https ile, her adım sınırdan geçer; 403, 429 ya da sınama
+  sayfasında host durur, UYARI döner, yeniden denenmez; sıkıştırılmış cevap açılır (üst sınırlı); varlık bildirimli
+  XML reddedilir.
+- Arama kaynağın kendi sözcükleriyle: üç kaynağın araması anlamı değil metin ve başlık sözcüklerini eşler. Talimat
+  ve arama açıklamaları modeli kanunun ya da kuralın terimlerine (bölüm başlığı sözcükleri, "under color of law",
+  kurumun yazımıyla "non-compete"), isabetlerin başlıklarını okumaya ve hiçbir başlık cevap vermezse ikinci ve üçüncü
+  ifadeye yönlendirir. Canlı ölçüm: düz dil ifadeleri üç soruda da ilk ona girmedi; kaynak sözcükleriyle üçü de 1.
+- Her metin `ICTIHAT` notunu taşır (TR, AZ, EN): mahkeme kuralı iptal etmiş ya da durdurmuş olabilir, metin
+  değişmez; bu kaynak içtihadı denetlemez, cevap bunu söyler.
+- Anahtar yalnız verildiği hosta gider: yönlendirme başka bir hosta geçerse `X-Api-Key` (ve öteki kimlik başlıkları)
+  düşer, geri gelmez. govinfo sayfasındaki denetim karakterleri (NUL) metinden ayıklanır.
+- Doğruluk: `kalite/yabanci_arama_kalemleri.json`'a altı ABD kalemi (S1 FR rekabet yasağı, S2 CFR geç ödeme ücreti,
+  S3 42 U.S.C. 1983 ve üç tam metin); `yabanci-dogruluk.yml` `us-federal-mcp/**` değişince de koşar.
+
 ### Bekçi açıkları (T087 takipleri)
 
 - Günlük duman testi: getir taranmış bir PDF bulursa (`error_code` SCANNED_PDF) sonuç yeni `TARANMIS` sınıfıdır,

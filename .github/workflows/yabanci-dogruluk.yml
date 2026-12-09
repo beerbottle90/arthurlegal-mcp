@@ -1,13 +1,15 @@
-# Yabancı resmî kaynakların doğruluk testi (T088: it_, echr_, cz_, kz_, il_).
+# Yabancı resmî kaynakların doğruluk testi (T088: it_, echr_, cz_, kz_, il_; T100: us_).
 #
 # Arama doğruluğu (arama-dogrulugu.yml) Türkiye arka ucunu ölçer; bu iş ağ geçidini açar ve cevabı bilinen
 # sorularda (kalite/yabanci_arama_kalemleri.json) beklenen kaydın ilk sıralarda, künyenin ve metnin yanıtta olup
 # olmadığına bakar. Aynı betik (arthur-tr-hukuk-mcp/arama_dogrulugu.py), dil modeli yok, sır yok.
 #
-# Dağıtım kapısına girmez: beş kaynak yurt dışında, birinin o günkü kesintisi Türkiye araçlarının dağıtımını
+# Dağıtım kapısına girmez: kaynaklar yurt dışında, birinin o günkü kesintisi Türkiye araçlarının dağıtımını
 # durdurmamalı. Kaynak cevap vermezse kalem ERISIM olur, iş yeşil kalır ve uyarı yazar; kaynak cevap verip yanlış
 # kayıt dönerse iş kırmızı olur ve günlük koşuda (yalnız master) düşen her kalem için tek issue açılır.
 # Her istek ağ geçidinin sınır katmanından geçer (arthur-tr-hukuk-mcp/sinir.py); kalem başına bir iki istek.
+# ABD United States Code araması (us_search_uscode) govinfo arama anahtarı ister; bu işte anahtar yok, o kalem
+# ERISIM olur (araç NO_KEY ve UYARI döner). Aynı bölümün tam metni kalemi (us_get_uscode_section) anahtarsız ölçülür.
 # Fly'a ve canlı uygulamaya dokunmaz.
 #
 # İkinci iş Fransa'dır (T092): fr_ araçları DILA açık veri dizininden cevap verir ve dizinin gömülü kopyası yoktur.
@@ -29,6 +31,7 @@ on:
       - "cz-esbirka-mcp/**"
       - "kz-adilet-mcp/**"
       - "il-knesset-mcp/**"
+      - "us-federal-mcp/**"
       - "fr-piste-mcp/**"
       - "indeks_ek.py"
       - "kalite/yabanci_arama_kalemleri.json"

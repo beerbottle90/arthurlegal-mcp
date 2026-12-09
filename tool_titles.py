@@ -213,9 +213,12 @@ TITLES: Dict[str, str] = {
     "ch_search_laws": "Switzerland: search federal legislation (Fedlex)",
     "ch_get_law": "Switzerland: federal act metadata, versions and official link (Fedlex)",
     "us_search_federal_register": "United States: search the Federal Register",
-    "us_get_federal_register_document": "United States: get a Federal Register document",
+    "us_get_federal_register_document": "United States: Federal Register document with full text",
     "us_search_cfr": "United States: search federal regulations (eCFR)",
+    "us_get_cfr_section": "United States: full text of a CFR section (eCFR)",
     "us_cfr_section_history": "United States: dated versions of a CFR section (eCFR)",
+    "us_search_uscode": "United States: search the United States Code",
+    "us_get_uscode_section": "United States: full text of a United States Code section",
 }
 
 # Tools that can change something (locally: write a file or the UI answer).
