@@ -54,6 +54,14 @@ class Annotations(unittest.TestCase):
         self.assertTrue(all(t.annotations.get("readOnlyHint") is True for t in DIRECTORY_TOOLS))
 
 
+class ItalyArticleSearch(unittest.TestCase):
+    def test_on_all_three_ends(self):
+        """T101: the Italy article index search sits next to the live tools on /mcp, /directory and /openai."""
+        italy = {"it_search_articles", "it_search_acts", "it_get_article"}
+        for tools in (server._tools, DIRECTORY_TOOLS, OPENAI_TOOLS):
+            self.assertEqual({t.name for t in tools if t.name.startswith("it_")}, italy)
+
+
 class DirectoryProfile(unittest.TestCase):
     def test_land_registry_tools_stay_on_main_only(self):
         names = {t.name for t in DIRECTORY_TOOLS}

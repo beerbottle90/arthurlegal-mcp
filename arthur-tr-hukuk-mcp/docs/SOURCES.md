@@ -422,7 +422,7 @@ licence or condition, so every tool is on by default.
 
 | prefix | source | endpoint | documented or pinned | terms (checked 2026-12-07) | citation fields |
 |---|---|---|---|---|---|
-| `it_` | Normattiva (IPZS) | `api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/`: `ricerca/semplice`, `atto/dettaglio-atto-urn` (POST, JSON) | documented: "Specifiche API Open Data" (rev. 09/01/2025) and `openapi-bff-opendata.json` | CC BY 4.0 since 1 January 2026 | `LEGGE 7 agosto 1990, n. 241, art. 2` from the act's own type, date, number and article; URN and portal link |
+| `it_` | Normattiva (IPZS) | `api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/`: `ricerca/semplice`, `atto/dettaglio-atto-urn` (POST, JSON); for the index (T101) `collections/collection-predefinite`, `collections/download/collection-preconfezionata`, `ricerca-asincrona/*` | documented: "Specifiche API Open Data" (rev. 09/01/2025) and `openapi-bff-opendata.json` | CC BY 4.0 since 1 January 2026 | `LEGGE 7 agosto 1990, n. 241, art. 2` from the act's own type, date, number and article; URN and portal link |
 | `echr_` | HUDOC (European Court of Human Rights) | `hudoc.echr.coe.int/app/query/results`, `/app/conversion/docx/html/body` (GET) | **pinned**: the endpoints the HUDOC page itself calls; no public API document | "© ECHR-CEDH", free reproduction for information and education, commercial use needs written permission; no robots.txt | case title, application number, date and ECLI as HUDOC prints them; `itemid` link |
 | `cz_` (acts) | e-Sbírka (Ministry of the Interior) | `opendata.eselpoint.gov.cz/sparql` (GET, SPARQL JSON) | documented: `opendata.eselpoint.gov.cz/llms.txt` | national catalogue record: CC0 equivalent, no copyright work, no database right, no personal data; attribution "e-Sbírka, Ministerstvo vnitra ČR" | `526/1990 Sb., § 1, ve znění účinném od 13. 5. 2026` from the act citation and version date; ELI and portal link |
 | `cz_` (courts) | rozhodnuti.justice.cz (Ministry of Justice) | `/api/opendata/{y}/{m}/{d}?page=N`, `/api/finaldoc/{uuid}` (GET, JSON) | documented tree on `/opendata/`; record fields **pinned** from the 2026-12-07 answer | national catalogue record: CC0 equivalent; the record says it holds personal data (decisions are anonymised, the judge is named); no robots.txt (404) | court, case number, `ze dne D. M. YYYY`, ECLI, decision link |
@@ -444,7 +444,7 @@ and capped at 32 MB in all; a response over 1 MB is not kept, expired entries go
 cached. HTML from the source is turned into text with scans that stay linear on broken markup (thousands of
 unclosed `<script>` or `<h3>` tags).
 
-**Requests per call.** `it_search_acts` 1, `it_get_article` 1; `echr_search` 1, `echr_get_document` 2 (record and
+**Requests per call.** `it_search_articles` 0 (the local index), `it_search_acts` 1, `it_get_article` 1; `echr_search` 1, `echr_get_document` 2 (record and
 body); `cz_get_act` 2 (act record and the version's text fragments), `cz_court_decisions_by_date` 1,
 `cz_get_court_decision` 1; `kz_get_document` 1; `il_search_laws` 1, `il_get_law` 1 (law, documents and bindings in
 one `$expand`).
@@ -462,6 +462,15 @@ in Turkish, Azerbaijani and English, pointing at the official page: `UYARI: veri
   or straight to `it_get_article`. A URN that the service cannot resolve answers HTTP 500 rather than 404; the tool
   turns it into the UYARI line with the portal link. `atto/dettaglio-atto` (lookup by internal code) answered "Errore generico" even
   with the manual's own example body on 2026-12-07 and is not used.
+- Normattiva article index (T101): because of the date order above, `it_search_articles` answers from a local
+  index of the official open data collections (`collections/download/collection-preconfezionata`, "Codici", AKN,
+  current versions; the asynchronous custom collection flow for L. 300/1970, L. 392/1978 and D.lgs. 23/2015; the
+  Costituzione article by article from `atto/dettaglio-atto-urn`, since its export comes back empty). The codes sit
+  in an annex of their approving decree, so their URN carries the annex number (`;262:2~art2043` for the Codice
+  civile); `it_get_article` adds it when the code has one annex of articles and asks for it when there are more.
+  The refresh (`kurum-taramasi.yml`, job `italya`, Monday and Thursday) reads the collection list, downloads only a
+  newer collection, and stops at once on 403, 429 or a 409 protection page; it is never retried. Articles of
+  annexes numbered like "Allegato I.1" and the Costituzione's transitional provisions are not in the index.
 - HUDOC: undocumented. If the answer changes shape the tool returns the UYARI line, not an empty list. The
   relevance order is HUDOC's own: its search page sends `rankingModelId=11111111-0000-0000-0000-000000000000`
   (pinned from the 2026-12-07 answers, `hudoc.SIRALAMA_MODELI`). Without it the order is arbitrary: for application

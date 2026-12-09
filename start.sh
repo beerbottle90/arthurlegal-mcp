@@ -169,6 +169,26 @@ if [ -d "$APP/fr-piste-mcp/ek" ]; then
     ) &
 fi
 
+# Italy (T101, A144): the article index of the codes and core laws, built from Normattiva's open data
+# collections into it-normattiva-mcp/ek (veri/ek branch). Same way as France: in the background, into a
+# temporary file renamed into place when complete, after the other index updates, at a lower priority. Until
+# then it_search_articles answers with the UYARI line and it_get_article still fetches live by URN.
+if [ -d "$APP/it-normattiva-mcp/ek" ]; then
+    (
+        bekle=0
+        sinir="${IT_EK_BEKLEME:-1200}"
+        until [ -f "$EK_HAZIR/tr" ] && [ -f "$EK_HAZIR/diger" ]; do
+            if [ "$bekle" -ge "$sinir" ]; then
+                echo "it-normattiva-mcp: index updates not finished after $sinir s; building the Italy index anyway" >&2
+                break
+            fi
+            sleep 5
+            bekle=$((bekle + 5))
+        done
+        cd "$APP/it-normattiva-mcp" && nice -n 10 python it_dizin.py build --ek ek --target data/index.db >/tmp/it-dizin.log 2>&1             && echo "it-normattiva-mcp article index ready (see /tmp/it-dizin.log)" >&2             || echo "it-normattiva-mcp article index not built (see /tmp/it-dizin.log)" >&2
+    ) &
+fi
+
 cd "$APP"
 
 exec python server.py

@@ -1,5 +1,5 @@
 {
-  "aciklama": "Yabancı resmî kaynakların (T088: it_, echr_, cz_, kz_, il_; T100: us_) doğruluk kalemleri. Biçim arthur-tr-hukuk-mcp/arama_kalemleri.json ile aynıdır ve aynı betikle ölçülür, ama ağ geçidinde (araç adları önekli, --onek boş): python arthur-tr-hukuk-mcp/arama_dogrulugu.py --url http://127.0.0.1:8000/mcp --kalemler kalite/yabanci_arama_kalemleri.json. Günlük koşu .github/workflows/yabanci-dogruluk.yml; dağıtım kapısına girmez. Tek kayıt getiren araçlarda liste olarak yanıtın 'notes' alanı (kaynak satırı, kod ATIF) kullanılır, ölçülen şey 'yanit_icerir'deki künye ve metindir. Bugüne bağlı sürüm seçen kalemler sabit bir tarih verir (in_force_on), yeni sürüm yayımlanınca kalem düşmesin. Beklenen kayıt canlı ölçülmüş kayıttır; 'olcum' alanında tarih ve sıra.",
+  "aciklama": "Yabancı resmî kaynakların (T088: it_, echr_, cz_, kz_, il_; T100: us_; T101: it_ madde metni) doğruluk kalemleri. Biçim arthur-tr-hukuk-mcp/arama_kalemleri.json ile aynıdır ve aynı betikle ölçülür, ama ağ geçidinde (araç adları önekli, --onek boş): python arthur-tr-hukuk-mcp/arama_dogrulugu.py --url http://127.0.0.1:8000/mcp --kalemler kalite/yabanci_arama_kalemleri.json. Günlük koşu .github/workflows/yabanci-dogruluk.yml; dağıtım kapısına girmez. Tek kayıt getiren araçlarda liste olarak yanıtın 'notes' alanı (kaynak satırı, kod ATIF) kullanılır, ölçülen şey 'yanit_icerir'deki künye ve metindir. Bugüne bağlı sürüm seçen kalemler sabit bir tarih verir (in_force_on), yeni sürüm yayımlanınca kalem düşmesin. Beklenen kayıt canlı ölçülmüş kayıttır; 'olcum' alanında tarih ve sıra.",
   "kalemler": [
     {
       "id": "it-legge-241-yil-tur",
@@ -142,6 +142,42 @@
       "yanit_icerir": {"citation": "42 U.S.C. 1983", "edition": "2024", "text": "Every person who, under color of any statute, ordinance, regulation, custom, or usage"},
       "kaynak": "T100: govinfo link hizmetiyle (link/uscode) bölümün son yıllık baskısı; baskı yılı ve 'sonradan değişmiş olabilir' notu (kod BASKI).",
       "olcum": "2026-12-09: 2024 baskısı, 2025-01-06'ya kadar, 2365 karakter."
+    },
+    {
+      "id": "it-s1-cc-2043-metin",
+      "arac": "it_get_article",
+      "argumanlar": {"urn": "urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043"},
+      "liste": "notes",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"kod": "ATIF"}],
+      "yanit_icerir": {"citation": "art. 2043", "text": "Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che ha commesso il fatto a risarcire il danno."},
+      "kaynak": "T101 S1: Haksız fiilde zararın tazmini hangi maddede? Beklenen URN Codice civile m. 2043 (kanunname eki 2); it_search_articles dizinde 1. sırada verir (it-normattiva-mcp/arama_kalemleri.json), bu kalem metni canlı ölçer.",
+      "olcum": "2026-12-09: canlı metin 182 karakter, cümle yanıtta."
+    },
+    {
+      "id": "it-s4-consumo-52-metin",
+      "arac": "it_get_article",
+      "argumanlar": {"urn": "urn:nir:stato:decreto.legislativo:2005-09-06;206~art52"},
+      "liste": "notes",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"kod": "ATIF"}],
+      "yanit_icerir": {"citation": "art. 52", "text": "il consumatore dispone di un periodo di quattordici giorni per recedere da un contratto a distanza"},
+      "kaynak": "T101 S4: Mesafeli sözleşmede tüketicinin cayma hakkı? Beklenen URN Codice del consumo (D.lgs. 206/2005) m. 52; dizinde 1. sıra.",
+      "olcum": "2026-12-09: canlı metin 3477 karakter, cümle yanıtta."
+    },
+    {
+      "id": "it-s3-l300-18-metin",
+      "arac": "it_get_article",
+      "argumanlar": {"urn": "urn:nir:stato:legge:1970-05-20;300~art18"},
+      "liste": "notes",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"kod": "ATIF"}],
+      "yanit_icerir": {"citation": "art. 18", "text": "Tutela del lavoratore in caso di licenziamento illegittimo"},
+      "kaynak": "T101 S3: Haksız işten çıkarmada işe iade? Beklenen URN L. 300/1970 m. 18; dizinde 1. sıra.",
+      "olcum": "2026-12-09: canlı metin 14530 karakter, başlık yanıtta."
     }
   ]
 }

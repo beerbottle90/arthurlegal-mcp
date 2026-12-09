@@ -139,7 +139,7 @@ STDLIB_BACKENDS = [
     # which passes it to arthur-tr-hukuk-mcp/sinir.py (2 s between requests, one in flight,
     # daily cap, Retry-After, stop after 3 errors). Undocumented endpoints are pinned from
     # observed responses; see arthur-tr-hukuk-mcp/docs/SOURCES.md.
-    ("it", os.path.join(ROOT, "it-normattiva-mcp"), "srv_it", "🇮🇹 İtalya: mevzuat (canlı, Normattiva)"),
+    ("it", os.path.join(ROOT, "it-normattiva-mcp"), "srv_it", "🇮🇹 İtalya: kanunname maddeleri (dizin) ve mevzuat (canlı, Normattiva)"),
     ("echr", os.path.join(ROOT, "echr-hudoc-mcp"), "srv_echr", "⚖️ AİHM: kararlar (canlı, HUDOC)"),
     ("cz", os.path.join(ROOT, "cz-esbirka-mcp"), "srv_cz",
      "🇨🇿 Çekya: mevzuat ve mahkeme kararları (canlı, e-Sbírka ve rozhodnuti.justice.cz)"),

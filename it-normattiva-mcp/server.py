@@ -1,24 +1,30 @@
 #!/usr/bin/env python3
-"""it-normattiva-mcp: İtalyan mevzuatı, Normattiva API Open Data'dan canlı (T088). Anahtar yok, yalnız stdlib.
+"""it-normattiva-mcp: Italian legislation from Normattiva (T088, T101). No key, stdlib only.
 
     python server.py                                 # stdio
     python server.py --transport http --port 8000    # http://127.0.0.1:8000/mcp
 
-Yerel indeks yok: her çağrı kaynağa en çok bir istek gönderir, ``canli_kaynak`` üzerinden (sınır katmanı).
+Two sources. An article level search index of the codes and core laws, built at boot from Normattiva's open data
+collections (``it_dizin.py``, update files from the ``veri/ek`` branch; T101), and the live Normattiva API Open
+Data for the current text of an article and for act level search, every request through ``canli_kaynak`` (the
+source limit). The index never answers alone when the live text can be had: it finds the article, the live call
+brings its text; the index text is the fallback, with its collection date and the UYARI line.
 """
 
 from __future__ import annotations
 
 import re
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 import canli_kaynak as ck
+import it_dizin
 import normattiva as nm
 from mcpcore import Tool, run
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 KAYNAK = nm.PORTAL
+INDEX = it_dizin.Index()
 ATIF_NOTU = ck.not_({
     "tr": "Kaynak: Normattiva (Istituto Poligrafico e Zecca dello Stato), CC BY 4.0. Madde metni istenen tarihte "
           "yürürlükte olan derlenmiş metindir; yayım künyesi gazette alanındadır.",
@@ -27,9 +33,86 @@ ATIF_NOTU = ck.not_({
     "en": "Source: Normattiva (Istituto Poligrafico e Zecca dello Stato), CC BY 4.0. The article text is the "
           "consolidated text in force on the requested date; the publication reference is in the gazette field.",
 }, "ATIF")
+DIZIN_YEDEGI = {
+    "tr": "UYARI: veri çekilemedi, teyidiniz gerekli: {url} (Normattiva'dan güncel metin alınamadı; aşağıdaki metin "
+          "{tarih} tarihli açık veri koleksiyonundandır.)",
+    "az": "XƏBƏRDARLIQ: məlumat əldə edilmədi, təsdiqiniz tələb olunur: {url} (Normattiva'dan cari mətn alınmadı; "
+          "aşağıdakı mətn {tarih} tarixli açıq məlumat kolleksiyasındandır.)",
+    "en": "WARNING: data could not be retrieved, please verify: {url} (the current text could not be fetched from "
+          "Normattiva; the text below is from the open data collection of {tarih}.)",
+}
+DIZIN_DISI = ck.not_({
+    "tr": "Dizin İtalya'nın 40 kanunnamesini, Anayasa'yı, L. 300/1970, L. 392/1978 ve D.lgs. 23/2015'i taşır. AB "
+          "tüzükleri (ör. GDPR) dizinde yoktur; onlar için eu_ araçları. Öteki İtalyan kanunları için it_search_acts.",
+    "az": "İndeks İtaliyanın 40 məcəlləsini, Konstitusiyanı, L. 300/1970, L. 392/1978 və D.lgs. 23/2015'i saxlayır. "
+          "AB reqlamentləri (məs. GDPR) indeksdə yoxdur; onlar üçün eu_ alətləri. Digər İtaliya qanunları üçün "
+          "it_search_acts.",
+    "en": "The index holds Italy's 40 codes, the Costituzione, L. 300/1970, L. 392/1978 and D.lgs. 23/2015. EU "
+          "regulations (e.g. the GDPR) are not in it; use the eu_ tools. For other Italian laws use it_search_acts.",
+}, "KAPSAM")
 _TARIH = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 _NUMARA = re.compile(r"^[0-9]{1,5}[a-z]{0,10}$")
-_MADDE = re.compile(r"^[0-9]{1,4}[a-z]{0,12}$")
+_MADDE = re.compile(r"^[0-9]{1,5}[a-z]{0,16}$")
+# Codes whose articles sit in an annex of the approving decree (the URN needs ':<annex>'), for when the index is
+# not ready: verified live on 09.12.2026 (T101 probe) except the CPA, read from its collection annex name.
+EKLI = {
+    "urn:nir:stato:regio.decreto:1942-03-16;262": ("1", "2"),
+    "urn:nir:stato:regio.decreto:1930-10-19;1398": ("1",),
+    "urn:nir:stato:regio.decreto:1940-10-28;1443": ("1",),
+    "urn:nir:stato:decreto.legislativo:2010-07-02;104": ("1",),
+}
+
+
+def _yedek_uyari(url: str, tarih: str) -> Dict[str, Any]:
+    u = dict({d: DIZIN_YEDEGI[d].format(url=url, tarih=it_dizin.tr_date(tarih)) for d in ("tr", "az", "en")},
+             kod="VERI_CEKILEMEDI")
+    return {"uyarilar": [u], "uyari": u["tr"], "uyari_diller": {d: u[d] for d in ("tr", "az", "en")}}
+
+
+def _hazir_degil() -> Dict[str, Any]:
+    u = dict(it_dizin.NOT_READY, kod="VERI_CEKILEMEDI")
+    return {"error": "the Italy article index is not ready on this server", "error_code": "INDEX_NOT_READY",
+            "uyarilar": [u], "uyari": u["tr"], "uyari_diller": {d: u[d] for d in ("tr", "az", "en")},
+            "hint": "Use it_search_acts (act level, Italian terms, date order) or it_get_article with a URN."}
+
+
+def _satir(r: Any, snip: bool = True) -> Dict[str, Any]:
+    m = it_dizin.meta(r)
+    out = {"urn": r["ref"], "citation": r["citation"], "heading": m.get("rubrica", ""), "code": m.get("codice", ""),
+           "act_urn": r["court"], "status": r["status"], "act_last_change": r["date"], "source_url": r["url"]}
+    if snip:
+        out["snippet"] = (r["snip"] if "snip" in r.keys() else "") or ""
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# Tools                                                                        #
+# --------------------------------------------------------------------------- #
+def _t_search_articles(args: Dict[str, Any]) -> Any:
+    sorgu = " ".join(str(args.get("query") or "").split())[:300]
+    if len(sorgu) < 2:
+        return {"error": "query is required: Italian legal terms, e.g. 'risarcimento danno ingiusto fatto illecito'",
+                "error_code": "BAD_REQUEST"}
+    if not INDEX.ready():
+        return _hazir_degil()
+    courts: List[str] = []
+    kod = str(args.get("code") or "").strip()
+    if kod:
+        courts = INDEX.resolve_code(kod)
+        if not courts:
+            return {"error": "no code in the index matches %r" % kod[:80], "error_code": "BAD_REQUEST",
+                    "codes": [ad for _, ad in INDEX.codes()][:60]}
+    limit = ck.tam_sayi(args.get("limit"), 5, 1, 10)
+    offset = ck.tam_sayi(args.get("offset"), 0, 0, 190)
+    rung, total, rows = INDEX.search(sorgu, courts, limit, offset)
+    out: Dict[str, Any] = {"query": sorgu, "match": rung, "total": total, "results": [_satir(r) for r in rows],
+                           "mode": "index", "notes": [ATIF_NOTU, DIZIN_DISI]}
+    out.update(INDEX.source("codici"))
+    if not rows:
+        out["hint"] = ("No article matched. Rephrase with the words an Italian statute would use (a heading such as "
+                       "'Risarcimento per fatto illecito'), try a second and a third wording, or use it_search_acts "
+                       "for laws outside the index.")
+    return out
 
 
 def _t_search(args: Dict[str, Any]) -> Any:
@@ -49,62 +132,171 @@ def _t_search(args: Dict[str, Any]) -> Any:
     return out
 
 
+def _ek_coz(urn: str) -> Dict[str, Any]:
+    """A code article URN without its annex: the URN with the annex when the index (or the fixed table) knows a
+    single one, else the candidates. {} when nothing is to be done."""
+    p = nm.urn_parca(urn)
+    if not p or p["ek"] or not p["madde"]:
+        return {}
+    ekler = INDEX.annexes_of(p["atto"]) if INDEX.ready() else []
+    if ekler:
+        rows = INDEX.article(ekler, p["madde"])
+        if len(rows) == 1:
+            return {"urn": rows[0]["ref"] + p["surum"]}
+        if len(rows) > 1:
+            return {"candidates": [_satir(r, snip=False) for r in rows]}
+        return {"candidates": [], "annexes": ekler}
+    if p["atto"] in EKLI:
+        adaylar = [p["atto"] + ":" + e + "~art" + p["madde"] + p["surum"] for e in EKLI[p["atto"]]]
+        if len(adaylar) == 1:
+            return {"urn": adaylar[0]}
+        return {"candidates": [{"urn": a} for a in adaylar]}
+    return {}
+
+
 def _t_article(args: Dict[str, Any]) -> Any:
     urn = str(args.get("urn") or "").strip().lower()
-    madde = str(args.get("article") or "").strip().lower()
+    madde = it_dizin.norm_num(args.get("article") or "")
     vigenza = str(args.get("in_force_on") or "").strip()
+    kod = str(args.get("code") or "").strip()
     if madde and not _MADDE.match(madde):
         return {"error": "article must be a number with an optional suffix, e.g. '2' or '13bis'",
                 "error_code": "BAD_REQUEST"}
     if vigenza and not _TARIH.match(vigenza):
         return {"error": "in_force_on must be YYYY-MM-DD", "error_code": "BAD_REQUEST"}
-    if not urn:
+    surum = "@originale" if args.get("original") else ("!vig=%s" % vigenza if vigenza else "")
+    notlar: List[str] = []
+    if kod and not urn:
+        if not madde:
+            return {"error": "give article with code, e.g. code='codice civile', article='2043'",
+                    "error_code": "BAD_REQUEST"}
+        if not INDEX.ready():
+            return _hazir_degil()
+        courts = INDEX.resolve_code(kod)
+        rows = INDEX.article(courts, madde) if courts else []
+        if not rows:
+            return {"error": "article %s not found in %r" % (madde, kod[:80]), "error_code": "NOT_FOUND",
+                    "codes": [ad for c, ad in INDEX.codes() if c in courts][:20] or [ad for _, ad in INDEX.codes()][:60]}
+        if len(rows) > 1:
+            return {"error": "article %s exists in more than one code or annex; pass the urn of one" % madde,
+                    "error_code": "AMBIGUOUS", "candidates": [_satir(r, snip=False) for r in rows]}
+        urn = rows[0]["ref"] + surum
+    elif not urn:
         tur = str(args.get("act_type") or "").strip()
         tarih = str(args.get("date") or "").strip()
         numara = str(args.get("number") or "").strip().lower()
         if tur not in nm.URN_TURLERI.values() or not _TARIH.match(tarih) or not _NUMARA.match(numara):
-            return {"error": "give urn, or act_type (%s) with date (YYYY-MM-DD) and number"
+            return {"error": "give urn, code with article, or act_type (%s) with date (YYYY-MM-DD) and number"
                              % ", ".join(sorted(nm.URN_TURLERI.values())), "error_code": "BAD_REQUEST"}
         urn = nm.urn_kur(tur, tarih, numara, madde or None, vigenza or None, bool(args.get("original")))
     elif madde or vigenza or args.get("original"):
         if "~" in urn or "@" in urn or "!" in urn:
             return {"error": "the urn already names an article or a version; leave article, in_force_on and "
                              "original out", "error_code": "BAD_REQUEST"}
-        urn = urn + ("~art%s" % madde if madde else "") + (
-            "@originale" if args.get("original") else ("!vig=%s" % vigenza if vigenza else ""))
+        urn = urn + ("~art%s" % madde if madde else "") + surum
     if not nm.urn_dogru(urn):
-        return {"error": "not a Normattiva URN: urn:nir:stato:<type>:<yyyy-mm-dd>;<number>[~art<n>]"
+        return {"error": "not a Normattiva URN: urn:nir:stato:<type>:<yyyy-mm-dd>;<number>[:<annex>][~art<n>]"
                          "[@originale|!vig=yyyy-mm-dd]", "error_code": "BAD_REQUEST"}
+    ek = _ek_coz(urn)
+    if "urn" in ek:
+        notlar.append("The articles of this code sit in an annex of the approving decree; the annex number was "
+                      "added: %s" % ek["urn"])
+        urn = ek["urn"]
+    elif "candidates" in ek:
+        return {"error": "the articles of this code sit in an annex of the approving decree, and the URN gives none",
+                "error_code": "ANNEX_REQUIRED", "candidates": ek["candidates"], "annexes": ek.get("annexes", []),
+                "hint": "Pass the urn of one candidate (it carries ':<annex>', e.g. "
+                        "urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043 for Codice civile art. 2043)."}
     baglanti = nm.urn_baglantisi(urn)
+    p = nm.urn_parca(urn) or {}
+    satir = INDEX.by_ref(urn.split("@", 1)[0].split("!", 1)[0]) if INDEX.ready() else None
     try:
         out = nm.madde_getir(urn)
     except ck.KaynakHatasi as exc:
+        if satir is not None and satir["status"] != "rimosso" and not p.get("surum"):
+            return _dizinden(satir, baglanti, args, exc, notlar)
         sonuc = ck.hata_sonucu(exc, baglanti)
-        sonuc["hint"] = ("Normattiva answers a URN it cannot resolve with HTTP 500. Take the act's reference from "
-                         "it_search_acts (its urn or source_url) instead of composing one.")
+        sonuc["hint"] = ("Normattiva answers a URN it cannot resolve with HTTP 500. Take the article's urn from "
+                         "it_search_articles, or the act's from it_search_acts, instead of composing one. Code "
+                         "articles need the annex number (':2' for the Codice civile).")
         return sonuc
     if not out.get("found"):
+        if satir is not None and satir["status"] != "rimosso" and not p.get("surum"):
+            return _dizinden(satir, baglanti, args, None, notlar)
         out.update(urn=urn, source_url=baglanti, **ck.uc_dil(ck.BULUNAMADI, baglanti, "NOT_FOUND"))
         return out
     parca = ck.parcala(out.pop("text"), args.get("offset") or 0, args.get("max_chars") or 20000)
-    atif = out["title"] + (", art. %s" % madde if madde else "") + (
+    m = p.get("madde") or madde
+    atif = (satir["citation"] if satir is not None else out["title"] + (", art. %s" % m if m else "")) + (
         " (testo originario)" if "@originale" in urn else (" (vigente al %s)" % vigenza if vigenza else ""))
-    out.update(citation=atif, urn=urn, source_url=baglanti, licence=nm.LISANS, notes=[ATIF_NOTU], **parca)
+    out.update(citation=atif, act_title=out.get("title"), urn=urn, source_url=baglanti, licence=nm.LISANS,
+               mode="live", notes=[ATIF_NOTU], **parca)
+    if satir is not None:
+        out["heading"] = it_dizin.meta(satir).get("rubrica", "")
+    if notlar:
+        out["annex_note"] = notlar[0]
+    return out
+
+
+def _dizinden(satir: Any, baglanti: str, args: Dict[str, Any], exc: Optional[ck.KaynakHatasi],
+              notlar: List[str]) -> Dict[str, Any]:
+    """The index text when the live text could not be had: its collection date and the UYARI line."""
+    m = it_dizin.meta(satir)
+    kaynak = INDEX.source(m.get("kaynak") or "codici")
+    out: Dict[str, Any] = {"found": True, "mode": "index", "urn": satir["ref"], "citation": satir["citation"],
+                           "heading": m.get("rubrica", ""), "code": m.get("codice", ""), "status": satir["status"],
+                           "act_last_change": satir["date"], "source_url": baglanti, "licence": nm.LISANS,
+                           "notes": [ATIF_NOTU]}
+    out.update(kaynak)
+    out.update(_yedek_uyari(baglanti, kaynak.get("collection_date", "")))
+    if exc is not None:
+        out["live_error"] = {"error": exc.mesaj, "error_code": exc.kod}
+    out.update(ck.parcala(satir["body"], args.get("offset") or 0, args.get("max_chars") or 20000))
+    if notlar:
+        out["annex_note"] = notlar[0]
     return out
 
 
 TOOLS = [
     Tool(
+        "search_articles",
+        "Find the articles of Italian law that answer a legal question: an article level index of Italy's 40 codes "
+        "in force (Codice civile, penale, di procedura civile e penale, del consumo, privacy, processo "
+        "amministrativo, crisi d'impresa, contratti pubblici and the others of Normattiva's 'Codici' collection), the "
+        "Costituzione, the Statuto dei lavoratori (L. 300/1970), L. 392/1978 (urban leases) and D.lgs. 23/2015 "
+        "(dismissal, tutele crescenti), built from Normattiva's official open data (CC BY 4.0). Translate the "
+        "question into the Italian terms a statute would use (a heading such as 'Risarcimento per fatto illecito', "
+        "'Diritto di recesso', 'Disdetta'), search, read the headings and snippets of the top results, try a "
+        "second and a third wording when the first misses, then open the chosen article with it_get_article(urn) "
+        "for its full current text. Results are ranked by relevance (heading weighted). Optional code filter: a "
+        "name or abbreviation ('codice civile', 'c.p.c.', 'costituzione'). EU regulations such as the GDPR are not "
+        "in the index (eu_ tools); other Italian laws are found act by act with it_search_acts.",
+        {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string",
+                          "description": "Italian legal terms, e.g. 'risarcimento danno ingiusto fatto illecito'."},
+                "code": {"type": "string", "description": "Optional: one code, e.g. 'codice civile', 'c.p.', "
+                                                          "'codice del consumo', 'costituzione'."},
+                "limit": {"type": "integer", "default": 5, "description": "1 to 10."},
+                "offset": {"type": "integer", "default": 0},
+            },
+            "required": ["query"],
+        },
+        _t_search_articles,
+    ),
+    Tool(
         "search_acts",
-        "Search Italian national legislation live in Normattiva (the official database of the Istituto Poligrafico "
-        "e Zecca dello Stato), through its documented Open Data API. Free text in Italian; optional filters by "
-        "the source's own act type code and year. Normattiva returns matches in date order (newest first, or "
-        "oldest first with order='vecchio'), not by relevance, and matches the words anywhere in the text: on "
-        "2026-12-07 'procedimento amministrativo' gave 2179 acts and Law 241/1990 was not on the first page. To "
-        "reach a known act, give year and act_type_code, or open it directly with it_get_article (act type, date "
-        "and number). Each result carries the source's own reference (citation, "
-        "Gazzetta Ufficiale number and date, codice redazionale), the permanent Normattiva link and, for laws, "
-        "decree laws, legislative decrees and presidential decrees, the URN to pass to it_get_article.",
+        "Search Italian national legislation act by act, live in Normattiva (the official database of the "
+        "Istituto Poligrafico e Zecca dello Stato), through its documented Open Data API. For a legal question "
+        "about the codes, the Costituzione or labour and lease law use it_search_articles first: this search finds "
+        "whole acts, not articles, and returns them in date order (newest first, or oldest first with "
+        "order='vecchio'), not by relevance; it matches Italian words anywhere in the text: on 2026-12-07 "
+        "'procedimento amministrativo' gave 2179 acts and Law 241/1990 was not on the first page. Use Italian "
+        "terms, and to reach a known act give year and act_type_code, or open it directly with it_get_article "
+        "(act type, date and number). Each result carries the source's own reference (citation, Gazzetta "
+        "Ufficiale number and date, codice redazionale), the permanent Normattiva link and, for laws, decree laws, "
+        "legislative decrees and presidential decrees, the URN to pass to it_get_article.",
         {
             "type": "object",
             "properties": {
@@ -123,19 +315,25 @@ TOOLS = [
     ),
     Tool(
         "get_article",
-        "One article of an Italian act, live from Normattiva by URN (urn:nir:stato:legge:1990-08-07;241 with "
-        "article '1', or act_type + date + number). Returns the consolidated text in force today, on in_force_on, "
-        "or the original text (original=true), with the article's validity dates, the Gazzetta Ufficiale "
-        "reference and the permanent Normattiva link. Without an article Normattiva returns the first one.",
+        "The full text of one article of an Italian act, live from Normattiva: by urn (from it_search_articles or "
+        "it_search_acts; code articles carry the annex number, urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043 "
+        "is Codice civile art. 2043), by code and article (code='codice civile', article='2043'), or by act_type + "
+        "date + number + article. Returns the consolidated text in force today, on in_force_on, or the original "
+        "text (original=true), with the article's validity dates, the Gazzetta Ufficiale reference and the "
+        "permanent Normattiva link (mode 'live'). A code URN without its annex is completed when the annex is "
+        "unambiguous, else the candidates come back. If Normattiva cannot be reached, an indexed article comes from "
+        "the index with its collection date and the UYARI line (mode 'index').",
         {
             "type": "object",
             "properties": {
-                "urn": {"type": "string", "description": "A Normattiva URN, e.g. from it_search_acts."},
+                "urn": {"type": "string", "description": "A Normattiva URN, e.g. from it_search_articles."},
+                "code": {"type": "string", "description": "Instead of urn: a code in the index, e.g. 'codice civile', "
+                                                          "'c.p.c.', 'costituzione'; with article."},
                 "act_type": {"type": "string", "enum": sorted(nm.URN_TURLERI.values()),
                              "description": "Instead of urn: the act type in URN form."},
                 "date": {"type": "string", "description": "Instead of urn: date of the act, YYYY-MM-DD."},
                 "number": {"type": "string", "description": "Instead of urn: number of the act, e.g. '241'."},
-                "article": {"type": "string", "description": "Article number, e.g. '2' or '13bis'."},
+                "article": {"type": "string", "description": "Article number, e.g. '2', '13bis' or '360-bis'."},
                 "in_force_on": {"type": "string", "description": "YYYY-MM-DD: the text in force on that date."},
                 "original": {"type": "boolean", "description": "The text as originally published."},
                 "offset": {"type": "integer", "default": 0},
@@ -146,19 +344,20 @@ TOOLS = [
     ),
 ]
 
-INSTRUCTIONS = """İtalya mevzuatı, Normattiva'dan (Istituto Poligrafico e Zecca dello Stato) canlı; belgeli API Open Data,
-anahtarsız, lisans CC BY 4.0. Yerel indeks yok.
+INSTRUCTIONS = """İtalya mevzuatı, Normattiva'dan (Istituto Poligrafico e Zecca dello Stato), lisans CC BY 4.0: 40 kanunname,
+Anayasa, L. 300/1970, L. 392/1978 ve D.lgs. 23/2015 için madde düzeyinde arama dizini (resmî açık veri koleksiyonu);
+madde metni canlı API'den.
 
-AKIŞ. `it_search_acts` (İtalyanca serbest metin, isteğe bağlı tür kodu ve yıl) künyeyi verir: `citation`
-("LEGGE 7 agosto 1990, n. 241"), Gazzetta Ufficiale sayısı ve tarihi, `codice_redazionale`, `source_url` ve
-birincil işlemlerde `urn`. Sonuçlar kaynağın tarih sırasıdır, ilgi sırası değil: bilinen bir işlem için yıl ve
-tür kodu verin ya da `it_get_article(act_type=..., date=..., number=...)` ile doğrudan açın. Madde metni için `it_get_article(urn=..., article="2")`; geçmiş bir tarihteki metin
-için `in_force_on`, ilk yayımdaki metin için `original=true`. URN'yi kendiniz uydurmayın: aramadan gelen `urn`ü
-kullanın; Normattiva çözemediği URN'ye HTTP 500 döner.
+AKIŞ. Hukuki soruda önce `it_search_articles`: soruyu bir İtalyan kanununun kullanacağı terimlere çevirin (madde
+başlığı gibi: "Risarcimento per fatto illecito", "Diritto di recesso", "Disdetta"), ilk sonuçların başlık ve
+özetlerini okuyun, ilk ifade ıskalarsa ikinci ve üçüncü bir ifade deneyin. Seçilen maddenin tam ve güncel metni
+için `it_get_article(urn=...)`. Kanunname maddelerinin URN'si ekin numarasını taşır (Medeni Kanun m. 2043:
+`urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043`); URN'yi aramadan alın, uydurmayın. Dizin dışındaki
+kanunlar için `it_search_acts` (işlem düzeyinde, tarih sırası, İtalyanca terim). AB tüzükleri (GDPR gibi) dizinde
+yoktur: `eu_` araçları.
 
 ATIF. Cevapta `citation` alanını ve `source_url` bağlantısını aynen yazın; kaynak satırı "Fonte: Normattiva (IPZS),
-CC BY 4.0". Madde metni derlenmiş metindir; maddenin yürürlük aralığı `article_in_force_from` ve
-`article_in_force_to` alanlarındadır.
+CC BY 4.0". `mode: index` ise metin canlı değil, koleksiyon tarihlidir: yanıttaki `uyari` satırını aynen yazın.
 
 VERİ ÇEKİLEMEZSE yanıttaki `uyari` satırını aynen yazın; boşluğu hafızadan doldurmayın."""
 

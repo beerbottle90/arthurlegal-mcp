@@ -187,6 +187,7 @@ TITLES: Dict[str, str] = {
     "de_norm_getir": "Germany: get a statutory provision (gesetze-im-internet.de)",
     "de_gesetz_ara": "Germany: find a statute by name (gesetze-im-internet.de)",
     # T088: official sources read live
+    "it_search_articles": "Italy: find articles of the codes (Normattiva open data)",
     "it_search_acts": "Italy: search legislation (Normattiva)",
     "it_get_article": "Italy: get an article (Normattiva)",
     "echr_search": "ECHR: search case law (HUDOC)",

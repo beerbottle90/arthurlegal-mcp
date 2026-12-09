@@ -26,6 +26,10 @@ import arama_dogrulugu as ad  # noqa: E402
 # Kalem kimliği: (önek, kayıtlı yanıt rotaları). Rotalar arka ucun kendi testlerindekiyle aynı fikstürlerdir.
 FIKSTURLU = {
     "it-legge-241-madde-2": ("it", [(("POST", "dettaglio-atto-urn", ";241~art2\""), "urn_legge_1990_241_art2.json")]),
+    # T101: kayıt 09.12.2026; dizin bu testte yok, künye kaynağın kendi alanlarından.
+    "it-s1-cc-2043-metin": ("it", [(("POST", "dettaglio-atto-urn", ";262:2~art2043\""), "urn_cc_2043.json")]),
+    "it-s4-consumo-52-metin": ("it", [(("POST", "dettaglio-atto-urn", ";206~art52\""), "urn_consumo_52.json")]),
+    "it-s3-l300-18-metin": ("it", [(("POST", "dettaglio-atto-urn", ";300~art18\""), "urn_l300_18.json")]),
     "echr-demirtas-2": ("echr", [(("app/query/results", 'appno:"14305/17"'), "query_appno_14305_17.json")]),
     "cz-obcansky-zakonik-2991": ("cz", [(("SELECT ?cit", "/sb/2012/89>"), "sparql_kunye_2012_89.json"),
                                        (("SELECT ?frag", "/sb/2012/89/", '"/par_2991/"'),
@@ -88,6 +92,27 @@ class KalemDosyasiTest(unittest.TestCase):
         for k in _kalemler():
             if k["arac"] == "cz_get_act":
                 self.assertIn("in_force_on", k["argumanlar"], k["id"])
+
+
+class ItalyaDizinKalemleriTest(unittest.TestCase):
+    """T101: it-normattiva-mcp/arama_kalemleri.json, yerel dizinli uçta ölçülen madde araması kalemleri."""
+
+    def test_kalemler_arka_ucta_var_ve_yerel_indeksli(self) -> None:
+        with open(os.path.join(ROOT, "it-normattiva-mcp", "arama_kalemleri.json"), encoding="utf-8") as fh:
+            kalemler = json.load(fh)["kalemler"]
+        self.assertGreaterEqual(len(kalemler), 8)
+        self.assertEqual(len({k["id"] for k in kalemler}), len(kalemler))
+        araclar = {t.name: t for t in _yardimci("it").sunucu().TOOLS}
+        for k in kalemler:
+            self.assertTrue(k.get("yerel_indeks"), k["id"])
+            self.assertIn(k["arac"], araclar, k["id"])
+            self.assertEqual(set(k["argumanlar"]) - set(araclar[k["arac"]].input_schema["properties"]), set(), k["id"])
+            for alan in ("kaynak", "olcum", "beklenen"):
+                self.assertTrue(k.get(alan), "%s: %s" % (k["id"], alan))
+        with open(AKIS, encoding="utf-8") as fh:
+            akis = fh.read()
+        self.assertIn("--kalemler ../it-normattiva-mcp/arama_kalemleri.json", akis)
+        self.assertIn("python it_dizin.py build --ek ek --target data/index.db", akis)
 
 
 class KayitliYanitlaTest(unittest.TestCase):

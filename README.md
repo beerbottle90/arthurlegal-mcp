@@ -330,10 +330,14 @@ Five backends ask an official source when a question comes; there is no index, n
 downloaded. Each was probed on 2026-12-07 (robots.txt, terms or licence, the endpoint) before any code, and each
 has a confirmed licence or condition, so every tool is on by default.
 
-- **Italy (`it_`)**: `it_search_acts` and `it_get_article`, the Normattiva Open Data API (IPZS, CC BY 4.0 since
-  1 January 2026). Normattiva returns matches in date order, not by relevance; a known act is reached by year and
-  act type code, or directly with `it_get_article` (act type, date, number, article; the text in force today, on a
-  date, or as first published).
+- **Italy (`it_`)**: `it_search_articles`, `it_search_acts` and `it_get_article`, the Normattiva Open Data API (IPZS,
+  CC BY 4.0 since 1 January 2026). Normattiva returns matches in date order, not by relevance, so a question is
+  first matched to an article in an index (T101): Italy's 40 codes from the official "Codici" collection, the
+  Costituzione, L. 300/1970, L. 392/1978 and D.lgs. 23/2015, 17,020 articles in force on 09.12.2026. The index is built at boot from
+  `it-normattiva-mcp/ek` (update files on the `veri/ek` branch, refreshed by the `italya` job of
+  `kurum-taramasi.yml`) and only finds the article; `it_get_article` then reads the text live by URN (act type,
+  date, number, article; in force today, on a date, or as first published). If the live read fails, the index text
+  comes back with its collection date and the UYARI line. `it_search_acts` stays for laws outside the index.
 - **European Court of Human Rights (`echr_`)**: `echr_search` and `echr_get_document`, HUDOC with its own relevance
   order (the binding text; free for information, "© ECHR-CEDH"). The Turkish translations of the Ministry of Justice
   stay in `tr_kurum_karari_ara(kurum="aihm_ceviri")`; the two name each other.
@@ -543,6 +547,7 @@ These went live after 17.11.2026 while the number stayed 1.12.1; 1.13.0 names th
 | `PISTE_KEY_ID` | secret | France: optional API key of the same application (Judilibre `KeyId` header) |
 | `PISTE_ENV` | env | `sandbox` for PISTE's test environment; unset for production |
 | `FR_PISTE_RPS` | env | France: requests per second through PISTE; only narrows the source limit (at least 2 s between requests for the whole server, `sinir.py`), a higher value is ignored. Unset: the limit alone |
+| `IT_DIZIN_INDEX` | env | Italy: path of the Normattiva article index (default `it-normattiva-mcp/data/index.db`, built at boot from `it-normattiva-mcp/ek`) |
 | `FR_DILA_INDEX` | env | France: path of the DILA open data index (default `fr-piste-mcp/data/index.db`, built at boot from `fr-piste-mcp/ek`) |
 | `EQANUN_PROXY` | env | Azerbaijan: e-qanun.az is reached through `az-relay` (Frankfurt, private network only), because it does not answer from Amsterdam |
 | `SEMANTIC_RESIDENT_MB` | env | memory budget for vectors kept as float16 (all indexes together; `0` or unset = read from SQLite per query). Hosted: `160` on 1 GB machines (meaning searches ~30-50% faster); at 512 MB keep `0`, the SQLite page cache needs that memory more (with 141 MB of vectors, Turkish and Polish searches slowed from ~1.2 s to 7-8 s) |

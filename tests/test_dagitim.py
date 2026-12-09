@@ -344,21 +344,33 @@ class ScanWorkflowTest(unittest.TestCase):
         for blok in (yaz, tetikle):
             self.assertNotIn("ek_tarama.py", blok)        # kaynak siteleri işleyen kod yazma yetkisiyle koşmaz
             self.assertNotIn("fr_dila_dizin.py", blok)    # DILA arşivlerini işleyen kod da (T092)
+            self.assertNotIn("it_koleksiyon.py", blok)    # Normattiva arşivlerini işleyen kod da (T101)
         fransa = _is(metin, "fransa")
         self.assertIn("permissions:\n      contents: read\n", fransa)
         self.assertNotIn("write", fransa)
         self.assertIn("persist-credentials: false", fransa)
         self.assertIn("fr_dila_dizin.py gunluk", fransa)
+        italya = _is(metin, "italya")
+        self.assertIn("permissions:\n      contents: read\n", italya)
+        self.assertNotIn("write", italya)
+        self.assertIn("persist-credentials: false", italya)
+        self.assertIn("it_koleksiyon.py yenile", italya)
+        self.assertIn("github.ref != 'refs/heads/master') && '--kuru'", italya)
+        # Ret (çıkış 3) işi hatayla bitirir; yeniden deneme döngüsü yok.
+        self.assertIn('if [ "$kod" -eq 3 ]', italya)
+        self.assertNotIn("retry", italya.lower())
 
     def test_france_refresh_writes_through_the_same_gate(self) -> None:
         metin = _akis(TARAMA)
         yaz = _is(metin, "yaz")
-        self.assertIn("needs: [tara, fransa]", yaz)
+        self.assertIn("needs: [tara, fransa, italya]", yaz)
+        self.assertIn('python kod/indeks_ek.py dogrula --ad "$ad" "$RUNNER_TEMP/it-ek/$f"', yaz)
         self.assertIn('python kod/indeks_ek.py dogrula --ad "$ad" "$RUNNER_TEMP/fr-ek/$f"', yaz)
         self.assertIn("needs.yaz.result == 'success'", _is(metin, "tetikle"))
         # Fransa'yı seçmek TR kurum listesine gitmez; yalnız Fransa koşusu "secim" taşır (denetim atlar).
         self.assertIn("grep -vx 'fr'", _is(metin, "tara"))
-        self.assertIn('"secim": ["fr"]', _is(metin, "tara"))
+        self.assertIn("grep -vx 'italya'", _is(metin, "tara"))
+        self.assertIn('"secim": ["fr", "italya"]', _is(metin, "tara"))
 
     def test_writes_only_from_master_to_the_data_branch(self) -> None:
         metin = _akis(TARAMA)
