@@ -553,9 +553,12 @@ class T099Kaldirma(unittest.TestCase):
             with self.subTest(uc=ad):
                 self.assertFalse(adlar & set(self.KALDIRILAN))
                 self.assertFalse([n for n in adlar if n.startswith(("pl_", "ch_", "il_"))])
+                # Kalan araçlar yalnız arka ucu yüklendiyse sayılır (CI'da nl dizini yoksa nl yüklenmez).
                 for kalan in ("nl_browse_caselaw", "nl_get_decision", "nl_list_vocabulary", "fr_search_codes",
                               "fr_get_article", "fr_search_constit", "fr_get_constit_decision", "us_get_cfr_section"):
-                    self.assertIn(kalan, adlar)
+                    onek = kalan.split("_")[0] + "_"
+                    if any(t.name.startswith(onek) for t in server._tools):
+                        self.assertIn(kalan, adlar)
 
     def test_judilibre_anahtar_yokken_listede_yok(self):
         fr = sys.modules.get("srv_fr")
