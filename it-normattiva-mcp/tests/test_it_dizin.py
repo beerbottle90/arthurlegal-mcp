@@ -23,6 +23,7 @@ import it_sahte as s  # noqa: E402
 import it_dizin  # noqa: E402
 import it_koleksiyon as k  # noqa: E402
 import normattiva as nm  # noqa: E402
+import canli_kaynak as ck  # noqa: E402
 
 SRV = s.sunucu()
 SRV_MOD = SRV
@@ -175,6 +176,9 @@ class DizinTest(Ortam):
               "body": "Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che "
                       "ha commesso il fatto a risarcire il danno."}
         self.assertEqual(g(k("risarcimento danno ingiusto fatto illecito"), cc), "strong")
+        # T101 QA F5: Quality's S1 wording; the heading names three of its seven stems.
+        self.assertEqual(g(k("responsabilità extracontrattuale risarcimento del danno causato da fatto illecito"), cc),
+                         "strong")
         # Heading names under half of the words, but they stand together in the text.
         loc = {"title": "Locazioni di immobili urbani (L. 392/1978), art. 28 · Rinnovazione del contratto",
                "body": "Per le locazioni di immobili ... il contratto si rinnova tacitamente ... salvo disdetta "
@@ -435,6 +439,11 @@ class AracTest(Ortam):
         self.assertIn("art. 33", ab["en"])
         self.assertIn("art. 34", ab["en"])
         self.assertIn("Codice della strada, art. 201", notlar[1]["tr"])
+        # T101 QA F5: a caution to compare before citing, not a prohibition.
+        self.assertIn("compare the article's heading and text with the question", notlar[1]["en"])
+        self.assertNotIn("Do not present", notlar[1]["en"])
+        self.assertNotIn("sunmayın", notlar[1]["tr"])
+        self.assertNotIn("təqdim etməyin", notlar[1]["az"])
         # Not a breach question: the regulation, without the breach articles. Strong first result: no flag.
         genel = SRV.soru_notlari("trattamento dei dati personali consenso", ilk, "strong")
         self.assertEqual([n["kod"] for n in genel], ["AB_TUZUGU"])
@@ -462,6 +471,42 @@ class AracTest(Ortam):
         out = s.arac(SRV, "get_article", urn="urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043")
         self.assertEqual(out.get("mode"), "live")                 # the next call still goes out
         self.assertEqual(len(sahte.istekler), 2)
+
+    def test_yerel_sinir_ret_sayilmaz(self) -> None:
+        """T101 QA G1: the limiter's own hold after three 5xx comes as HTTP 429 with its message; the source refused
+        nothing. It reads as an outage and does not pause the hook; a real 429 from the source still does."""
+        sinir = ck.sinir_modulu()
+        url = nm.API + "atto/dettaglio-atto-urn"
+        eski = ck.istek
+        try:
+            for neden, kod, parca in (("art arda 3 hata, durma", "UPSTREAM_ERROR", "outage of the source"),
+                                      ("günlük üst sınır 1000 istek doldu", "UPSTREAM_RATE_LIMIT", "daily request cap"),
+                                      ("sunucunun Retry-After bekleme süresi", "UPSTREAM_RATE_LIMIT", "Retry-After")):
+                nm.durmayi_kaldir()
+                hata = ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", sinir.mesaj("api.normattiva.it", neden, 600), url, 429)
+
+                def yukselt(*a, _h=hata, **k):
+                    raise _h
+                ck.istek = yukselt
+                with self.assertRaises(ck.KaynakHatasi) as cm:
+                    nm._json("atto/dettaglio-atto-urn", {"urn": "x"})
+                self.assertEqual(cm.exception.kod, kod)
+                self.assertIn(parca, cm.exception.mesaj)
+                self.assertNotIn("refused", cm.exception.mesaj)
+                self.assertFalse(nm.durma_durumu()["durdu"], neden)
+            # A 429 from the source itself is still a refusal and pauses the hook.
+            nm.durmayi_kaldir()
+
+            def kaynak_429(*a, **k):
+                raise ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", "HTTP 429: Too Many Requests", url, 429)
+            ck.istek = kaynak_429
+            with self.assertRaises(ck.KaynakHatasi) as cm:
+                nm._json("atto/dettaglio-atto-urn", {"urn": "x"})
+            self.assertIn("refused (HTTP 429)", cm.exception.mesaj)
+            self.assertTrue(nm.durma_durumu()["durdu"])
+        finally:
+            ck.istek = eski
+            nm.durmayi_kaldir()
 
     def test_koruma_sayfasi_kurali(self) -> None:
         with open(os.path.join(s.FIXTURES, "urn_pc_11.json"), "rb") as fh:

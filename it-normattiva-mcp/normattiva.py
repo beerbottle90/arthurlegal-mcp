@@ -158,6 +158,29 @@ def _dur(neden: str) -> None:
         _durma.update(kadar=time.monotonic() + DURMA_S, neden=neden[:200])
 
 
+_YEREL_SINIR = re.compile(r"^UPSTREAM_RATE_LIMIT: .*? \((?P<neden>[^)]*)\); (?P<bekle>[0-9]+) sn")
+
+
+def yerel_sinir(exc: Any) -> Optional[Any]:
+    """T101 QA G1: the shared limiter (sinir.py) holds a request itself after three server errors in a row (5xx or
+    no connection), at the daily cap, or while a Retry-After runs. canli_kaynak hands that over as HTTP 429 with the
+    limiter's own message; the source sent nothing. It is not a refusal and does not pause the hook: a held request
+    after 5xx is an outage, the daily cap is our own limit. None for anything else (a real 429 says 'HTTP 429')."""
+    m = _YEREL_SINIR.match(exc.mesaj or "") if exc.durum == 429 else None
+    if m is None:
+        return None
+    neden, bekle = m.group("neden"), int(m.group("bekle"))
+    if "hata" in neden:
+        return ck.KaynakHatasi("UPSTREAM_ERROR", "Normattiva is not answering: after repeated server errors (HTTP 5xx "
+                               "or no connection) the local limiter holds requests to it for %d s; an outage of the "
+                               "source, not a refusal; no request sent" % bekle, exc.url, 0)
+    if "günlük" in neden:
+        return ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", "the local daily request cap for Normattiva is reached (%s); not "
+                               "a refusal by the source; no request sent" % neden, exc.url, 0)
+    return ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", "Normattiva asked to wait (Retry-After); the local limiter holds "
+                           "requests for %d s; no request sent" % bekle, exc.url, 0)
+
+
 def _json(yol: str, govde: Dict[str, Any]) -> Any:
     """Kaynağa tek POST. Koruma (403, 409, 429, koruma sayfası) kancayı DURMA_S boyunca durdurur; durmuşken istek
     hiç gitmez. Yeniden deneme yok."""
@@ -168,6 +191,9 @@ def _json(yol: str, govde: Dict[str, Any]) -> Any:
     try:
         _, _, veri = ck.istek("POST", API + yol, izinli=IZINLI, govde=govde)
     except ck.KaynakHatasi as exc:
+        yerel = yerel_sinir(exc)
+        if yerel is not None:
+            raise yerel from None
         govde_ = (exc.mesaj or "").encode("utf-8", "replace")
         if exc.durum in (403, 409, 429) or koruma_sayfasi_mi(govde_, html_yeter=False):
             _dur("HTTP %d" % exc.durum)

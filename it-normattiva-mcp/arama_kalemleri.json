@@ -124,6 +124,30 @@
       "beklenen": [{"urn": "urn:nir:stato:regio.decreto:1930-10-19;1398:1~art52"}],
       "kaynak": "T101: kod süzgeci ('c.p.' kısaltması Codice penale'ye çözülür).",
       "olcum": "2026-12-09: sıra 1."
+    },
+    {
+      "id": "it-s1k-haksiz-fiil-kalite-ifadesi",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "responsabilità extracontrattuale risarcimento del danno causato da fatto illecito"},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"urn": "urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043"}],
+      "yanit_icerir": {"match_quality": "strong"},
+      "yanit_icermez": {"notes": "ZAYIF_ESLESME"},
+      "kaynak": "T101 S1, Kalite'nin ifadesi (Kalite r2 F5): doğru madde c.c. 2043 ilk sırada; zayıf işaretlenip modeli doğru kuraldan uzaklaştırmamalı.",
+      "olcum": "2026-12-09 r3: sıra 1, match_quality strong, ZAYIF_ESLESME notu yok (r2'de weak idi)."
+    },
+    {
+      "id": "it-s2a-kira-yakin-iska-izleme",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "disdetta locazione locatore cessazione contratto"},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"act_urn": "urn:nir:stato:legge:1978-07-27;392"}],
+      "kaynak": "T101 S2a, izleme kalemi (Kalite r2, kabul edilen sınır, birleştirmeyi tutmaz): anahtar sözcük yığınında 1. sırada L. 392/1978 m. 36 (alt kira) strong; doğru kanun ama cevap değil (cevap m. 28, 29, 59 ya da c.c. 1596). Kalem kanunun ilk sırada kaldığını izler; doğal ifade (it-madde-392-kira-feshi) doğru maddeyi verir.",
+      "olcum": "2026-12-09 r3: 1. L. 392/1978 m. 36, strong; m. 28, 29, 59 ilk üçte yok."
     }
   ]
 }

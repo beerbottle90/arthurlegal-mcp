@@ -182,10 +182,12 @@ def eslesme_gucu(words: Sequence[str], row: Any) -> str:
     """'strong' or 'weak' (T101 QA F2). A hit is weak when the query's words only occur somewhere in the article:
     'violazione dei dati personali notifica al Garante' finds all five words in the Codice della strada art. 201
     (notifying traffic fines), yet the article is not about personal data. A hit is strong when its heading names
-    half of the query's stems (two at least), or when half of the query's consecutive stem pairs stand within three words of each
+    half of the query's stems (two at least) or three of them ('Risarcimento per fatto illecito' for a seven stem
+    question, T101 QA F5), or when half of the query's consecutive stem pairs stand within three words of each
     other in the article, or when the act's own name carries a query stem and at least one pair stands together.
-    Measured 09.12.2026 on 16 queries: every right first result strong, the three wrong ones (S5 in two wordings,
-    'data breach') weak."""
+    Weak is a caution for the reader, not a verdict: the article may still be the rule. Measured 09.12.2026 on 16
+    queries, then on Quality's 22 and 20 query sets: the CdS art. 201 heading names two of S5's five stems and
+    stays weak."""
     q = list(dict.fromkeys(_kok(w) for w in words))
     if not q or row is None:
         return "weak"
@@ -193,7 +195,7 @@ def eslesme_gucu(words: Sequence[str], row: Any) -> str:
     yasa, _, baslik = baslik_tam.partition(" · ")
     hs = set(_koks(baslik))
     baslikta = sum(1 for k in q if any(_esit(k, x) for x in hs))
-    if baslikta / len(q) >= 0.5 and baslikta >= min(2, len(q)):
+    if (baslikta / len(q) >= 0.5 and baslikta >= min(2, len(q))) or baslikta >= 3:
         return "strong"
     yasa_payi = any(any(_esit(k, x) for x in _koks(yasa or "")) for k in q)
     ciftler = list(zip(q, q[1:]))

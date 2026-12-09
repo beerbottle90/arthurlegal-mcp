@@ -52,18 +52,21 @@ DIZIN_DISI = ck.not_({
 }, "KAPSAM")
 # T101 QA F2: a first result that only shares words with the question is not presented as its answer.
 ZAYIF = {
-    "tr": "'{q}' için dizindeki ilk sonuç ({atif}) soruyla yalnız sözcük düzeyinde eşleşiyor: maddenin başlığı ve "
-          "ifadesi soruyu karşılamıyor. Bu maddeyi sorunun cevabı diye sunmayın. Soruyu bir kanunun kullanacağı "
-          "İtalyanca terimlerle yeniden yazın; dizin dışındaki İtalyan kanunları için it_search_acts, AB hukuku için "
-          "eu_ araçları.",
-    "az": "'{q}' üçün indeksdəki ilk nəticə ({atif}) sualla yalnız söz səviyyəsində uyğun gəlir: maddənin başlığı "
-          "və ifadəsi sualı cavablandırmır. Bu maddəni sualın cavabı kimi təqdim etməyin. Sualı qanunun işlədəcəyi "
-          "italyanca terminlərlə yenidən yazın; indeksdən kənar İtaliya qanunları üçün it_search_acts, AB hüququ "
-          "üçün eu_ alətləri.",
-    "en": "For '{q}' the first result in the index ({atif}) shares only words with the question: the article's "
-          "heading and wording do not answer it. Do not present this article as the answer. Rephrase the question "
-          "in the Italian terms a statute would use; for Italian laws outside the index use it_search_acts, for EU "
-          "law the eu_ tools.",
+    "tr": "'{q}' için dizindeki ilk sonuç ({atif}) zayıf eşleşme: sorunun sözcükleri maddede geçiyor, ama başlığı "
+          "soruyu açıkça adlandırmıyor. Alıntılamadan önce maddenin başlığını ve metnini soruyla karşılaştırın. "
+          "Soruyu karşılıyorsa kaynağıyla verin; karşılamıyorsa dizinde bu soruya ait madde bulunamadığını söyleyin "
+          "ve soruyu bir kanunun kullanacağı İtalyanca terimlerle yeniden arayın; dizin dışındaki İtalyan kanunları "
+          "için it_search_acts, AB hukuku için eu_ araçları.",
+    "az": "'{q}' üçün indeksdəki ilk nəticə ({atif}) zəif uyğunluqdur: sualın sözləri maddədə keçir, amma başlığı "
+          "sualı aydın adlandırmır. Sitat gətirməzdən əvvəl maddənin başlığını və mətnini sualla müqayisə edin. "
+          "Sualı cavablandırırsa mənbəyi ilə verin; cavablandırmırsa indeksdə bu suala aid maddə tapılmadığını "
+          "deyin və sualı qanunun işlədəcəyi italyanca terminlərlə yenidən axtarın; indeksdən kənar İtaliya "
+          "qanunları üçün it_search_acts, AB hüququ üçün eu_ alətləri.",
+    "en": "For '{q}' the first result in the index ({atif}) is a weak match: the question's words occur in the "
+          "article, but its heading does not clearly name the question. Before citing it, compare the article's "
+          "heading and text with the question. If it answers the question, give it with its source; if not, say "
+          "that no article for the question was found in the index and search again in the Italian terms a statute "
+          "would use; for Italian laws outside the index use it_search_acts, for EU law the eu_ tools.",
 }
 # Topics whose rule is an EU regulation, directly applicable in Italy and outside the index: the answer says so
 # for the question at hand, whatever the index returns. (pattern on the query, pattern for the narrower rule,
@@ -349,9 +352,10 @@ TOOLS = [
         "second and a third wording when the first misses, then open the chosen article with it_get_article(urn) "
         "for its full current text. Results are ranked by relevance (heading weighted). Optional code filter: a "
         "name or abbreviation ('codice civile', 'c.p.c.', 'costituzione'). Each result carries match_quality: "
-        "'weak' means the article only shares words with the question (its heading and wording do not answer it); "
-        "when the first result is weak, say that no article in the index was found for the question and never "
-        "present a weak result as the rule. Read the notes first: for a question whose rule is an EU regulation "
+        "'weak' means the question's words occur in the article but its heading does not clearly name the question: "
+        "before citing a weak result compare its heading and text with the question; cite it if it answers the "
+        "question, otherwise say that no article in the index was found for it and search again in other words. "
+        "Read the notes first: for a question whose rule is an EU regulation "
         "(personal data, the GDPR; artificial intelligence) a note names the regulation and its CELEX for the eu_ "
         "tools. EU regulations are not in the index; other Italian laws are found act by act with it_search_acts.",
         {

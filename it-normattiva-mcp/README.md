@@ -39,9 +39,10 @@ words the heading and the text cover.
 **Weak matches and EU rules (T101 QA F2).** Each result carries `match_quality`. A hit is `weak` when the question's
 words only occur somewhere in the article: 'violazione dei dati personali notifica al Garante' finds all five words
 in the Codice della strada art. 201 (notifying traffic fines). It is `strong` when its heading names half of the
-question's stems (two at least), when half of the question's consecutive stem pairs stand within three words of
+question's stems (two at least) or three of them, when half of the question's consecutive stem pairs stand within three words of
 each other, or when the act's name carries a stem and one pair stands together. When the first result is weak a
-note (TR, AZ, EN, code `ZAYIF_ESLESME`) names the question and the article and says it is not the answer. When the
+note (TR, AZ, EN, code `ZAYIF_ESLESME`) names the question and the article and asks to compare the article's
+heading and text with the question before citing it (a caution, not a verdict: T101 QA F5). When the
 question's rule is an EU regulation outside the index (personal data: Reg. (UE) 2016/679, breach notice art. 33
 and 34; artificial intelligence: Reg. (UE) 2024/1689) a note (code `AB_TUZUGU`) names the regulation and its CELEX
 for `eu_get_document_text`.
