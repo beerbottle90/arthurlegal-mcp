@@ -58,6 +58,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import canli_kaynak as ck  # noqa: E402
+from normattiva import koruma_sayfasi_mi  # noqa: E402  (one rule for the server and the builder, T101 QA F1)
 
 INDEX_NAME = "it-normattiva-mcp"
 API = "https://api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/"
@@ -82,7 +83,6 @@ EK_BOYU = 10 * 1024 * 1024           # uncompressed bytes per update file (apply
 
 NS = "{http://docs.oasis-open.org/legaldocml/ns/akn/3.0}"
 NRDFA = "{http://www.normattiva.it/rdfa/}"
-_KORUMA = re.compile(rb"(?i)sistemi\s+di\s+protezione|bloccat[ao]\s+dai\s+sistemi")
 _DTD = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.I)
 _VIGENZA = re.compile(r"_VIGENZA_(\d{4}-\d{2}-\d{2})_")
 _SUFFISSI = ("bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "novies", "nonies", "decies",
@@ -454,7 +454,7 @@ def _gonder(method: str, url: str, govde: Optional[bytes] = None, hedef: Optiona
                 # A redirect is not followed. Its body is kept (at most 4 KB): check-status answers 303 with the
                 # status JSON in it when the custom collection is ready.
                 return exc.code, bas, ilk or b""
-            if exc.code in (403, 409, 429) or _KORUMA.search(ilk or b""):
+            if exc.code in (403, 409, 429) or koruma_sayfasi_mi(ilk or b"", html_yeter=False):
                 raise Reddedildi("HTTP %d from %s: %s" % (exc.code, parca.path[-60:], ilk[:160].decode(
                     "utf-8", "replace"))) from None
             raise KoleksiyonHatasi("HTTP %d from %s: %s" % (exc.code, parca.path[-60:], ilk[:200].decode(
@@ -469,7 +469,7 @@ def _gonder(method: str, url: str, govde: Optional[bytes] = None, hedef: Optiona
                         parca_ = resp.read(1 << 20)
                         if not parca_:
                             break
-                        if n == 0 and _KORUMA.search(parca_[:4096]):
+                        if n == 0 and koruma_sayfasi_mi(parca_):
                             raise Reddedildi("protection page instead of the archive")
                         n += len(parca_)
                         if n > ZIP_EN_COK:
@@ -478,7 +478,7 @@ def _gonder(method: str, url: str, govde: Optional[bytes] = None, hedef: Optiona
                 os.replace(hedef + ".yaziliyor", hedef)
                 return durum, bas, b""
             veri = resp.read(8 * 1024 * 1024 + 1)
-            if _KORUMA.search(veri[:4096]):
+            if koruma_sayfasi_mi(veri):
                 raise Reddedildi("protection page")
             return durum, bas, veri
     except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:

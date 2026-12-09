@@ -178,6 +178,18 @@
       "yanit_icerir": {"citation": "art. 18", "text": "Tutela del lavoratore in caso di licenziamento illegittimo"},
       "kaynak": "T101 S3: Haksız işten çıkarmada işe iade? Beklenen URN L. 300/1970 m. 18; dizinde 1. sıra.",
       "olcum": "2026-12-09: canlı metin 14530 karakter, başlık yanıtta."
+    },
+    {
+      "id": "it-pc-11-koruma-ifadesi-metin",
+      "arac": "it_get_article",
+      "argumanlar": {"urn": "urn:nir:stato:decreto.legislativo:2018-01-02;1~art11"},
+      "liste": "notes",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"kod": "ATIF"}],
+      "yanit_icerir": {"citation": "art. 11", "text": "disciplinano l'organizzazione dei sistemi di protezione civile nell'ambito dei rispettivi territori", "mode": "live"},
+      "kaynak": "T101 QA F1: Codice della protezione civile (D.lgs. 1/2018) m. 11 metninde 'sistemi di protezione' geçer; sıradan bir HTTP 200 JSON yanıtı koruma sayfası sayılıp kanca 30 dk durmuştu. Kalem metnin canlı gelmesini ölçer (mode live).",
+      "olcum": "2026-12-09: Kalite canlı ham yanıtı 10718 bayt, ifade 1974. baytta; düzeltmeden sonra kayıtlı yanıtla canlı mod, 7023 karakter."
     }
   ]
 }

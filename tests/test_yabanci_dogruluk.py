@@ -30,6 +30,8 @@ FIKSTURLU = {
     "it-s1-cc-2043-metin": ("it", [(("POST", "dettaglio-atto-urn", ";262:2~art2043\""), "urn_cc_2043.json")]),
     "it-s4-consumo-52-metin": ("it", [(("POST", "dettaglio-atto-urn", ";206~art52\""), "urn_consumo_52.json")]),
     "it-s3-l300-18-metin": ("it", [(("POST", "dettaglio-atto-urn", ";300~art18\""), "urn_l300_18.json")]),
+    # T101 QA F1: madde metni "sistemi di protezione" der; Kalite'nin canlı ham yanıtı (09.12.2026).
+    "it-pc-11-koruma-ifadesi-metin": ("it", [(("POST", "dettaglio-atto-urn", ";1~art11\""), "urn_pc_11.json")]),
     "echr-demirtas-2": ("echr", [(("app/query/results", 'appno:"14305/17"'), "query_appno_14305_17.json")]),
     "cz-obcansky-zakonik-2991": ("cz", [(("SELECT ?cit", "/sb/2012/89>"), "sparql_kunye_2012_89.json"),
                                        (("SELECT ?frag", "/sb/2012/89/", '"/par_2991/"'),
@@ -107,8 +109,17 @@ class ItalyaDizinKalemleriTest(unittest.TestCase):
             self.assertTrue(k.get("yerel_indeks"), k["id"])
             self.assertIn(k["arac"], araclar, k["id"])
             self.assertEqual(set(k["argumanlar"]) - set(araclar[k["arac"]].input_schema["properties"]), set(), k["id"])
-            for alan in ("kaynak", "olcum", "beklenen"):
+            for alan in ("kaynak", "olcum"):
                 self.assertTrue(k.get(alan), "%s: %s" % (k["id"], alan))
+            if k.get("en_az") == 0:
+                # T101 QA F2: a negative item expects no article; what it measures is the answer's warning.
+                self.assertEqual(k["beklenen"], [], k["id"])
+                self.assertEqual(k["yanit_icerir"].get("match_quality"), "weak", k["id"])
+                self.assertEqual(k["yanit_icermez"].get("match_quality"), "strong", k["id"])
+            else:
+                self.assertTrue(k.get("beklenen"), "%s: beklenen" % k["id"])
+        olumsuz = [k["id"] for k in kalemler if k.get("en_az") == 0]
+        self.assertGreaterEqual(len(olumsuz), 1)
         with open(AKIS, encoding="utf-8") as fh:
             akis = fh.read()
         self.assertIn("--kalemler ../it-normattiva-mcp/arama_kalemleri.json", akis)

@@ -36,6 +36,16 @@ candidates when there are more, without a request.
 all word stems, then any stem; `match` says which), then the top 200 are re-ranked by how many of the question's
 words the heading and the text cover.
 
+**Weak matches and EU rules (T101 QA F2).** Each result carries `match_quality`. A hit is `weak` when the question's
+words only occur somewhere in the article: 'violazione dei dati personali notifica al Garante' finds all five words
+in the Codice della strada art. 201 (notifying traffic fines). It is `strong` when its heading names half of the
+question's stems (two at least), when half of the question's consecutive stem pairs stand within three words of
+each other, or when the act's name carries a stem and one pair stands together. When the first result is weak a
+note (TR, AZ, EN, code `ZAYIF_ESLESME`) names the question and the article and says it is not the answer. When the
+question's rule is an EU regulation outside the index (personal data: Reg. (UE) 2016/679, breach notice art. 33
+and 34; artificial intelligence: Reg. (UE) 2024/1689) a note (code `AB_TUZUGU`) names the regulation and its CELEX
+for `eu_get_document_text`.
+
 **Size (measured 09.12.2026 on a workstation).** Update files 5.6 MB compressed; `data/index.db` 61 MB; the boot
 build takes about 3 s and peaks near 100 MB in its own process; the backend holds about 25 MB after start and
 37 MB after five searches (SQLite reads the file, nothing is loaded whole); a search takes 50 to 120 ms.
@@ -59,8 +69,11 @@ changed and removed articles. Off master, and on a manual run with `kuru`, it re
 The server warns (TR, AZ, EN) when the index is older than 10 days: two refresh periods plus margin.
 
 **Limits.** Every request goes through the shared gate (`arthur-tr-hukuk-mcp/sinir.py`: 2 s apart, one at a
-time, a daily cap, Retry-After, a pause after repeated errors) with the product User-Agent. A 403, a 429 or a 409
-protection page stops the run at once; nothing is retried. Downloads go only to `api.normattiva.it` and its own
+time, a daily cap, Retry-After, a pause after repeated errors) with the product User-Agent. A 403, a 409 or a 429
+stops the run at once; nothing is retried. A body counts as a protection page only when it is neither JSON nor a
+zip archive and is HTML or carries the block phrase: statute text quoting 'sistemi di protezione civile' (Codice
+della protezione civile art. 11) inside an ordinary JSON answer is data (T101 QA F1). An error status (500, 503)
+with an HTML page is an outage, not a refusal, unless the page carries the block phrase. Downloads go only to `api.normattiva.it` and its own
 file download path. Archives are read in memory with caps on size, member count and ratio; XML with a DOCTYPE or
 an entity is refused.
 

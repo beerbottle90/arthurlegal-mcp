@@ -53,7 +53,23 @@ _URN = re.compile(r"^urn:nir:[a-z.]+:[a-z.]+:[0-9]{4}(-[0-9]{2}-[0-9]{2})?(;[0-9
 # Parçalar: işlem (ek dahil), madde, sürüm. 'urn:...;262:2~art2043!vig=2020-01-01' -> ('urn:...;262:2', '2043', ...)
 _URN_PARCA = re.compile(r"^(?P<atto>urn:nir:[a-z.]+:[a-z.]+:[0-9]{4}(?:-[0-9]{2}-[0-9]{2})?(?:;[0-9a-z]+)?)"
                         r"(?::(?P<ek>[0-9]{1,3}))?(?:~art(?P<madde>[0-9]+[a-z]*))?(?P<surum>@originale|!vig=[0-9-]{10})?$")
-_KORUMA = re.compile(r"(?i)sistemi\s+di\s+protezione|bloccat[ao]\s+dai\s+sistemi")
+_KORUMA = re.compile(rb"(?i)sistemi\s+di\s+protezione|bloccat[ao]\s+dai\s+sistemi")
+_HTML = re.compile(rb"(?i)^\s*(<!doctype\s+html|<html|<head|<body)")
+_VERI_BASI = re.compile(rb"^(\xef\xbb\xbf)?\s*[\[{]")
+
+
+def koruma_sayfasi_mi(veri: bytes, html_yeter: bool = True) -> bool:
+    """A protection page is a page, not data (T101 QA F1). A body that starts like JSON or a zip archive is the
+    source's answer even when a statute in it says "sistemi di protezione civile" (Codice della protezione civile
+    art. 11, 17, 18). Only a body that is neither, and is HTML or carries the block phrase, counts as one. Refusals
+    by status (403, 409, 429) are handled by the caller whatever the body. ``html_yeter=False`` for an error status
+    (500, 503): an HTML error page alone is an outage, not a refusal, and needs the block phrase."""
+    bas = (veri or b"")[:4096]
+    if not bas or bas.startswith(b"PK\x03\x04") or _VERI_BASI.match(bas):
+        return False
+    return bool((html_yeter and _HTML.match(bas)) or _KORUMA.search(bas))
+
+
 DURMA_S = 1800.0
 _DURMA_KILIT = threading.Lock()
 _durma = {"kadar": 0.0, "neden": ""}
@@ -152,13 +168,14 @@ def _json(yol: str, govde: Dict[str, Any]) -> Any:
     try:
         _, _, veri = ck.istek("POST", API + yol, izinli=IZINLI, govde=govde)
     except ck.KaynakHatasi as exc:
-        if exc.durum in (403, 409, 429) or _KORUMA.search(exc.mesaj or ""):
+        govde_ = (exc.mesaj or "").encode("utf-8", "replace")
+        if exc.durum in (403, 409, 429) or koruma_sayfasi_mi(govde_, html_yeter=False):
             _dur("HTTP %d" % exc.durum)
             raise ck.KaynakHatasi("UPSTREAM_REFUSED" if exc.durum != 429 else "UPSTREAM_RATE_LIMIT",
                                   "Normattiva refused (HTTP %d); the hook stops, no retry" % exc.durum, exc.url,
                                   exc.durum) from None
         raise
-    if _KORUMA.search(veri[:4096].decode("utf-8", "replace")):
+    if koruma_sayfasi_mi(veri):
         _dur("protection page")
         raise ck.KaynakHatasi("UPSTREAM_REFUSED", "Normattiva answered with a protection page; the hook stops, no "
                               "retry", API + yol, 200)

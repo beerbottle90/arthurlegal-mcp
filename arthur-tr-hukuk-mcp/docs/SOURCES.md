@@ -469,7 +469,11 @@ in Turkish, Azerbaijani and English, pointing at the official page: `UYARI: veri
   in an annex of their approving decree, so their URN carries the annex number (`;262:2~art2043` for the Codice
   civile); `it_get_article` adds it when the code has one annex of articles and asks for it when there are more.
   The refresh (`kurum-taramasi.yml`, job `italya`, Monday and Thursday) reads the collection list, downloads only a
-  newer collection, and stops at once on 403, 429 or a 409 protection page; it is never retried. Articles of
+  newer collection, and stops at once on 403, 409 or 429; it is never retried. A body is a protection page only
+  when it is neither JSON nor a zip archive and is HTML or carries the block phrase: the phrase "sistemi di
+  protezione" also stands in statute text (Codice della protezione civile art. 11, 17, 18) inside ordinary JSON
+  answers, and those are data. On 2026-12-09 the API also answered HTTP 500 "Errore generico della chiamata,
+  riprovare più tardi" (code 1000) for a while: an outage, the tool falls back to the dated index text. Articles of
   annexes numbered like "Allegato I.1" and the Costituzione's transitional provisions are not in the index.
 - HUDOC: undocumented. If the answer changes shape the tool returns the UYARI line, not an empty list. The
   relevance order is HUDOC's own: its search page sends `rankingModelId=11111111-0000-0000-0000-000000000000`

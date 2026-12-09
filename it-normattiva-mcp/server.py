@@ -50,6 +50,77 @@ DIZIN_DISI = ck.not_({
     "en": "The index holds Italy's 40 codes, the Costituzione, L. 300/1970, L. 392/1978 and D.lgs. 23/2015. EU "
           "regulations (e.g. the GDPR) are not in it; use the eu_ tools. For other Italian laws use it_search_acts.",
 }, "KAPSAM")
+# T101 QA F2: a first result that only shares words with the question is not presented as its answer.
+ZAYIF = {
+    "tr": "'{q}' için dizindeki ilk sonuç ({atif}) soruyla yalnız sözcük düzeyinde eşleşiyor: maddenin başlığı ve "
+          "ifadesi soruyu karşılamıyor. Bu maddeyi sorunun cevabı diye sunmayın. Soruyu bir kanunun kullanacağı "
+          "İtalyanca terimlerle yeniden yazın; dizin dışındaki İtalyan kanunları için it_search_acts, AB hukuku için "
+          "eu_ araçları.",
+    "az": "'{q}' üçün indeksdəki ilk nəticə ({atif}) sualla yalnız söz səviyyəsində uyğun gəlir: maddənin başlığı "
+          "və ifadəsi sualı cavablandırmır. Bu maddəni sualın cavabı kimi təqdim etməyin. Sualı qanunun işlədəcəyi "
+          "italyanca terminlərlə yenidən yazın; indeksdən kənar İtaliya qanunları üçün it_search_acts, AB hüququ "
+          "üçün eu_ alətləri.",
+    "en": "For '{q}' the first result in the index ({atif}) shares only words with the question: the article's "
+          "heading and wording do not answer it. Do not present this article as the answer. Rephrase the question "
+          "in the Italian terms a statute would use; for Italian laws outside the index use it_search_acts, for EU "
+          "law the eu_ tools.",
+}
+# Topics whose rule is an EU regulation, directly applicable in Italy and outside the index: the answer says so
+# for the question at hand, whatever the index returns. (pattern on the query, pattern for the narrower rule,
+# the narrower rule's article in TR, AZ and EN, the regulation's notes in TR, AZ and EN.)
+AB_KONULARI = (
+    (re.compile(r"(?i)dati\s+personali|protezione\s+dei\s+dati|trattamento\s+dei\s+dati|data\s+breach|"
+                r"personal\s+data|\bgdpr\b|\bprivacy\b|ki[sş]isel\s+veri|[sş][əe]xsi\s+m[əe]lumat"),
+     re.compile(r"(?i)violazion|breach|notific|ihlal|pozuntu"),
+     {"tr": " Kişisel veri ihlalinin denetim makamına bildirimi m. 33, ilgili kişiye bildirimi m. 34'tedir.",
+      "az": " Şəxsi məlumatların pozuntusu barədə nəzarət orqanına bildiriş m. 33, subyektə bildiriş m. 34'dədir.",
+      "en": " Notifying a personal data breach to the supervisory authority is art. 33, to the data subject art. 34."},
+     {"tr": "'{q}' sorusunun kuralı AB tüzüğündedir: Reg. (UE) 2016/679 (GDPR, CELEX 32016R0679) İtalya'da doğrudan "
+            "uygulanır ve bu dizinde yoktur; eu_get_document_text ile celex 32016R0679 okunur.{dar} D.lgs. 196/2003 "
+            "(Codice in materia di protezione dei dati personali) tüzüğü yalnız tamamlar; dizindeki maddelerini "
+            "tüzük hükmü yerine sunmayın.",
+      "az": "'{q}' sualının qaydası AB reqlamentindədir: Reg. (UE) 2016/679 (GDPR, CELEX 32016R0679) İtaliyada "
+            "birbaşa tətbiq olunur və bu indeksdə yoxdur; eu_get_document_text ilə celex 32016R0679 oxunur.{dar} "
+            "D.lgs. 196/2003 (Codice in materia di protezione dei dati personali) reqlamenti yalnız tamamlayır; "
+            "onun indeksdəki maddələrini reqlamentin hökmü yerinə təqdim etməyin.",
+      "en": "The rule for '{q}' is in an EU regulation: Reg. (UE) 2016/679 (GDPR, CELEX 32016R0679) applies directly "
+            "in Italy and is not in this index; read it with eu_get_document_text, celex 32016R0679.{dar} D.lgs. "
+            "196/2003 (Codice in materia di protezione dei dati personali) only supplements it; do not present its "
+            "articles in the index as the regulation's rule."}),
+    (re.compile(r"(?i)intelligenza\s+artificiale|artificial\s+intelligence|\bai\s+act\b|yapay\s+zek|"
+                r"s[uü]ni\s+intellekt"),
+     None, None,
+     {"tr": "'{q}' sorusunun ana kuralı AB tüzüğündedir: Reg. (UE) 2024/1689 (yapay zekâ tüzüğü, CELEX 32024R1689) "
+            "İtalya'da doğrudan uygulanır ve bu dizinde yoktur; eu_get_document_text ile celex 32024R1689 okunur. "
+            "İtalya'nın tamamlayıcı kanunları için it_search_acts.",
+      "az": "'{q}' sualının əsas qaydası AB reqlamentindədir: Reg. (UE) 2024/1689 (süni intellekt reqlamenti, CELEX "
+            "32024R1689) İtaliyada birbaşa tətbiq olunur və bu indeksdə yoxdur; eu_get_document_text ilə celex "
+            "32024R1689 oxunur. İtaliyanın tamamlayıcı qanunları üçün it_search_acts.",
+      "en": "The main rule for '{q}' is in an EU regulation: Reg. (UE) 2024/1689 (the AI Act, CELEX 32024R1689) "
+            "applies directly in Italy and is not in this index; read it with eu_get_document_text, celex "
+            "32024R1689. For Italy's supplementing laws use it_search_acts."}),
+)
+
+
+def _sorgu_kisa(sorgu: str) -> str:
+    s = " ".join(sorgu.replace("'", " ").replace('"', " ").split())
+    return s if len(s) <= 120 else s[:117].rstrip() + "..."
+
+
+def soru_notlari(sorgu: str, ilk: Any, guc: str) -> List[Dict[str, str]]:
+    """Notes for this question: the EU regulation that holds its rule, and a weak first result."""
+    q = _sorgu_kisa(sorgu)
+    out = []
+    for desen, dar_desen, dar, metin in AB_KONULARI:
+        if desen.search(sorgu):
+            ek = dar if (dar and dar_desen is not None and dar_desen.search(sorgu)) else {"tr": "", "az": "", "en": ""}
+            out.append(ck.not_({d: metin[d].format(q=q, dar=ek[d]) for d in ("tr", "az", "en")}, "AB_TUZUGU"))
+    if ilk is not None and guc == "weak":
+        atif = ilk["citation"] or ilk["ref"]
+        out.append(ck.not_({d: ZAYIF[d].format(q=q, atif=atif) for d in ("tr", "az", "en")}, "ZAYIF_ESLESME"))
+    return out
+
+
 _TARIH = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 _NUMARA = re.compile(r"^[0-9]{1,5}[a-z]{0,10}$")
 _MADDE = re.compile(r"^[0-9]{1,5}[a-z]{0,16}$")
@@ -105,8 +176,16 @@ def _t_search_articles(args: Dict[str, Any]) -> Any:
     limit = ck.tam_sayi(args.get("limit"), 5, 1, 10)
     offset = ck.tam_sayi(args.get("offset"), 0, 0, 190)
     rung, total, rows = INDEX.search(sorgu, courts, limit, offset)
-    out: Dict[str, Any] = {"query": sorgu, "match": rung, "total": total, "results": [_satir(r) for r in rows],
-                           "mode": "index", "notes": [ATIF_NOTU, DIZIN_DISI]}
+    kelimeler = it_dizin._kelimeler(sorgu)
+    sonuclar = []
+    for r in rows:
+        satir = _satir(r)
+        satir["match_quality"] = it_dizin.eslesme_gucu(kelimeler, r)
+        sonuclar.append(satir)
+    guc = sonuclar[0]["match_quality"] if sonuclar else "none"
+    out: Dict[str, Any] = {"query": sorgu, "match": rung, "total": total, "match_quality": guc, "results": sonuclar,
+                           "mode": "index",
+                           "notes": soru_notlari(sorgu, rows[0] if rows else None, guc) + [ATIF_NOTU, DIZIN_DISI]}
     out.update(INDEX.source("codici"))
     if not rows:
         out["hint"] = ("No article matched. Rephrase with the words an Italian statute would use (a heading such as "
@@ -269,8 +348,12 @@ TOOLS = [
         "'Diritto di recesso', 'Disdetta'), search, read the headings and snippets of the top results, try a "
         "second and a third wording when the first misses, then open the chosen article with it_get_article(urn) "
         "for its full current text. Results are ranked by relevance (heading weighted). Optional code filter: a "
-        "name or abbreviation ('codice civile', 'c.p.c.', 'costituzione'). EU regulations such as the GDPR are not "
-        "in the index (eu_ tools); other Italian laws are found act by act with it_search_acts.",
+        "name or abbreviation ('codice civile', 'c.p.c.', 'costituzione'). Each result carries match_quality: "
+        "'weak' means the article only shares words with the question (its heading and wording do not answer it); "
+        "when the first result is weak, say that no article in the index was found for the question and never "
+        "present a weak result as the rule. Read the notes first: for a question whose rule is an EU regulation "
+        "(personal data, the GDPR; artificial intelligence) a note names the regulation and its CELEX for the eu_ "
+        "tools. EU regulations are not in the index; other Italian laws are found act by act with it_search_acts.",
         {
             "type": "object",
             "properties": {

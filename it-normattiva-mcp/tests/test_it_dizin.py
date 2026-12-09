@@ -161,6 +161,32 @@ class DizinTest(Ortam):
             _, _, rows = self.ix.search(sorgu, limit=3)
             self.assertTrue(rows and rows[0]["ref"].endswith(beklenen), (sorgu, [r["ref"] for r in rows]))
 
+    def test_eslesme_gucu(self) -> None:
+        """T101 QA F2: words scattered in an unrelated article make a weak hit; the heading or the words standing
+        together make a strong one."""
+        g = it_dizin.eslesme_gucu
+        k = it_dizin._kelimeler
+        cds = {"title": "Codice della strada, art. 201 · Notificazione delle violazioni",
+               "body": "Qualora la violazione non possa essere immediatamente contestata, il verbale deve essere "
+                       "notificato ... nel rispetto delle norme sulla protezione dei dati ... trattamento "
+                       "dei dati personali secondo le disposizioni ... il Garante"}
+        self.assertEqual(g(k("violazione dei dati personali notifica al Garante"), cds), "weak")
+        cc = {"title": "Codice civile, art. 2043 · Risarcimento per fatto illecito",
+              "body": "Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che "
+                      "ha commesso il fatto a risarcire il danno."}
+        self.assertEqual(g(k("risarcimento danno ingiusto fatto illecito"), cc), "strong")
+        # Heading names under half of the words, but they stand together in the text.
+        loc = {"title": "Locazioni di immobili urbani (L. 392/1978), art. 28 · Rinnovazione del contratto",
+               "body": "Per le locazioni di immobili ... il contratto si rinnova tacitamente ... salvo disdetta "
+                       "del contratto da comunicarsi da parte del locatore"}
+        self.assertEqual(g(k("disdetta del contratto di locazione da parte del locatore"), loc), "strong")
+        # One heading word of two is not enough ('data' is Italian for date).
+        ass = {"title": "Codice delle assicurazioni private, art. 99 · Data di efficacia", "body": "La data ..."}
+        self.assertEqual(g(k("data breach"), ass), "weak")
+        self.assertEqual(g(k("furto"), {"title": "Codice penale, art. 624 · Furto", "body": "Chiunque..."}),
+                         "strong")
+        self.assertEqual(g(k("furto"), None), "weak")
+
     def test_mulga_aramada_yok(self) -> None:
         _, _, rows = self.ix.search("persone giuridiche private", limit=5)
         self.assertNotIn("urn:nir:stato:regio.decreto:1942-03-16;262:2~art12", [r["ref"] for r in rows])
@@ -393,6 +419,82 @@ class AracTest(Ortam):
         self.assertEqual(out["error_code"], "UPSTREAM_REFUSED")
         self.assertEqual(len(sahte.istekler), 1)
         self.assertTrue(nm.durma_durumu()["durdu"])
+
+    def test_soruya_ozgu_notlar(self) -> None:
+        """T101 QA F2: the EU regulation note names the question and the rule; a weak first result is flagged."""
+        ilk = {"citation": "Codice della strada, art. 201", "ref": "x"}
+        notlar = SRV.soru_notlari("violazione dei dati personali notifica al Garante", ilk, "weak")
+        self.assertEqual([n["kod"] for n in notlar], ["AB_TUZUGU", "ZAYIF_ESLESME"])
+        for n in notlar:
+            self.assertEqual(set(n) - {"kod"}, {"tr", "az", "en"})
+            for d in ("tr", "az", "en"):
+                self.assertIn("violazione dei dati personali notifica al Garante", n[d])
+                self.assertNotRegex(n[d], "[–—]| - ")
+        ab = notlar[0]
+        self.assertIn("32016R0679", ab["en"])
+        self.assertIn("art. 33", ab["en"])
+        self.assertIn("art. 34", ab["en"])
+        self.assertIn("Codice della strada, art. 201", notlar[1]["tr"])
+        # Not a breach question: the regulation, without the breach articles. Strong first result: no flag.
+        genel = SRV.soru_notlari("trattamento dei dati personali consenso", ilk, "strong")
+        self.assertEqual([n["kod"] for n in genel], ["AB_TUZUGU"])
+        self.assertNotIn("art. 33", genel[0]["en"])
+        self.assertIn("32024R1689", SRV.soru_notlari("intelligenza artificiale alto rischio", ilk, "strong")[0]["en"])
+        self.assertEqual(SRV.soru_notlari("risarcimento danno ingiusto fatto illecito", ilk, "strong"), [])
+
+    def test_arama_yaniti_eslesme_gucunu_tasir(self) -> None:
+        out = s.arac(SRV, "search_articles", query="risarcimento danno ingiusto fatto illecito")
+        self.assertEqual(out["match_quality"], "strong")
+        self.assertTrue(all(r["match_quality"] in ("strong", "weak") for r in out["results"]))
+        self.assertEqual([n["kod"] for n in out["notes"]], ["ATIF", "KAPSAM"])
+
+    def test_koruma_ifadesi_gecen_madde_metni_koruma_sayilmaz(self) -> None:
+        """T101 QA F1: Codice della protezione civile art. 11 says "sistemi di protezione civile" in byte 1974 of an
+        ordinary HTTP 200 JSON answer (recorded live 09.12.2026). It is the article, not a block page."""
+        nm.durmayi_kaldir()
+        urn = "urn:nir:stato:decreto.legislativo:2018-01-02;1~art11"
+        sahte = s.kur([(("dettaglio-atto-urn", ";1~art11\""), "urn_pc_11.json"),
+                       (("dettaglio-atto-urn", ";262:2~art2043\""), "urn_cc_2043.json")])
+        out = s.arac(SRV, "get_article", urn=urn)
+        self.assertEqual(out.get("mode"), "live", out)
+        self.assertIn("sistemi di protezione civile", out["text"])
+        self.assertFalse(nm.durma_durumu()["durdu"])
+        out = s.arac(SRV, "get_article", urn="urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043")
+        self.assertEqual(out.get("mode"), "live")                 # the next call still goes out
+        self.assertEqual(len(sahte.istekler), 2)
+
+    def test_koruma_sayfasi_kurali(self) -> None:
+        with open(os.path.join(s.FIXTURES, "urn_pc_11.json"), "rb") as fh:
+            self.assertFalse(nm.koruma_sayfasi_mi(fh.read()))
+        self.assertFalse(nm.koruma_sayfasi_mi(b'\xef\xbb\xbf  [{"t": "bloccata dai sistemi di protezione"}]'))
+        self.assertFalse(nm.koruma_sayfasi_mi(b"PK\x03\x04 sistemi di protezione"))
+        self.assertTrue(nm.koruma_sayfasi_mi(b"<!DOCTYPE html><html><body>Access denied</body></html>"))
+        self.assertTrue(nm.koruma_sayfasi_mi(b"Richiesta bloccata dai sistemi di protezione"))
+        # An error status with an HTML page is an outage unless the page says it is a block.
+        self.assertFalse(nm.koruma_sayfasi_mi(b"<html><body>Service Unavailable</body></html>", html_yeter=False))
+        self.assertTrue(nm.koruma_sayfasi_mi(b"<html>bloccata dai sistemi di protezione</html>", html_yeter=False))
+
+    def test_yapici_madde_jsonunu_reddetmez(self) -> None:
+        """The builder uses the same rule: a 200 JSON whose text names the phrase is data."""
+        import urllib.request
+        with open(os.path.join(s.FIXTURES, "urn_pc_11.json"), "rb") as fh:
+            govde = fh.read()
+
+        class Yanit(io.BytesIO):
+            status = 200
+            headers = {"Content-Type": "application/json"}
+
+        class Acici:
+            def open(self, req, timeout=None):
+                return Yanit(govde)
+
+        eski = urllib.request.build_opener
+        urllib.request.build_opener = lambda *a: Acici()
+        try:
+            durum, _, veri = k._gonder("POST", k.API + "atto/dettaglio-atto-urn", b'{"urn": "x"}')
+        finally:
+            urllib.request.build_opener = eski
+        self.assertEqual((durum, veri), (200, govde))
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@
       "ilk_n": 3,
       "en_az": 1,
       "beklenen": [{"urn": "urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043"}],
-      "yanit_icerir": {"mode": "index", "licence": "CC BY 4.0"},
+      "yanit_icerir": {"mode": "index", "licence": "CC BY 4.0", "match_quality": "strong"},
       "kaynak": "T101 S1: Haksız fiilde zarar tazmini hangi maddede? Codice civile m. 2043 (kanunname eki 2).",
       "olcum": "2026-12-09: sıra 1 (Codici V AKN 2026-12-09)."
     },
@@ -56,16 +56,30 @@
       "olcum": "2026-12-09: sıra 1."
     },
     {
-      "id": "it-madde-196-veri-ihlali",
+      "id": "it-s5-veri-ihlali-olumsuz",
       "arac": "search_articles",
       "yerel_indeks": true,
       "argumanlar": {"query": "violazione dei dati personali notifica al Garante"},
       "ilk_n": 3,
-      "en_az": 1,
-      "beklenen": [{"act_urn": "urn:nir:stato:decreto.legislativo:2003-06-30;196"}],
-      "yanit_icerir": {"notes": "GDPR"},
-      "kaynak": "T101 S5: Kişisel veri ihlalinin bildirimi. Bildirim yükümlülüğü GDPR m. 33'tedir (AB tüzüğü, dizinde yok, eu_ araçları); dizindeki İtalyan hükmü D.lgs. 196/2003. Yanıt dizin dışı notunu taşımalı.",
-      "olcum": "2026-12-09: D.lgs. 196/2003 m. 132 ve m. 166 ilk üçte; GDPR notu yanıtta."
+      "en_az": 0,
+      "beklenen": [],
+      "yanit_icerir": {"match_quality": "weak", "notes": "32016R0679"},
+      "yanit_icermez": {"match_quality": "strong"},
+      "kaynak": "T101 S5, olumsuz kalem (Kalite r1 F2): Kişisel veri ihlalinin bildirimi. Kural Reg. (UE) 2016/679 m. 33 (denetim makamına) ve m. 34'tedir (ilgili kişiye), doğrudan uygulanan AB tüzüğü, dizinde yok; D.lgs. 196/2003 m. 32-bis ve 33 mülga. Dizindeki ilk sonuç (Codice della strada m. 201, trafik cezası tebliği) cevap diye sunulmamalı: yanıt zayıf eşleşme işaretini ve tüzüğün CELEX'li notunu taşımalı.",
+      "olcum": "2026-12-09 r2: 1. Codice della strada m. 201, match_quality weak; notlarda AB_TUZUGU (GDPR m. 33 ve 34, CELEX 32016R0679) ve ZAYIF_ESLESME."
+    },
+    {
+      "id": "it-s5-veri-ihlali-olumsuz-2",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "notifica di una violazione dei dati personali all'autorità di controllo"},
+      "ilk_n": 3,
+      "en_az": 0,
+      "beklenen": [],
+      "yanit_icerir": {"match_quality": "weak", "notes": "32016R0679"},
+      "yanit_icermez": {"match_quality": "strong"},
+      "kaynak": "T101 S5, Kalite'nin ifadesiyle olumsuz kalem (Kalite r1 F2): dizindeki ilk sonuç (Codice dell'ambiente m. 296) cevap diye sunulmamalı.",
+      "olcum": "2026-12-09 r2: 1. Codice dell'ambiente m. 296, match_quality weak; AB_TUZUGU ve ZAYIF_ESLESME notları."
     },
     {
       "id": "it-madde-1453-fesih",

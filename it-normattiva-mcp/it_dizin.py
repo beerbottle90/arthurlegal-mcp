@@ -146,6 +146,12 @@ def _koks(metin_: str) -> List[str]:
     return [_kok(w) for w in _kelimeler(metin_)]
 
 
+def _tum_koks(metin_: str) -> List[str]:
+    """Every word of a text as a stem, in order (stop words out). _koks keeps a query's first 16 words only."""
+    t = (metin_ or "").lower().replace("’", "'")
+    return [_kok(w) for w in re.split(r"[^\w]+", t) if len(w) > 1 and w not in _STOP]
+
+
 def _esit(a: str, b: str) -> bool:
     """Two stems name the same word: equal, one a prefix of the other, or the same first six letters
     ('risolubilita', 'risoluzione')."""
@@ -170,6 +176,35 @@ def rerank(words: Sequence[str], rows: Sequence[Any]) -> List[Any]:
         hassasiyet = (sum(1 for k in hk if any(_esit(k, x) for x in q)) / len(hk) if hk else 0.0)
         puan.append((-(2.0 * kapsama + 1.0 * hassasiyet + 0.5 / (1 + i / 10.0)), i))
     return [rows[i] for _, i in sorted(puan)]
+
+
+def eslesme_gucu(words: Sequence[str], row: Any) -> str:
+    """'strong' or 'weak' (T101 QA F2). A hit is weak when the query's words only occur somewhere in the article:
+    'violazione dei dati personali notifica al Garante' finds all five words in the Codice della strada art. 201
+    (notifying traffic fines), yet the article is not about personal data. A hit is strong when its heading names
+    half of the query's stems (two at least), or when half of the query's consecutive stem pairs stand within three words of each
+    other in the article, or when the act's own name carries a query stem and at least one pair stands together.
+    Measured 09.12.2026 on 16 queries: every right first result strong, the three wrong ones (S5 in two wordings,
+    'data breach') weak."""
+    q = list(dict.fromkeys(_kok(w) for w in words))
+    if not q or row is None:
+        return "weak"
+    baslik_tam = row["title"] or ""
+    yasa, _, baslik = baslik_tam.partition(" · ")
+    hs = set(_koks(baslik))
+    baslikta = sum(1 for k in q if any(_esit(k, x) for x in hs))
+    if baslikta / len(q) >= 0.5 and baslikta >= min(2, len(q)):
+        return "strong"
+    yasa_payi = any(any(_esit(k, x) for x in _koks(yasa or "")) for k in q)
+    ciftler = list(zip(q, q[1:]))
+    if not ciftler:
+        return "strong" if yasa_payi else "weak"
+    tk = _tum_koks(baslik + " . " + (row["body"] or "")[:20000])
+    yakin = set((tk[i], tk[j]) for i in range(len(tk)) for j in range(i + 1, min(len(tk), i + 4)))
+    tutan = sum(1 for a, b in ciftler if any(_esit(a, x) and _esit(b, y) for x, y in yakin))
+    if tutan / len(ciftler) >= 0.5 or (yasa_payi and tutan):
+        return "strong"
+    return "weak"
 
 
 def norm_num(num: str) -> str:
