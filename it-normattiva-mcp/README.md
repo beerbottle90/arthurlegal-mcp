@@ -33,8 +33,19 @@ cannot be verified); EU regulations such as the GDPR (the `eu_` tools serve them
 candidates when there are more, without a request.
 
 **Search.** SQLite FTS5 over citation, heading and text, accents folded, heading weighted; strict first (all words,
-all word stems, then any stem; `match` says which), then the top 200 are re-ranked by how many of the question's
-words the heading and the text cover.
+all word stems, then any stem; `match` says which). T102: the candidates of the three rungs (up to 200 each) are
+re-ranked together by the weighted share of the question's stems the article covers and by how well its heading fits
+the question (an F score that weighs the heading's precision over its coverage, so 'Diritto di recesso' beats a long
+heading naming more words). A stem weighs more the rarer it is in the index ('risarcimento del danno causato da
+animali' is about animals: c.c. art. 2052). 'non scaduto' is searched as the phrase. A question is read up to 40
+words (T101 cut it at 16) and the search box takes 600 characters.
+
+**Headings and repealed acts (T102 G3, G4).** Annex docs carry the heading inline, in brackets, in amendment
+markers, over two lines or as a plain line; the parser reads each form (tests name them). In force rows without a
+heading fell from 2205 to 521: the Costituzione (139), the Disposizioni di attuazione del c.c. (272) and the
+c.p.p. implementing rules (33) have none in the source. A row whose text is the uppercase repeal note
+('PROVVEDIMENTO ABROGATO DAL D.LGS. 31 MARZO 2023, N. 36': all of D.lgs. 50/2016 and 163/2006) is `abrogato` and
+out of search.
 
 **Weak matches and EU rules (T101 QA F2).** Each result carries `match_quality`. A hit is `weak` when the question's
 words only occur somewhere in the article: 'violazione dei dati personali notifica al Garante' finds all five words
@@ -45,11 +56,15 @@ note (TR, AZ, EN, code `ZAYIF_ESLESME`) names the question and the article and a
 heading and text with the question before citing it (a caution, not a verdict: T101 QA F5). When the
 question's rule is an EU regulation outside the index (personal data: Reg. (UE) 2016/679, breach notice art. 33
 and 34; artificial intelligence: Reg. (UE) 2024/1689) a note (code `AB_TUZUGU`) names the regulation and its CELEX
-for `eu_get_document_text`.
+for `eu_get_document_text`. When it is a law outside the index (IVA: D.P.R. 633/1972; administrative procedure:
+L. 241/1990; liability of entities: D.lgs. 231/2001; fixed term and part time work: D.lgs. 81/2015) a note (code
+`DIZIN_DISI_KANUN`) names the law and the `it_get_article` call for it. A strong match is no guarantee the article
+answers the question; the tool description says so in TR, AZ and EN and asks to search in the source's own terms.
 
 **Size (measured 09.12.2026 on a workstation).** Update files 5.6 MB compressed; `data/index.db` 61 MB; the boot
 build takes about 3 s and peaks near 100 MB in its own process; the backend holds about 25 MB after start and
-37 MB after five searches (SQLite reads the file, nothing is loaded whole); a search takes 50 to 120 ms.
+37 MB after five searches (SQLite reads the file, nothing is loaded whole); a search takes 50 to 120 ms. T102
+(10.12.2026): 61.5 MB; a search takes 100 to 270 ms (the wider candidate pool and the stem weights).
 
 ### How the index reaches the server
 

@@ -93,10 +93,32 @@ _NUM = re.compile(r"(?i)\bart(?:icolo)?\.?\s*([0-9]{1,5})\s*[-‐.\s]?\s*(%s)?\b
 _DOC_ADI = re.compile(r"(?i)^(?P<pref>.*?)\s*-\s*art\.?\s*(?P<num>[0-9]{1,5}(?:\s*[-\s]?\s*[a-z]+)?)\s*\.?\s*$")
 _ALLEGATO = re.compile(r"(?i)^allegato\s+([0-9]{1,2})\b")
 _KOD = re.compile(r"\s*\(\s*[0-9]{2,3}[A-Z][0-9]{4,5}\s*\)\s*$")
-# '(Risarcimento per fatto illecito).', '(( (Inammissibilita' del ricorso). )) ((Il ricorso ...': the rubric in
-# brackets at the start of the text, inside amendment markers or not.
-_RUBRICA_BAS = re.compile(r"^(?:\(\(\s*)?\((?P<r>[^()]{2,300})\)\s*\.?\s*(?:\)\))?\s*(?P<kalan>.*)$")
 _ABROGATO = re.compile(r"(?i)^[\s(]*(articolo|art\.)?\s*(abrogato|soppresso)")
+# The uppercase note Normattiva puts in place of a repealed article or act (T102 G4): '((PROVVEDIMENTO ABROGATO DAL
+# D.LGS. 31 MARZO 2023, N. 36))', '((ARTICOLO DA RITENERSI SOPPRESSO ...))', '((ARITCOLO ABROGATO ...))' (sic),
+# 'IL D.LGS. ... HA CONFERMATO L'ABROGAZIONE DEL PRESENTE ARTICOLO'. 'COMMA ABROGATO' repeals a paragraph only.
+_ABROGATO_NOTU = re.compile(r"^(?:PROVVEDIMENTO|ARTICOLO|ARITCOLO|ART\.)\b[^a-z]{0,40}?(?:ABROGAT|SOPPRESS)"
+                            r"|^ARTICOLO NON PIU' PREVISTO|^ARTICOLO SOSTITUITO DA"
+                            r"|^(?:IL|LA)\b[^a-z]{0,320}?(?:L'ABROGAZIONE DEL PRESENTE (?:ARTICOLO|PROVVEDIMENTO)"
+                            r"|HA DISPOSTO LA SOSTITUZIONE DEL LIBRO)")
+# 'Il D.Lgs. 6 settembre 2005, n. 206 ha disposto (...) che il presente articolo e' sostituito dall'attuale art. ...'
+_SOSTITUITO = re.compile(r"(?i)^il\b.{0,200}?\bche il presente articolo e' sostituito\b")
+_DOC_ONEK = re.compile(r"^[^\n]{1,80}?-\s*art\.?\s*[0-9]{1,5}(?:\s*-?\s*[a-z]{3,15})?\b\s*", re.I)
+_KAYNAK_NOTU = re.compile(r"(?i)^\(\s*(?:ex\s+)?art(?:icol[oi])?\.?\s*[0-9]")
+# 'Funzioni dei Comuni ... (Articoli 6 e 15 legge 225/1992; ...)': the source of a consolidated article after its heading
+_KAYNAK_SONU = re.compile(r"\s*\((?:ex\s+)?(?:Articol[oi]|art\.)\s*[0-9].*$")
+_NOT_NO = re.compile(r"\s*(?:\(\(\s*[0-9]{1,4}\s*\)\)|\(\s*[0-9]{1,4}\s*\))\s*$")      # '((37))', '(216)'
+# A heading names a subject; a first sentence says something. Finite verbs that never stand in a heading.
+# A first sentence starts with an article or a preposition; a heading does only when short ('Il ricorso', 'Le parti').
+_CUMLE_BASI = re.compile(r"(?i)^(?:il|lo|la|le|gli|i|l'|un|uno|una|chi|chiunque|quando|se|qualora|nel|nei|nella|"
+                         r"nelle|salvo|ove|per|in|con|ai|al|alla|alle|agli|dal|dalla|qualunque|ogni|tutti|tutte|presso|"
+                         r"entro|chiusa|chiuso|fermo|ferma)\b")
+_FIIL = frozenset(("e'", "è", "sono", "deve", "devono", "puo'", "può", "possono", "ha", "hanno", "viene", "vengono",
+                   "si", "spetta", "spettano", "applica", "applicano", "approvato", "approvata", "resta", "restano",
+                   "sia", "siano", "abbia", "abbiano", "intende", "intendono", "provvede", "provvedono", "stabilisce",
+                   "stabiliscono", "costituisce", "costituiscono", "era", "erano", "sara'", "sarà", "avra'", "avrà", "saranno",
+                   "ordina", "ordinano", "entrano", "entra", "conservano", "conserva", "comincia", "decorre", "decorrono",
+                   "procede", "procedono", "puo", "punito", "punita"))
 
 # Short names for the acts the questions reach; others take a name from their title (``kisa_ad``).
 KISA_ADLAR = {
@@ -267,22 +289,99 @@ def rubrica_temiz(r: str) -> str:
     return t.strip(" .;:")
 
 
+def _baslik_gibi(t: str, uzun: bool = False) -> bool:
+    """A line that reads as a heading: up to 25 words (``uzun``: a heading in amendment markers followed by the
+    text in markers, up to 600 characters), no finite verb, not a numbered paragraph, not an uppercase note."""
+    t = t.strip()
+    if not t or len(t) > (600 if uzun else 300) or re.match(r"^(?:[0-9]+[.)]|[a-z]\))\s", t) or not re.search(r"[a-z]", t):
+        return False
+    ws = re.split(r"[\s,;:()]+", t.lower().replace("’", "'"))
+    return (uzun or len([w for w in ws if w]) <= 25) and not any(w in _FIIL for w in ws)
+
+
+def _parantez_sonu(t: str) -> int:
+    """Index just past the bracket that closes the one ``t`` starts with; -1 when it does not close."""
+    derin = 0
+    for i, c in enumerate(t):
+        if c == "(":
+            derin += 1
+        elif c == ")":
+            derin -= 1
+            if derin == 0:
+                return i + 1
+    return -1
+
+
 def _rubrica_ayir(govde: str) -> Tuple[str, str]:
-    """Raw article text of an annex doc ('Art. 2043.\\n(Risarcimento per fatto illecito).\\nQualunque fatto ...'):
-    (rubrica, text without the article line and the rubrica)."""
-    satirlar = govde.split("\n")
+    """Raw article text that carries its heading inline (an annex doc, an article without a ``heading`` element,
+    the Costituzione HTML): (rubrica, text without the article line and the rubrica). T102 G3: the forms found in
+    the 09.12.2026 collection, each in a test:
+
+    * '(Risarcimento per fatto illecito).', '(( (Competenza ...).', '(((Utenti della strada non motorizzati))).':
+      the heading in brackets, amendment markers or not, nested markers inside ('(Corpo del genio ((della
+      Marina)) ). ((37))') and over two lines ('(Potere discrezionale ...:\nlimiti)');
+    * '((Risarcimento dei danni.)) ((La promessa ...': an amended heading in markers, the text on the same line;
+    * 'Legittimari.', 'Domicilio dei coniugi, del minore e dell'interdetto.': a plain line, full stop or not, that
+      reads as a heading (``_baslik_gibi``) and has text after it.
+
+    An article with no heading at all (Costituzione, many implementing rules) keeps an empty rubrica."""
+    satirlar = [s for s in govde.split("\n")]
     if satirlar and _NUM.match(satirlar[0].strip()) and len(satirlar[0]) < 40:
         satirlar = satirlar[1:]
     if not satirlar:
         return "", ""
+    # '(ex art. 96 Codice 2003)', '(Art. 178 e 179 Cod. Str.)': a source note, not the heading; the heading may follow
+    if len(satirlar) > 1 and _KAYNAK_NOTU.match(satirlar[0].strip()) and satirlar[1].strip().startswith("("):
+        satirlar = satirlar[1:] + [satirlar[0]]
     ilk = satirlar[0].strip()
-    m = _RUBRICA_BAS.match(ilk)
-    if m:
-        kalan = ([m.group("kalan")] if m.group("kalan") else []) + satirlar[1:]
-        return rubrica_temiz(m.group("r")), "\n".join(kalan).strip()
-    if len(satirlar) > 1 and len(ilk) < 200 and not re.match(r"^[0-9]+[.)]", ilk) and not ilk.endswith((".", ";", ":")):
-        return ilk, "\n".join(satirlar[1:]).strip()
+    # 1. in brackets
+    bas = re.sub(r"^\(\(\s*(?=\()", "", ilk) if re.match(r"^\(\(\s*\(", ilk) else ilk
+    if bas.startswith("(") and not bas.startswith("(("):
+        birlesik, kac = bas, 1
+        son = _parantez_sonu(birlesik)
+        while son < 0 and kac < min(3, len(satirlar)) and len(birlesik) < 400:
+            birlesik += " " + satirlar[kac].strip()
+            kac += 1
+            son = _parantez_sonu(birlesik)
+        if 0 < son <= 400:
+            r = rubrica_temiz(birlesik[1:son - 1])
+            kalan = _NOT_NO.sub("", re.sub(r"^[\s.)]*", "", birlesik[son:]))
+            kalan = re.sub(r"^(?:\(\(\s*[0-9]{1,4}\s*\)\)\s*)+", "", kalan).strip()
+            if r and re.search(r"[a-z]", r) and not _KAYNAK_NOTU.match("(" + r + ")"):
+                return r, "\n".join(([kalan] if kalan else []) + satirlar[kac:]).strip()
+    # 2. an amended heading in markers: '((Risarcimento dei danni.)) ((La promessa ...', '((Compromesso).)) ...',
+    #    over two lines ('((Legittimazione ... di figlio.\nImprescrittibilita'.)) ((L'azione ...')
+    if re.match(r"^\(\((?!\s*\()", ilk):
+        birlesik, kac = ilk, 1
+        while "))" not in birlesik and kac < min(2, len(satirlar)):
+            birlesik += " " + satirlar[kac].strip()
+            kac += 1
+        m = re.match(r"^\(\((?P<r>[^()]{2,600}?)(?:\)\.?)?\)\)\s*\.?\s*(?P<kalan>.*)$", birlesik)
+        sonraki = m.group("kalan") if m and m.group("kalan") else (satirlar[kac] if len(satirlar) > kac else "")
+        if m and sonraki and _baslik_gibi(m.group("r"), uzun=sonraki.startswith("((")):
+            kalan = ([m.group("kalan")] if m.group("kalan") else []) + satirlar[kac:]
+            return rubrica_temiz(m.group("r")), "\n".join(kalan).strip()
+    # 3. a plain line that reads as a heading, with text after it ('((Navigazione oltre gli stretti\nSulle navi ...':
+    #    the whole article amended, its heading the first line inside the markers)
+    duz = _KAYNAK_SONU.sub("", _NOT_NO.sub("", ilk))
+    if duz.startswith("((") and "))" not in duz and not duz.startswith("(( ("):
+        duz = duz[2:].strip()
+    if len(satirlar) > 1 and len(duz) < 250 and not duz.startswith("(") and not duz.endswith((";", ":", ",")) and (
+            _baslik_gibi(duz) and not (_CUMLE_BASI.match(duz) and len(duz.split()) > 6)):
+        return rubrica_temiz(duz), "\n".join(satirlar[1:]).strip()
     return "", "\n".join(satirlar).strip()
+
+
+def abrogato_mu(govde: str, rubrica: str = "") -> bool:
+    """True when the article (or its whole act) is repealed: 'Articolo abrogato', or the uppercase note in its place
+    (T102 G4: the 222 rows of D.lgs. 50/2016 read 'PROVVEDIMENTO ABROGATO DAL D.LGS. 31 MARZO 2023, N. 36')."""
+    if _ABROGATO.match(govde or "") or _ABROGATO.match(rubrica or ""):
+        return True
+    t = " ".join((govde or "")[:600].split())
+    t = _DOC_ONEK.sub("", t, count=1) if re.match(r"^[A-Z][^\n]{0,80}?-\s*art\.?\s*[0-9]", t, re.I) else t
+    t = re.sub(r"^[\s(]+", "", t)
+    buyuk = re.match(r"^[^a-z]*", t).group(0)
+    return bool(_ABROGATO_NOTU.search(buyuk)) or (len(t) < 600 and bool(_SOSTITUITO.match(t)))
 
 
 def _articles(el: ET.Element) -> Iterator[ET.Element]:
@@ -319,9 +418,11 @@ def atto_coz(veri: bytes, dosya_adi: str = "") -> Dict[str, Any]:
             if not num:
                 out["skipped"] += 1
                 continue
-            out["articles"].append({"allegato": "", "onek": "", "num": num,
-                                    "rubrica": rubrica_temiz(metin(h)) if h is not None else "",
-                                    "text": metin(art, [x for x in (n, h) if x is not None])})
+            rubrica = rubrica_temiz(metin(h)) if h is not None else ""
+            text = metin(art, [x for x in (n, h) if x is not None])
+            if not rubrica:
+                rubrica, text = _rubrica_ayir(text)
+            out["articles"].append({"allegato": "", "onek": "", "num": num, "rubrica": rubrica, "text": text})
     ekler = act.find(NS + "attachments")
     sira: Dict[str, str] = {}
     if ekler is not None:
@@ -350,6 +451,8 @@ def atto_coz(veri: bytes, dosya_adi: str = "") -> Dict[str, Any]:
                 n = icerik[0].find(NS + "num")
                 rubrica = metin(h) if h is not None else ""
                 text = metin(icerik[0], [x for x in (n, h) if x is not None])
+                if not rubrica_temiz(rubrica):
+                    rubrica, text = _rubrica_ayir(text)
             else:
                 rubrica, text = _rubrica_ayir(metin(ana))
             out["articles"].append({"allegato": sira[onek], "onek": onek, "num": num, "rubrica": rubrica_temiz(rubrica),
@@ -371,7 +474,7 @@ def satirlar(atto: Dict[str, Any], kaynak: str) -> Tuple[List[Dict[str, Any]], i
         gorulen.add(ref)
         ad = kisa_ad(urn_ek, atto["title"], a["onek"])
         govde = a["text"][:4_900_000]
-        durum = "abrogato" if _ABROGATO.match(govde or "") or _ABROGATO.match(a["rubrica"] or "") else "vigente"
+        durum = "abrogato" if abrogato_mu(govde, a["rubrica"]) else "vigente"
         atif = "%s, art. %s" % (ad, _num_goster(a["num"]))
         out.append({
             "ref": ref,

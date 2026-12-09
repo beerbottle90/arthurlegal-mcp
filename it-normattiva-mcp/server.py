@@ -105,19 +105,56 @@ AB_KONULARI = (
 )
 
 
+# T102: Italian laws outside the index that a question often needs (Quality's fresh set: VAT rate, reasons for an
+# administrative act, liability of entities, fixed term work). The note names the law and how to open it; the
+# index may still hold a related article. (pattern on the query, name, act_type, date, number)
+KANUN_KONULARI = (
+    (re.compile(r"(?i)\biva\b|imposta\s+sul\s+valore\s+aggiunto|value\s+added\s+tax|\bvat\b|katma\s+de[gğ]er|"
+                r"[əe]lav[əe]\s+d[əe]y[əe]r"),
+     "D.P.R. 26 ottobre 1972, n. 633 (IVA)", "decreto.del.presidente.della.repubblica", "1972-10-26", "633"),
+    (re.compile(r"(?i)procedimento\s+amministrativo|motivazione\s+del(?:l[ao])?\s+provvediment|"
+                r"accesso\s+ai\s+documenti\s+amministrativi|silenzio[\s-]+assenso|responsabile\s+del\s+procedimento"),
+     "L. 7 agosto 1990, n. 241 (procedimento amministrativo)", "legge", "1990-08-07", "241"),
+    (re.compile(r"(?i)responsabilit\S*\s+amministrativ\S*\s+degli\s+enti|d\.?\s*lgs\.?\s*(?:n\.\s*)?231\b"),
+     "D.lgs. 8 giugno 2001, n. 231 (responsabilità amministrativa degli enti)", "decreto.legislativo",
+     "2001-06-08", "231"),
+    (re.compile(r"(?i)(?:contratt\S*|lavor\S*)\s+(?:di\s+lavoro\s+)?a\s+tempo\s+determinato|"
+                r"somministrazione\s+di\s+lavoro|lavoro\s+a\s+tempo\s+parziale|apprendistato"),
+     "D.lgs. 15 giugno 2015, n. 81 (disciplina organica dei contratti di lavoro)", "decreto.legislativo",
+     "2015-06-15", "81"),
+)
+KANUN_NOTU = {
+    "tr": "'{q}' sorusunun ana kuralı dizinde olmayan bir kanundadır: {ad}. Maddesini it_get_article ile okuyun "
+          "(act_type='{tur}', date='{tarih}', number='{no}', article=...), ya da it_search_acts ile bulun. Dizindeki "
+          "sonuçlar bu kanunun hükmü değildir; alıntılamadan önce soruyu karşılayıp karşılamadığını karşılaştırın.",
+    "az": "'{q}' sualının əsas qaydası indeksdə olmayan qanundadır: {ad}. Maddəsini it_get_article ilə oxuyun "
+          "(act_type='{tur}', date='{tarih}', number='{no}', article=...), ya da it_search_acts ilə tapın. "
+          "İndeksdəki nəticələr bu qanunun hökmü deyil; sitat gətirməzdən əvvəl sualın cavabı olub "
+          "olmadığını müqayisə edin.",
+    "en": "The main rule for '{q}' is in a law outside the index: {ad}. Read its article with it_get_article "
+          "(act_type='{tur}', date='{tarih}', number='{no}', article=...), or find it with it_search_acts. The "
+          "index results are not that law's rule; before citing one, compare it with the question.",
+}
+
+
 def _sorgu_kisa(sorgu: str) -> str:
     s = " ".join(sorgu.replace("'", " ").replace('"', " ").split())
     return s if len(s) <= 120 else s[:117].rstrip() + "..."
 
 
 def soru_notlari(sorgu: str, ilk: Any, guc: str) -> List[Dict[str, str]]:
-    """Notes for this question: the EU regulation that holds its rule, and a weak first result."""
+    """Notes for this question: the EU regulation or the Italian law outside the index that holds its rule, and a
+    weak first result."""
     q = _sorgu_kisa(sorgu)
     out = []
     for desen, dar_desen, dar, metin in AB_KONULARI:
         if desen.search(sorgu):
             ek = dar if (dar and dar_desen is not None and dar_desen.search(sorgu)) else {"tr": "", "az": "", "en": ""}
             out.append(ck.not_({d: metin[d].format(q=q, dar=ek[d]) for d in ("tr", "az", "en")}, "AB_TUZUGU"))
+    for desen, ad, tur, tarih, no in KANUN_KONULARI:
+        if desen.search(sorgu):
+            out.append(ck.not_({d: KANUN_NOTU[d].format(q=q, ad=ad, tur=tur, tarih=tarih, no=no)
+                                for d in ("tr", "az", "en")}, "DIZIN_DISI_KANUN"))
     if ilk is not None and guc == "weak":
         atif = ilk["citation"] or ilk["ref"]
         out.append(ck.not_({d: ZAYIF[d].format(q=q, atif=atif) for d in ("tr", "az", "en")}, "ZAYIF_ESLESME"))
@@ -162,8 +199,12 @@ def _satir(r: Any, snip: bool = True) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # Tools                                                                        #
 # --------------------------------------------------------------------------- #
+# T102: a lawyer's question in full (T101 cut it at 300 characters and ranked its first 16 words only).
+SORGU_UZUNLUK = 600
+
+
 def _t_search_articles(args: Dict[str, Any]) -> Any:
-    sorgu = " ".join(str(args.get("query") or "").split())[:300]
+    sorgu = " ".join(str(args.get("query") or "").split())[:SORGU_UZUNLUK]
     if len(sorgu) < 2:
         return {"error": "query is required: Italian legal terms, e.g. 'risarcimento danno ingiusto fatto illecito'",
                 "error_code": "BAD_REQUEST"}
@@ -180,10 +221,11 @@ def _t_search_articles(args: Dict[str, Any]) -> Any:
     offset = ck.tam_sayi(args.get("offset"), 0, 0, 190)
     rung, total, rows = INDEX.search(sorgu, courts, limit, offset)
     kelimeler = it_dizin._kelimeler(sorgu)
+    agirlik = INDEX.agirlik(kelimeler)
     sonuclar = []
     for r in rows:
         satir = _satir(r)
-        satir["match_quality"] = it_dizin.eslesme_gucu(kelimeler, r)
+        satir["match_quality"] = it_dizin.eslesme_gucu(kelimeler, r, agirlik)
         sonuclar.append(satir)
     guc = sonuclar[0]["match_quality"] if sonuclar else "none"
     out: Dict[str, Any] = {"query": sorgu, "match": rung, "total": total, "match_quality": guc, "results": sonuclar,
@@ -355,9 +397,19 @@ TOOLS = [
         "'weak' means the question's words occur in the article but its heading does not clearly name the question: "
         "before citing a weak result compare its heading and text with the question; cite it if it answers the "
         "question, otherwise say that no article in the index was found for it and search again in other words. "
+        "A 'strong' match is no guarantee of correctness either: compare the article's heading and text with the "
+        "question before citing it, and search in the source's own Italian terms (the wording a statute uses, e.g. "
+        "'danno non patrimoniale', 'difformita' e vizi dell'opera'), not in a translation. "
+        "TR: 'strong' eşleşme doğruluk güvencesi değildir; alıntılamadan önce maddenin başlığını ve metnini soruyla "
+        "karşılaştırın, kaynağın kendi İtalyanca terimleriyle arayın. "
+        "AZ: 'strong' uyğunluq düzgünlük zəmanəti deyil; sitat gətirməzdən əvvəl maddənin başlığını və mətnini "
+        "sualla müqayisə edin, mənbənin öz italyanca terminləri ilə axtarın. "
         "Read the notes first: for a question whose rule is an EU regulation "
         "(personal data, the GDPR; artificial intelligence) a note names the regulation and its CELEX for the eu_ "
-        "tools. EU regulations are not in the index; other Italian laws are found act by act with it_search_acts.",
+        "tools; for one whose rule is in a frequently needed Italian law outside the index (VAT, D.P.R. 633/1972; "
+        "administrative procedure, L. 241/1990; liability of entities, D.lgs. 231/2001; fixed term and other work "
+        "contracts, D.lgs. 81/2015) a note names the law and how to open it. EU regulations are not in the index; "
+        "other Italian laws are found act by act with it_search_acts.",
         {
             "type": "object",
             "properties": {
@@ -441,7 +493,8 @@ başlığı gibi: "Risarcimento per fatto illecito", "Diritto di recesso", "Disd
 için `it_get_article(urn=...)`. Kanunname maddelerinin URN'si ekin numarasını taşır (Medeni Kanun m. 2043:
 `urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043`); URN'yi aramadan alın, uydurmayın. Dizin dışındaki
 kanunlar için `it_search_acts` (işlem düzeyinde, tarih sırası, İtalyanca terim). AB tüzükleri (GDPR gibi) dizinde
-yoktur: `eu_` araçları.
+yoktur: `eu_` araçları. `match_quality: strong` da doğruluk güvencesi değildir: alıntılamadan önce maddenin başlığını
+ve metnini soruyla karşılaştırın.
 
 ATIF. Cevapta `citation` alanını ve `source_url` bağlantısını aynen yazın; kaynak satırı "Fonte: Normattiva (IPZS),
 CC BY 4.0". `mode: index` ise metin canlı değil, koleksiyon tarihlidir: yanıttaki `uyari` satırını aynen yazın.
