@@ -25,26 +25,17 @@ _cases = RechtspraakClient()
 _laws = KoopClient()
 _index = Index()
 
-INSTRUCTIONS = """Dutch law: case law from Rechtspraak Open Data and legislation
-from KOOP's SRU services (consolidated law and official publications).
+INSTRUCTIONS = """Dutch case law from Rechtspraak Open Data, read live.
 
 THE ONE THING TO INTERNALISE. The official Dutch case-law API has **no free-text
-search**, and it silently ignores parameters it does not recognise — passing
+search**, and it silently ignores parameters it does not recognise: passing
 `q=energie` returns all 3,751,381 decisions while looking like a search result.
-This server therefore never forwards a keyword to that API. Case-law keyword
-search is served from a LOCAL INDEX (`search_caselaw`), whose coverage is
-whatever has been crawled. Call `status` (`server_status` when this backend
-runs on its own) to see that coverage before
-concluding something does not exist. `browse_caselaw` uses only the filters the
-API genuinely honours (date, court, legal area).
-
-Legislation is the opposite: `search_legislation` searches upstream, no index
-needed. By default it searches CONSOLIDATED law (BWB, the database behind
-wetten.overheid.nl) by title or abbreviation and returns the version in force
-today, or on `as_of`. Its `url` is the permanent wetten.overheid.nl address
-keyed by the BWBR id — cite that. Staatsblad, Staatscourant and other official
-publications are a separate source (`source="official_publications"`,
-full-text): announcements and amending acts, not the law as it now reads.
+This server therefore never forwards a keyword to that API. `browse_caselaw`
+uses only the filters the API genuinely honours (date, court, legal area);
+`get_decision` reads a decision by its ECLI; `list_vocabulary` gives the court
+and legal area names the filters accept. There is no keyword search over Dutch
+case law here and no Dutch legislation tool: for a statute give the user
+https://wetten.overheid.nl/ and do not answer from memory.
 
 ECLI DISCIPLINE. An ECLI is the citation. Copy it verbatim from a result; never
 construct or guess one. A malformed ECLI is rejected rather than guessed at.
@@ -102,8 +93,8 @@ def _t_browse_caselaw(args: Dict[str, Any]) -> Any:
         raise McpError(
             "This tool cannot do keyword search — the upstream API has none and "
             "would silently ignore the parameter, returning all 3.75M decisions "
-            "as if they matched. Use search_caselaw for keywords, or filter here "
-            "by date / court / subject."
+            "as if they matched. Filter here by date, court or subject, then read "
+            "a decision with get_decision."
         )
     try:
         return _cases.search(

@@ -116,14 +116,13 @@ KONTROLLER: List[Kontrol] = [
         ("tbb_disiplin", {"query": "reklam"}, "id"),
         ("rtuk", {}, "id"),
         ("sayistay", {"query": "ihale"}, "id"),
-        # T062 dalga 2. İBK yalnız yerel indekste (Reklam Kurulu gibi); canlı süzgeci resmi_gazete_tara(tur='ibk').
+        # T062 dalga 2. İBK kurum anahtarı T099 ile kalktı; canlı yol resmi_gazete_tara(tur='ibk').
         ("ysk", {"query": "baro"}, "id"),
         ("etik_kurulu", {"query": "belediye"}, "id"),
         ("hsk", {"query": "uyarma"}, "id"),
         ("aihm_ceviri", {"query": "Türkiye"}, "id"),
         ("tbmm", {"query": "kanun"}, "id"),
         # T070 dalga 3. BEDK yalnız yerel indekste (kitap): CI'da açılan arka ucun indeksi boş, burada yok.
-        ("epdk_sicil", {"tur": "sarj_agi_isletmeci", "query": "enerji"}, "id"),
         ("titck", {"tur": "genelge"}, "id"),
         ("kgk", {"query": "konkordato"}, "id"),
         ("csgb_tsg", {"query": "ek ödeme"}, "id"),

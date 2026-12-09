@@ -37,6 +37,11 @@ python crawl.py --source kvkk,bddk --embed        # build data/index.db
 
 ## Removed sources (2026-09-06) — do not re-add without a working live test
 
+- **T099 (A137, 2026-12-09)**: `epdk_sicil`, `kik`, `ibk` and the ten link only sports keys (`spor_baglanti`) are out
+  of `sources.MODULES`; their modules stay. `server.KALDIRILAN_KURUMLAR` answers an old desk that sends one (three
+  languages, official page, live Gazette path for `ibk` and `kik`, no data). Return condition: `docs/SOURCES.md`,
+  "Kaldırılanlar 2026-12".
+
 - **KİK**: link only since 2026-12-07 (T093, `sources/kik.py`; no client, no request). EKAP v2 queries sit behind a
   Cloudflare Turnstile human verification and an anonymous quota that sends visitors to sign in; no remote adapter,
   the check is not passed and no sign in is made on a user's behalf. The September signing note (`X-Ekap-Sec-1..6`,

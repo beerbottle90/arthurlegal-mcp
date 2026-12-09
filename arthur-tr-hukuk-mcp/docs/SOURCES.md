@@ -518,6 +518,38 @@ outage abroad should not stop a deploy of the Turkish tools. A failed item opens
 The adapters live in git history (`git show db9a7ea^:ArthurLegalTR/sources/<name>.py`). Re-adding one requires a
 live search **and** fetch to pass from the deployed machine, not from a browser.
 
+## Kaldırılanlar 2026-12 (T099, A137)
+
+On 9 December 2026 every research tool and institution key was probed live once (polite rate, one request per
+source). The ones that gave no text, answered every call with the UYARI line or read no decision left the endpoint.
+The code stays: modules are dropped from `sources.MODULES` (Turkish keys) or from the gateway's load table
+(`server.py` `STDLIB_BACKENDS`, `REMOVED_TOOLS`, `CONDITIONAL_TOOLS`), nothing is deleted, so the shared client
+copies and test samples of the remaining tools are untouched.
+
+| Removed | Why (live, 2026-12-09) | Live path that stays |
+|---|---|---|
+| `epdk_sicil` | `UPSTREAM_FORMAT`, the day before a 429 quota | EPDK Board decisions (`kurum="epdk"`) |
+| `ibk` | `INDEX_EMPTY`, semantic search 0 | `resmi_gazete_tara(tur="ibk")`, `resmi_gazete_fihrist(tur="ibk")` |
+| `kik` | link only by design (EKAP behind a human verification check) | `resmi_gazete_tara(query="Kamu İhale Kurulu")` |
+| `fifa`, `uefa`, `isvicre_federal`, `tff_uck`, `tff_etik`, `tff_kulup_lisans`, `tff_doping`, `gsb_tahkim`, `wada`, `tdmk` | link only by design, no decision read | `tff_tahkim`, `tff_pfdk`, `tff_afdk`, `cas`, `fiba_bat` stay |
+| `pl_` (five tools) | Sejm API "Request Rejected" and unparseable JSON on search, raw HTML text, index 2015 to 2026 only | none |
+| `ch_` (two tools) | Fedlex gives `text: null` | none |
+| `il_` (two tools) | Knesset OData gives the reference, not the text | none |
+| `nl_search_legislation`, `nl_search_caselaw` | links only; index of summaries for 2026-10-05 to 2026-10-25 | `nl_browse_caselaw`, `nl_get_decision`, `nl_list_vocabulary` |
+| `fr_search_case_law`, `fr_get_case_decision` | `configured: false` (no PISTE credentials) | listed again once the credentials exist |
+
+`us_` (T100) and `it_` (T101) were on the same list and were rebuilt to bring full text instead.
+
+A desk released before the change may still send a removed key: `server.KALDIRILAN_KURUMLAR` answers in Turkish,
+Azerbaijani and English that Arthur does not read the source, with its official page and, for `ibk` and `kik`, the
+live Gazette path. The answer carries no data.
+
+**Return condition.** A removed source comes back when it searches the official source live (or, where the source
+has no search, from an index under the A133 rule), brings the **full** text, passes at least one measured item in
+the live accuracy test and keeps the institution hook limits (`sinir.py`). Each upgrade path (Fedlex text, Dutch
+higher court summaries, Polish general courts, İBK back to 2005 from the Gazette, Judilibre through the DILA dump)
+is its own task.
+
 ## Wave 3 (T070, 2026-12-07: BEDK, EPDK registry, TİTCK, KGK, ÇSGB; UYAP Emsal measured)
 
 Checked again on 2026-12-07 from the workstation before any code. robots.txt: bedk.adalet.gov.tr and csgb.gov.tr

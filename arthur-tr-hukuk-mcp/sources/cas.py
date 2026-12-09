@@ -89,8 +89,8 @@ def _liste_oku() -> Any:
     return satirlar
 
 
-_ILGILI = ("CAS kararına karşı iptal başvurusu İsviçre Federal Mahkemesi'ne yapılır; o kararlar için "
-           "kurum_karari_ara(kurum='isvicre_federal') önerilen bağlayıcıları gösterir.")
+_ILGILI = ("CAS kararına karşı iptal başvurusu İsviçre Federal Mahkemesi'ne yapılır; o kararlar Arthur'da "
+           "okunmuyor, Mahkemenin resmî sayfası: https://www.bger.ch")
 
 
 def _ara(args: Dict[str, Any]) -> Dict[str, Any]:

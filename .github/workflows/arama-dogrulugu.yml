@@ -23,7 +23,6 @@ on:
       - "arthur-tr-hukuk-mcp/arama_kalemleri.json"
       - "arthur-tr-hukuk-mcp/sources/bedesten_*.py"
       - "arthur-tr-hukuk-mcp/server.py"
-      - "ch-fedlex-mcp/**"
       - "us-federal-mcp/**"
       - ".github/workflows/arama-dogrulugu.yml"
 
@@ -83,16 +82,16 @@ jobs:
           fi
           exit $kod
 
-      # T090: İsviçre (Fedlex) ve ABD (Federal Register, eCFR) kalemleri kendi arka uçlarında ölçülür (kalemin
+      # T090, T099: ABD (Federal Register, eCFR, US Code) kalemleri kendi arka ucunda ölçülür (kalemin
       # arka_uc alanı). Kaynak başına bir iki istek; arka ucun sınırı (2 sn, günlük üst sınır, Retry-After) geçerli.
       # TR adımı düşse de koşar; çıkış kodları TR adımındaki gibi (2 yalnız ERISIM: uyarı, iş yeşil).
-      - name: Arama doğruluğu (İsviçre ve ABD)
+      - name: Arama doğruluğu (ABD)
         id: yabanci
         if: success() || failure()
         run: |
           set +e
           genel=0
-          for satir in ch:ch-fedlex-mcp:8072 us:us-federal-mcp:8073; do
+          for satir in us:us-federal-mcp:8073; do
             IFS=: read -r uc klasor port <<< "$satir"
             (cd "../$klasor" && python server.py --transport http --host 127.0.0.1 --port "$port" > "$RUNNER_TEMP/sunucu-$uc.log" 2>&1 &)
             hazir=0
@@ -113,7 +112,7 @@ jobs:
             if [ "$kod" -eq 1 ]; then genel=1; elif [ "$kod" -eq 2 ] && [ "$genel" -eq 0 ]; then genel=2; fi
           done
           if [ "$genel" -eq 2 ]; then
-            echo "::warning::İsviçre ya da ABD kaynağı o an cevap vermedi, sıralama ölçülemedi (yarın yeniden)."
+            echo "::warning::ABD kaynağı o an cevap vermedi, sıralama ölçülemedi (yarın yeniden)."
             exit 0
           fi
           exit $genel
@@ -125,7 +124,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           KOSU: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          for sonuc in "$RUNNER_TEMP/arama.json" "$RUNNER_TEMP/arama-ch.json" "$RUNNER_TEMP/arama-us.json"; do
+          for sonuc in "$RUNNER_TEMP/arama.json" "$RUNNER_TEMP/arama-us.json"; do
             [ -f "$sonuc" ] || continue
             idler=$(python -c "import json,sys; print(' '.join(s['id'] for s in json.load(open(sys.argv[1], encoding='utf-8'))['sonuclar'] if s['sinif'] in ('KALDI', 'HATA')))" "$sonuc")
             for id in $idler; do
@@ -141,6 +140,6 @@ jobs:
       - name: Sunucu günlüğü (hata olursa)
         if: failure()
         run: |
-          for g in "$RUNNER_TEMP/sunucu.log" "$RUNNER_TEMP/sunucu-ch.log" "$RUNNER_TEMP/sunucu-us.log"; do
+          for g in "$RUNNER_TEMP/sunucu.log" "$RUNNER_TEMP/sunucu-us.log"; do
             if [ -f "$g" ]; then echo "== $g"; tail -200 "$g"; fi
           done

@@ -447,8 +447,9 @@ class OpenAIKurumlar(unittest.TestCase):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
     def test_openai_dalga3_ayni_kurumlar(self):
-        """T070: dalga 3 kurumları (BEDK, EPDK sicili, TİTCK, KGK, ÇSGB) /openai/mcp'de /mcp ile aynı türde."""
-        beklenen = {"bedk": "yerel indeks", "epdk_sicil": "canlı sicil", "titck": "canlı + yerel indeks",
+        """T070: dalga 3 kurumları (BEDK, TİTCK, KGK, ÇSGB) /openai/mcp'de /mcp ile aynı türde; EPDK sicili T099 ile
+        kalktı."""
+        beklenen = {"bedk": "yerel indeks", "titck": "canlı + yerel indeks",
                     "kgk": "canlı", "csgb_tsg": "canlı + yerel indeks"}
         for araclar in (OPENAI_TOOLS, server._tools):
             arac = {t.name: t for t in araclar}
@@ -461,11 +462,14 @@ class OpenAIKurumlar(unittest.TestCase):
             enum = arac["tr_kurum_karari_ara"].input_schema["properties"]["kurum"].get("enum") or []
             for anahtar in beklenen:
                 self.assertIn(anahtar, enum)
+            self.assertNotIn("epdk_sicil", enum)
+            self.assertNotIn("epdk_sicil", tur)
         for ad in ("Bilgi Edinme Değerlendirme Kurulu", "TİTCK", "KGK", "ÇSGB"):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
     def test_openai_dalga2_ayni_kurumlar(self):
-        """T062: dalga 2 kurumları (YSK, Etik Kurulu, HSK, AİHM çevirileri, TBMM, İBK) /openai/mcp'de de aynı."""
+        """T062: dalga 2 kurumları (YSK, Etik Kurulu, HSK, AİHM çevirileri, TBMM) /openai/mcp'de de aynı; İBK dizini T099
+        ile kalktı, İBK kararları Resmî Gazete taramasından."""
         arac = {t.name: t for t in OPENAI_TOOLS}
         out = arac["tr_kurum_listesi"].handler({})
         if isinstance(out, dict) and "content" in out:
@@ -474,15 +478,15 @@ class OpenAIKurumlar(unittest.TestCase):
         for anahtar in ("ysk", "etik_kurulu", "hsk", "aihm_ceviri"):
             self.assertEqual(tur.get(anahtar), "canlı + yerel indeks", anahtar)
         self.assertEqual(tur.get("tbmm"), "canlı")
-        self.assertEqual(tur.get("ibk"), "yerel indeks")
-        self.assertEqual(len(tur), 40)   # 19 + dalga 3 (T070) 5 + spor (T071) 5 karar veren, 10 yalnız bağlantı + KİK (T093)
+        self.assertNotIn("ibk", tur)
+        self.assertEqual(len(tur), 27)   # T099 (A137): 40 eksi EPDK sicili, İBK, KİK ve 10 yalnız bağlantı spor kurumu
         self.assertIn("kanun_no", arac["tr_mevzuat_gerekce"].input_schema["properties"])
-        for ad in ("YSK", "Etik Kurulu", "HSK", "AİHM", "TBMM", "İBK"):
+        for ad in ("YSK", "Etik Kurulu", "HSK", "AİHM", "TBMM", 'resmi_gazete_tara(tur="ibk")'):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
     def test_openai_spor_kaynaklari_ayni(self):
-        """T071: spor kaynakları /openai/mcp'de /mcp ile aynı tür ve nitelikle; yalnız bağlantı cevabı orada da sonuç
-        listesi taşımaz."""
+        """T071: spor kaynakları /openai/mcp'de /mcp ile aynı tür ve nitelikle. T099: yalnız bağlantı kurumları kalktı;
+        eski masanın gönderdiği anahtar orada da veri değil üç dilde "Arthur bu kaynağı okumuyor" cevabı alır."""
         arac = {t.name: t for t in OPENAI_TOOLS}
 
         def cagir(ad, args):
@@ -497,15 +501,17 @@ class OpenAIKurumlar(unittest.TestCase):
             self.assertIn("devlet kaynağı değil", liste[anahtar]["nitelik"], anahtar)
         for anahtar in ("fifa", "uefa", "isvicre_federal", "tff_uck", "tff_etik", "tff_kulup_lisans", "tff_doping",
                         "gsb_tahkim", "wada", "tdmk"):
-            self.assertEqual(liste[anahtar]["tur"], "yalnız bağlantı", anahtar)
-        out = cagir("tr_kurum_karari_ara", {"kurum": "isvicre_federal"})
-        self.assertNotIn("results", out)
-        self.assertIn("OpenCaseLaw.ch", out["uyari"])
+            self.assertNotIn(anahtar, liste)
+            out = cagir("tr_kurum_karari_ara", {"kurum": anahtar})
+            self.assertNotIn("results", out)
+            self.assertEqual(out["error_code"], "SOURCE_REMOVED", anahtar)
+            self.assertEqual(set(out["uyari_diller"]), {"tr", "az", "en"}, anahtar)
+            self.assertTrue(out["source_url"].startswith("https://"), anahtar)
         for ad in ("tff_tahkim", "cas", "fiba_bat", "5894"):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
     def test_openai_kik_yalniz_baglanti_ayni(self):
-        """T093: KİK /openai/mcp'de /mcp ile aynı: yalnız bağlantı, sonuç listesi yok, üç dilde uyarı, RG çağrısı."""
+        """T093, T099: KİK kalktı; /openai/mcp ve /mcp aynı cevabı verir: sonuç listesi yok, üç dilde uyarı, RG yolu."""
         arac = {t.name: t for t in OPENAI_TOOLS}
 
         def cagir(ad, args):
@@ -515,15 +521,71 @@ class OpenAIKurumlar(unittest.TestCase):
             return out
 
         liste = {k["key"]: k for k in cagir("tr_kurum_listesi", {})["kurumlar"]}
-        self.assertEqual(liste["kik"]["tur"], "yalnız bağlantı")
+        self.assertNotIn("kik", liste)
+        ana = {t.name: t for t in server._tools}
         for ad in ("tr_kurum_karari_ara", "tr_kurum_karari_getir"):
-            out = cagir(ad, {"kurum": "kik", "query": "itirazen şikâyet", "id": "x"})
+            args = {"kurum": "kik", "query": "itirazen şikâyet", "id": "x"}
+            out = cagir(ad, args)
             self.assertNotIn("results", out, ad)
-            self.assertEqual([u["kod"] for u in out["uyarilar"]], ["S8", "KIK1"], ad)
+            self.assertEqual(out["error_code"], "SOURCE_REMOVED", ad)
             self.assertEqual(set(out["uyari_diller"]), {"tr", "az", "en"}, ad)
-            self.assertEqual(out["resmi_gazete_cagrisi"]["query"], "Kamu İhale Kurulu", ad)
+            self.assertTrue(out["uyari_diller"]["en"].startswith("Arthur does not read this source"), ad)
+            self.assertIn("Kamu İhale Kurulu", out["canli_yol"], ad)
+            ana_out = ana[ad].handler(dict(args))
+            if isinstance(ana_out, dict) and "content" in ana_out:
+                ana_out = json.loads(ana_out["content"][0]["text"])
+            self.assertEqual(ana_out, out, ad)
         self.assertIn("Kamu İhale Kurulu", OPENAI_TEXT)
         self.assertNotIn("KİK, TÜRKPATENT", OPENAI_TEXT)
+
+
+
+class T099Kaldirma(unittest.TestCase):
+    """T099 (A137): metin vermeyen araçlar üç uçta da yok; kalan önekler yerinde; Judilibre anahtar varken döner."""
+
+    KALDIRILAN = ("pl_search_by_title", "pl_search_indexed", "pl_get_act", "pl_get_act_text", "pl_list_year",
+                  "ch_search_laws", "ch_get_law", "il_search_laws", "il_get_law",
+                  "nl_search_legislation", "nl_search_caselaw")
+
+    def test_kaldirilan_araclar_hicbir_ucta_yok(self):
+        for ad, araclar in (("/mcp", server._tools), ("/directory/mcp", DIRECTORY_TOOLS), ("/openai/mcp", OPENAI_TOOLS)):
+            adlar = {t.name for t in araclar}
+            with self.subTest(uc=ad):
+                self.assertFalse(adlar & set(self.KALDIRILAN))
+                self.assertFalse([n for n in adlar if n.startswith(("pl_", "ch_", "il_"))])
+                for kalan in ("nl_browse_caselaw", "nl_get_decision", "nl_list_vocabulary", "fr_search_codes",
+                              "fr_get_article", "fr_search_constit", "fr_get_constit_decision", "us_get_cfr_section"):
+                    self.assertIn(kalan, adlar)
+
+    def test_judilibre_anahtar_yokken_listede_yok(self):
+        fr = sys.modules.get("srv_fr")
+        if fr is None or fr._api.configured:
+            self.skipTest("PISTE anahtarı tanımlı ya da fr yüklenmedi")
+        adlar = {t.name for t in server._tools}
+        self.assertNotIn("fr_search_case_law", adlar)
+        self.assertNotIn("fr_get_case_decision", adlar)
+        for metin in (MAIN_TEXT, OPENAI_TEXT, DIRECTORY_TEXT):
+            self.assertNotIn("search_case_law", metin)
+            self.assertIn("https://www.courdecassation.fr/recherche-judilibre", metin)
+
+    def test_judilibre_kosulu_anahtarla_acilir(self):
+        class Api:
+            configured = True
+
+        class Modul:
+            _api = Api()
+        self.assertTrue(server._listed("fr_search_case_law", Modul()))
+        self.assertTrue(server._listed("fr_get_case_decision", Modul()))
+        Api.configured = False
+        self.assertFalse(server._listed("fr_search_case_law", Modul()))
+        self.assertFalse(server._listed("nl_search_caselaw", Modul()))
+        self.assertTrue(server._listed("nl_get_decision", Modul()))
+
+    def test_talimatlarda_kaldirilan_yok(self):
+        for metin in (MAIN_TEXT, OPENAI_TEXT, DIRECTORY_TEXT):
+            for kelime in self.KALDIRILAN + ("`pl_`", "`ch_`", "`il_`", "epdk_sicil", "isvicre_federal", "tff_uck",
+                                             "gsb_tahkim", "kurum=\"ibk\"", "nineteen", "19 yargı"):
+                self.assertNotIn(kelime, metin)
 
 
 if __name__ == "__main__":

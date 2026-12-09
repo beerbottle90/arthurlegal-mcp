@@ -26,8 +26,8 @@ Tool families
 ``uyusmazlik_*``   Uyuşmazlık Mahkemesi                           (live)
 ``mevzuat_*``      kanun … tebliğ, madde ağacı, gerekçe            (Bedesten, live)
 ``resmi_gazete_*`` günlük fihrist + belge                          (live)
-``kurum_karari_*`` karar veren kurumlar (düzenleyici, denetim, disiplin, yasama, spor) (live + local) +
-                   yalnız bağlantı kurumları (spor ve KİK; resmî sayfa ve neden); sayılar `kurum_listesi`'nde
+``kurum_karari_*`` karar veren kurumlar (düzenleyici, denetim, disiplin, yasama, spor) (live + local);
+                   sayılar `kurum_listesi`'nde
 ``semantik_ara``   yerel indeks: hibrit (BM25 + trigram + vektör)  (local)
 ``status``         hangi kaynak ayakta, indeks ne kadar dolu
 """
@@ -35,6 +35,7 @@ Tool families
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import sys
@@ -87,6 +88,66 @@ KURUM = sources.kurum_sources()
 KURUM_KEYS = [s.key for s in KURUM]
 
 
+# T099 (A137, 09.12.2026): keys taken out of sources.MODULES because no decision was read from them in the live
+# probe. A desk released before the change still sends them; it gets this answer instead of a schema error. The
+# answer carries no data: the official page, the reason and, where one exists, the live path Arthur does read.
+KALDIRILAN_KURUMLAR = {
+    "epdk_sicil": "epdk_sicil", "kik": "kik", "ibk": "ibk",
+    **{k: "spor_baglanti" for k in ("fifa", "uefa", "isvicre_federal", "tff_uck", "tff_etik", "tff_kulup_lisans",
+                                    "tff_doping", "gsb_tahkim", "wada", "tdmk")},
+}
+KALDIRILAN_MESAJ = {
+    "tr": "Arthur bu kaynağı okumuyor: {0} listeden kaldırıldı, çünkü karar metni getirmiyordu. Bu cevap 'karar yok' "
+          "demek değildir; resmî sayfayı açınız: {1}",
+    "az": "Arthur bu mənbəni oxumur: {0} siyahıdan çıxarıldı, çünki qərar mətnini gətirmirdi. Bu cavab 'qərar yoxdur' "
+          "demək deyil; rəsmi səhifəni açın: {1}",
+    "en": "Arthur does not read this source: {0} was removed from the list because it returned no decision text. This "
+          "answer does not mean there is no decision; open the official page: {1}",
+}
+KALDIRILAN_CANLI_YOL = {
+    "ibk": ("resmi_gazete_tara(tur='ibk', date_from, date_to)", {
+        "tr": "İçtihadı birleştirme kararları Resmî Gazete'den canlı okunur: tr_resmi_gazete_tara(tur=\"ibk\", "
+              "date_from, date_to) ya da tek gün için tr_resmi_gazete_fihrist(date, tur=\"ibk\").",
+        "az": "Qanunvericiliyi vahidləşdirən qərarlar Rəsmi Qəzetdən canlı oxunur: tr_resmi_gazete_tara(tur=\"ibk\", "
+              "date_from, date_to) və ya bir gün üçün tr_resmi_gazete_fihrist(date, tur=\"ibk\").",
+        "en": "Decisions unifying case law (İBK) are read live from the Official Gazette: "
+              "tr_resmi_gazete_tara(tur=\"ibk\", date_from, date_to), or tr_resmi_gazete_fihrist(date, tur=\"ibk\") "
+              "for one day."}),
+    "kik": ("resmi_gazete_tara(query='Kamu İhale Kurulu', date_from, date_to)", {
+        "tr": "Kamu İhale Kurulunun düzenleyici kararları Resmî Gazete'den okunur: "
+              "tr_resmi_gazete_tara(query=\"Kamu İhale Kurulu\", date_from, date_to).",
+        "az": "KİK-in (Kamu İhale Kurulu) tənzimləyici qərarları Rəsmi Qəzetdən oxunur: "
+              "tr_resmi_gazete_tara(query=\"Kamu İhale Kurulu\", date_from, date_to).",
+        "en": "The regulatory decisions of KİK's Board (Kamu İhale Kurulu) are read from the Official Gazette: "
+              "tr_resmi_gazete_tara(query=\"Kamu İhale Kurulu\", date_from, date_to)."}),
+}
+
+
+def _kaldirilan_cevap(args: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The answer for a removed key, or None when the key is not one of them."""
+    key = (args.get("kurum") or "").strip().lower()
+    modul = KALDIRILAN_KURUMLAR.get(key)
+    if not modul:
+        return None
+    ad, adres = key, ""
+    try:   # the module stays in the repository; only its label and official page are read
+        mod = importlib.import_module("sources." + modul)
+        for src in (getattr(mod, "SOURCES", None) or [getattr(mod, "SOURCE")]):
+            if src.key == key:
+                ad, adres = src.label, src.homepage or ""
+    except Exception:  # noqa: BLE001, the answer stands without the label
+        pass
+    diller = {d: KALDIRILAN_MESAJ[d].format(ad, adres or "-").replace(": -", "") for d in uc_dil.DILLER}
+    out: Dict[str, Any] = {"kurum": key, "kaynak": ad, "error_code": "SOURCE_REMOVED", "unavailable": True,
+                           "source_url": adres, "error": diller["tr"], "error_diller": diller,
+                           "uyari": diller["tr"], "uyari_diller": diller}
+    canli = KALDIRILAN_CANLI_YOL.get(key)
+    if canli:
+        out["canli_yol"] = canli[0]
+        out["canli_yol_diller"] = canli[1]
+    return out
+
+
 def _kurum(args: Dict[str, Any]) -> sources.Source:
     key = (args.get("kurum") or "").strip().lower()
     src = sources.get(key)
@@ -106,6 +167,9 @@ def _baglanti(src: sources.Source, args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def t_kurum_ara(args: Dict[str, Any]) -> Any:
+    kaldirilan = _kaldirilan_cevap(args)
+    if kaldirilan is not None:
+        return kaldirilan
     src = _kurum(args)
     if src.baglanti is not None and not src.search:
         return _baglanti(src, args)
@@ -163,6 +227,9 @@ def _tam_metinle(src: sources.Source, out: Dict[str, Any], q: str) -> None:
 
 
 def t_kurum_getir(args: Dict[str, Any]) -> Any:
+    kaldirilan = _kaldirilan_cevap(args)
+    if kaldirilan is not None:
+        return kaldirilan
     src = _kurum(args)
     if src.baglanti is not None and not src.get:
         return _baglanti(src, args)
@@ -514,29 +581,25 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      yürürlükte değildir, TBMM kabul tarihi yürürlük tarihi değildir. Her sonuçtaki 'yururluk' satırını aktarın.
    Bilgi edinme: bedk (Bilgi Edinme Değerlendirme Kurulu; Adalet Bakanlığının kitabındaki örnek kararlar, yerel
      indeks; seçkidir, tam arşiv değildir; künyede kitabın baskısı ve sayfası)
-   Enerji sicili: epdk_sicil (tur ile lisans, bayilik, yetki, araç ve şarj istasyonu kaydı; canlı sicil kaydıdır,
-     karar değildir; EPDK Kurul kararı için kurum='epdk')
    İlaç ve kozmetik: titck (tur=genelge|ruhsat_iptal|kozmetik_guvensiz|referans_fiyat; listeler canlı sicil, liste
      tarihiyle gelir; genelge metni sayfadan ve PDF'ten)
    Muhasebe ve bağımsız denetim: kgk (KGK Kurul kararları; Resmî Gazete'de yayımlananın metni resmi_gazete_getir ile)
    Kamu görevlileri toplu sözleşmesi: csgb_tsg (Çalışma Genel Müdürlüğünün idari görüş yazıları; yargı kararı
      değildir; tarih ve sayı görüş yazısının PDF'inden)
-   Kamu ihale: kik (Kamu İhale Kurumu; yalnız bağlantı, karar okunmaz: Kurul kararları, karar tutanakları,
-     itirazen şikâyet ve yasak sorgulama, EKAP ihale araması EKAP'ta insan doğrulaması arkasında; cevap resmî
-     sayfa ve neden, 'karar yok' DEĞİL). Düzenleyici kurul kararları Resmî Gazete'de:
+   Kamu ihale: Kamu İhale Kurumunun Kurul kararları Arthur'da okunmuyor (EKAP sorguları insan doğrulaması
+     arkasında); düzenleyici kurul kararları Resmî Gazete'de:
      resmi_gazete_tara(query="Kamu İhale Kurulu", date_from, date_to), metin resmi_gazete_getir(url)
-   İçtihadı birleştirme: ibk (Yargıtay ve Danıştay İBK kararlarının Resmî Gazete dizini, yerel indeks) ya da
-     resmi_gazete_tara(tur="ibk", date_from, date_to) / resmi_gazete_fihrist(date, tur="ibk")
+   İçtihadı birleştirme: resmi_gazete_tara(tur="ibk", date_from, date_to) / resmi_gazete_fihrist(date, tur="ibk")
+     (Yargıtay ve Danıştay İBK kararları Resmî Gazete'den canlı)
    Spor hukuku (devlet kaynağı DEĞİL; her sonuçtaki 'nitelik' ve 'uyari' satırını aktarın):
      tff_tahkim · tff_pfdk · tff_afdk (TFF kurulları; canlı, dizinsiz: liste son toplantıları gösterir, kişi, kulüp
        ya da esas no ile arama kurum_karari_getir(kurum, id=<toplantı>, query=<ifade>) ile toplantının içinde;
        kesinlik için 5894 m. 5 ve m. 6'yı tr_mevzuat_madde_getir ile okuyun, 'dayanak_cagrisi')
      cas (Spor Tahkim Mahkemesi, 'Recent decisions' sayfası) · fiba_bat (FIBA Basketbol Tahkim Mahkemesi, en yeni
        kararlar; eskisi PDF adresiyle): yalnız sorulan karar canlı okunur, metin özgün dilde
-     Yalnız bağlantı (karar okunmaz; cevap resmî sayfa ve neden, 'karar yok' DEĞİL): fifa · uefa · isvicre_federal
-       (CAS kararına karşı iptal; OpenCaseLaw.ch ve Fedlex bağlayıcı önerisi) · tff_uck · tff_etik · tff_kulup_lisans
-       · tff_doping · gsb_tahkim · wada · tdmk
-   (TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bu sunucuda YOK: resmi uçları buradan güvenilir
+     FIFA, UEFA, İsviçre Federal Mahkemesi, öteki TFF kurulları, GSB Tahkim Kurulu, WADA ve TDMK kararları
+       Arthur'da okunmuyor: kurumun resmî sayfasını verin, "karar yok" demeyin
+   (EPDK lisans sicili, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bu sunucuda YOK: resmi uçları buradan güvenilir
    cevap vermiyor; bkz. status)
    Kuruma özel filtreler: kurum_listesi. Metin: kurum_karari_getir(kurum, id)
    SPK bülteni içinde: spk_bulten_icinde_ara(bulten="2026/27", query)
@@ -619,7 +682,7 @@ def build_tools() -> List[Tool]:
                                                  "ikisi), genelge|rehber|hesap_plani|duzenleme|taslak|mulga (BDDK'nın "
                                                  "RG'de yayımlanmayan kendi belgeleri)"
                                                  # T070
-                                                 "; epdk_sicil: lisans ya da sicil türü (kurum_listesi); titck: "
+                                                 "; titck: "
                                                  "genelge|ruhsat_iptal|kozmetik_guvensiz|referans_fiyat"},
         "kanun_no": {"type": "integer", "description": "tbmm (tur=kanun): kanun numarası"},
         "params": {"type": "object", "additionalProperties": True,
@@ -745,31 +808,30 @@ def build_tools() -> List[Tool]:
 
 INSTRUCTIONS = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme, protokol, dilekçe veya karar gövdesi dâhil) yazmadan önce tr_mevzuat_madde_getir(number="6769", madde_no="120") ile metnini ve başlığını çekin; yanıttaki citation alanını birebir kullanın ve maddeye yüklediğiniz içeriğin (hakkın sahibi, şart, süre, sonuç) başlık ve metinle örtüştüğünü kontrol edin. Çekilemeyen maddeyi ezberden yazmayın; yerine açıkça "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/" yazın.
 
-arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 29 kurumun kararları + semantik arama).
+arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 27 kurumun kararları + semantik arama).
 
 ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anayasa Mahkemesi · `uyusmazlik_*` ·
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
 kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu, ysk, etik_kurulu, hsk, aihm_ceviri,
-tbmm, ibk, bedk, epdk_sicil, titck, kgk, csgb_tsg; yalnız bağlantı: kik; spor: tff_tahkim, tff_pfdk, tff_afdk, cas, fiba_bat) · `semantik_ara` yerel indeks · `status`.
+tbmm, bedk, titck, kgk, csgb_tsg; spor: tff_tahkim, tff_pfdk, tff_afdk, cas, fiba_bat; içtihadı birleştirme kararları
+`resmi_gazete_tara(tur="ibk")` ile Resmî Gazete'den) · `semantik_ara` yerel indeks · `status`.
 Spor kaynakları devlet kaynağı değildir: her sonuçtaki `nitelik` ve `uyari` satırı aktarılır; TFF kurul kararlarında
-kesinlik 5894 sayılı Kanun m. 5 ve m. 6'dan `tr_mevzuat_madde_getir` ile okunur, ezberden yazılmaz. fifa, uefa,
-isvicre_federal, tff_uck, tff_etik, tff_kulup_lisans, tff_doping, gsb_tahkim, wada, tdmk yalnız bağlantıdır: cevap resmî
-sayfayı ve kararın neden okunmadığını verir, "karar yok" diye yorumlanmaz. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
+kesinlik 5894 sayılı Kanun m. 5 ve m. 6'dan `tr_mevzuat_madde_getir` ile okunur, ezberden yazılmaz. FIFA, UEFA,
+İsviçre Federal Mahkemesi, öteki TFF kurulları, GSB Tahkim Kurulu, WADA ve TDMK kararları Arthur'da okunmaz: resmî
+sayfayı verin, "karar yok" demeyin. `aihm_ceviri` Adalet Bakanlığının Türkçe çevirisidir: çevirinin
 kendi nitelemesi ("gayri resmî çeviri") aynen aktarılır, "resmî çeviri" yazılmaz; bağlayıcı metin HUDOC'tadır (ağ
 geçidinde `echr_search` ve `echr_get_document`), sonuçtaki
 `kaynak` satırı aktarılır. `tbmm` yasama belgesidir: yürürlük yalnız Resmî Gazete'den
 okunur, teklif ve rapor yürürlükte değildir, Resmî Gazete'de yayımlanmamış kanun yürürlükte değildir (`yururluk` alanı).
 `etik_kurulu` ve `hsk` kurulların yayımladığı seçkidir, tam arşiv değildir (`kapsam`).
 `sayistay` Temyiz Kurulu kararlarıdır (Daire ve Genel Kurul kararları yok). `reklam_kurulu` yerel indekstir: toplantı
-bültenleri dosya dosya taranır. `kik` (Kamu İhale Kurumu) yalnız bağlantıdır: EKAP sorguları insan doğrulaması ve
-girişe yönlendiren kota arkasındadır, Arthur doğrulamayı ve girişi kullanıcı adına yapmaz; cevap Kurul kararları,
-karar tutanakları, itirazen şikâyet ve yasak sorgulama ile EKAP ihale aramasının resmî sayfasını ve nedenini verir,
-"karar yok" diye yorumlanmaz; `uyari_diller` satırı kullanıcının dilinde (TR, AZ, EN) aktarılır. Düzenleyici kurul
+bültenleri dosya dosya taranır. Kamu İhale Kurumunun kararları Arthur'da okunmaz (EKAP sorguları insan doğrulaması
+ve girişe yönlendiren kota arkasındadır, Arthur doğrulamayı ve girişi kullanıcı adına yapmaz); düzenleyici kurul
 kararları Resmî Gazete'dedir: `resmi_gazete_tara(query="Kamu İhale Kurulu", date_from, date_to)`.
-TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bilinçli olarak YOK: resmi uçları buradan çalışmıyor (reCAPTCHA, DNS,
+EPDK lisans sicili, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bilinçli olarak YOK: resmi uçları buradan çalışmıyor (reCAPTCHA, DNS,
 yurt dışından zaman aşımı). Bu kurumlar sorulursa bunu söyleyin; sonuç uydurmayın.
-`bedk` Bilgi Edinme Değerlendirme Kurulu kararlarının kitaptaki seçkisidir, tam arşiv değildir. `epdk_sicil` ve
-`titck` listeleri sicil kaydıdır, kurum kararı değildir. `kgk` Resmî Gazete'de yayımlanan kararı
+`bedk` Bilgi Edinme Değerlendirme Kurulu kararlarının kitaptaki seçkisidir, tam arşiv değildir. `titck`
+listeleri sicil kaydıdır, kurum kararı değildir. `kgk` Resmî Gazete'de yayımlanan kararı
 `resmi_gazete_getir`e yönlendirir. `csgb_tsg` idari görüş yazısıdır, yargı kararı değildir. Bu kaynakların her
 yanıtındaki `uyari` satırı (üç dilde `uyari_diller`) aynen aktarılır.
 

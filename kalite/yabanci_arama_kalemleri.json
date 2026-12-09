@@ -68,16 +68,6 @@
       "olcum": "2026-12-07: künye ve madde 2 (1242 karakter)."
     },
     {
-      "id": "il-chok-hachozim",
-      "arac": "il_search_laws",
-      "argumanlar": {"name_contains": "חוק החוזים", "limit": 5},
-      "ilk_n": 1,
-      "en_az": 1,
-      "beklenen": [{"israel_law_id": 2000292, "publication_date": "1973-04-19"}],
-      "kaynak": "T088: Knesset OData ada göre arama; Sözleşmeler Kanunu (Genel Hükümler) 1973 ilk sırada.",
-      "olcum": "2026-12-07: sıra 1 (4 sonuç)."
-    },
-    {
       "id": "us-s1-fr-rekabet-yasagi-arama",
       "arac": "us_search_federal_register",
       "argumanlar": {"query": "non-compete clause rule", "limit": 5},

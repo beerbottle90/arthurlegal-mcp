@@ -62,12 +62,19 @@ class KurumSayisi(unittest.TestCase):
             metin = TEXTS[uc]
             with self.subTest(uc=uc):
                 self.assertIn("decisions of %d regulators and public bodies" % self.karar, metin)
-                self.assertIn("official links to %d more" % self.baglanti, metin)
+                if self.baglanti:
+                    self.assertIn("official links to %d more" % self.baglanti, metin)
+                else:   # T099: no link only source left, so no "links to 0 more"
+                    self.assertNotIn("official links to", metin)
                 self.assertIn("lists all %d regulators and public bodies" % self.toplam, metin)
 
     def test_turkce_baslik_listeden(self):
-        self.assertIn("%d kurum: karar veren %d, yalnız bağlantı %d" % (self.toplam, self.karar, self.baglanti),
-                      MAIN_TEXT)
+        if self.baglanti:
+            self.assertIn("%d kurum: karar veren %d, yalnız bağlantı %d" % (self.toplam, self.karar, self.baglanti),
+                          MAIN_TEXT)
+        else:   # T099: "yalnız bağlantı 0" is not written
+            self.assertIn("%d kurum, hepsi karar getirir" % self.toplam, MAIN_TEXT)
+            self.assertNotIn("yalnız bağlantı 0", MAIN_TEXT)
 
     def test_uclardaki_her_sayi_listeyle_ayni(self):
         # Backend sections included (the Turkish server's own instructions say "N kurumun kararları").
@@ -83,7 +90,7 @@ class KurumSayisi(unittest.TestCase):
     def test_duzyazidaki_sayilar_listeye_bagli(self):
         kok = _oku(ROOT, "README.md")
         self.assertEqual(re.findall(r"decisions of (\d+) regulators and public bodies", kok), [str(self.karar)])
-        self.assertEqual(re.findall(r"official links to (\d+) more", kok), [str(self.baglanti)])
+        self.assertEqual(re.findall(r"official links to (\d+) more", kok), [str(self.baglanti)] if self.baglanti else [])
         self.assertEqual(re.findall(r"`tr_kurum_listesi` lists all (\d+)", kok), [str(self.toplam)])
         self.assertNotIn("eight regulators", kok)
         tr_readme = re.findall(r"(\d+) kurum(?:un)?\b", _oku(TR_DIR, "README.md"))

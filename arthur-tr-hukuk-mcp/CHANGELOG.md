@@ -2,6 +2,17 @@
 
 ## Yayımlanmamış
 
+### Metin getirmeyen kaynaklar listeden çıktı (T099, A137)
+
+- 09.12.2026 canlı yoklamasında karar metni getirmeyen 13 kurum anahtarı `sources.MODULES`'tan çıktı: `epdk_sicil`,
+  `kik`, `ibk` ve yalnız bağlantı veren 10 spor anahtarı (`spor_baglanti`). Modül dosyaları yerinde. Kurum listesi
+  40'tan 27'ye iner, hepsi karar getirir; `ek_tarama.py` İBK planını taramaz.
+- Eski masadan gelen kaldırılmış anahtar şema hatası almaz: `KALDIRILAN_KURUMLAR` üç dilde "Arthur bu kaynağı
+  okumuyor" cevabını, resmî sayfayı ve `ibk` ile `kik` için Resmî Gazete'deki canlı yolu verir (`SOURCE_REMOVED`);
+  veri dönmez.
+- Ağ geçidinde `pl_`, `ch_`, `il_` önekleri, `nl_search_legislation`, `nl_search_caselaw` kalktı; Judilibre araçları
+  yalnız PISTE anahtarı varken listelenir. Ayrıntı ve geri dönüş şartı: `docs/SOURCES.md`, "Kaldırılanlar 2026-12".
+
 ### ABD tam metin: soruyla arama ve en ilgili metinler (T100)
 
 - `us_` araçları artık metin getirir. Soru üç uçta aranır: Federal Register API, eCFR araması (bölüm başına tek

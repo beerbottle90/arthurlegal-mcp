@@ -139,10 +139,17 @@ def belge_olc(kez: int = 4) -> dict[str, int]:
     return sonuc
 
 
+# T099 (A137): yükleme tablosundan bilerek çıkarılan arka uçlar (server.REMOVED_BACKENDS ile aynı; test bakar).
+# Bunların indeksi status'tan kaybolabilir; başka bir dizinin kaybolması hâlâ hatadır.
+BILEREK_KALDIRILAN = frozenset({"pl", "ch", "il"})
+
+
 def belgeleri_karsilastir(once: dict, sonra: dict, azalabilir: bool) -> list[str]:
     """İndeks ekleri dağıtımda gelmezse (veri dalı alınamadı, ek atlandı) indeks tabana döner: belge düşer."""
     hatalar = []
     for onek, n in sorted(once.items()):
+        if onek not in sonra and onek in BILEREK_KALDIRILAN:
+            continue
         if onek not in sonra:
             hatalar.append(f"{onek}: indeksin belge sayısı status'ta yok")
         elif not azalabilir and sonra[onek] < n:
