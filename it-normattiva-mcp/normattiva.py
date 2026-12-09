@@ -172,13 +172,13 @@ def yerel_sinir(exc: Any) -> Optional[Any]:
     neden, bekle = m.group("neden"), int(m.group("bekle"))
     if "hata" in neden:
         return ck.KaynakHatasi("UPSTREAM_ERROR", "Normattiva is not answering: after repeated server errors (HTTP 5xx "
-                               "or no connection) the local limiter holds requests to it for %d s; an outage of the "
+                               "or no connection) the local limiter holds every call to it for %d s; an outage of the "
                                "source, not a refusal; no request sent" % bekle, exc.url, 0)
     if "günlük" in neden:
         return ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", "the local daily request cap for Normattiva is reached (%s); not "
                                "a refusal by the source; no request sent" % neden, exc.url, 0)
     return ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", "Normattiva asked to wait (Retry-After); the local limiter holds "
-                           "requests for %d s; no request sent" % bekle, exc.url, 0)
+                           "calls for %d s; no request sent" % bekle, exc.url, 0)
 
 
 def _json(yol: str, govde: Dict[str, Any]) -> Any:
