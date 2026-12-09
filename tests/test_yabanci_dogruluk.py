@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import sys
 import unittest
 
@@ -116,7 +117,20 @@ class IsAkisiTest(unittest.TestCase):
         self.assertIn("    permissions:\n      contents: read\n      issues: write", akis)
         self.assertIn("persist-credentials: false", akis)
         self.assertNotIn("pull_request_target", akis)
-        self.assertNotIn("secrets.", akis)
+        # Tek sır govinfo arama anahtarıdır (T103) ve yalnız ağ geçidinin açıldığı adıma girer: yabancı yanıtı işleyen
+        # doğruluk ve issue adımları onu görmez.
+        self.assertEqual(re.findall(r"secrets\.\w+", akis), ["secrets.GOVINFO_API_KEY"])
+        adimlar = akis.split("      - name: ")
+        sirli = [a for a in adimlar if "secrets." in a]
+        self.assertEqual(len(sirli), 1)
+        self.assertTrue(sirli[0].startswith("Ağ geçidini başlat (127.0.0.1:8000)"), sirli[0][:80])
+        self.assertIn('if [ -z "$GOVINFO_API_KEY" ]', sirli[0])
+        self.assertNotIn("echo \"$GOVINFO_API_KEY", akis)
+        # Issue metni kalemi kendi kalem dosyasından okur (yoksa varsayılan Türkiye dosyasında KeyError).
+        self.assertIn("--kalemler ../fr-piste-mcp/arama_kalemleri.json --json \"$RUNNER_TEMP/fransa.json\" "
+                      "--issue-govdesi", akis)
+        self.assertEqual(akis.count("--issue-govdesi"), 2)
+        self.assertEqual(akis.count("--kalemler ../kalite/yabanci_arama_kalemleri.json"), 2)
         for satir in akis.split("\n"):
             if "uses:" in satir:
                 self.assertRegex(satir.split("uses:", 1)[1].split("#")[0].strip(), r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
