@@ -237,7 +237,7 @@ class Paging(unittest.TestCase):
         b = c.get_federal_register_document("2026-02866", offset=a["next_offset"], max_chars=15000)
         self.assertNotIn("next_offset", b)
         self.assertEqual(a["text"] + b["text"], whole["text"])
-        self.assertEqual(whole["total_chars"], 28551)
+        self.assertEqual(whole["total_chars"], 28484)   # 18 NULs of the page dropped
         self.assertEqual(len(fake.requests), 2)          # metadata and text once; the windows come from memory
 
     def test_window_bounds(self):
@@ -517,6 +517,32 @@ class Stops(unittest.TestCase):
         self.assertEqual(len(clock.slept), 1)                 # the second hop waited its turn
         self.assertGreaterEqual(clock.slept[0], 2.0)
 
+    def test_key_does_not_follow_a_redirect_to_another_host(self):
+        konum = "https://www.govinfo.gov/app/search"
+        fake = Fake(_http(302, {"Location": konum}), b'{"results": []}')
+        with mock.patch.dict(os.environ, {usfed.GOVINFO_KEY_ENV: "deneme-anahtari"}):
+            try:
+                _client(fake).search_uscode(S3)
+            except usfed.UsHatasi:
+                pass
+        self.assertEqual(len(fake.requests), 2)
+        self.assertEqual(fake.requests[0].headers.get("X-api-key"), "deneme-anahtari")
+        ikinci = fake.requests[1]
+        self.assertEqual(ikinci.full_url, konum)
+        self.assertFalse(ikinci.has_header("X-api-key"))
+        self.assertNotIn("deneme-anahtari", json.dumps(dict(ikinci.header_items())))
+
+    def test_key_dropped_once_stays_dropped(self):
+        # api host -> www host -> api host: the key left with the first hop and does not come back.
+        fake = Fake(_http(302, {"Location": "https://www.govinfo.gov/x"}),
+                    _http(302, {"Location": "https://api.govinfo.gov/search"}), b'{"results": []}')
+        with mock.patch.dict(os.environ, {usfed.GOVINFO_KEY_ENV: "deneme-anahtari"}):
+            try:
+                _client(fake).search_uscode(S3)
+            except usfed.UsHatasi:
+                pass
+        self.assertEqual([r.has_header("X-api-key") for r in fake.requests], [True, False, False])
+
     def test_http_redirect_is_refused(self):
         fake = Fake(_http(302, {"Location": "http://www.govinfo.gov/content/pkg/x.htm"}))
         with self.assertRaises(usfed.UsHatasi):
@@ -601,6 +627,14 @@ class Limit(unittest.TestCase):
 class Texts(unittest.TestCase):
     DASH = re.compile(r"\s[-–—]\s|—|–")
 
+    def test_control_characters_are_stripped_from_page_text(self):
+        raw = b"<html><body><p>Non\x00-Compete\x00 Clause</p><pre>a\x01\tb\nc</pre></body></html>"
+        metin = usfed.html_metin(raw)
+        self.assertNotIn("\x00", metin)
+        self.assertNotIn("\x01", metin)
+        self.assertIn("Non-Compete Clause", metin)
+        self.assertIn("a\tb\nc", metin)
+
     def test_tools_and_notes(self):
         self.assertEqual(list(TOOLS), ["search_federal_register", "get_federal_register_document", "search_cfr",
                                        "get_cfr_section", "cfr_section_history", "search_uscode",
@@ -611,7 +645,7 @@ class Texts(unittest.TestCase):
                 self.assertIn("AZ: ", t.description)
         texts = [server.INSTRUCTIONS] + [t.description for t in server.TOOLS]
         for notes in (usfed.ECFR_NOTU, usfed.CFR_BASKI_UYARISI, usfed.USC_BASKI_UYARISI, usfed.USC_ANAHTAR_YOK,
-                      usfed.FR_METIN_YOK, usfed.FR_METIN_NOTU, usfed.UYARI_DILLER):
+                      usfed.FR_METIN_YOK, usfed.FR_METIN_NOTU, usfed.ICTIHAT_NOTU, usfed.UYARI_DILLER):
             self.assertEqual(set(notes), {"tr", "az", "en"})
             texts += list(notes.values())
         for text in texts:
@@ -619,6 +653,28 @@ class Texts(unittest.TestCase):
             self.assertNotIn("ArthurLegal", text)
             for word in ("robots", "izin", "permission", "A140"):
                 self.assertNotIn(word, text.lower() if word.islower() else text, text[:80])
+
+    def test_search_steers_to_the_source_words_and_a_second_phrasing(self):
+        for name in ("search_federal_register", "search_cfr", "search_uscode"):
+            d = TOOLS[name].description
+            self.assertIn("own words", d, name)
+            self.assertIn("second and a third phrasing", d, name)
+            self.assertIn("ikinci ve üçüncü", d, name)
+            self.assertIn("ikinci və üçüncü", d, name)
+            self.assertNotIn("words from the question", d, name)
+        self.assertIn("under color of law", server.INSTRUCTIONS)
+        self.assertIn("non-compete", server.INSTRUCTIONS)
+        self.assertIn("Read the headings of the hits", server.INSTRUCTIONS)
+        self.assertIn("case law was not checked", " ".join(server.INSTRUCTIONS.split()))
+
+    def test_every_text_carries_the_case_law_note(self):
+        fake = Kayit()
+        c = _client(fake)
+        for out in (c.get_federal_register_document("2025-24127"), c.get_cfr_section(12, "1026.52"),
+                    c.get_uscode_section(42, "1983")):
+            kodlar = [n["kod"] for n in out["notes"]]
+            self.assertIn("ICTIHAT", kodlar, out.get("citation"))
+            self.assertEqual(out["notes"][-1], dict(usfed.ICTIHAT_NOTU, kod="ICTIHAT"))
 
     def test_get_tools_page_their_text(self):
         for name in ("get_federal_register_document", "get_cfr_section", "get_uscode_section"):

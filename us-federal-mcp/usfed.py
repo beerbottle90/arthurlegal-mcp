@@ -138,6 +138,16 @@ FR_METIN_NOTU = {
     "en": "Text: the govinfo HTML edition of the document as published in the Federal Register (%s). A proposed "
           "rule does not bind; a later rule may have amended or removed this document.",
 }
+ICTIHAT_NOTU = {
+    "tr": "Bir mahkeme bu kuralı iptal etmiş ya da durdurmuş, bu hükmü geçersiz saymış olabilir; böyle bir kararda "
+          "metin değişmeden kalır. Bu kaynak içtihadı denetlemez: cevapta içtihadın bu araçla denetlenmediğini yazın.",
+    "az": "Məhkəmə bu qaydanı ləğv etmiş və ya dayandırmış, bu müddəanı etibarsız saymış ola bilər; belə qərarda "
+          "mətn dəyişməz qalır. Bu mənbə məhkəmə təcrübəsini yoxlamır: cavabda məhkəmə təcrübəsinin bu alətlə "
+          "yoxlanmadığını yazın.",
+    "en": "A court may have vacated or stayed this rule, or held this provision invalid, while the text stays "
+          "unchanged. This source does not check case law: say in the answer that case law was not checked by "
+          "this tool.",
+}
 FR_METIN_YOK = {
     "tr": "Bu belgenin govinfo metni okunamadı; metni resmî belge sayfasından ya da PDF'ten teyit edin.",
     "az": "Bu sənədin govinfo mətni oxunmadı; mətni rəsmi sənəd səhifəsindən və ya PDF-dən təsdiq edin.",
@@ -284,6 +294,12 @@ def xml_metin(raw: bytes) -> Tuple[List[str], ET.Element]:
     return paras, root
 
 
+# Request headers that carry a credential; dropped on a redirect to another host.
+GIZLI_BASLIKLAR = {"x-api-key", "authorization", "cookie", "proxy-authorization"}
+# C0 control characters other than tab, newline and carriage return (govinfo pages carry stray NULs).
+_KONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
 class _HtmlMetin(HTMLParser):
     BLOK = {"p", "div", "br", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "li", "pre", "table", "hr"}
     ATLA = {"head", "script", "style", "title"}
@@ -321,6 +337,7 @@ class _HtmlMetin(HTMLParser):
     def handle_data(self, data):
         if self.atla:
             return
+        data = _KONTROL.sub("", data)
         if self.pre:
             self.parca.append(data)
         else:
@@ -412,6 +429,9 @@ class UsClient:
                 _engelle(eski, ENGEL_S, "redirect to %s" % (parca.hostname or "?"))
                 raise UsHatasi("%s redirected to another host (%s); stopped" % (eski, parca.hostname or "?"),
                                "UPSTREAM_BLOCKED", host=eski)
+            if (parca.hostname or "").lower() != eski.lower():
+                # Credentials belong to the host they were issued for: a hop to another host never carries them.
+                headers = {k: v for k, v in (headers or {}).items() if k.lower() not in GIZLI_BASLIKLAR}
             cevap, data = hedef, None
         raise UsHatasi("too many redirects", host=urllib.parse.urlsplit(url).hostname or "")
 
@@ -559,7 +579,7 @@ class UsClient:
             out.update(uyari(GOVINFO_HOST))
             return out
         out["text_date"] = pub
-        out["notes"] = [not_(FR_METIN_NOTU, "METIN", pub)]
+        out["notes"] = [not_(FR_METIN_NOTU, "METIN", pub), not_(ICTIHAT_NOTU, "ICTIHAT")]
         return sayfala(out, html_metin(body), offset, max_chars)
 
     # -- eCFR -------------------------------------------------------------- #
@@ -665,7 +685,7 @@ class UsClient:
             "text_date": gun, "text_kind": "eCFR (CFR compiled with its amendments) as of %s" % gun,
             "current": not date or gun == guncel, "up_to_date_as_of": guncel,
             "url": web, "text_source": url, "ecfr_notu": dict(ECFR_NOTU),
-            "notes": [not_(ECFR_NOTU, "METIN")], "source": "eCFR API (%s)" % ECFR_API,
+            "notes": [not_(ECFR_NOTU, "METIN"), not_(ICTIHAT_NOTU, "ICTIHAT")], "source": "eCFR API (%s)" % ECFR_API,
         }
         if tarih_notu:
             out["date_note"] = tarih_notu
@@ -696,7 +716,7 @@ class UsClient:
             "text_date": baski or None, "text_kind": "annual CFR edition (govinfo)", "current": False,
             "edition_date": baski or None, "url": web, "text_source": son, "ecfr_error": str(ecfr_hatasi),
             "baski_uyarisi": {k: v % (baski or "?", web) for k, v in CFR_BASKI_UYARISI.items()},
-            "notes": [not_(CFR_BASKI_UYARISI, "BASKI", baski or "?", web)],
+            "notes": [not_(CFR_BASKI_UYARISI, "BASKI", baski or "?", web), not_(ICTIHAT_NOTU, "ICTIHAT")],
             "source": "govinfo annual CFR edition (%s)" % GOVINFO,
         }
         return sayfala(out, "\n\n".join(paras), offset, max_chars)
@@ -811,7 +831,8 @@ class UsClient:
             "current_through": kadar, "text_date": kadar or yil, "text_kind": "United States Code, %s edition" % yil,
             "url": son, "text_source": son,
             "baski_uyarisi": {k: v % (yil or "?", kadar or "?", son) for k, v in USC_BASKI_UYARISI.items()},
-            "notes": [not_(USC_BASKI_UYARISI, "BASKI", yil or "?", kadar or "?", son)],
+            "notes": [not_(USC_BASKI_UYARISI, "BASKI", yil or "?", kadar or "?", son),
+                      not_(ICTIHAT_NOTU, "ICTIHAT")],
             "source": "govinfo (%s)" % GOVINFO,
         }
         return sayfala(out, metin, offset, max_chars)

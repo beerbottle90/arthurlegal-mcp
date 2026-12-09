@@ -13,8 +13,21 @@ In the hosted endpoint the tools carry the prefix `us_`.
 
 ## How a question is answered
 
-A search with words from the question returns the most relevant documents or sections; a get reads the full text
-of the best two or three; the answer is written only from those texts, with the citation and the date of each text.
+The searches match the words of the texts and their headings, not the meaning of a question. The instructions
+and the search descriptions therefore tell the model to search in the source's own words (section heading words,
+terms of art such as "under color of law", the agency's spelling "non-compete"), to read the hit headings before
+choosing, and to run a second and a third phrasing when no heading answers. A get then reads the full text of the
+best two or three; the answer is written only from those texts, with the citation and the date of each text. Every
+text carries the `ICTIHAT` note (TR, AZ, EN): a court may have vacated or stayed a rule, or held a provision invalid,
+while the text stays unchanged, and this backend does not check case law.
+
+Measured live on 2026-12-09 (rank of the relevant hit, `/mcp` and `/openai/mcp` alike):
+
+| Question | Plain language | Source words |
+|---|---|---|
+| S1 FTC non compete rule | "FTC noncompete ban": removal rule 2026-02866 not in top 10 | "non-compete clause rule": 1 |
+| S2 credit card late fee safe harbor | "how much can a credit card company charge for a late payment": not in top 10 | "late payment fee safe harbor": 1 |
+| S3 suing a state official | "sue state officer for violation of federal constitutional rights": not in top 10 | "civil action deprivation of rights under color of law": 1 |
 
 | Tool | Does |
 |---|---|

@@ -392,7 +392,8 @@ Two backends of their own next to this one, in the hosted endpoint under `ch_` a
 `us-federal-mcp/`. Both are live, keep no index, and pass every request through this folder's `sinir.py` with their
 own host values (a table in each client, `fedlex.SINIRLAR` and `usfed.SINIRLAR`; the machine share is applied as
 above). `ch_` gives the citation built from the source's own fields and the permanent official link, not the text.
-`us_` (T100, 2026-12-09) searches with the question and reads the full text of the best hits: Federal Register
+`us_` (T100, 2026-12-09) searches in the source's own words (its instructions steer the model to heading words and
+terms of art, and to a second and third phrasing) and reads the full text of the best hits: Federal Register
 documents and United States Code sections from govinfo, CFR sections from the eCFR (the annual CFR edition on govinfo
 when the eCFR does not answer). Live smoke tests and recorded fixtures on 2026-12-07 and 2026-12-09 (`duman.py` in
 each folder); three items in this folder's accuracy test (`arama_kalemleri.json`, field `arka_uc`) and six in

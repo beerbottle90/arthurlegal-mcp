@@ -16,6 +16,14 @@
   ortak sınır katmanında; yönlendirme yalnız bu hostlara ve https ile, her adım sınırdan geçer; 403, 429 ya da sınama
   sayfasında host durur, UYARI döner, yeniden denenmez; sıkıştırılmış cevap açılır (üst sınırlı); varlık bildirimli
   XML reddedilir.
+- Arama kaynağın kendi sözcükleriyle: üç kaynağın araması anlamı değil metin ve başlık sözcüklerini eşler. Talimat
+  ve arama açıklamaları modeli kanunun ya da kuralın terimlerine (bölüm başlığı sözcükleri, "under color of law",
+  kurumun yazımıyla "non-compete"), isabetlerin başlıklarını okumaya ve hiçbir başlık cevap vermezse ikinci ve üçüncü
+  ifadeye yönlendirir. Canlı ölçüm: düz dil ifadeleri üç soruda da ilk ona girmedi; kaynak sözcükleriyle üçü de 1.
+- Her metin `ICTIHAT` notunu taşır (TR, AZ, EN): mahkeme kuralı iptal etmiş ya da durdurmuş olabilir, metin
+  değişmez; bu kaynak içtihadı denetlemez, cevap bunu söyler.
+- Anahtar yalnız verildiği hosta gider: yönlendirme başka bir hosta geçerse `X-Api-Key` (ve öteki kimlik başlıkları)
+  düşer, geri gelmez. govinfo sayfasındaki denetim karakterleri (NUL) metinden ayıklanır.
 - Doğruluk: `kalite/yabanci_arama_kalemleri.json`'a altı ABD kalemi (S1 FR rekabet yasağı, S2 CFR geç ödeme ücreti,
   S3 42 U.S.C. 1983 ve üç tam metin); `yabanci-dogruluk.yml` `us-federal-mcp/**` değişince de koşar.
 
