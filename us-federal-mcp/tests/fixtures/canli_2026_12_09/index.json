@@ -1,0 +1,86 @@
+{
+ "GET https://www.ecfr.gov/api/search/v1/results?query=credit+card+late+payment+fee+safe+harbor&per_page=25&page=1": {
+  "content_type": "application/json; charset=utf-8",
+  "file": "29a5f2070d0cf175.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.ecfr.gov/api/versioner/v1/full/2022-01-01/title-12.xml?part=1026&section=1026.52": {
+  "content_type": "text/xml",
+  "file": "8ef091e5969ea71a.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.ecfr.gov/api/versioner/v1/full/2026-12-07/title-12.xml?part=1026&section=1026.52": {
+  "content_type": "text/xml",
+  "file": "fdf259d06f2ebf6d.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.ecfr.gov/api/versioner/v1/titles.json": {
+  "content_type": "application/json; charset=utf-8",
+  "file": "fcd0a747ca36ed9b.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.ecfr.gov/api/versioner/v1/versions/title-12.json?section=1026.52": {
+  "content_type": "application/json; charset=utf-8",
+  "file": "8d137238031d331e.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.federalregister.gov/api/v1/documents.json?per_page=5&order=relevance&conditions%5Bterm%5D=non-compete+clause+rule&fields%5B%5D=title&fields%5B%5D=document_number&fields%5B%5D=citation&fields%5B%5D=type&fields%5B%5D=publication_date&fields%5B%5D=effective_on&fields%5B%5D=agencies&fields%5B%5D=abstract&fields%5B%5D=html_url&fields%5B%5D=pdf_url&fields%5B%5D=cfr_references": {
+  "content_type": "application/json; charset=utf-8",
+  "file": "e9cd816082517f3e.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.federalregister.gov/api/v1/documents/2025-24127.json": {
+  "content_type": "application/json; charset=utf-8",
+  "file": "695580bf065cfe79.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.federalregister.gov/api/v1/documents/2026-02866.json": {
+  "content_type": "application/json; charset=utf-8",
+  "file": "b805114c34109a95.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.govinfo.gov/content/pkg/FR-2025-12-31/html/2025-24127.htm": {
+  "content_type": "text/html",
+  "file": "634d364e9345fd4e.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.govinfo.gov/content/pkg/FR-2026-02-12/html/2026-02866.htm": {
+  "content_type": "text/html",
+  "file": "a9e72a98a108fd9d.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.govinfo.gov/content/pkg/USCODE-2024-title42/html/USCODE-2024-title42-chap21-subchapI-sec1983.htm": {
+  "content_type": "text/html",
+  "file": "07cbcdeee364d3d3.bin",
+  "location": null,
+  "status": 200
+ },
+ "GET https://www.govinfo.gov/link/uscode/42/1983?link-type=html": {
+  "content_type": null,
+  "file": "3ed3ea9c30d3018c.bin",
+  "location": "https://www.govinfo.gov/content/pkg/USCODE-2024-title42/html/USCODE-2024-title42-chap21-subchapI-sec1983.htm",
+  "status": 302
+ },
+ "GET https://www.govinfo.gov/link/uscode/42/99999?link-type=html": {
+  "content_type": "text/html;charset=UTF-8",
+  "file": "0c4be99969b661b7.bin",
+  "location": null,
+  "status": 400
+ },
+ "POST https://api.govinfo.gov/search {\"query\": \"collection:USCODE civil action deprivation of rights under color of state law\", \"pageSize\": 10, \"offsetMark\": \"*\", \"sorts\": [{\"field\": \"score\", \"sortOrder\": \"DESC\"}]}": {
+  "content_type": "application/json",
+  "file": "e6ce9f86e569c3e5.bin",
+  "location": null,
+  "status": 200
+ }
+}

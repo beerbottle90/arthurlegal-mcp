@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KALEMLER = os.path.join(ROOT, "kalite", "yabanci_arama_kalemleri.json")
 AKIS = os.path.join(ROOT, ".github", "workflows", "yabanci-dogruluk.yml")
 ARKA_UCLAR = {"it": "it-normattiva-mcp", "echr": "echr-hudoc-mcp", "cz": "cz-esbirka-mcp",
-              "kz": "kz-adilet-mcp", "il": "il-knesset-mcp"}
+              "kz": "kz-adilet-mcp", "il": "il-knesset-mcp", "us": "us-federal-mcp"}
 
 sys.path.insert(0, os.path.join(ROOT, "arthur-tr-hukuk-mcp"))
 import arama_dogrulugu as ad  # noqa: E402
@@ -34,6 +34,13 @@ FIKSTURLU = {
     "kz-gk-statya-2": ("kz", [(("GET https://adilet.zan.kz/api/documents/by-ngr/K940001000_",),
                                "by_ngr_K940001000_.json.gz")]),
     "il-chok-hachozim": ("il", [(("KNS_IsraelLaw?", "substringof('חוק החוזים',Name)"), "israellaw_name_chozim.json")]),
+    # T100: us_sahte serves the whole recording of 2026-12-09 by request (fixtures/canli_2026_12_09/index.json).
+    "us-s1-fr-rekabet-yasagi-arama": ("us", []),
+    "us-fr-2025-24127-metin": ("us", []),
+    "us-s2-ecfr-gec-odeme-ucreti-arama": ("us", []),
+    "us-cfr-1026-52-metin": ("us", []),
+    "us-s3-uscode-1983-arama": ("us", []),
+    "us-uscode-1983-metin": ("us", []),
 }
 
 
@@ -65,7 +72,7 @@ class KalemDosyasiTest(unittest.TestCase):
             onekler.add(onek)
             for alan in ("kaynak", "olcum", "beklenen"):
                 self.assertTrue(k.get(alan), "%s: %s" % (k["id"], alan))
-            self.assertTrue(k["olcum"].startswith("2026-12-07"), k["id"])
+            self.assertRegex(k["olcum"], r"^2026-12-(07|09)", k["id"])
         self.assertEqual(onekler, set(ARKA_UCLAR))
 
     def test_arac_ve_argumanlar_arka_ucta_var(self) -> None:

@@ -317,10 +317,12 @@ link to read it.
   force, the version in force today with its link, the five previous versions and the versions already published
   for a later date. Federal Supreme Court decisions are not served: their reuse terms are not yet confirmed.
 - **`us-federal-mcp`** (`us_search_federal_register`, `us_get_federal_register_document`, `us_search_cfr`,
-  `us_cfr_section_history`): the Federal Register API (rules, proposed rules, notices and presidential documents
-  with their FR citation, dates, agencies, abstract, the CFR parts they touch and the govinfo PDF) and the eCFR
-  API (section search and every dated version of a section, each with its link). The United States Code, bills
-  and case law are not served: govinfo and Congress.gov ask for an api.data.gov key, which Arthur does not hold.
+  `us_get_cfr_section`, `us_cfr_section_history`, `us_search_uscode`, `us_get_uscode_section`): a question is
+  searched in the Federal Register API, the eCFR API and the govinfo search of the United States Code, then the
+  full text of the best hits is read: Federal Register documents from govinfo, CFR sections from the eCFR on the
+  current or a given date (the annual edition on govinfo if the eCFR does not answer), United States Code sections
+  from govinfo with their edition year. The Code search needs an api.data.gov key (`GOVINFO_API_KEY`); without it a
+  section is fetched by citation. Bills and case law are not served.
 
 ## Italy, Czechia, Kazakhstan, Israel and the ECtHR: live official sources
 
