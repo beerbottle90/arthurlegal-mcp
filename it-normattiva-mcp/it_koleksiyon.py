@@ -380,8 +380,14 @@ def abrogato_mu(govde: str, rubrica: str = "") -> bool:
     t = " ".join((govde or "")[:600].split())
     t = _DOC_ONEK.sub("", t, count=1) if re.match(r"^[A-Z][^\n]{0,80}?-\s*art\.?\s*[0-9]", t, re.I) else t
     t = re.sub(r"^[\s(]+", "", t)
+    t = re.sub(r"^Art\.\s*[0-9]+(?:\s*-?\s*[a-z]{3,15})?\.\s*[\s(]*", "", t)     # 'Art. 1. ((ARTICOLO ABROGATO ...))'
     buyuk = re.match(r"^[^a-z]*", t).group(0)
-    return bool(_ABROGATO_NOTU.search(buyuk)) or (len(t) < 600 and bool(_SOSTITUITO.match(t)))
+    if _ABROGATO_NOTU.search(buyuk) or (len(t) < 600 and bool(_SOSTITUITO.match(t))):
+        return True
+    # T102 r2 (Quality K1): no text left, only an update note saying the article is repealed ('((16)) -----
+    # AGGIORNAMENTO (16) Il D.Lgs. 18 aprile 2016, n. 50 ha disposto ... che il presente articolo e' abrogato')
+    m = re.match(r"^[\s()0-9]*-{3,}\s*AGGIORNAMENTO\b", " ".join((govde or "").split()))
+    return bool(m) and bool(re.search(r"(?i)\bche il presente articolo (?:e'|è) abrogato\b", (govde or "")[:1500]))
 
 
 def _articles(el: ET.Element) -> Iterator[ET.Element]:
@@ -707,7 +713,8 @@ def costituzione_satirlari(ist: Istemci, tarih: str, log: Callable[[str], None],
         atif = "Costituzione, art. %d" % n
         out.append({
             "ref": ref, "title": atif + (" · " + rubrica if rubrica else ""), "body": text, "url": PORTAL_URN + ref,
-            "lang": "it", "date": tarih, "status": "vigente", "court": COSTITUZIONE, "subject": "articolo",
+            "lang": "it", "date": tarih, "status": "abrogato" if abrogato_mu(text, rubrica) else "vigente",
+            "court": COSTITUZIONE, "subject": "articolo",
             "citation": atif,
             "meta": {"atto": COSTITUZIONE, "allegato": "", "num": str(n), "rubrica": rubrica, "codice": "Costituzione",
                      "titolo_atto": "Costituzione della Repubblica Italiana", "vigenza": tarih, "kaynak": "costituzione"},

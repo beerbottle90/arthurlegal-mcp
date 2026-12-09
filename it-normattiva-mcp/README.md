@@ -51,7 +51,9 @@ out of search.
 words only occur somewhere in the article: 'violazione dei dati personali notifica al Garante' finds all five words
 in the Codice della strada art. 201 (notifying traffic fines). It is `strong` when its heading names half of the
 question's stems (two at least) or three of them, when half of the question's consecutive stem pairs stand within three words of
-each other, or when the act's name carries a stem and one pair stands together. When the first result is weak a
+each other, or when the act's name carries a stem and one pair stands together. T102 r2: never strong when the article covers under 75% of the
+question's weight; a heading of two stems needs the question's rarest one (or every heading word in the question); the
+pair rule needs two pairs; the heading and the text are not read as neighbours. When the first result is weak a
 note (TR, AZ, EN, code `ZAYIF_ESLESME`) names the question and the article and asks to compare the article's
 heading and text with the question before citing it (a caution, not a verdict: T101 QA F5). When the
 question's rule is an EU regulation outside the index (personal data: Reg. (UE) 2016/679, breach notice art. 33

@@ -60,7 +60,7 @@ ZAYIF = {
     "az": "'{q}' üçün indeksdəki ilk nəticə ({atif}) zəif uyğunluqdur: sualın sözləri maddədə keçir, amma başlığı "
           "sualı aydın adlandırmır. Sitat gətirməzdən əvvəl maddənin başlığını və mətnini sualla müqayisə edin. "
           "Sualı cavablandırırsa mənbəyi ilə verin; cavablandırmırsa indeksdə bu suala aid maddə tapılmadığını "
-          "deyin və sualı qanunun işlədəcəyi italyanca terminlərlə yenidən axtarın; indeksdən kənar İtaliya "
+          "deyin və sualı qanunun işlədəcəyi italyan dilindəki terminlərlə yenidən axtarın; indeksdən kənar İtaliya "
           "qanunları üçün it_search_acts, AB hüququ üçün eu_ alətləri.",
     "en": "For '{q}' the first result in the index ({atif}) is a weak match: the question's words occur in the "
           "article, but its heading does not clearly name the question. Before citing it, compare the article's "
@@ -403,7 +403,7 @@ TOOLS = [
         "TR: 'strong' eşleşme doğruluk güvencesi değildir; alıntılamadan önce maddenin başlığını ve metnini soruyla "
         "karşılaştırın, kaynağın kendi İtalyanca terimleriyle arayın. "
         "AZ: 'strong' uyğunluq düzgünlük zəmanəti deyil; sitat gətirməzdən əvvəl maddənin başlığını və mətnini "
-        "sualla müqayisə edin, mənbənin öz italyanca terminləri ilə axtarın. "
+        "sualla müqayisə edin, mənbənin öz italyan dilindəki terminləri ilə axtarın. "
         "Read the notes first: for a question whose rule is an EU regulation "
         "(personal data, the GDPR; artificial intelligence) a note names the regulation and its CELEX for the eu_ "
         "tools; for one whose rule is in a frequently needed Italian law outside the index (VAT, D.P.R. 633/1972; "

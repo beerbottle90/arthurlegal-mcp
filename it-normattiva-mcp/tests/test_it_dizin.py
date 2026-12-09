@@ -644,5 +644,70 @@ class KanunNotuTest(unittest.TestCase):
                                                               {"citation": "x", "ref": "x"}, "strong")], [])
 
 
+class GucR2Test(unittest.TestCase):
+    """T102 r2 (Quality r1 F1): wrong strong first results on questions the weights never saw."""
+    g = staticmethod(it_dizin.eslesme_gucu)
+    k = staticmethod(it_dizin._kelimeler)
+
+    def test_kapsam_dusukse_weak(self) -> None:
+        # c.c. art. 330: parental authority, the question is about damage caused by minors (c.c. art. 2048)
+        r = {"title": "Codice civile, art. 330 · Decadenza dalla responsabilita' genitoriale sui figli",
+             "body": "Il giudice puo' pronunziare la decadenza dalla responsabilita' genitoriale quando il genitore "
+                     "viola o trascura i doveri ad essa inerenti con grave pregiudizio del figlio."}
+        self.assertEqual(self.g(self.k("responsabilita dei genitori per i danni causati dai figli minori"), r), "weak")
+
+    def test_iki_koklu_baslik_en_nadir_kok_ister(self) -> None:
+        r = {"title": "Codice civile, art. 585 · Successione del coniuge separato",
+             "body": "Il coniuge cui non e' stata addebitata la separazione con sentenza passata in giudicato ha gli "
+                     "stessi diritti successori del coniuge non separato."}
+        ag = {"addeb": 5.5, "separ": 3.8, "coniug": 4.4}
+        self.assertEqual(self.g(self.k("addebito della separazione al coniuge"), r, ag), "weak")
+        # every heading word is the question's: strong without the rarest stem ('Responsabilita' del debitore')
+        d = {"title": "Codice civile, art. 1218 · Responsabilita' del debitore",
+             "body": "Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, "
+                     "se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita'."}
+        ag = {"responsabil": 3.3, "debitor": 3.6, "inademp": 4.5, "obblig": 2.2}
+        self.assertEqual(self.g(self.k("responsabilita del debitore per inadempimento dell'obbligazione"), d, ag),
+                         "strong")
+
+    def test_cift_kurali_iki_cift_ister(self) -> None:
+        r = {"title": "Codice di procedura penale, art. 322-bis · Appello",
+             "body": "Contro le ordinanze in materia di sequestro preventivo il pubblico ministero, l'imputato e il "
+                     "suo difensore possono proporre appello, entro dieci giorni dalla notificazione."}
+        self.assertEqual(self.g(self.k("termine per proporre appello"), r), "weak")
+
+    def test_baslik_ile_metin_komsu_sayilmaz(self) -> None:
+        q = it_dizin._soru_koks(self.k("separazione coniuge"))
+        tk = it_dizin._tum_koks("coniuge separato") + [it_dizin.SINIR] + it_dizin._tum_koks("Il coniuge e' tenuto")
+        self.assertEqual(it_dizin._yakin_ciftler(q, tk), [])
+        self.assertEqual(it_dizin._yakin_ciftler(q, it_dizin._tum_koks("la separazione del coniuge")),
+                         [("separ", "coniug")])
+
+
+class MulgaR2Test(unittest.TestCase):
+    """T102 r2 (Quality K1): the last repealed rows still shown in force."""
+
+    def test_kalan_mulga_bicimleri(self) -> None:
+        m = k.abrogato_mu
+        self.assertTrue(m("((ARTICOLO ABROGATO DALLA L. COSTITUZIONALE 18 OTTOBRE 2001, N. 3))"))     # Cost. 115
+        self.assertTrue(m("Art. 1. ((ARTICOLO ABROGATO DAL D.P.R. 10 FEBBRAIO 2000, N. 361))"))       # disp. att. c.c.
+        self.assertTrue(m("((16)) --------------- AGGIORNAMENTO (16) Il D.Lgs. 18 aprile 2016, n. 50 ha disposto (con "
+                          "l'art. 217, comma 1, lettera u)) che il presente articolo e' abrogato con effetto ..."))
+        # text in force followed by a note about another provision is not repealed
+        self.assertFalse(m("1. Il giudice decide. ((16)) ------ AGGIORNAMENTO (16) ... che il presente articolo e' "
+                           "abrogato"))
+        self.assertFalse(m("Art. 12. Il giudice decide sulla domanda."))
+
+
+class ToplamTest(Ortam):
+    def test_toplam_bulunan_madde_sayisi(self) -> None:
+        """T102 r2 (Quality K3): ``match`` is the first result's rung, ``total`` what any rung found."""
+        rung, total, rows = self.ix.search("diritto di recesso consumatore contratto a distanza", limit=1)
+        self.assertIn(rung, ("all words", "all stems", "some stems"))
+        self.assertGreaterEqual(total, len(self.ix.search("diritto di recesso consumatore contratto a distanza",
+                                                          limit=50)[2]))
+
+
+
 if __name__ == "__main__":
     unittest.main()
