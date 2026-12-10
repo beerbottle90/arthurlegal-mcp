@@ -39,8 +39,6 @@ FIKSTURLU = {
     # T100: us_sahte serves the whole recording of 2026-12-09 by request (fixtures/canli_2026_12_09/index.json).
     "us-s1-fr-rekabet-yasagi-arama": ("us", []),
     "us-fr-2025-24127-metin": ("us", []),
-    "us-s2-ecfr-gec-odeme-ucreti-arama": ("us", []),
-    "us-cfr-1026-52-metin": ("us", []),
     "us-s3-uscode-1983-arama": ("us", []),
     "us-uscode-1983-metin": ("us", []),
 }

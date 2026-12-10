@@ -68,28 +68,6 @@
       "olcum": "2026-12-09: metin 16927 karakter, ilk satır '[Federal Register Volume 90, Number 247 (Wednesday, December 31, 2025)]'."
     },
     {
-      "id": "us-s2-ecfr-gec-odeme-ucreti-arama",
-      "arac": "us_search_cfr",
-      "argumanlar": {"query": "credit card late payment fee safe harbor", "limit": 5},
-      "ilk_n": 3,
-      "en_az": 1,
-      "beklenen": [{"citation": "12 CFR 1026.52"}],
-      "kaynak": "T100 S2: 'Kredi kartı geç ödeme ücretinin güvenli liman tutarı nerede düzenli?' eCFR araması bölüm başına tek satır (güncel sürüm); 12 CFR 1026.52 ilk üçte beklenir. Birinci sıradaki 12 CFR 226.52 Fed'in eski Regulation Z kısmıdır.",
-      "olcum": "2026-12-09: sıra 2 (164 sonuç; tekilleştirmeden önce aynı bölüm birden çok sürümle tekrar ediyordu)."
-    },
-    {
-      "id": "us-cfr-1026-52-metin",
-      "arac": "us_get_cfr_section",
-      "argumanlar": {"title": 12, "section": "1026.52"},
-      "liste": "notes",
-      "ilk_n": 1,
-      "en_az": 1,
-      "beklenen": [{"kod": "METIN"}],
-      "yanit_icerir": {"citation": "12 CFR 1026.52", "heading": "§ 1026.52 Limitations on fees.", "text": "(b) Limitations on penalty fees. A card issuer must not impose a fee for violating the terms"},
-      "kaynak": "T100: eCFR versioner full ucundan bölümün güncel metni, metin tarihi başlığın eCFR güncellik tarihi (titles.json).",
-      "olcum": "2026-12-09: metin tarihi 2026-12-07, 6780 karakter, § işareti doğru."
-    },
-    {
       "id": "us-s3-uscode-1983-arama",
       "arac": "us_search_uscode",
       "argumanlar": {"query": "civil action deprivation of rights under color of state law", "limit": 5},

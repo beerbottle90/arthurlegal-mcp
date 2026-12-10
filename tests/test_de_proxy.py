@@ -166,8 +166,8 @@ class StatusProbeTest(unittest.TestCase):
         out = server._t_status({})
         self.assertFalse(out["de_live"]["reachable"])
         self.assertIn("German backend", out["warning"])
-        # The two gesetze-im-internet.de tools run in-process and keep working.
-        self.assertIn("de_norm_getir", out["warning"])
+        # T105: de-gii-mcp is out, so the warning names no other German tool.
+        self.assertNotIn("de_norm_getir", out["warning"])
         self.assertNotIn("every de_ tool", out["warning"])
 
     def test_status_names_the_build_that_answered(self) -> None:
@@ -246,7 +246,9 @@ class ShapingTest(unittest.TestCase):
         out = server._de_call(self.proxy, "de_search", {"query": {"searchTerm": "BGB", "size": 5}})
         self.assertEqual(self.fake.calls[-1][1]["query"]["size"], 50)
         self.assertEqual(len(out["items"]), 5)
-        self.assertIn("de_norm_getir", out["not_in_neuris"])
+        # T105: no other German statute source here; the note points to the official site, not to a tool.
+        self.assertNotIn("de_norm_getir", out["not_in_neuris"])
+        self.assertIn("https://www.gesetze-im-internet.de/bgb/", out["not_in_neuris"])
 
     def test_no_missing_code_note_when_the_act_is_there(self) -> None:
         self.start({"de_search": lambda args: {"items": [_act("GG", "1949-05-23")]}})

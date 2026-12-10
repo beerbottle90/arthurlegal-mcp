@@ -28,7 +28,8 @@ fi
 APP="$(cd "$(dirname "$0")" && pwd)"
 INDEX_SRC="${INDEX_SOURCE:-/data/index}"
 # T099 (A137): pl-sejm-mcp is out of the gateway; its index is no longer seeded, crawled or updated.
-JURISDICTIONS="arthur-tr-hukuk-mcp nl-rechtspraak-mcp es-boe-mcp ie-statutebook-mcp fi-finlex-mcp"
+# T105 (A150): es-boe-mcp and fi-finlex-mcp are out too, same treatment.
+JURISDICTIONS="arthur-tr-hukuk-mcp nl-rechtspraak-mcp ie-statutebook-mcp"
 
 # Seed the indexes from an attached storage bucket when one is mounted.
 #
@@ -71,9 +72,7 @@ fi
 # meantime.
 if [ ! -f "$APP/.crawled" ]; then
     (
-      cd "$APP/es-boe-mcp"         && python crawl.py --max 0 --embed                         || true
       cd "$APP/ie-statutebook-mcp" && python crawl.py --from 2015 --to 2026 --embed           || true
-      cd "$APP/fi-finlex-mcp"      && python crawl.py --from 2020 --to 2026 --embed           || true
       cd "$APP/nl-rechtspraak-mcp" && python crawl.py --from 2024-01-01 --to 2026-12-31 --embed || true
       touch "$APP/.crawled"
       echo "index crawl finished" >&2
@@ -126,9 +125,9 @@ fi
 # only the missing vectors here, one index after another, in the background; an
 # index that is complete costs one query. The server picks the new vectors up on
 # its own (`PRAGMA data_version`), and those documents are found by keyword
-# until then. Each index takes its updates first (ek_uygula above): all four
+# until then. Each index takes its updates first (ek_uygula above): all
 # updates, then the marker, then the vectors.
-DIGER="ie-statutebook-mcp nl-rechtspraak-mcp fi-finlex-mcp es-boe-mcp"
+DIGER="ie-statutebook-mcp nl-rechtspraak-mcp"
 (for j in $DIGER; do
     [ -f "$APP/$j/data/index.db" ] || continue
     ek_uygula "$j"

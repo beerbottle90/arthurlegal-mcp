@@ -24,9 +24,9 @@ from typing import Any, Dict
 
 # Shown before the action, so a title says which law it answers for.
 PREFIX_LABELS = {
-    "tr": "Türkiye", "nl": "Netherlands", "at": "Austria",
-    "ie": "Ireland", "fi": "Finland", "es": "Spain", "fr": "France", "uk": "UK", "eu": "EU",
-    "jp": "Japan", "gleif": "LEI", "tkgm": "Land registry", "az": "Azerbaijan",
+    "tr": "Türkiye", "nl": "Netherlands",
+    "ie": "Ireland", "fr": "France",
+    "gleif": "LEI", "tkgm": "Land registry",
     "scholar": "Scholarship", "contracts": "Contracts", "de": "Germany", "hesap": "Türkiye fees",
     "us": "United States",
     "it": "Italy", "echr": "ECHR", "kz": "Kazakhstan",
@@ -66,37 +66,11 @@ TITLES: Dict[str, str] = {
     "nl_get_decision": "Netherlands: get a decision by ECLI",
     "nl_search_legislation": "Netherlands: search legislation",
     "nl_list_vocabulary": "Netherlands: list case-law filter values",
-    # Austria
-    "at_search_legislation": "Austria: search legislation",
-    "at_search_caselaw": "Austria: search case law",
-    "at_fetch_document": "Austria: get a RIS document",
     # Ireland
     "ie_search_acts": "Ireland: search Acts",
     "ie_get_section": "Ireland: get a section of an Act",
     "ie_get_act": "Ireland: get a whole Act",
     "ie_list_year": "Ireland: list Acts of a year",
-    # Finland
-    "fi_search_acts": "Finland: search legislation",
-    "fi_browse_year": "Finland: list acts of a year",
-    "fi_get_act": "Finland: get an act",
-    "fi_recent_changes": "Finland: recently changed acts",
-    # Spain
-    "es_search_legislation": "Spain: search legislation",
-    "es_get_act": "Spain: get act metadata",
-    "es_get_act_text": "Spain: get consolidated act text",
-    "es_get_document": "Spain: get a BOE document as published",
-    "es_get_daily_gazette": "Spain: BOE contents of one day",
-    # United Kingdom
-    "uk_search_legislation": "UK: search legislation",
-    "uk_get_legislation": "UK: get legislation metadata",
-    "uk_get_section": "UK: get a section",
-    "uk_get_contents": "UK: legislation table of contents",
-    "uk_get_effects": "UK: amendments and repeals (effects)",
-    # European Union
-    "eu_search_eu_law": "EU: search EU law by title",
-    "eu_get_metadata": "EU: get CELEX metadata",
-    "eu_get_document_text": "EU: get document text",
-    "eu_sparql": "EU: run a CELLAR SPARQL query",
     # France (live: Légifrance, Judilibre)
     "fr_search_codes": "France: search codes in force",
     "fr_get_article": "France: get a code article",
@@ -104,12 +78,6 @@ TITLES: Dict[str, str] = {
     "fr_get_constit_decision": "France: get a Conseil constitutionnel decision",
     "fr_search_case_law": "France: search judicial decisions (Judilibre)",
     "fr_get_case_decision": "France: get a judicial decision (Judilibre)",
-    # Japan
-    "jp_search_laws": "Japan: search statutes",
-    "jp_list_laws": "Japan: list statutes",
-    "jp_get_law": "Japan: get statute metadata",
-    "jp_get_law_text": "Japan: get statute text",
-    "jp_get_article": "Japan: get an article",
     # Legal-entity identity
     "gleif_search_entities": "LEI: search legal entities",
     "gleif_autocomplete": "LEI: resolve a company name",
@@ -138,13 +106,6 @@ TITLES: Dict[str, str] = {
     "tkgm_parsel_foyu": "Land registry: Word sheet for one parcel",
     "tkgm_portfoy_tablosu": "Land registry: Excel table for many parcels",
     "tkgm_tapu_kaydi_oku": "Land registry: structure and mask a title record",
-    # Azerbaijan
-    "az_search_acts": "Azerbaijan: search legal acts",
-    "az_count_acts": "Azerbaijan: count matching acts",
-    "az_get_act": "Azerbaijan: get act metadata",
-    "az_get_act_fulltext": "Azerbaijan: get act full text",
-    "az_list_types": "Azerbaijan: list act types",
-    "az_list_sections": "Azerbaijan: list act sections",
     # Legal scholarship
     "scholar_search_legal_scholarship": "Scholarship: search open-access legal articles",
     "scholar_compare_jurisdictions": "Scholarship: compare jurisdictions",
@@ -171,15 +132,11 @@ TITLES: Dict[str, str] = {
     "de_case_search": "Germany: search federal court decisions (NeuRIS)",
     "de_get_decision": "Germany: get decision metadata",
     "de_get_decision_text": "Germany: get decision text",
-    "de_rii_case_search": "Germany: search federal court decisions (RII)",
-    "de_rii_get_case_text": "Germany: get a decision text (RII)",
     "de_oldp_case_search": "Germany: search case law at all court levels (Open Legal Data)",
     "de_oldp_get_case": "Germany: get a decision (Open Legal Data)",
     "de_dip_search": "Germany: search Bundestag documents (DIP)",
     "de_coverage": "Germany: coverage and sources",
     "de_dip_get_document": "Germany: get a Bundestag document",
-    "de_norm_getir": "Germany: get a statutory provision (gesetze-im-internet.de)",
-    "de_gesetz_ara": "Germany: find a statute by name (gesetze-im-internet.de)",
     # T088: official sources read live
     "it_search_articles": "Italy: find articles of the codes (Normattiva open data)",
     "it_search_acts": "Italy: search legislation (Normattiva)",
@@ -202,9 +159,6 @@ TITLES: Dict[str, str] = {
     # United States (T090, T100). T099 (A137): Poland, Switzerland and Israel left the gateway.
     "us_search_federal_register": "United States: search the Federal Register",
     "us_get_federal_register_document": "United States: Federal Register document with full text",
-    "us_search_cfr": "United States: search federal regulations (eCFR)",
-    "us_get_cfr_section": "United States: full text of a CFR section (eCFR)",
-    "us_cfr_section_history": "United States: dated versions of a CFR section (eCFR)",
     "us_search_uscode": "United States: search the United States Code",
     "us_get_uscode_section": "United States: full text of a United States Code section",
 }

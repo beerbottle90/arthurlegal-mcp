@@ -426,17 +426,6 @@
       "beklenen": [{"document_number": "2026-23762", "citation": "91 FR 75462", "type": "Proposed Rule"}],
       "kaynak": "T090: ABD Federal Register resmî API'si (us-federal-mcp). Tarih penceresi geçmişte ve tek gün (23.11.2026) olduğundan sonuç kümesi yeni yayınla değişmez: Privacy Act uygulama yönetmeliği taslağı (document 2026-23762, 91 FR 75462, 29 CFR Part 2400) ilk sırada olmalı. Kalem tür süzgecini (proposed_rule, API'de PRORULE) ve tarih süzgecini birlikte ölçer.",
       "olcum": "2026-12-07: GECTI, sıra 1; us-federal-mcp tek başına (/mcp) ve ağ geçidinin /mcp ve /openai/mcp uçlarında us_search_federal_register ile, canlı Federal Register API. İlk ölçümde tür 'rule' verilmişti: 0 sonuç, çünkü belge kural değil kural taslağıdır (Notice of proposed rulemaking)."
-    },
-    {
-      "id": "us-ecfr-truth-in-lending",
-      "arka_uc": "us",
-      "arac": "search_cfr",
-      "argumanlar": {"query": "truth in lending", "title": 12, "limit": 10},
-      "ilk_n": 3,
-      "en_az": 1,
-      "beklenen": [{"citation": "12 CFR 1026.1"}],
-      "kaynak": "T090: ABD eCFR arama API'si (us-federal-mcp). 'truth in lending' araması 12. başlıkta (Banks and Banking) Regulation Z'nin (Part 1026, Truth in Lending) kapsam bölümünü, 12 CFR 1026.1 'Authority, purpose, coverage, organization, enforcement, and liability' bölümünü ilk üç sonuçta getirmeli. Atıf eCFR'nin hiyerarşi alanlarından kurulur; bölüm metnini us_get_cfr_section getirir (T100).",
-      "olcum": "2026-12-07: GECTI, sıra 1; us-federal-mcp tek başına (/mcp) ve ağ geçidinin /mcp ve /openai/mcp uçlarında us_search_cfr ile, canlı eCFR."
     }
   ]
 }

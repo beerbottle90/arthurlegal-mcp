@@ -538,6 +538,16 @@ copies and test samples of the remaining tools are untouched.
 | `cz_` (three tools; T103, 2026-12-10) | e-Sbírka lists the fragments of the 2026-01-01 Civil Code version (89/2012 Sb.) without order, content or text, so the current version has no text; the court tool has no text search | none |
 | `nl_search_legislation`, `nl_search_caselaw` | links only; index of summaries for 2026-10-05 to 2026-10-25 | `nl_browse_caselaw`, `nl_get_decision`, `nl_list_vocabulary` |
 | `fr_search_case_law`, `fr_get_case_decision` | `configured: false` (no PISTE credentials) | listed again once the credentials exist |
+| `az_` (six tools; T105, A150, 2026-12-10) | search puts the amending laws ahead of the Labour Code; a question sentence finds nothing (full text by id works) | none |
+| `at_` (three tools; T105) | first semantic hit a section repealed in 2018; case-law hits are legal propositions (text works) | none |
+| `es_` (five tools; T105) | a question sentence finds nothing; one word puts an expired 1982 decree first (text works) | none |
+| `fi_` (four tools; T105) | index 2025 to 2026 only; the Employment Contracts Act is not found (text by number works) | none |
+| `uk_` (five tools; T105) | title search; the Employment Rights Act 1996 not in the first five (section text works) | none |
+| `eu_` (four tools; T105) | title search only; a question sentence finds nothing (text works) | none |
+| `jp_` (five tools; T105) | the Labour Contracts Act not among the hits for "dismissal" (article text works) | none |
+| `de_gesetz_ara`, `de_norm_getir` (`de-gii-mcp`; T105) | law names only, no question search | `de_search` (NeuRIS, without the core codes), `de_case_search` |
+| `de_rii_case_search`, `de_rii_get_case_text` (T105) | no keyword search (court and docket filters only) | `de_case_search` (same courts, full text) |
+| `us_search_cfr`, `us_get_cfr_section`, `us_cfr_section_history` (T105) | first hit a section that ended in 2018 | `us_search_federal_register`, `us_search_uscode` |
 
 `us_` (T100) and `it_` (T101) were on the same list and were rebuilt to bring full text instead.
 

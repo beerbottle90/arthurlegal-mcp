@@ -546,17 +546,23 @@ class T099Kaldirma(unittest.TestCase):
     KALDIRILAN = ("pl_search_by_title", "pl_search_indexed", "pl_get_act", "pl_get_act_text", "pl_list_year",
                   "ch_search_laws", "ch_get_law", "il_search_laws", "il_get_law",
                   "nl_search_legislation", "nl_search_caselaw",
-                  "cz_get_act", "cz_court_decisions_by_date", "cz_get_court_decision")   # cz_: T103
+                  "cz_get_act", "cz_court_decisions_by_date", "cz_get_court_decision",   # cz_: T103
+                  # T105 (A150): metin geliyor, arama soruyu bulmuyor.
+                  "us_search_cfr", "us_get_cfr_section", "us_cfr_section_history",
+                  "de_gesetz_ara", "de_norm_getir", "de_rii_case_search", "de_rii_get_case_text",
+                  "az_search_acts", "az_get_act_fulltext", "at_search_legislation", "fi_search_acts",
+                  "es_search_legislation", "uk_search_legislation", "eu_search_eu_law", "jp_search_laws")
+    KALDIRILAN_ONEK = ("pl_", "ch_", "il_", "cz_", "at_", "fi_", "es_", "uk_", "eu_", "jp_", "az_")
 
     def test_kaldirilan_araclar_hicbir_ucta_yok(self):
         for ad, araclar in (("/mcp", server._tools), ("/directory/mcp", DIRECTORY_TOOLS), ("/openai/mcp", OPENAI_TOOLS)):
             adlar = {t.name for t in araclar}
             with self.subTest(uc=ad):
                 self.assertFalse(adlar & set(self.KALDIRILAN))
-                self.assertFalse([n for n in adlar if n.startswith(("pl_", "ch_", "il_", "cz_"))])
+                self.assertFalse([n for n in adlar if n.startswith(self.KALDIRILAN_ONEK)])
                 # Kalan araçlar yalnız arka ucu yüklendiyse sayılır (CI'da nl dizini yoksa nl yüklenmez).
                 for kalan in ("nl_browse_caselaw", "nl_get_decision", "nl_list_vocabulary", "fr_search_codes",
-                              "fr_get_article", "fr_search_constit", "fr_get_constit_decision", "us_get_cfr_section"):
+                              "fr_get_article", "fr_search_constit", "fr_get_constit_decision", "us_get_uscode_section"):
                     onek = kalan.split("_")[0] + "_"
                     if any(t.name.startswith(onek) for t in server._tools):
                         self.assertIn(kalan, adlar)

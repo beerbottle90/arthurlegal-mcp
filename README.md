@@ -1,18 +1,17 @@
 # Arthur MCP
 
-**Sixteen jurisdictions of legal research, the European Court of Human Rights and five other sources, behind one MCP endpoint.**
+**Eight jurisdictions of legal research, the European Court of Human Rights and five other sources, behind one MCP endpoint.**
 
-Türkiye · Netherlands · Austria · Ireland · Finland · Spain · France · United
-Kingdom · European Union · Japan · Azerbaijan · Germany · United States · Italy ·
+Türkiye · Netherlands · Ireland · France · Germany · United States · Italy ·
 Kazakhstan · European Court of Human Rights · legal scholarship · signed resource contracts ·
 GLEIF entity identity · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
-144 tools on `/mcp` (143 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+105 tools on `/mcp` (104 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
-The same server also answers at `/directory/mcp` with the 121 read-only tools listed in the
+The same server also answers at `/directory/mcp` with the 79 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
 Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
@@ -20,7 +19,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 
 Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 138 tools (137 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 99 tools (98 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -104,7 +103,7 @@ The directory listing points at a narrower profile of the same server:
 
     https://arthurlegal-mcp.fly.dev/directory/mcp
 
-- **118 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
+- **79 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
   `destructiveHint: false` and `openWorldHint` (`tool_titles.py`), so Claude can run them without asking each time. Nothing on this
   endpoint writes, deletes or sends anything on your behalf.
 - **No land-registry or fee calculator tools.** The `tkgm_` and `hesap_` tools stay on `/mcp` only; the desk shows
@@ -169,8 +168,8 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 
 ## Tool naming
 
-Every research tool carries its jurisdiction or source as a prefix -- `tr_` `nl_` `at_` `ie_` `fi_`
-`es_` `fr_` `uk_` `eu_` `jp_` `it_` `kz_` `echr_` `gleif_` `tkgm_` `hesap_` `az_` `de_`
+Every research tool carries its jurisdiction or source as a prefix -- `tr_` `nl_` `ie_`
+`fr_` `it_` `kz_` `echr_` `gleif_` `tkgm_` `hesap_` `de_`
 `us_` `scholar_` `contracts_`. The prefixes
 are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
 a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
@@ -187,7 +186,7 @@ documents each has indexed, how many are vectorised, and whether semantic
 search is live. A backend that fails to load is announced there rather than
 quietly returning nothing -- "no results" and "not searched" are different
 answers. The German backend runs as a separate process, so `status` also probes
-it live (`de_live`); Azerbaijan's probe reports whether e-qanun.az answers now.
+it live (`de_live`).
 On the hosted endpoint it also names the build that answered (`build`: image tag and
 region); the machine id and memory are left out of the public answer (`STATUS_DETAIL=1`
 brings them back for an operator).
@@ -236,19 +235,18 @@ sha384 fingerprint matches the one in the view's import map.
 
 ## Germany (`de_`)
 
-Two sources stand behind the `de_` prefix:
+One source stands behind the `de_` prefix:
 
 - **de-eli** (pinned `de-eli-mcp==0.5.4`, a separate FastMCP process proxied over
   HTTP): NeuRIS legislation and case law (`/v1/rechtsprechung`, seven federal courts
-  since 2010, full text), rechtsprechung-im-internet.de, the Bundestag DIP and Open
+  since 2010, full text), the Bundestag DIP and Open
   Legal Data. The aggregator reranks its search results with the same embeddings as
   every other jurisdiction, rebuilds decision citations from NeuRIS's German field
   names, returns `de_recent_changes` newest first and compacts DIP results.
-- **de-gii-mcp** (`de_norm_getir`, `de_gesetz_ara`): the consolidated text of one
-  norm from gesetze-im-internet.de. NeuRIS is still in its test phase and lacks the
-  core codes -- on 2026-10-09 `/v1/legislation?abbreviation=` returned 0 for BGB, HGB,
-  StGB, ZPO, StPO, AO, UrhG, GWB and InsO -- so `de_search` points there when an
-  abbreviation is missing.
+- **Out since T105 (A150, 10.12.2026):** `de-gii-mcp` (`de_norm_getir`, `de_gesetz_ara`), which found a law only by
+  its name, and the two rechtsprechung-im-internet.de tools, which have no keyword search (`de_case_search` covers the
+  same courts). NeuRIS is still in its test phase and lacks the core codes (BGB, HGB, StGB, ZPO, StPO, AO, UrhG, GWB,
+  InsO); `de_search` then says so and points to gesetze-im-internet.de instead of a tool.
 
 ## France (`fr_`): DILA open data index, Légifrance and Judilibre
 
@@ -295,28 +293,18 @@ listed, and `status` shows `fr.piste.configured` and `fr.dila_index`. The Légif
 `DATE_VERSION` and `DATE_DECISION` are confirmed on the first live call (the Swagger documents the filter
 shape, not the list of names).
 
-## Spain (`es_`): live search
-
-`es_search_legislation` asks the BOE `legislacion-consolidada` API with its own query syntax (published
-2 September 2025): every title word, then the phrase anywhere in the consolidated text, or the official
-number. The API returns no relevance order, so the pool is ranked here by the act's name
-(`es-boe-mcp/live_search.py`). Side by side on 20 measured questions (`es-boe-mcp/olcum_sorulari.json`,
-`yan_yana.py`, result `olcum_sonucu.json`, 2026-12-02): the expected act first 17 times live against 6 from
-the index (MRR 0.887 against 0.417); on the 5 questions held out from tuning, 4 against 2. The index
-answers `source="index"` until it is retired in a later step.
-
 ## United States (`us_`): question search and full text
 
 It answers live from official APIs, one request per call, through the same source limit as every other live
 source (`sinir.py`: two seconds between requests, a daily cap, `Retry-After` obeyed, the source stops after three
 failures in a row).
 
-- **`us-federal-mcp`** (`us_search_federal_register`, `us_get_federal_register_document`, `us_search_cfr`,
-  `us_get_cfr_section`, `us_cfr_section_history`, `us_search_uscode`, `us_get_uscode_section`): a question is
-  searched in the Federal Register API, the eCFR API and the govinfo search of the United States Code, then the
-  full text of the best hits is read: Federal Register documents from govinfo, CFR sections from the eCFR on the
-  current or a given date (the annual edition on govinfo if the eCFR does not answer), United States Code sections
-  from govinfo with their edition year. The Code search needs an api.data.gov key (`GOVINFO_API_KEY`); without it a
+- **`us-federal-mcp`** (`us_search_federal_register`, `us_get_federal_register_document`, `us_search_uscode`,
+  `us_get_uscode_section`): a question is searched in the Federal Register API and the govinfo search of the United
+  States Code, then the full text of the best hits is read: Federal Register documents from govinfo, United States
+  Code sections from govinfo with their edition year. The three CFR tools stay in the backend but are not listed
+  (T105: in the 10 December probe the first hit was a section that ended in 2018); the instructions say regulations
+  were not checked. The Code search needs an api.data.gov key (`GOVINFO_API_KEY`); without it a
   section is fetched by citation. Bills and case law are not served.
 
 ## Italy, Kazakhstan and the ECtHR: live official sources
@@ -348,7 +336,7 @@ calls and known limits: `arthur-tr-hukuk-mcp/docs/SOURCES.md`. Seven questions w
 (`kalite/yabanci_arama_kalemleri.json`) are measured every day (`.github/workflows/yabanci-dogruluk.yml`), outside
 the deploy gate.
 
-## Removed sources (T099, 2026-12)
+## Removed sources (T099, T103, T105; 2026-12)
 
 On 9 December 2026 every research tool was probed live once. Tools that gave no text, answered every call with the
 UYARI line or read no decision left the endpoint (decision A137); the code stays in the repository, so nothing the
@@ -370,27 +358,42 @@ remaining tools share was touched:
   ("Arthur does not read this source") with the official page and, for `ibk` and `kik`, the live Gazette path;
   never data.
 
-The United States (`us_`, T100) and Italy (`it_`, T101) were on the same list and were rebuilt to bring full text
+- **Czechia (`cz_`, T103)**: e-Sbírka lists the fragments of the current Civil Code version without text.
+
+On 10 December 2026 the remaining foreign sources were probed again with the same yardstick as the Turkish tools:
+the lawyer's question, searched in the source, must bring the relevant act or decision near the top, and its full
+text must come back. Where the text came back but the search did not find the question's act, the source left too
+(T105, decision A150):
+
+- **Azerbaijan (`az_`)**: amending laws ahead of the Labour Code itself; a question sentence found nothing.
+- **Austria (`at_`)**: the first hit a section repealed in 2018; case-law hits were legal propositions.
+- **Spain (`es_`)**: a question sentence found nothing; one word put an expired 1982 decree first.
+- **Finland (`fi_`)**: the index holds 2025 and 2026 only; the Employment Contracts Act was not found.
+- **United Kingdom (`uk_`)**: title search; the Employment Rights Act 1996 was not in the first five.
+- **European Union (`eu_`)**: title search only; a question sentence found nothing.
+- **Japan (`jp_`)**: the Labour Contracts Act was not among the hits for "dismissal".
+- **Germany**: `de_gesetz_ara`, `de_norm_getir` (law names only) and the two RII tools (no keyword search).
+- **United States**: the three CFR tools (first hit a section that ended in 2018).
+
+The United States (`us_`, T100) and Italy (`it_`, T101) were on the T099 list and were rebuilt to bring full text
 instead. A removed source comes back when it searches the official source, brings the full text, passes a measured
 item in the live accuracy test and keeps the institution hook limits (`docs/SOURCES.md`).
 
 ## Indexes
 
-Five jurisdictions keep a local SQLite index (FTS5 + vectors); the rest are
-queried upstream and reranked in memory. Spain's `es_search_legislation` asks the BOE
-live since T041 (see [Spain](#spain-es-live-search)); its index stays for `source="index"`
-until it is retired. The indexes are built on a
+Three indexes are seeded at boot (Türkiye, the Netherlands and Ireland; T105 took Spain and Finland out of the
+gateway); the rest are queried upstream and reranked in memory. The indexes are built on a
 workstation and baked into the image at `baked/<jurisdiction>.db`:
 
     python crawl.py --embed          # in each jurisdiction directory
-    # copy each finished index to baked/<directory>.db, e.g. baked/es-boe-mcp.db
+    # copy each finished index to baked/<directory>.db, e.g. baked/ie-statutebook-mcp.db
     flyctl deploy                    # full image (Dockerfile); start.sh seeds from baked/
 
 Crawling is a maintenance task, not something a booting container does. Baking
 the databases in means a machine is never healthy-but-empty, and the corpus can
 never drift away from the code that was tested against it. `start.sh` still
 falls back to crawling when no baked index is present, and says which it used:
-`indexes present: N/6`.
+`indexes present: N/M`.
 
 What the baked indexes hold and when they were last crawled, from the live `status` of
 2026-11-13. These rows go stale: the current values are in `status` (`last_crawl`,
@@ -406,8 +409,6 @@ Turkish index is vectorised on the machine at boot).
 | `nl-rechtspraak-mcp` | `python crawl.py --from 2026-10-05 --to 2026-10-25` | decisions 2026-10-05..2026-10-25, summaries | 7,050 | 2026-10-26 |
 | `pl-sejm-mcp` | `python crawl.py --publisher DU --from 2015 --to 2026` | Dziennik Ustaw 2015-2026: titles, type, issuer, keywords | 28,313 | 2026-11-09 |
 | `ie-statutebook-mcp` | `python crawl.py --from 2015 --to 2026` | Acts 2015-2026, as enacted, full text | 505 | 2026-11-09 |
-| `fi-finlex-mcp` | `python crawl.py --type statute-consolidated --from 2025 --to 2026` | consolidated statutes 2025-2026, Finnish and Swedish | 250 | 2026-10-26 |
-| `es-boe-mcp` | `python crawl.py --max 0`, then `python crawl.py --backfill-text` | consolidated legislation: metadata and the first 8,000 characters of the text in force | 12,439 | 2026-10-26 |
 
 ### Index updates
 
@@ -519,7 +520,7 @@ times faster; without it the ranking is the same.
 ## Changes since 1.15.0 (next release)
 
 - T099 (A137): sources that gave no text in the 9 December 2026 live probe left the endpoint (see
-  [Removed sources](#removed-sources-t099-2026-12)): Poland, Switzerland and Israel, two Dutch tools, the two
+  [Removed sources](#removed-sources-t099-t103-t105-2026-12)): Poland, Switzerland and Israel, two Dutch tools, the two
   Judilibre tools while PISTE is not configured, and 13 Turkish institution keys. Sixteen jurisdictions; 27
   institutions, all returning decisions. The deploy check accepts that the Polish index leaves `status`; any other
   index leaving is still an error. Deploy by hand with "Araç sayısı bilerek azaldı". Tool counts 160 to 147
@@ -529,6 +530,12 @@ times faster; without it the ranking is the same.
   Civil Code version without order or text, and the court tool has no text search. Fifteen jurisdictions. Tool counts
   147 to 144 on `/mcp`, 121 to 118 on `/directory/mcp`, 141 to 138 on `/openai/mcp`; the deploy check accepts that
   the `cz` index leaves `status`.
+- T105 (A150, 10.12.2026): sources whose text came back but whose search did not find the question's act left the
+  endpoint: Azerbaijan, Austria, Spain, Finland, United Kingdom, European Union and Japan, the German law-name search
+  and norm fetch (`de-gii-mcp`) and the two RII tools, and the three United States CFR tools. Eight jurisdictions.
+  Tool counts 144 to 105 on `/mcp`, 118 to 79 on `/directory/mcp`, 138 to 99 on `/openai/mcp`; the Spanish and
+  Finnish indexes are no longer seeded or crawled at boot, and the deploy check accepts that their indexes leave
+  `status`.
 
 ## Changes since 1.14.0 (1.15.0)
 
