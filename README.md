@@ -3,11 +3,11 @@
 **Sixteen jurisdictions of legal research, the European Court of Human Rights and five other sources, behind one MCP endpoint.**
 
 Türkiye · Netherlands · Austria · Ireland · Finland · Spain · France · United
-Kingdom · European Union · Japan · Azerbaijan · Germany · United States · Italy · Czechia ·
+Kingdom · European Union · Japan · Azerbaijan · Germany · United States · Italy ·
 Kazakhstan · European Court of Human Rights · legal scholarship · signed resource contracts ·
 GLEIF entity identity · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
-147 tools on `/mcp` (146 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+144 tools on `/mcp` (143 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
@@ -20,7 +20,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 
 Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 141 tools (140 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 138 tools (137 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -104,7 +104,7 @@ The directory listing points at a narrower profile of the same server:
 
     https://arthurlegal-mcp.fly.dev/directory/mcp
 
-- **131 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
+- **118 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
   `destructiveHint: false` and `openWorldHint` (`tool_titles.py`), so Claude can run them without asking each time. Nothing on this
   endpoint writes, deletes or sends anything on your behalf.
 - **No land-registry or fee calculator tools.** The `tkgm_` and `hesap_` tools stay on `/mcp` only; the desk shows
@@ -170,7 +170,7 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 ## Tool naming
 
 Every research tool carries its jurisdiction or source as a prefix -- `tr_` `nl_` `at_` `ie_` `fi_`
-`es_` `fr_` `uk_` `eu_` `jp_` `it_` `cz_` `kz_` `echr_` `gleif_` `tkgm_` `hesap_` `az_` `de_`
+`es_` `fr_` `uk_` `eu_` `jp_` `it_` `kz_` `echr_` `gleif_` `tkgm_` `hesap_` `az_` `de_`
 `us_` `scholar_` `contracts_`. The prefixes
 are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
 a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
@@ -319,9 +319,9 @@ failures in a row).
   from govinfo with their edition year. The Code search needs an api.data.gov key (`GOVINFO_API_KEY`); without it a
   section is fetched by citation. Bills and case law are not served.
 
-## Italy, Czechia, Kazakhstan and the ECtHR: live official sources
+## Italy, Kazakhstan and the ECtHR: live official sources
 
-Four backends ask an official source when a question comes; there is no index, nothing is crawled and no dump is
+Three backends ask an official source when a question comes; there is no index, nothing is crawled and no dump is
 downloaded. Each was probed on 2026-12-07 (robots.txt, terms or licence, the endpoint) before any code, and each
 has a confirmed licence or condition, so every tool is on by default.
 
@@ -336,15 +336,11 @@ has a confirmed licence or condition, so every tool is on by default.
 - **European Court of Human Rights (`echr_`)**: `echr_search` and `echr_get_document`, HUDOC with its own relevance
   order (the binding text; free for information, "© ECHR-CEDH"). The Turkish translations of the Ministry of Justice
   stay in `tr_kurum_karari_ara(kurum="aihm_ceviri")`; the two name each other.
-- **Czechia (`cz_`)**: `cz_get_act`, an act or one paragraph from the e-Sbírka SPARQL endpoint (Ministry of the
-  Interior, CC0 equivalent) in the version in force today or on a date; `cz_court_decisions_by_date` and
-  `cz_get_court_decision`, the anonymised decisions of district, regional and high courts published on a day
-  (rozhodnuti.justice.cz open data, no free text search).
 - **Kazakhstan (`kz_`)**: `kz_get_document`, one act by its state registration number (for example `K940001000_`,
   the Civil Code) from Adilet, the Russian text with links to the Kazakh and English pages. No search: the site's
   robots.txt keeps its search results closed.
 
-Every result carries its citation built from the source's own fields and a permanent official link. All four share
+Every result carries its citation built from the source's own fields and a permanent official link. All three share
 one client (`canli_kaynak.py`) whose every request passes the per host limit of `arthur-tr-hukuk-mcp/sinir.py`
 (at least 2 s apart, one at a time, a daily cap, `Retry-After`, a stop after 3 errors in a row); when a source cannot
 be read the answer carries the UYARI line in Turkish, Azerbaijani and English. Endpoints, terms, pinned undocumented
@@ -529,6 +525,10 @@ times faster; without it the ranking is the same.
   index leaving is still an error. Deploy by hand with "Araç sayısı bilerek azaldı". Tool counts 160 to 147
   on `/mcp`, 134 to 121 on `/directory/mcp`, 154 to 141 on `/openai/mcp` (the counts above also catch up with the
   three United States Code tools of T100).
+- T103 (10.12.2026): Czechia (`cz_`, three tools) left the endpoint: e-Sbírka lists the fragments of the current
+  Civil Code version without order or text, and the court tool has no text search. Fifteen jurisdictions. Tool counts
+  147 to 144 on `/mcp`, 121 to 118 on `/directory/mcp`, 141 to 138 on `/openai/mcp`; the deploy check accepts that
+  the `cz` index leaves `status`.
 
 ## Changes since 1.14.0 (1.15.0)
 

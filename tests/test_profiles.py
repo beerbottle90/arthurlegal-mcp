@@ -545,14 +545,15 @@ class T099Kaldirma(unittest.TestCase):
 
     KALDIRILAN = ("pl_search_by_title", "pl_search_indexed", "pl_get_act", "pl_get_act_text", "pl_list_year",
                   "ch_search_laws", "ch_get_law", "il_search_laws", "il_get_law",
-                  "nl_search_legislation", "nl_search_caselaw")
+                  "nl_search_legislation", "nl_search_caselaw",
+                  "cz_get_act", "cz_court_decisions_by_date", "cz_get_court_decision")   # cz_: T103
 
     def test_kaldirilan_araclar_hicbir_ucta_yok(self):
         for ad, araclar in (("/mcp", server._tools), ("/directory/mcp", DIRECTORY_TOOLS), ("/openai/mcp", OPENAI_TOOLS)):
             adlar = {t.name for t in araclar}
             with self.subTest(uc=ad):
                 self.assertFalse(adlar & set(self.KALDIRILAN))
-                self.assertFalse([n for n in adlar if n.startswith(("pl_", "ch_", "il_"))])
+                self.assertFalse([n for n in adlar if n.startswith(("pl_", "ch_", "il_", "cz_"))])
                 # Kalan araçlar yalnız arka ucu yüklendiyse sayılır (CI'da nl dizini yoksa nl yüklenmez).
                 for kalan in ("nl_browse_caselaw", "nl_get_decision", "nl_list_vocabulary", "fr_search_codes",
                               "fr_get_article", "fr_search_constit", "fr_get_constit_decision", "us_get_cfr_section"):
@@ -586,7 +587,7 @@ class T099Kaldirma(unittest.TestCase):
 
     def test_talimatlarda_kaldirilan_yok(self):
         for metin in (MAIN_TEXT, OPENAI_TEXT, DIRECTORY_TEXT):
-            for kelime in self.KALDIRILAN + ("`pl_`", "`ch_`", "`il_`", "epdk_sicil", "isvicre_federal", "tff_uck",
+            for kelime in self.KALDIRILAN + ("`pl_`", "`ch_`", "`il_`", "`cz_`", "Czechia", "Çekya", "epdk_sicil", "isvicre_federal", "tff_uck",
                                              "gsb_tahkim", "kurum=\"ibk\"", "nineteen", "19 yargı"):
                 self.assertNotIn(kelime, metin)
 

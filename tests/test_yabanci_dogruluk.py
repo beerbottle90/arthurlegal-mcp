@@ -11,13 +11,14 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KALEMLER = os.path.join(ROOT, "kalite", "yabanci_arama_kalemleri.json")
 AKIS = os.path.join(ROOT, ".github", "workflows", "yabanci-dogruluk.yml")
-ARKA_UCLAR = {"it": "it-normattiva-mcp", "echr": "echr-hudoc-mcp", "cz": "cz-esbirka-mcp",
+ARKA_UCLAR = {"it": "it-normattiva-mcp", "echr": "echr-hudoc-mcp",
               "kz": "kz-adilet-mcp", "us": "us-federal-mcp"}
 
 sys.path.insert(0, os.path.join(ROOT, "arthur-tr-hukuk-mcp"))
@@ -33,10 +34,6 @@ FIKSTURLU = {
     # T101 QA F1: madde metni "sistemi di protezione" der; Kalite'nin canlı ham yanıtı (09.12.2026).
     "it-pc-11-koruma-ifadesi-metin": ("it", [(("POST", "dettaglio-atto-urn", ";1~art11\""), "urn_pc_11.json")]),
     "echr-demirtas-2": ("echr", [(("app/query/results", 'appno:"14305/17"'), "query_appno_14305_17.json")]),
-    "cz-obcansky-zakonik-2991": ("cz", [(("SELECT ?cit", "/sb/2012/89>"), "sparql_kunye_2012_89.json"),
-                                       (("SELECT ?frag", "/sb/2012/89/", '"/par_2991/"'),
-                                        "sparql_parcalar_2012_89_par2991.json")]),
-    "cz-soud-2026-12-01-89-2012": ("cz", [(("/api/opendata/2026/12/01?page=1",), "opendata_2026_12_01_page1.json")]),
     "kz-gk-statya-2": ("kz", [(("GET https://adilet.zan.kz/api/documents/by-ngr/K940001000_",),
                                "by_ngr_K940001000_.json.gz")]),
     # T100: us_sahte serves the whole recording of 2026-12-09 by request (fixtures/canli_2026_12_09/index.json).
@@ -88,11 +85,6 @@ class KalemDosyasiTest(unittest.TestCase):
             self.assertIsNotNone(arac_, k["id"])
             bilinmeyen = set(k["argumanlar"]) - set(arac_.input_schema.get("properties", {}))
             self.assertEqual(bilinmeyen, set(), k["id"])
-
-    def test_bugune_bagli_surum_sabit_tarihle(self) -> None:
-        for k in _kalemler():
-            if k["arac"] == "cz_get_act":
-                self.assertIn("in_force_on", k["argumanlar"], k["id"])
 
 
 class ItalyaDizinKalemleriTest(unittest.TestCase):
@@ -151,7 +143,22 @@ class IsAkisiTest(unittest.TestCase):
         self.assertIn("    permissions:\n      contents: read\n      issues: write", akis)
         self.assertIn("persist-credentials: false", akis)
         self.assertNotIn("pull_request_target", akis)
-        self.assertNotIn("secrets.", akis)
+        # Tek sır govinfo arama anahtarıdır (T103) ve yalnız ağ geçidinin açıldığı adıma girer: yabancı yanıtı işleyen
+        # doğruluk ve issue adımları onu görmez.
+        self.assertEqual(re.findall(r"secrets\.\w+", akis), ["secrets.GOVINFO_API_KEY"])
+        adimlar = akis.split("      - name: ")
+        sirli = [a for a in adimlar if "secrets." in a]
+        self.assertEqual(len(sirli), 1)
+        self.assertTrue(sirli[0].startswith("Ağ geçidini başlat (127.0.0.1:8000)"), sirli[0][:80])
+        self.assertIn('if [ -z "$GOVINFO_API_KEY" ]', sirli[0])
+        self.assertNotIn("echo \"$GOVINFO_API_KEY", akis)
+        # Issue metni kalemi kendi kalem dosyasından okur (yoksa varsayılan Türkiye dosyasında KeyError).
+        self.assertIn("--kalemler ../fr-piste-mcp/arama_kalemleri.json --json \"$RUNNER_TEMP/fransa.json\" "
+                      "--issue-govdesi", akis)
+        self.assertIn("--kalemler ../it-normattiva-mcp/arama_kalemleri.json \\\n                --json \"$RUNNER_TEMP/italya.json\" "
+                      "--issue-govdesi", akis)
+        self.assertEqual(akis.count("--issue-govdesi"), 3)
+        self.assertEqual(akis.count("--kalemler ../kalite/yabanci_arama_kalemleri.json"), 2)
         for satir in akis.split("\n"):
             if "uses:" in satir:
                 self.assertRegex(satir.split("uses:", 1)[1].split("#")[0].strip(), r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")

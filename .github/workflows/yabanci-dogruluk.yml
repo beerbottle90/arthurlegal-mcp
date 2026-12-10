@@ -1,15 +1,18 @@
-# Yabancı resmî kaynakların doğruluk testi (T088: it_, echr_, cz_, kz_, il_; T100: us_; T101: İtalya dizini).
+# Yabancı resmî kaynakların doğruluk testi (T088: it_, echr_, kz_; T100: us_; T101: İtalya dizini; cz_ T103 ile kalktı).
 #
 # Arama doğruluğu (arama-dogrulugu.yml) Türkiye arka ucunu ölçer; bu iş ağ geçidini açar ve cevabı bilinen
 # sorularda (kalite/yabanci_arama_kalemleri.json) beklenen kaydın ilk sıralarda, künyenin ve metnin yanıtta olup
-# olmadığına bakar. Aynı betik (arthur-tr-hukuk-mcp/arama_dogrulugu.py), dil modeli yok, sır yok.
+# olmadığına bakar. Aynı betik (arthur-tr-hukuk-mcp/arama_dogrulugu.py), dil modeli yok; tek sır govinfo arama anahtarı.
 #
 # Dağıtım kapısına girmez: kaynaklar yurt dışında, birinin o günkü kesintisi Türkiye araçlarının dağıtımını
 # durdurmamalı. Kaynak cevap vermezse kalem ERISIM olur, iş yeşil kalır ve uyarı yazar; kaynak cevap verip yanlış
 # kayıt dönerse iş kırmızı olur ve günlük koşuda (yalnız master) düşen her kalem için tek issue açılır.
 # Her istek ağ geçidinin sınır katmanından geçer (arthur-tr-hukuk-mcp/sinir.py); kalem başına bir iki istek.
-# ABD United States Code araması (us_search_uscode) govinfo arama anahtarı ister; bu işte anahtar yok, o kalem
-# ERISIM olur (araç NO_KEY ve UYARI döner). Aynı bölümün tam metni kalemi (us_get_uscode_section) anahtarsız ölçülür.
+# ABD United States Code araması (us_search_uscode) govinfo arama anahtarı ister (T103). Anahtar deponun
+# GOVINFO_API_KEY sırrından gelir ve yalnız ağ geçidinin açıldığı adımın ortamına girer; araç onu istek başlığında
+# (X-Api-Key) gönderir, adrese, günlüğe ya da sonuç dosyasına yazmaz. Sır yoksa (henüz eklenmediyse ya da çatal
+# deposundan gelen PR'da) değişken boş kalır, araç NO_KEY ve UYARI döner, kalem bugünkü gibi ERISIM olur ve özet
+# bunu ayrıca yazar. Aynı bölümün tam metni kalemi (us_get_uscode_section) anahtarsız ölçülür.
 # Fly'a ve canlı uygulamaya dokunmaz.
 #
 # İkinci iş Fransa'dır (T092): fr_ araçları DILA açık veri dizininden cevap verir ve dizinin gömülü kopyası yoktur.
@@ -33,7 +36,6 @@ on:
     paths:
       - "it-normattiva-mcp/**"
       - "echr-hudoc-mcp/**"
-      - "cz-esbirka-mcp/**"
       - "kz-adilet-mcp/**"
       - "us-federal-mcp/**"
       - "fr-piste-mcp/**"
@@ -70,7 +72,13 @@ jobs:
         run: pip install "pypdf==6.21.4" "numpy==2.4.6" # Dockerfile ile aynı sürümler
 
       - name: Ağ geçidini başlat (127.0.0.1:8000)
+        env:
+          GOVINFO_API_KEY: ${{ secrets.GOVINFO_API_KEY }} # sır yoksa boş: US Code araması ERISIM (NO_KEY)
         run: |
+          if [ -z "$GOVINFO_API_KEY" ]; then
+            echo "::notice::GOVINFO_API_KEY sırrı yok: us-s3-uscode-1983-arama kalemi ERISIM olacak (NO_KEY)."
+            echo "Not: GOVINFO_API_KEY sırrı yok; ABD US Code arama kalemi ERISIM (NO_KEY)." >> "$GITHUB_STEP_SUMMARY"
+          fi
           python server.py --transport http --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/sunucu.log" 2>&1 &
           for i in $(seq 1 60); do
             if python -c "import socket; socket.create_connection(('127.0.0.1', 8000), 1)" 2>/dev/null; then
@@ -116,7 +124,8 @@ jobs:
               echo "açık issue var: $baslik"; continue
             fi
             gh issue create --title "$baslik" \
-              --body "$(python arama_dogrulugu.py --json "$RUNNER_TEMP/yabanci.json" --issue-govdesi "$id" --kosu "$KOSU")"
+              --body "$(python arama_dogrulugu.py --kalemler ../kalite/yabanci_arama_kalemleri.json \
+                --json "$RUNNER_TEMP/yabanci.json" --issue-govdesi "$id" --kosu "$KOSU")"
           done
 
       - name: Sunucu günlüğü (hata olursa)
@@ -188,7 +197,7 @@ jobs:
             if gh issue list --state open --search "\"$baslik\" in:title" --json title --jq '.[].title' | grep -Fxq "$baslik"; then
               echo "açık issue var: $baslik"; continue
             fi
-            gh issue create --title "$baslik"               --body "$(python arama_dogrulugu.py --json "$RUNNER_TEMP/fransa.json" --issue-govdesi "$id" --kosu "$KOSU")"
+            gh issue create --title "$baslik"               --body "$(python arama_dogrulugu.py --kalemler ../fr-piste-mcp/arama_kalemleri.json --json "$RUNNER_TEMP/fransa.json" --issue-govdesi "$id" --kosu "$KOSU")"
           done
 
       - name: Sunucu günlüğü (hata olursa)
@@ -269,7 +278,8 @@ jobs:
               echo "açık issue var: $baslik"; continue
             fi
             gh issue create --title "$baslik" \
-              --body "$(python arama_dogrulugu.py --json "$RUNNER_TEMP/italya.json" --issue-govdesi "$id" --kosu "$KOSU")"
+              --body "$(python arama_dogrulugu.py --kalemler ../it-normattiva-mcp/arama_kalemleri.json \
+                --json "$RUNNER_TEMP/italya.json" --issue-govdesi "$id" --kosu "$KOSU")"
           done
 
       - name: Sunucu günlüğü (hata olursa)

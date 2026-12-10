@@ -50,7 +50,7 @@ Ukrayna eklenirse `ua_` olur.
 | `al_` | etkin | Arthur masası (görünüm ve teslim araçları) | `server.py` | yerel `arthurlegal-yerel` de `al_` kullanır; aynı masa |
 | `it_` | etkin | İtalya: Normattiva (madde dizini ve canlı metin) | `it-normattiva-mcp` | T088, T101 |
 | `echr_` | etkin | AİHM HUDOC özgün kararları | `echr-hudoc-mcp` | T088; Türkçe çeviriler `tr_kurum_karari_ara(kurum="aihm_ceviri")` olarak kalır, iki açıklama birbirini adıyla anar |
-| `cz_` | etkin | Çekya: e-Sbírka ve mahkeme kararları | `cz-esbirka-mcp` | T088 |
+| `cz_` | ayrılmış | Çekya: e-Sbírka ve mahkeme kararları | `cz-esbirka-mcp` (klasör yerinde, yüklenmiyor) | T088; T103 (10.12.2026, Ertuğ kararı) ile uçtan kalktı: e-Sbírka güncel Medeni Kanun sürümünün metnini vermiyor, mahkeme aracında metin araması yok |
 | `kz_` | etkin | Kazakistan: Adilet | `kz-adilet-mcp` | T088 |
 | `il_` | ayrılmış | İsrail: Knesset | `il-knesset-mcp` (klasör yerinde, yüklenmiyor) | T088; T099 (A137) ile uçtan kalktı: yalnız künye, metin yok; A138 eklenmez |
 | `uyap_` | yerel | UYAP, avukatın kendi oturumu | `arthur-uyap` deposu | bu uçta yasak |
