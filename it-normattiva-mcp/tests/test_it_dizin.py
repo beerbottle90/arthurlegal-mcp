@@ -481,7 +481,12 @@ class AracTest(Ortam):
         try:
             for neden, kod, parca in (("art arda 3 hata, durma", "UPSTREAM_ERROR", "outage of the source"),
                                       ("günlük üst sınır 1000 istek doldu", "UPSTREAM_RATE_LIMIT", "daily request cap"),
-                                      ("sunucunun Retry-After bekleme süresi", "UPSTREAM_RATE_LIMIT", "Retry-After")):
+                                      ("sunucunun Retry-After bekleme süresi", "UPSTREAM_RATE_LIMIT", "Retry-After"),
+                                      # T102 G5: the pacing holds name themselves, not the source's Retry-After
+                                      ("aynı kaynağa önceki istek sürüyor", "UPSTREAM_RATE_LIMIT",
+                                       "a previous call to the source is still running"),
+                                      ("istekler arası en az 2.0 sn", "UPSTREAM_RATE_LIMIT",
+                                       "a minimum gap between calls")):
                 nm.durmayi_kaldir()
                 hata = ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", sinir.mesaj("api.normattiva.it", neden, 600), url, 429)
 
@@ -493,6 +498,8 @@ class AracTest(Ortam):
                 self.assertEqual(cm.exception.kod, kod)
                 self.assertIn(parca, cm.exception.mesaj)
                 self.assertNotIn("refused", cm.exception.mesaj)
+                if "Retry-After" not in neden:
+                    self.assertNotIn("Retry-After", cm.exception.mesaj)
                 self.assertFalse(nm.durma_durumu()["durdu"], neden)
             # A 429 from the source itself is still a refusal and pauses the hook.
             nm.durmayi_kaldir()
@@ -515,6 +522,10 @@ class AracTest(Ortam):
         self.assertFalse(nm.koruma_sayfasi_mi(b"PK\x03\x04 sistemi di protezione"))
         self.assertTrue(nm.koruma_sayfasi_mi(b"<!DOCTYPE html><html><body>Access denied</body></html>"))
         self.assertTrue(nm.koruma_sayfasi_mi(b"Richiesta bloccata dai sistemi di protezione"))
+        # T102 G2: a short JSON error object that says the request was blocked is a refusal; data is not.
+        self.assertTrue(nm.koruma_sayfasi_mi(b'{"message": "Richiesta bloccata dai sistemi di protezione"}'))
+        self.assertFalse(nm.koruma_sayfasi_mi(b'{"testo": "bloccata dai sistemi di protezione"}'))
+        self.assertFalse(nm.koruma_sayfasi_mi(b'{"message": "bloccata dai sistemi"' + b" " * nm.KISA_JSON + b"}"))
         # An error status with an HTML page is an outage unless the page says it is a block.
         self.assertFalse(nm.koruma_sayfasi_mi(b"<html><body>Service Unavailable</body></html>", html_yeter=False))
         self.assertTrue(nm.koruma_sayfasi_mi(b"<html>bloccata dai sistemi di protezione</html>", html_yeter=False))
@@ -540,6 +551,162 @@ class AracTest(Ortam):
         finally:
             urllib.request.build_opener = eski
         self.assertEqual((durum, veri), (200, govde))
+
+
+
+
+class BaslikVeMulgaTest(unittest.TestCase):
+    """T102 G3 and G4: inline headings of annex docs and repealed rows, in the forms the 09.12.2026 collection has."""
+
+    def test_parantezli_basliklar(self) -> None:
+        ay = k._rubrica_ayir
+        self.assertEqual(ay("Art. 2043.\n(Risarcimento per fatto illecito).\nQualunque fatto doloso ..."),
+                         ("Risarcimento per fatto illecito", "Qualunque fatto doloso ..."))
+        self.assertEqual(ay("Art. 7\n(( (Autorita' di controllo). ))\n1. L'autorita' ...")[0], "Autorita' di controllo")
+        self.assertEqual(ay("Art. 190\n(((Utenti della strada non motorizzati)))\n1. I pedoni ...")[0],
+                         "Utenti della strada non motorizzati")
+        # nested markers inside the heading, a note number after it
+        r, t = ay("Art. 3\n(Corpo del genio ((della Marina)) ). ((37))\nIl corpo ...")
+        self.assertEqual((r, t), ("Corpo del genio della Marina", "Il corpo ..."))
+        # over two lines
+        self.assertEqual(ay("Art. 34\n(Potere discrezionale del giudice:\nlimiti)\n1. Il giudice ...")[0],
+                         "Potere discrezionale del giudice: limiti")
+        # a source note before the heading is not the heading
+        self.assertEqual(ay("Art. 96\n(ex art. 96 Codice 2003)\n(Sanzioni)\n1. Chiunque ...")[0], "Sanzioni")
+
+    def test_isaretli_ve_duz_basliklar(self) -> None:
+        ay = k._rubrica_ayir
+        self.assertEqual(ay("Art. 1223.\n((Risarcimento dei danni.)) ((La promessa ...))"),
+                         ("Risarcimento dei danni", "((La promessa ...))"))
+        self.assertEqual(ay("Art. 806.\n((Compromesso).)) Le parti possono ...")[0], "Compromesso")
+        self.assertEqual(ay("Art. 536.\nLegittimari.\nLe persone a favore delle quali ...")[0], "Legittimari")
+        self.assertEqual(ay("Art. 45.\nDomicilio dei coniugi, del minore e dell'interdetto.\nCiascuno ...")[0],
+                         "Domicilio dei coniugi, del minore e dell'interdetto")
+        # a sentence is not a heading; a heading-less article keeps an empty rubrica
+        self.assertEqual(ay("Art. 4\nPresso la cancelleria di ogni tribunale e' tenuto un registro.\nIl registro ...")[0],
+                         "")
+        self.assertEqual(ay("Art. 1.\nL'Italia e' una Repubblica democratica, fondata sul lavoro.")[0], "")
+
+    def test_mulga_notlari(self) -> None:
+        m = k.abrogato_mu
+        self.assertTrue(m("Articolo abrogato dal D.L. 1/2012."))
+        self.assertTrue(m("PROVVEDIMENTO ABROGATO DAL D.LGS. 31 MARZO 2023, N. 36"))       # D.lgs. 50/2016
+        self.assertTrue(m("((ARTICOLO NON PIU' PREVISTO DAL D.LGS. 31 MARZO 2023, N. 36))"))
+        self.assertTrue(m("((IL D.LGS. 7 MARZO 2005, N. 82 HA CONFERMATO L'ABROGAZIONE DEL PRESENTE ARTICOLO))"))
+        self.assertFalse(m("1. Il contratto e' annullabile se una delle parti era legalmente incapace."))
+        self.assertFalse(m("1. Sono abrogati gli articoli 3 e 4 della legge 10 ottobre 1990, n. 287."))
+
+    def test_mulga_kanun_satirlari_aranmaz(self) -> None:
+        atto = {"urn": "urn:nir:stato:decreto.legislativo:2016-04-18;50", "title": "Codice dei contratti pubblici",
+                "vigenza": "2026-12-09", "skipped": 0,
+                "articles": [{"allegato": "", "onek": "", "num": "1", "rubrica": "",
+                              "text": "PROVVEDIMENTO ABROGATO DAL D.LGS. 31 MARZO 2023, N. 36"}]}
+        rows, _ = k.satirlar(atto, "codici")
+        self.assertEqual([r["status"] for r in rows], ["abrogato"])
+
+
+class SiralamaT102Test(unittest.TestCase):
+    """T102: negation, long questions and the IDF weights."""
+
+    def test_olumsuzluk_tek_sozcuk(self) -> None:
+        w = it_dizin._kelimeler("debito non scaduto")
+        self.assertIn("non_scaduto", w)
+        self.assertIn('"non scaduto"', it_dizin._fts(w, False, "AND"))
+
+    def test_uzun_soru_kesilmez(self) -> None:
+        uzun = ("il lavoratore subordinato assunto con contratto a tempo indeterminato chiede se il datore di lavoro "
+                "possa trasferirlo ad altra unita produttiva senza comprovate ragioni tecniche organizzative e "
+                "produttive e quali tutele abbia contro il trasferimento illegittimo")
+        w = it_dizin._kelimeler(uzun)
+        self.assertGreater(len(w), 16)                       # T101 cut at 16
+        self.assertIn("trasferimento", w)
+        self.assertLessEqual(len(w), it_dizin.SORGU_SOZCUK)
+
+    def test_agirlik_nadir_sozcuge_fazla(self) -> None:
+        rows = [{"title": "X, art. 1 · Diritto di recesso", "body": "Il consumatore ha diritto di recesso."},
+                {"title": "X, art. 2 · Diritto di accesso", "body": "Il diritto di accesso del consumatore."}]
+        ag = {"diritt": 0.5, "recess": 5.0, "consum": 2.0}
+        sira = it_dizin.rerank(it_dizin._kelimeler("diritto di recesso consumatore"), rows, ag)
+        self.assertTrue(sira[0]["title"].endswith("Diritto di recesso"))
+
+
+class KanunNotuTest(unittest.TestCase):
+    def test_dizin_disi_kanun_notu(self) -> None:
+        import server as SRV2
+        notlar = SRV2.soru_notlari("aliquota IVA ridotta sulle cessioni di beni", {"citation": "x", "ref": "x"}, "strong")
+        n = [x for x in notlar if x["kod"] == "DIZIN_DISI_KANUN"]
+        self.assertEqual(len(n), 1)
+        self.assertEqual(set(n[0]) - {"kod"}, {"tr", "az", "en"})
+        self.assertIn("number='633'", n[0]["en"])
+        for d in ("tr", "az", "en"):
+            self.assertNotRegex(n[0][d], "[–—]| - ")
+        self.assertEqual([x["kod"] for x in SRV2.soru_notlari("risarcimento danno ingiusto fatto illecito",
+                                                              {"citation": "x", "ref": "x"}, "strong")], [])
+
+
+class GucR2Test(unittest.TestCase):
+    """T102 r2 (Quality r1 F1): wrong strong first results on questions the weights never saw."""
+    g = staticmethod(it_dizin.eslesme_gucu)
+    k = staticmethod(it_dizin._kelimeler)
+
+    def test_kapsam_dusukse_weak(self) -> None:
+        # c.c. art. 330: parental authority, the question is about damage caused by minors (c.c. art. 2048)
+        r = {"title": "Codice civile, art. 330 · Decadenza dalla responsabilita' genitoriale sui figli",
+             "body": "Il giudice puo' pronunziare la decadenza dalla responsabilita' genitoriale quando il genitore "
+                     "viola o trascura i doveri ad essa inerenti con grave pregiudizio del figlio."}
+        self.assertEqual(self.g(self.k("responsabilita dei genitori per i danni causati dai figli minori"), r), "weak")
+
+    def test_iki_koklu_baslik_en_nadir_kok_ister(self) -> None:
+        r = {"title": "Codice civile, art. 585 · Successione del coniuge separato",
+             "body": "Il coniuge cui non e' stata addebitata la separazione con sentenza passata in giudicato ha gli "
+                     "stessi diritti successori del coniuge non separato."}
+        ag = {"addeb": 5.5, "separ": 3.8, "coniug": 4.4}
+        self.assertEqual(self.g(self.k("addebito della separazione al coniuge"), r, ag), "weak")
+        # every heading word is the question's: strong without the rarest stem ('Responsabilita' del debitore')
+        d = {"title": "Codice civile, art. 1218 · Responsabilita' del debitore",
+             "body": "Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, "
+                     "se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita'."}
+        ag = {"responsabil": 3.3, "debitor": 3.6, "inademp": 4.5, "obblig": 2.2}
+        self.assertEqual(self.g(self.k("responsabilita del debitore per inadempimento dell'obbligazione"), d, ag),
+                         "strong")
+
+    def test_cift_kurali_iki_cift_ister(self) -> None:
+        r = {"title": "Codice di procedura penale, art. 322-bis · Appello",
+             "body": "Contro le ordinanze in materia di sequestro preventivo il pubblico ministero, l'imputato e il "
+                     "suo difensore possono proporre appello, entro dieci giorni dalla notificazione."}
+        self.assertEqual(self.g(self.k("termine per proporre appello"), r), "weak")
+
+    def test_baslik_ile_metin_komsu_sayilmaz(self) -> None:
+        q = it_dizin._soru_koks(self.k("separazione coniuge"))
+        tk = it_dizin._tum_koks("coniuge separato") + [it_dizin.SINIR] + it_dizin._tum_koks("Il coniuge e' tenuto")
+        self.assertEqual(it_dizin._yakin_ciftler(q, tk), [])
+        self.assertEqual(it_dizin._yakin_ciftler(q, it_dizin._tum_koks("la separazione del coniuge")),
+                         [("separ", "coniug")])
+
+
+class MulgaR2Test(unittest.TestCase):
+    """T102 r2 (Quality K1): the last repealed rows still shown in force."""
+
+    def test_kalan_mulga_bicimleri(self) -> None:
+        m = k.abrogato_mu
+        self.assertTrue(m("((ARTICOLO ABROGATO DALLA L. COSTITUZIONALE 18 OTTOBRE 2001, N. 3))"))     # Cost. 115
+        self.assertTrue(m("Art. 1. ((ARTICOLO ABROGATO DAL D.P.R. 10 FEBBRAIO 2000, N. 361))"))       # disp. att. c.c.
+        self.assertTrue(m("((16)) --------------- AGGIORNAMENTO (16) Il D.Lgs. 18 aprile 2016, n. 50 ha disposto (con "
+                          "l'art. 217, comma 1, lettera u)) che il presente articolo e' abrogato con effetto ..."))
+        # text in force followed by a note about another provision is not repealed
+        self.assertFalse(m("1. Il giudice decide. ((16)) ------ AGGIORNAMENTO (16) ... che il presente articolo e' "
+                           "abrogato"))
+        self.assertFalse(m("Art. 12. Il giudice decide sulla domanda."))
+
+
+class ToplamTest(Ortam):
+    def test_toplam_bulunan_madde_sayisi(self) -> None:
+        """T102 r2 (Quality K3): ``match`` is the first result's rung, ``total`` what any rung found."""
+        rung, total, rows = self.ix.search("diritto di recesso consumatore contratto a distanza", limit=1)
+        self.assertIn(rung, ("all words", "all stems", "some stems"))
+        self.assertGreaterEqual(total, len(self.ix.search("diritto di recesso consumatore contratto a distanza",
+                                                          limit=50)[2]))
+
 
 
 if __name__ == "__main__":

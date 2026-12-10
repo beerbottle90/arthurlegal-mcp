@@ -58,6 +58,13 @@ _HTML = re.compile(rb"(?i)^\s*(<!doctype\s+html|<html|<head|<body)")
 _VERI_BASI = re.compile(rb"^(\xef\xbb\xbf)?\s*[\[{]")
 
 
+# T102 G2: a short JSON error object that says the request was blocked ({"message": "... bloccata dai sistemi di
+# protezione"}). Data (a list of results, an article answer, far longer than KISA_JSON bytes) never counts.
+_KORUMA_KESIN = re.compile(rb'(?i)^(\xef\xbb\xbf)?\s*\{.*"(?:message|messaggio|error|errore|detail)"\s*:\s*"[^"]*'
+                           rb'bloccat[ao]\s+dai\s+sistemi', re.S)
+KISA_JSON = 2048
+
+
 def koruma_sayfasi_mi(veri: bytes, html_yeter: bool = True) -> bool:
     """A protection page is a page, not data (T101 QA F1). A body that starts like JSON or a zip archive is the
     source's answer even when a statute in it says "sistemi di protezione civile" (Codice della protezione civile
@@ -65,8 +72,10 @@ def koruma_sayfasi_mi(veri: bytes, html_yeter: bool = True) -> bool:
     by status (403, 409, 429) are handled by the caller whatever the body. ``html_yeter=False`` for an error status
     (500, 503): an HTML error page alone is an outage, not a refusal, and needs the block phrase."""
     bas = (veri or b"")[:4096]
-    if not bas or bas.startswith(b"PK\x03\x04") or _VERI_BASI.match(bas):
+    if not bas or bas.startswith(b"PK\x03\x04"):
         return False
+    if _VERI_BASI.match(bas):
+        return len(veri) <= KISA_JSON and bool(_KORUMA_KESIN.match(bas))
     return bool((html_yeter and _HTML.match(bas)) or _KORUMA.search(bas))
 
 
@@ -177,8 +186,21 @@ def yerel_sinir(exc: Any) -> Optional[Any]:
     if "günlük" in neden:
         return ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", "the local daily request cap for Normattiva is reached (%s); not "
                                "a refusal by the source; no request sent" % neden, exc.url, 0)
-    return ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", "Normattiva asked to wait (Retry-After); the local limiter holds "
-                           "calls for %d s; no request sent" % bekle, exc.url, 0)
+    if "Retry-After" in neden:
+        return ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", "Normattiva asked to wait (Retry-After); the local limiter holds "
+                               "calls for %d s; no request sent" % bekle, exc.url, 0)
+    # T102 G5: the two pacing holds are ours (one call at a time, a gap between calls), not the source's
+    return ck.KaynakHatasi("UPSTREAM_RATE_LIMIT", "the local limiter paces calls to Normattiva (%s); retry in %d s; "
+                           "not a refusal by the source; no request sent" % (_NEDEN_EN.get(_neden_turu(neden), neden),
+                                                                           bekle), exc.url, 0)
+
+
+_NEDEN_EN = {"sira": "a previous call to the source is still running",
+             "aralik": "a minimum gap between calls"}
+
+
+def _neden_turu(neden: str) -> str:
+    return "sira" if "önceki istek" in neden else "aralik" if "istekler arası" in neden else ""
 
 
 def _json(yol: str, govde: Dict[str, Any]) -> Any:
