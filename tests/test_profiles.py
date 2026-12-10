@@ -551,8 +551,10 @@ class T099Kaldirma(unittest.TestCase):
                   "us_search_cfr", "us_get_cfr_section", "us_cfr_section_history",
                   "de_gesetz_ara", "de_norm_getir", "de_rii_case_search", "de_rii_get_case_text",
                   "az_search_acts", "az_get_act_fulltext", "at_search_legislation", "fi_search_acts",
-                  "es_search_legislation", "uk_search_legislation", "eu_search_eu_law", "jp_search_laws")
-    KALDIRILAN_ONEK = ("pl_", "ch_", "il_", "cz_", "at_", "fi_", "es_", "uk_", "eu_", "jp_", "az_")
+                  "es_search_legislation", "uk_search_legislation", "eu_search_eu_law", "jp_search_laws",
+                  # T105 (A151): soruyla arama yok.
+                  "nl_browse_caselaw", "nl_get_decision", "nl_list_vocabulary", "kz_get_document")
+    KALDIRILAN_ONEK = ("pl_", "ch_", "il_", "cz_", "at_", "fi_", "es_", "uk_", "eu_", "jp_", "az_", "nl_", "kz_")
 
     def test_kaldirilan_araclar_hicbir_ucta_yok(self):
         for ad, araclar in (("/mcp", server._tools), ("/directory/mcp", DIRECTORY_TOOLS), ("/openai/mcp", OPENAI_TOOLS)):
@@ -561,7 +563,7 @@ class T099Kaldirma(unittest.TestCase):
                 self.assertFalse(adlar & set(self.KALDIRILAN))
                 self.assertFalse([n for n in adlar if n.startswith(self.KALDIRILAN_ONEK)])
                 # Kalan araçlar yalnız arka ucu yüklendiyse sayılır (CI'da nl dizini yoksa nl yüklenmez).
-                for kalan in ("nl_browse_caselaw", "nl_get_decision", "nl_list_vocabulary", "fr_search_codes",
+                for kalan in ("fr_search_codes",
                               "fr_get_article", "fr_search_constit", "fr_get_constit_decision", "us_get_uscode_section"):
                     onek = kalan.split("_")[0] + "_"
                     if any(t.name.startswith(onek) for t in server._tools):
@@ -593,7 +595,7 @@ class T099Kaldirma(unittest.TestCase):
 
     def test_talimatlarda_kaldirilan_yok(self):
         for metin in (MAIN_TEXT, OPENAI_TEXT, DIRECTORY_TEXT):
-            for kelime in self.KALDIRILAN + ("`pl_`", "`ch_`", "`il_`", "`cz_`", "Czechia", "Çekya", "epdk_sicil", "isvicre_federal", "tff_uck",
+            for kelime in self.KALDIRILAN + ("`pl_`", "`ch_`", "`il_`", "`cz_`", "`nl_`", "`kz_`", "Czechia", "Çekya", "epdk_sicil", "isvicre_federal", "tff_uck",
                                              "gsb_tahkim", "kurum=\"ibk\"", "nineteen", "19 yargı"):
                 self.assertNotIn(kelime, metin)
 

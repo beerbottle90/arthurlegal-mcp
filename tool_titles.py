@@ -24,12 +24,12 @@ from typing import Any, Dict
 
 # Shown before the action, so a title says which law it answers for.
 PREFIX_LABELS = {
-    "tr": "Türkiye", "nl": "Netherlands",
+    "tr": "Türkiye",
     "ie": "Ireland", "fr": "France",
     "gleif": "LEI", "tkgm": "Land registry",
     "scholar": "Scholarship", "contracts": "Contracts", "de": "Germany", "hesap": "Türkiye fees",
     "us": "United States",
-    "it": "Italy", "echr": "ECHR", "kz": "Kazakhstan",
+    "it": "Italy", "echr": "ECHR",
 }
 
 TITLES: Dict[str, str] = {
@@ -60,12 +60,6 @@ TITLES: Dict[str, str] = {
     "tr_semantik_ara": "Türkiye: hybrid search of the local archive",
     "tr_belge_getir": "Türkiye: get a local archive document",
     "tr_hukuk_arastirma_rehberi": "Türkiye: research guide (which tool for which question)",
-    # Netherlands
-    "nl_search_caselaw": "Netherlands: search case law",
-    "nl_browse_caselaw": "Netherlands: browse case law by filters",
-    "nl_get_decision": "Netherlands: get a decision by ECLI",
-    "nl_search_legislation": "Netherlands: search legislation",
-    "nl_list_vocabulary": "Netherlands: list case-law filter values",
     # Ireland
     "ie_search_acts": "Ireland: search Acts",
     "ie_get_section": "Ireland: get a section of an Act",
@@ -143,7 +137,6 @@ TITLES: Dict[str, str] = {
     "it_get_article": "Italy: get an article (Normattiva)",
     "echr_search": "ECHR: search case law (HUDOC)",
     "echr_get_document": "ECHR: get a judgment or decision (HUDOC)",
-    "kz_get_document": "Kazakhstan: get an act by registration number (Adilet)",
     # Whole endpoint
     "status": "Status of every jurisdiction",
     "al_masasi": "Arthur desk (interactive view)",

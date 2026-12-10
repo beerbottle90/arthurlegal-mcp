@@ -338,7 +338,7 @@ class AcilisTest(unittest.TestCase):
         # start.sh sahte python ile koşar: TR eki 2 sn sürer; Fransa kurulumu ondan ve öteki eklerden sonra başlar.
         with tempfile.TemporaryDirectory() as app:
             shutil.copy(os.path.join(ROOT, "start.sh"), os.path.join(app, "start.sh"))
-            for j in ("arthur-tr-hukuk-mcp", "nl-rechtspraak-mcp"):
+            for j in ("arthur-tr-hukuk-mcp", "ie-statutebook-mcp"):
                 os.makedirs(os.path.join(app, j, "data"))
                 os.makedirs(os.path.join(app, j, "ek"))
                 open(os.path.join(app, j, "data", "index.db"), "wb").close()
@@ -372,7 +372,7 @@ class AcilisTest(unittest.TestCase):
 
             fransa = sira("basla", "fr_dila.py build")
             self.assertLess(sira("bitti", "--ad arthur-tr-hukuk-mcp"), fransa, satirlar)
-            self.assertLess(sira("bitti", "--ad nl-rechtspraak-mcp"), fransa, satirlar)
+            self.assertLess(sira("bitti", "--ad ie-statutebook-mcp"), fransa, satirlar)
             # T101 F4: İtalya kurulumu Fransa kurulumu bittikten sonra başlar; ikisi 1 GB makinede aynı anda koşmaz.
             self.assertLess(sira("bitti", "fr_dila.py build"), sira("basla", "it_dizin.py build"), satirlar)
 

@@ -28,7 +28,7 @@ Ukrayna eklenirse `ua_` olur.
 | Önek | Durum | Kaynak | Arka uç | Görev ve not |
 |---|---|---|---|---|
 | `tr_` | etkin | Türkiye: içtihat, mevzuat, kurum kararları, Resmî Gazete | `arthur-tr-hukuk-mcp` | alt aileler aşağıda |
-| `nl_` | etkin | Hollanda: Rechtspraak | `nl-rechtspraak-mcp` | T099: `nl_search_caselaw` ve `nl_search_legislation` uçta yok (`server.REMOVED_TOOLS`) |
+| `nl_` | ayrılmış | Hollanda: Rechtspraak | `nl-rechtspraak-mcp` (klasör yerinde, yüklenmiyor) | T099: iki arama aracı kalktı; T105 (A151, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: soruyla arama yok (süzgeçle göz atma, ECLI ile karar) |
 | `pl_` | ayrılmış | Polonya: Sejm ELI | `pl-sejm-mcp` (klasör yerinde, yüklenmiyor) | T099 (A137, 09.12.2026) ile uçtan kalktı: arama güvenlik duvarında, metin ham HTML; geri dönüş şartı `docs/SOURCES.md` |
 | `at_` | ayrılmış | Avusturya: RIS | `at-ris-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: ilk sonuç mülga madde) |
 | `ie_` | etkin | İrlanda: Irish Statute Book | `ie-statutebook-mcp` | |
@@ -51,7 +51,7 @@ Ukrayna eklenirse `ua_` olur.
 | `it_` | etkin | İtalya: Normattiva (madde dizini ve canlı metin) | `it-normattiva-mcp` | T088, T101 |
 | `echr_` | etkin | AİHM HUDOC özgün kararları | `echr-hudoc-mcp` | T088; Türkçe çeviriler `tr_kurum_karari_ara(kurum="aihm_ceviri")` olarak kalır, iki açıklama birbirini adıyla anar |
 | `cz_` | ayrılmış | Çekya: e-Sbírka ve mahkeme kararları | `cz-esbirka-mcp` (klasör yerinde, yüklenmiyor) | T088; T103 (10.12.2026, Ertuğ kararı) ile uçtan kalktı: e-Sbírka güncel Medeni Kanun sürümünün metnini vermiyor, mahkeme aracında metin araması yok |
-| `kz_` | etkin | Kazakistan: Adilet | `kz-adilet-mcp` | T088 |
+| `kz_` | ayrılmış | Kazakistan: Adilet | `kz-adilet-mcp` (klasör yerinde, yüklenmiyor) | T088; T105 (A151, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: arama yok, yalnız devlet kayıt numarasıyla getirme |
 | `il_` | ayrılmış | İsrail: Knesset | `il-knesset-mcp` (klasör yerinde, yüklenmiyor) | T088; T099 (A137) ile uçtan kalktı: yalnız künye, metin yok; A138 eklenmez |
 | `uyap_` | yerel | UYAP, avukatın kendi oturumu | `arthur-uyap` deposu | bu uçta yasak |
 | `arthur_mask_` | yerel | ArthurMask belgeleri | `arthur-mask` deposu | bu uçta yasak |

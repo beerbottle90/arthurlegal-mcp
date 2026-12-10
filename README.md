@@ -1,17 +1,17 @@
 # Arthur MCP
 
-**Eight jurisdictions of legal research, the European Court of Human Rights and five other sources, behind one MCP endpoint.**
+**Six jurisdictions of legal research, the European Court of Human Rights and five other sources, behind one MCP endpoint.**
 
-Türkiye · Netherlands · Ireland · France · Germany · United States · Italy ·
-Kazakhstan · European Court of Human Rights · legal scholarship · signed resource contracts ·
+Türkiye · Ireland · France · Germany · United States · Italy ·
+European Court of Human Rights · legal scholarship · signed resource contracts ·
 GLEIF entity identity · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
-106 tools on `/mcp` (105 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+102 tools on `/mcp` (101 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
-The same server also answers at `/directory/mcp` with the 80 read-only tools listed in the
+The same server also answers at `/directory/mcp` with the 76 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
 Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
@@ -19,7 +19,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 
 Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 100 tools (99 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 96 tools (95 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -103,7 +103,7 @@ The directory listing points at a narrower profile of the same server:
 
     https://arthurlegal-mcp.fly.dev/directory/mcp
 
-- **80 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
+- **76 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
   `destructiveHint: false` and `openWorldHint` (`tool_titles.py`), so Claude can run them without asking each time. Nothing on this
   endpoint writes, deletes or sends anything on your behalf.
 - **No land-registry or fee calculator tools.** The `tkgm_` and `hesap_` tools stay on `/mcp` only; the desk shows
@@ -168,8 +168,8 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 
 ## Tool naming
 
-Every research tool carries its jurisdiction or source as a prefix -- `tr_` `nl_` `ie_`
-`fr_` `it_` `kz_` `echr_` `gleif_` `tkgm_` `hesap_` `de_`
+Every research tool carries its jurisdiction or source as a prefix -- `tr_` `ie_`
+`fr_` `it_` `echr_` `gleif_` `tkgm_` `hesap_` `de_`
 `us_` `scholar_` `contracts_`. The prefixes
 are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
 a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
@@ -307,9 +307,9 @@ failures in a row).
   were not checked. The Code search needs an api.data.gov key (`GOVINFO_API_KEY`); without it a
   section is fetched by citation. Bills and case law are not served.
 
-## Italy, Kazakhstan and the ECtHR: live official sources
+## Italy and the ECtHR: live official sources
 
-Three backends ask an official source when a question comes; there is no index, nothing is crawled and no dump is
+Two backends ask an official source when a question comes; there is no index, nothing is crawled and no dump is
 downloaded. Each was probed on 2026-12-07 (robots.txt, terms or licence, the endpoint) before any code, and each
 has a confirmed licence or condition, so every tool is on by default.
 
@@ -324,15 +324,12 @@ has a confirmed licence or condition, so every tool is on by default.
 - **European Court of Human Rights (`echr_`)**: `echr_search` and `echr_get_document`, HUDOC with its own relevance
   order (the binding text; free for information, "© ECHR-CEDH"). The Turkish translations of the Ministry of Justice
   stay in `tr_kurum_karari_ara(kurum="aihm_ceviri")`; the two name each other.
-- **Kazakhstan (`kz_`)**: `kz_get_document`, one act by its state registration number (for example `K940001000_`,
-  the Civil Code) from Adilet, the Russian text with links to the Kazakh and English pages. No search: the site's
-  robots.txt keeps its search results closed.
 
-Every result carries its citation built from the source's own fields and a permanent official link. All three share
+Every result carries its citation built from the source's own fields and a permanent official link. Both share
 one client (`canli_kaynak.py`) whose every request passes the per host limit of `arthur-tr-hukuk-mcp/sinir.py`
 (at least 2 s apart, one at a time, a daily cap, `Retry-After`, a stop after 3 errors in a row); when a source cannot
 be read the answer carries the UYARI line in Turkish, Azerbaijani and English. Endpoints, terms, pinned undocumented
-calls and known limits: `arthur-tr-hukuk-mcp/docs/SOURCES.md`. Seven questions with a known answer
+calls and known limits: `arthur-tr-hukuk-mcp/docs/SOURCES.md`. Questions with a known answer
 (`kalite/yabanci_arama_kalemleri.json`) are measured every day (`.github/workflows/yabanci-dogruluk.yml`), outside
 the deploy gate.
 
@@ -347,8 +344,7 @@ remaining tools share was touched:
 - **Switzerland (`ch_`, two tools)** and **Israel (`il_`, two tools)**: the official sources gave the reference,
   not the text.
 - **Netherlands**: `nl_search_legislation` (links only, no tool read the text) and `nl_search_caselaw` (a local
-  index of summaries for three weeks of October 2026). `nl_browse_caselaw`, `nl_get_decision` and
-  `nl_list_vocabulary` stay.
+  index of summaries for three weeks of October 2026); the other three Dutch tools left with T105.
 - **France**: `fr_search_case_law` and `fr_get_case_decision` stay in the code and are listed again once the PISTE
   credentials exist.
 - **Turkish institution keys (13)**: `epdk_sicil` (upstream format error and quota), `ibk` (empty index; the
@@ -374,6 +370,9 @@ text must come back. Where the text came back but the search did not find the qu
 - **Japan (`jp_`)**: the Labour Contracts Act was not among the hits for "dismissal".
 - **Germany**: `de_gesetz_ara`, `de_norm_getir` (law names only) and the two RII tools (no keyword search).
 - **United States**: the three CFR tools (first hit a section that ended in 2018).
+- **Netherlands (`nl_`, decision A151)**: no search with the question; decisions only by date, court and area
+  filters or by ECLI.
+- **Kazakhstan (`kz_`, decision A151)**: no search; an act only by its state registration number.
 
 The United States (`us_`, T100) and Italy (`it_`, T101) were on the T099 list and were rebuilt to bring full text
 instead. A removed source comes back when it searches the official source, brings the full text, passes a measured
@@ -381,7 +380,7 @@ item in the live accuracy test and keeps the institution hook limits (`docs/SOUR
 
 ## Indexes
 
-Three indexes are seeded at boot (Türkiye, the Netherlands and Ireland; T105 took Spain and Finland out of the
+Two indexes are seeded at boot (Türkiye and Ireland; T105 took Spain, Finland and the Netherlands out of the
 gateway); the rest are queried upstream and reranked in memory. The indexes are built on a
 workstation and baked into the image at `baked/<jurisdiction>.db`:
 
@@ -532,10 +531,10 @@ times faster; without it the ranking is the same.
   the `cz` index leaves `status`.
 - T105 (A150, 10.12.2026): sources whose text came back but whose search did not find the question's act left the
   endpoint: Azerbaijan, Austria, Spain, Finland, United Kingdom, European Union and Japan, the German law-name search
-  and norm fetch (`de-gii-mcp`) and the two RII tools, and the three United States CFR tools. Eight jurisdictions.
-  Tool counts 145 to 106 on `/mcp`, 119 to 80 on `/directory/mcp`, 139 to 100 on `/openai/mcp` (counted from the live
-  lists of 10 December, 161, 135 and 155 before T099; the T099 and T103 lines above are one short); the Spanish and
-  Finnish indexes are no longer seeded or crawled at boot, and the deploy check accepts that their indexes leave
+  and norm fetch (`de-gii-mcp`) and the two RII tools, and the three United States CFR tools; then (A151) the Netherlands and Kazakhstan, which have no search with the
+  question. Six jurisdictions. Tool counts 145 to 102 on `/mcp`, 119 to 76 on `/directory/mcp`, 139 to 96 on `/openai/mcp` (counted from the live
+  lists of 10 December, 161, 135 and 155 before T099; the T099 and T103 lines above are one short); the Spanish,
+  Finnish and Dutch indexes are no longer seeded or crawled at boot, and the deploy check accepts that their indexes leave
   `status`.
 
 ## Changes since 1.14.0 (1.15.0)

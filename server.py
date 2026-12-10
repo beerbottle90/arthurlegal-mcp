@@ -94,7 +94,8 @@ STDLIB_BACKENDS = [
     # byte for byte (tests/test_retrieval.py), so edit it there first and copy it over.
     ("tr", os.path.join(AL, "arthur-tr-hukuk-mcp"), "srv_tr",
      "🇹🇷 Türkiye: içtihat + mevzuat + kurum ve kurul kararları + Resmî Gazete"),
-    ("nl", os.path.join(ROOT, "nl-rechtspraak-mcp"), "srv_nl", "🇳🇱 Hollanda — içtihat + mevzuat"),
+    # T105 (A151, 10.12.2026): nl-rechtspraak-mcp is out of this table: no search with the question (browse by
+    # filters, text by ECLI). Folder stays; see REMOVED_BACKENDS.
     ("ie", os.path.join(ROOT, "ie-statutebook-mcp"), "srv_ie", "🇮🇪 İrlanda — Act'ler"),
     # French law (fr-piste-mcp): codes and Conseil constitutionnel from the DILA open data index built at
     # boot from fr-piste-mcp/ek (T092, A115), or live from Légifrance when the PISTE credentials (Fly
@@ -133,13 +134,13 @@ STDLIB_BACKENDS = [
     ("echr", os.path.join(ROOT, "echr-hudoc-mcp"), "srv_echr", "⚖️ AİHM: kararlar (canlı, HUDOC)"),
     # T103 (10.12.2026): cz-esbirka-mcp is out of this table: e-Sbírka stopped serving the text of the current Civil
     # Code version and the court tool has no text search. Folder stays, see REMOVED_BACKENDS.
-    ("kz", os.path.join(ROOT, "kz-adilet-mcp"), "srv_kz", "🇰🇿 Kazakistan: mevzuat, numarayla (canlı, Adilet)"),
+    # T105 (A151): kz-adilet-mcp is out of this table: no search, an act only by its registration number.
 ]
 
 # T099 (A137, 09.12.2026): tools that gave no text in the live probe are kept out of the gateway. The code stays in
 # its backend (tests, shared client copies); a tool comes back when it searches the official source, brings the
 # full text and passes a measured item in the live accuracy test (docs/SOURCES.md, "Kaldırılanlar 2026-12").
-REMOVED_BACKENDS = ("pl", "ch", "il", "cz", "at", "fi", "es", "uk", "eu", "jp", "az")  # whole backends, out of the tables
+REMOVED_BACKENDS = ("pl", "ch", "il", "cz", "at", "fi", "es", "uk", "eu", "jp", "az", "nl", "kz")  # whole backends, out of the tables
 # de-gii-mcp (de_gesetz_ara, de_norm_getir) is out too (T105); its prefix stays, the de-eli tools carry it.
 REMOVED_TOOLS = frozenset({
     "nl_search_legislation",   # links only, no tool reads the text
@@ -997,10 +998,9 @@ Sayıştay Temyiz Kurulu, Reklam Kurulu, YSK, Kamu Görevlileri Etik Kurulu, HSK
 Bilgi Edinme Değerlendirme Kurulu, TİTCK, KGK Kurul kararları, ÇSGB toplu sözleşme görüşleri,
 TBMM teklif ve komisyon raporları, Resmî Gazete (içtihadı birleştirme kararları dahil: `tr_resmi_gazete_tara(tur="ibk")`),
 semantik arşiv; KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği YOK, resmî uçları buradan cevap vermiyor) ·
-`nl_` Hollanda (içtihat: tarih, mahkeme ve alanla göz atma, ECLI ile metin; anahtar sözcükle içtihat araması ve mevzuat yok) ·
 `ie_` İrlanda · `fr_` Fransa · `de_` Almanya (içtihat; mevzuat NeuRIS deneme aşamasında, temel kanunlar yok) ·
 `us_` ABD (Federal Register ve United States Code: kaynağın kendi terimleriyle arama, en ilgili iki üç sonucun tam metni, metin tarihiyle; içtihat denetlenmez) ·
-`it_` İtalya · `kz_` Kazakistan (yalnız numarayla) ·
+`it_` İtalya ·
 `echr_` AİHM kararları (HUDOC; Türkçe çevirileri `tr_kurum_karari_ara(kurum="aihm_ceviri")`) ·
 `gleif_` tüzel kişi kimliği (LEI) · `scholar_` doktrin · `contracts_` sözleşme emsali ·
 `tkgm_` tapu-kadastro: parseli TKGM Parsel Sorgu'dan canlı getirir (il/ilçe/mahalle + ada/parsel,
@@ -1045,7 +1045,7 @@ if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
 DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across sixteen jurisdictions and the European Court of Human Rights, plus legal-entity identity (LEI), open-access legal scholarship and published resource contracts, behind one endpoint.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `nl_` Netherlands (case law: browse by date, court and area, text by ECLI; no keyword case law search, no legislation) · `ie_` Ireland · `fr_` France · `de_` Germany (case law; legislation from NeuRIS, still in its test phase, without the core codes) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts (ResourceContracts.org) · `it_` Italy · `kz_` Kazakhstan (by registration number) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `ie_` Ireland · `fr_` France · `de_` Germany (case law; legislation from NeuRIS, still in its test phase, without the core codes) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts (ResourceContracts.org) · `it_` Italy · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 CITATIONS. Results carry a `citation` field built from the official record, and a `source_url` where the source provides one; both are meant to be quoted as returned. For a Turkish statutory article, `tr_mevzuat_madde_getir` returns the article text, its heading and a ready citation in one call.
@@ -1128,7 +1128,7 @@ OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, 
 DESK. <ILK_ARAC> Then research and deliver the full answer with al_masaya_yaz; then write a two or three sentence summary in the chat and say the full answer is on the desk (if al_masaya_yaz fails, write the full answer in the chat). The desk checks the article citations of the answer against the official text itself. If the user asks for a file (Word, Excel, CSV), put its content in the dosyalar field of al_masaya_yaz: the desk offers it for download; do not also build it with code execution.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `nl_` Netherlands (case law: browse by date, court and area, text by ECLI; no keyword case law search, no legislation) · `ie_` Ireland · `fr_` France · `de_` Germany (case law; legislation from NeuRIS, still in its test phase, without the core codes) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `kz_` Kazakhstan (by registration number) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `ie_` Ireland · `fr_` France · `de_` Germany (case law; legislation from NeuRIS, still in its test phase, without the core codes) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 UNAVAILABLE SOURCES. An error (`error`, `error_code`) or a result marked `unavailable` / `upstream_blocked` means the answer is missing, not that no such law or decision exists. `status` shows which jurisdictions are loaded.

@@ -86,9 +86,9 @@ service.
 The official sources are: for Türkiye, the Ministry of Justice's court-decision and legislation
 services, the Constitutional Court, the Court of Jurisdictional Disputes, the Official Gazette and
 eight regulators (Competition Authority, EPDK, SPK, BDDK, KVKK, BTK, GİB, Insurance Arbitration
-Commission); Rechtspraak and KOOP (Netherlands); the Irish Statute Book; NeuRIS, Open Legal Data
+Commission); the Irish Statute Book; NeuRIS, Open Legal Data
 and the Bundestag DIP (Germany); DILA open data and Légifrance (France); the Federal Register and
-govinfo (United States); Normattiva (Italy); Adilet (Kazakhstan); HUDOC (European Court of Human
+govinfo (United States); Normattiva (Italy); HUDOC (European Court of Human
 Rights); GLEIF (legal
 entity identifiers); open-access scholarship indexes, with Crossref and Unpaywall for DOIs (the
 `scholar_list_sources` tool lists every index); and ResourceContracts.org.

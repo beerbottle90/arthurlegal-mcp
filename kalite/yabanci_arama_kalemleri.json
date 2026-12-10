@@ -1,5 +1,5 @@
 {
-  "aciklama": "Yabancı resmî kaynakların (T088: it_, echr_, kz_; T100: us_; T101: it_ madde metni) doğruluk kalemleri. Biçim arthur-tr-hukuk-mcp/arama_kalemleri.json ile aynıdır ve aynı betikle ölçülür, ama ağ geçidinde (araç adları önekli, --onek boş): python arthur-tr-hukuk-mcp/arama_dogrulugu.py --url http://127.0.0.1:8000/mcp --kalemler kalite/yabanci_arama_kalemleri.json. Günlük koşu .github/workflows/yabanci-dogruluk.yml; dağıtım kapısına girmez. Tek kayıt getiren araçlarda liste olarak yanıtın 'notes' alanı (kaynak satırı, kod ATIF) kullanılır, ölçülen şey 'yanit_icerir'deki künye ve metindir. Bugüne bağlı sürüm seçen kalemler sabit bir tarih verir (in_force_on), yeni sürüm yayımlanınca kalem düşmesin. Beklenen kayıt canlı ölçülmüş kayıttır; 'olcum' alanında tarih ve sıra.",
+  "aciklama": "Yabancı resmî kaynakların (T088: it_, echr_, kz_ (T105 ile kalktı); T100: us_; T101: it_ madde metni) doğruluk kalemleri. Biçim arthur-tr-hukuk-mcp/arama_kalemleri.json ile aynıdır ve aynı betikle ölçülür, ama ağ geçidinde (araç adları önekli, --onek boş): python arthur-tr-hukuk-mcp/arama_dogrulugu.py --url http://127.0.0.1:8000/mcp --kalemler kalite/yabanci_arama_kalemleri.json. Günlük koşu .github/workflows/yabanci-dogruluk.yml; dağıtım kapısına girmez. Tek kayıt getiren araçlarda liste olarak yanıtın 'notes' alanı (kaynak satırı, kod ATIF) kullanılır, ölçülen şey 'yanit_icerir'deki künye ve metindir. Bugüne bağlı sürüm seçen kalemler sabit bir tarih verir (in_force_on), yeni sürüm yayımlanınca kalem düşmesin. Beklenen kayıt canlı ölçülmüş kayıttır; 'olcum' alanında tarih ve sıra.",
   "kalemler": [
     {
       "id": "it-legge-241-yil-tur",
@@ -32,18 +32,6 @@
       "beklenen": [{"item_id": "001-207173"}],
       "kaynak": "T088: HUDOC arayüzünün sıralama modeli gönderilmeyince sıra keyfîydi: Büyük Daire kararı (001-207173) 22 sonucun sonuncusu, Lehçe özet çevirisi ilkiydi. Modelle HUDOC'un kendi ilgi sırası (echr-hudoc-mcp/hudoc.py SIRALAMA_MODELI).",
       "olcum": "2026-12-07: modelsiz sıra 22/22, modelle sıra 1/22."
-    },
-    {
-      "id": "kz-gk-statya-2",
-      "arac": "kz_get_document",
-      "argumanlar": {"registration_number": "K940001000_", "article": "2"},
-      "liste": "notes",
-      "ilk_n": 1,
-      "en_az": 1,
-      "beklenen": [{"kod": "ATIF"}],
-      "yanit_icerir": {"citation": "Гражданский кодекс Республики Казахстан (Общая часть) (Кодекс Республики Казахстан от 27 декабря 1994 года № 268-XIII), статья 2", "text": "Статья 2. Основные начала гражданского законодательства"},
-      "kaynak": "T088: Adilet yalnız devlet kayıt numarasıyla (NGR); madde kesimi bir sonraki madde başlığında durur.",
-      "olcum": "2026-12-07: künye ve madde 2 (1242 karakter)."
     },
     {
       "id": "us-s1-fr-rekabet-yasagi-arama",

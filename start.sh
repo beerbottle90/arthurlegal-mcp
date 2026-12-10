@@ -29,7 +29,8 @@ APP="$(cd "$(dirname "$0")" && pwd)"
 INDEX_SRC="${INDEX_SOURCE:-/data/index}"
 # T099 (A137): pl-sejm-mcp is out of the gateway; its index is no longer seeded, crawled or updated.
 # T105 (A150): es-boe-mcp and fi-finlex-mcp are out too, same treatment.
-JURISDICTIONS="arthur-tr-hukuk-mcp nl-rechtspraak-mcp ie-statutebook-mcp"
+# T105 (A151): nl-rechtspraak-mcp is out too.
+JURISDICTIONS="arthur-tr-hukuk-mcp ie-statutebook-mcp"
 
 # Seed the indexes from an attached storage bucket when one is mounted.
 #
@@ -73,7 +74,6 @@ fi
 if [ ! -f "$APP/.crawled" ]; then
     (
       cd "$APP/ie-statutebook-mcp" && python crawl.py --from 2015 --to 2026 --embed           || true
-      cd "$APP/nl-rechtspraak-mcp" && python crawl.py --from 2024-01-01 --to 2026-12-31 --embed || true
       touch "$APP/.crawled"
       echo "index crawl finished" >&2
     ) &
@@ -127,7 +127,7 @@ fi
 # its own (`PRAGMA data_version`), and those documents are found by keyword
 # until then. Each index takes its updates first (ek_uygula above): all
 # updates, then the marker, then the vectors.
-DIGER="ie-statutebook-mcp nl-rechtspraak-mcp"
+DIGER="ie-statutebook-mcp"
 (for j in $DIGER; do
     [ -f "$APP/$j/data/index.db" ] || continue
     ek_uygula "$j"
