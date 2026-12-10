@@ -6,12 +6,12 @@ Türkiye · Netherlands · Ireland · France · Germany · United States · Ital
 Kazakhstan · European Court of Human Rights · legal scholarship · signed resource contracts ·
 GLEIF entity identity · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
-105 tools on `/mcp` (104 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+106 tools on `/mcp` (105 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
-The same server also answers at `/directory/mcp` with the 79 read-only tools listed in the
+The same server also answers at `/directory/mcp` with the 80 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
 Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
@@ -19,7 +19,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 
 Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 99 tools (98 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 100 tools (99 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -103,7 +103,7 @@ The directory listing points at a narrower profile of the same server:
 
     https://arthurlegal-mcp.fly.dev/directory/mcp
 
-- **79 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
+- **80 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
   `destructiveHint: false` and `openWorldHint` (`tool_titles.py`), so Claude can run them without asking each time. Nothing on this
   endpoint writes, deletes or sends anything on your behalf.
 - **No land-registry or fee calculator tools.** The `tkgm_` and `hesap_` tools stay on `/mcp` only; the desk shows
@@ -533,7 +533,8 @@ times faster; without it the ranking is the same.
 - T105 (A150, 10.12.2026): sources whose text came back but whose search did not find the question's act left the
   endpoint: Azerbaijan, Austria, Spain, Finland, United Kingdom, European Union and Japan, the German law-name search
   and norm fetch (`de-gii-mcp`) and the two RII tools, and the three United States CFR tools. Eight jurisdictions.
-  Tool counts 144 to 105 on `/mcp`, 118 to 79 on `/directory/mcp`, 138 to 99 on `/openai/mcp`; the Spanish and
+  Tool counts 145 to 106 on `/mcp`, 119 to 80 on `/directory/mcp`, 139 to 100 on `/openai/mcp` (counted from the live
+  lists of 10 December, 161, 135 and 155 before T099; the T099 and T103 lines above are one short); the Spanish and
   Finnish indexes are no longer seeded or crawled at boot, and the deploy check accepts that their indexes leave
   `status`.
 
