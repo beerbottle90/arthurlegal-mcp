@@ -14,6 +14,7 @@ kullanıcının verdiği devlet kayıt numarasıyla (NGR, ör. K940001000_) tek 
 
 from __future__ import annotations
 
+import os
 import re
 import urllib.parse
 from typing import Any, Dict, List, Optional, Tuple
@@ -23,6 +24,11 @@ import canli_kaynak as ck
 SITE = "https://adilet.zan.kz/"
 IZINLI = ("adilet.zan.kz",)
 ATIF = "НЦПС «Әділет» (adilet.zan.kz)"
+# 10.12.2026'dan beri sunucu TLS zincirinde ara sertifikayı göndermiyor; Linux'ta OpenSSL zinciri kuramıyor
+# ("unable to get local issuer certificate"). Resmî ara sertifika (yaprağın AIA adresinden, DigiCert Global Root G2
+# altında) yalnız bu ana bilgisayar için zincire eklenir; doğrulama kapanmaz (canli_kaynak.ara_sertifika_ekle).
+ARA_SERTIFIKA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guven", "adilet_ara_sertifika.pem")
+ck.ara_sertifika_ekle("adilet.zan.kz", ARA_SERTIFIKA)
 _NGR = re.compile(r"^[A-Za-z0-9_]{5,20}$")
 _MADDE = re.compile(r"^[0-9]{1,4}(-[0-9]{1,3})?$")
 # Açılış ve kapanış ayrı aranır, eşleştirme tek geçişte: kapanmayan binlerce <h3> ikinci dereceden yavaşlamaz
