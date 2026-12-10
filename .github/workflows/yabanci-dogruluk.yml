@@ -278,7 +278,8 @@ jobs:
               echo "açık issue var: $baslik"; continue
             fi
             gh issue create --title "$baslik" \
-              --body "$(python arama_dogrulugu.py --json "$RUNNER_TEMP/italya.json" --issue-govdesi "$id" --kosu "$KOSU")"
+              --body "$(python arama_dogrulugu.py --kalemler ../it-normattiva-mcp/arama_kalemleri.json \
+                --json "$RUNNER_TEMP/italya.json" --issue-govdesi "$id" --kosu "$KOSU")"
           done
 
       - name: Sunucu günlüğü (hata olursa)

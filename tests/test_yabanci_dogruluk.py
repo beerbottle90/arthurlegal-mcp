@@ -155,7 +155,9 @@ class IsAkisiTest(unittest.TestCase):
         # Issue metni kalemi kendi kalem dosyasından okur (yoksa varsayılan Türkiye dosyasında KeyError).
         self.assertIn("--kalemler ../fr-piste-mcp/arama_kalemleri.json --json \"$RUNNER_TEMP/fransa.json\" "
                       "--issue-govdesi", akis)
-        self.assertEqual(akis.count("--issue-govdesi"), 2)
+        self.assertIn("--kalemler ../it-normattiva-mcp/arama_kalemleri.json \\\n                --json \"$RUNNER_TEMP/italya.json\" "
+                      "--issue-govdesi", akis)
+        self.assertEqual(akis.count("--issue-govdesi"), 3)
         self.assertEqual(akis.count("--kalemler ../kalite/yabanci_arama_kalemleri.json"), 2)
         for satir in akis.split("\n"):
             if "uses:" in satir:
