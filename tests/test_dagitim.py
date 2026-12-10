@@ -179,6 +179,20 @@ class LiveCheckDecisionsTest(unittest.TestCase):
         self.assertEqual(canli_denetim.belgeleri_karsilastir(once, {"tr": 19498, "pl": 28313}, True), [])
         self.assertEqual(len(canli_denetim.belgeleri_karsilastir(once, {"pl": 28313}, True)), 1)
 
+    def test_removed_backend_may_leave_status(self) -> None:
+        # T099: pl is out of the load table on purpose; its index leaving status is not an error, any other is.
+        once = {"tr": 19599, "pl": 28313, "nl": 7050}
+        self.assertEqual(canli_denetim.belgeleri_karsilastir(once, {"tr": 19599, "nl": 7050}, False), [])
+        self.assertEqual(len(canli_denetim.belgeleri_karsilastir(once, {"tr": 19599}, True)), 1)
+        self.assertEqual(len(canli_denetim.belgeleri_karsilastir(once, {"pl": 28313, "nl": 7050}, True)), 1)
+
+    def test_removed_list_matches_the_gateway(self) -> None:
+        with open(os.path.join(ROOT, "server.py"), encoding="utf-8") as fh:
+            metin = fh.read()
+        satir = next(s for s in metin.splitlines() if s.startswith("REMOVED_BACKENDS = "))
+        onekler = set(re.findall(r'"([a-z]+)"', satir))
+        self.assertEqual(onekler, set(canli_denetim.BILEREK_KALDIRILAN))
+
 
 class IndexUpdateDeployTest(unittest.TestCase):
     """fly-dagitim.yml: ekler sırsız adımda gelir, derlemeden önce; etiket veri dalının ucunu taşır."""

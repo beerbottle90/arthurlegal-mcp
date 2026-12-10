@@ -64,8 +64,10 @@ class OnekTablosu(unittest.TestCase):
         self.assertGreaterEqual(len(ONEKLER), 20)
         for p, d in ONEKLER.items():
             self.assertIn(d, DURUMLAR, p)
-        for p in ("it", "echr", "cz", "kz", "il"):          # T088, v3.7.0 entegrasyonunda birleşti
+        for p in ("it", "echr", "cz", "kz"):                # T088, v3.7.0 entegrasyonunda birleşti
             self.assertEqual(ONEKLER.get(p), "etkin", p)
+        for p in ("pl", "ch", "il"):                        # T099 (A137): uçtan kalktı, kod yerinde
+            self.assertEqual(ONEKLER.get(p), "ayrılmış", p)
         self.assertEqual(ONEKLER.get("fr"), "etkin")         # T092 DILA aynı fr_ adları (A115)
         self.assertEqual(AILELER.get("tr_resmi_gazete"), "etkin")
         self.assertEqual(AILELER.get("tr_ticaret_sicili"), "yerel")   # T089
@@ -206,16 +208,19 @@ class KurumKodlari(unittest.TestCase):
             self.assertIn(durum, {"ayrılmış", "yapımda"}, kod)
             self.assertRegex(kod, AD_BICIMI)
 
-    def test_kik_canlida(self):
-        # T093 (A123): kik yalnız bağlantı kaynağı olarak canlıya girdi; ayrılmış kodlar tablosundan çıktı.
-        self.assertNotIn("kik", _kurum_tablosu())
+    def test_kaldirilan_kodlar_canlida_yok(self):
+        # T099 (A137): 13 kod canlıdan çıktı ve tabloda ayrılmış; hiçbir profilde şemada görünmez.
+        kaldirilan = {"epdk_sicil", "kik", "ibk", "fifa", "uefa", "isvicre_federal", "tff_uck", "tff_etik",
+                      "tff_kulup_lisans", "tff_doping", "gsb_tahkim", "wada", "tdmk"}
+        tablo = _kurum_tablosu()
+        self.assertEqual({k for k, d in tablo.items() if d == "ayrılmış"} & kaldirilan, kaldirilan)
         for profil, tools in PROFILES.items():
             ara = self._kodlar(tools, "tr_kurum_karari_ara")
             if ara is None:
                 continue  # TR backend not loaded here
             with self.subTest(profil=profil):
-                self.assertIn("kik", ara)
-                self.assertIn("kik", self._kodlar(tools, "tr_kurum_karari_getir") or [])
+                self.assertFalse(kaldirilan & set(ara))
+                self.assertFalse(kaldirilan & set(self._kodlar(tools, "tr_kurum_karari_getir") or []))
 
     def test_kodlar_benzersiz_bicimli_ve_iki_aracta_ayni(self):
         for profil, tools in PROFILES.items():

@@ -28,19 +28,19 @@ Ukrayna eklenirse `ua_` olur.
 | Önek | Durum | Kaynak | Arka uç | Görev ve not |
 |---|---|---|---|---|
 | `tr_` | etkin | Türkiye: içtihat, mevzuat, kurum kararları, Resmî Gazete | `arthur-tr-hukuk-mcp` | alt aileler aşağıda |
-| `nl_` | etkin | Hollanda: Rechtspraak, wetten.overheid.nl | `nl-rechtspraak-mcp` | |
-| `pl_` | etkin | Polonya: Sejm ELI | `pl-sejm-mcp` | |
+| `nl_` | etkin | Hollanda: Rechtspraak | `nl-rechtspraak-mcp` | T099: `nl_search_caselaw` ve `nl_search_legislation` uçta yok (`server.REMOVED_TOOLS`) |
+| `pl_` | ayrılmış | Polonya: Sejm ELI | `pl-sejm-mcp` (klasör yerinde, yüklenmiyor) | T099 (A137, 09.12.2026) ile uçtan kalktı: arama güvenlik duvarında, metin ham HTML; geri dönüş şartı `docs/SOURCES.md` |
 | `at_` | etkin | Avusturya: RIS | `at-ris-mcp` | |
 | `ie_` | etkin | İrlanda: Irish Statute Book | `ie-statutebook-mcp` | |
 | `fi_` | etkin | Finlandiya: Finlex | `fi-finlex-mcp` | |
 | `es_` | etkin | İspanya: BOE | `es-boe-mcp` | |
-| `fr_` | etkin | Fransa: Légifrance ve Judilibre (PISTE) | `fr-piste-mcp` | T092 Fransa DILA dizini aynı `fr_` adlarını kullanır, yeni önek yok (A115) |
+| `fr_` | etkin | Fransa: Légifrance ve Judilibre (PISTE) | `fr-piste-mcp` | T092 Fransa DILA dizini aynı `fr_` adlarını kullanır, yeni önek yok (A115); T099: Judilibre araçları yalnız PISTE anahtarı varken listelenir (`server.CONDITIONAL_TOOLS`) |
 | `uk_` | etkin | Birleşik Krallık: legislation.gov.uk | `uk-legislation-mcp` | ISO dışı kod, yukarıda |
 | `eu_` | etkin | AB: CELLAR | `eu-cellar-mcp` | |
 | `jp_` | etkin | Japonya: e-Gov | `jp-egov-mcp` | |
 | `de_` | etkin | Almanya: NeuRIS, RII, DIP, OLDP (vekil `de-eli`) ve gesetze-im-internet.de | `de-gii-mcp` ve vekil süreç | iki arka uç aynı önekte, adlar ayrı |
 | `az_` | etkin | Azerbaycan: e-qanun | `eqanun-api` | |
-| `ch_` | etkin | İsviçre: Fedlex (Federal Şansölyelik) | `ch-fedlex-mcp` | T090; Federal Mahkeme kapalı (güvenlik duvarı) |
+| `ch_` | ayrılmış | İsviçre: Fedlex (Federal Şansölyelik) | `ch-fedlex-mcp` (klasör yerinde, yüklenmiyor) | T090; T099 (A137) ile uçtan kalktı: yalnız künye, metin yok |
 | `us_` | etkin | ABD: Federal Register, eCFR, United States Code (govinfo) | `us-federal-mcp` | T090; T100 tam metin; US Code araması `GOVINFO_API_KEY` ister, Congress.gov yok |
 | `gleif_` | etkin | Tüzel kişi kimliği (LEI) | `gleif-mcp` | ülke değil |
 | `scholar_` | etkin | Açık erişimli hukuk doktrini | `lex-scholar-api` | ülke değil |
@@ -52,7 +52,7 @@ Ukrayna eklenirse `ua_` olur.
 | `echr_` | etkin | AİHM HUDOC özgün kararları | `echr-hudoc-mcp` | T088; Türkçe çeviriler `tr_kurum_karari_ara(kurum="aihm_ceviri")` olarak kalır, iki açıklama birbirini adıyla anar |
 | `cz_` | etkin | Çekya: e-Sbírka ve mahkeme kararları | `cz-esbirka-mcp` | T088 |
 | `kz_` | etkin | Kazakistan: Adilet | `kz-adilet-mcp` | T088 |
-| `il_` | etkin | İsrail: Knesset | `il-knesset-mcp` | T088 |
+| `il_` | ayrılmış | İsrail: Knesset | `il-knesset-mcp` (klasör yerinde, yüklenmiyor) | T088; T099 (A137) ile uçtan kalktı: yalnız künye, metin yok; A138 eklenmez |
 | `uyap_` | yerel | UYAP, avukatın kendi oturumu | `arthur-uyap` deposu | bu uçta yasak |
 | `arthur_mask_` | yerel | ArthurMask belgeleri | `arthur-mask` deposu | bu uçta yasak |
 | `hafiza_` | yerel | Arthur Hafıza | `arthurlegal-yerel` | bu uçta yasak |
@@ -102,6 +102,21 @@ ya da yapımda olan kodları tutar; kod canlıya girince satırı buradan silini
 
 | Kod | Durum | Kurum | Not |
 |---|---|---|---|
+| `epdk_sicil` | ayrılmış | EPDK lisans ve şarj istasyonu sicili | T099 (A137): `UPSTREAM_FORMAT` ve kota; EPDK Kurul kararları `epdk` olarak kalır |
+| `kik` | ayrılmış | Kamu İhale Kurumu | T093 ile yalnız bağlantı girdi, T099 ile kalktı; düzenleyici kararlar Resmî Gazete taramasında |
+| `ibk` | ayrılmış | İçtihadı birleştirme kararları dizini | T099: dizin boştu; canlı yol `tr_resmi_gazete_tara(tur="ibk")` |
+| `fifa` | ayrılmış | FIFA kurulları | T099: yalnız bağlantıydı |
+| `uefa` | ayrılmış | UEFA kurulları | T099: yalnız bağlantıydı |
+| `isvicre_federal` | ayrılmış | İsviçre Federal Mahkemesi | T099: yalnız bağlantıydı |
+| `tff_uck` | ayrılmış | TFF Uyuşmazlık Çözüm Kurulu | T099: yalnız bağlantıydı |
+| `tff_etik` | ayrılmış | TFF Etik Kurulu | T099: yalnız bağlantıydı |
+| `tff_kulup_lisans` | ayrılmış | TFF Kulüp Lisans Kurulu | T099: yalnız bağlantıydı |
+| `tff_doping` | ayrılmış | TFF Dopingle Mücadele Kurulu | T099: yalnız bağlantıydı |
+| `gsb_tahkim` | ayrılmış | GSB Tahkim Kurulu | T099: yalnız bağlantıydı |
+| `wada` | ayrılmış | WADA | T099: yalnız bağlantıydı |
+| `tdmk` | ayrılmış | Türkiye Dopingle Mücadele Komisyonu | T099: yalnız bağlantıydı |
 
-Şu an ayrılmış ya da yapımda kod yok. `kik` (Kamu İhale Kurulu) 07.12.2026'da T093 ile canlıya girdi, yalnız bağlantı
-kaynağı olarak (A123); satırı bu yüzden silindi, `tests/test_arac_adlari.py` onu üç profilde canlı bekler.
+Bu 13 kod T099 (A137, 09.12.2026) ile canlıdan çıktı: hiçbiri karar metni getirmiyordu. Kodlar başka anlamda
+kullanılmaz; eski bir masa birini gönderirse `arthur-tr-hukuk-mcp/server.py` `KALDIRILAN_KURUMLAR` üç dilde "Arthur bu
+kaynağı okumuyor" cevabını verir. Bir kod, kaynağı karar metnini getirip canlı doğruluk testinde ölçülmüş bir kalemi
+geçince geri döner ve satırı buradan silinir.

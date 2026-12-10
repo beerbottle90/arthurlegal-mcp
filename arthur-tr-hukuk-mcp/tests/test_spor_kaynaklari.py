@@ -347,7 +347,7 @@ class Cas(unittest.TestCase):
         self.assertEqual(out["eslesmeler"][0]["bolum"], 1)
         self.assertEqual(cas.pdf_oku.cagrilar[0][0],
                          "/generated/assets/lists/aaa111/Final%20Award%20CAS%2010474%20(for%20publ.).pdf")
-        self.assertIn("isvicre_federal", out["ilgili"])
+        self.assertIn("https://www.bger.ch", out["ilgili"])
 
     def test_getir_yalniz_cas_pdf_adresi(self):
         cas.pdf_oku = _pdf_sonuc("metin")
@@ -403,43 +403,28 @@ class FibaBat(unittest.TestCase):
         self.assertEqual(fiba_bat.pdf_oku.cagrilar, [])
 
 
-class YalnizBaglanti(unittest.TestCase):
+class Kaldirilan(unittest.TestCase):
+    """T099 (A137): the ten link only keys are out of the list; an old desk that sends one gets SOURCE_REMOVED."""
     ANAHTARLAR = ("fifa", "uefa", "isvicre_federal", "tff_uck", "tff_etik", "tff_kulup_lisans", "tff_doping",
                   "gsb_tahkim", "wada", "tdmk")
 
-    def test_arama_ve_getir_resmi_sayfa_ve_neden_doner(self):
+    def test_arama_ve_getir_kaldirildi_der_uc_dilde(self):
         for k in self.ANAHTARLAR:
             for out in (server.t_kurum_ara({"kurum": k, "query": "örnek"}),
                         server.t_kurum_getir({"kurum": k, "id": "örnek"})):
-                self.assertEqual(out["tur"], "yalnız bağlantı", k)
+                self.assertEqual(out["error_code"], "SOURCE_REMOVED", k)
+                self.assertTrue(out["unavailable"], k)
                 self.assertNotIn("results", out, k)          # 'karar yok' gibi okunamaz
-                self.assertNotIn("unavailable", out, k)
-                self.assertTrue(out["baglantilar"][0]["url"].startswith("https://"), k)
-                self.assertTrue(out["neden"], k)
-                self.assertEqual(out["uyarilar"][0]["kod"], "S8", k)
-                for d in DILLER:
-                    self.assertIn(out["baglantilar"][0]["url"], out["uyari_diller"][d], (k, d))
                 self.assertEqual(out["kurum"], k)
+                for d in DILLER:
+                    self.assertTrue(out["error_diller"][d], (k, d))
 
-    def test_istek_gondermez(self):
+    def test_listede_yok_ve_istek_gondermez(self):
+        liste = {k["key"] for k in server.t_kurum_listesi({})["kurumlar"]}
         for k in self.ANAHTARLAR:
-            src = sources.get(k)
-            self.assertIsNone(src.search, k)
-            self.assertIsNone(src.get, k)
-            self.assertFalse(src.crawlable, k)
+            self.assertNotIn(k, liste, k)
+            self.assertIsNone(sources.get(k), k)
         self.assertFalse(hasattr(spor_baglanti, "_http"))
-
-    def test_isvicre_bağlayici_onerisi_ve_chatgpt_notu(self):
-        out = server.t_kurum_ara({"kurum": "isvicre_federal"})
-        self.assertEqual([u["kod"] for u in out["uyarilar"]], ["S8", "S7"])
-        self.assertIn("OpenCaseLaw.ch", out["uyari"])
-        self.assertIn("ChatGPT", out["uyari_diller"]["az"])
-        self.assertIn("https://opencaselaw.ch/mcp/en/", [b["url"] for b in out["baglantilar"]])
-
-    def test_dayanak_cagrilari(self):
-        self.assertEqual(server.t_kurum_ara({"kurum": "gsb_tahkim"})["dayanak_cagrisi"]["madde_no"], ["ek 9", "ek 9/A"])
-        self.assertEqual(server.t_kurum_ara({"kurum": "tdmk"})["dayanak_cagrisi"]["madde_no"], ["52"])
-        self.assertIn("cas", server.t_kurum_ara({"kurum": "fifa"})["ilgili"])
 
 
 class KurumListesi(unittest.TestCase):
@@ -449,11 +434,8 @@ class KurumListesi(unittest.TestCase):
             self.assertEqual(liste[k]["tur"], "canlı", k)
             self.assertIn("devlet kaynağı değil", liste[k]["nitelik"], k)
             self.assertIn("query", liste[k]["get_params"], k)
-        for k in YalnizBaglanti.ANAHTARLAR:
-            self.assertEqual(liste[k]["tur"], "yalnız bağlantı", k)
-            self.assertEqual(liste[k]["search_params"], [], k)
         self.assertEqual(sources.failed(), {})
-        for k in ("tff_tahkim", "cas", "fiba_bat", "fifa"):
+        for k in ("tff_tahkim", "cas", "fiba_bat"):
             self.assertIn(k, server.INSTRUCTIONS)
             self.assertIn(k, server.GUIDE)
 

@@ -134,8 +134,7 @@ class TaramaTest(unittest.TestCase):
         self.assertEqual(p["reklam_kurulu"], {"limit": ek_tarama.REKLAM_BULTEN})
         for k, sinir in ek_tarama.DALGA2_SINIR.items():                    # T062: yalnız yeni, sınırlı
             self.assertEqual(p[k], {"limit": sinir})
-        self.assertEqual(len(p["ibk"]["days"]), ek_tarama.IBK_GUN)          # T063: İBK sınırlı haliyle geri
-        self.assertEqual(p["ibk"]["days"][0], "2026-11-13")
+        self.assertNotIn("ibk", p)                                          # T099: İBK listeden çıktı
         for k, sinir in ek_tarama.DALGA3_SINIR.items():                    # T070: yalnız yeni, sınırlı
             self.assertEqual(p[k], {"limit": sinir})
         self.assertEqual(p["bedk"], {})                                     # kitap değişmedikçe indirilmez
@@ -170,8 +169,7 @@ class TaramaTest(unittest.TestCase):
         self.assertEqual(ozet["hata_sayisi"], 2)
         self.assertIsNone(ozet["secim"])                                   # bütün plan
         self.assertEqual(self.kaynaklar["ysk"].secenek["limit"], ek_tarama.DALGA2_SINIR["ysk"])
-        self.assertEqual(len(self.kaynaklar["ibk"].secenek["days"]), ek_tarama.IBK_GUN)
-        self.assertEqual(k["ibk"]["hatalar"], [])
+        self.assertNotIn("ibk", k)
         self.assertEqual(k["ysk"]["hatalar"], [], "yeni kayıt yok ama sayfa okundu: alarm değil")
         self.assertEqual(self.kaynaklar["rekabet"].secenek["max_pages"], 10)
         self.assertTrue(self.kaynaklar["epdk"].secenek["fetch_text"])

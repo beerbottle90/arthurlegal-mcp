@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 import collections
-import datetime
 import importlib.util
 import json
 import os
@@ -68,8 +67,6 @@ DALGA2_SINIR = {"ysk": 80, "etik_kurulu": 40, "hsk": 60, "aihm_ceviri": 100}
 # sonra yalnız yeni. ÇSGB tek liste sayfası, görüş başına bir PDF: ilk koşu 18 görüş ~45 sn. Üçü de 900 sn kaynak
 # bütçesinin çok altında; KGK canlıdır, taranmaz.
 DALGA3_SINIR = {"titck": 30, "csgb_tsg": 30}
-# İBK dizini: koşu başına geriye bakılan Resmî Gazete günü (gün başına bir fihrist isteği, en az 2 sn ara).
-IBK_GUN = 14
 # T063 (A51, A65): taramadaki her kaynak art arda bu kadar hatada (5xx, 429, bağlantı yok) durur.
 ARDISIK_HATA = 3
 # Kaynak başına süre bütçesi: 06.12.2026 kuru taramasında (run 47587583771) en uzun kaynak EPDK 608 sn, YSK 388,
@@ -109,19 +106,12 @@ def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> Lis
         ("aihm_ceviri", {"limit": DALGA2_SINIR["aihm_ceviri"]}),
         ("rekabet", {"pages": 10}),
         ("epdk", {"fetch_text": True}),
-        # İBK: son IBK_GUN günün fihristi; istekler sinir.py'den (resmigazete.gov.tr için en az 2 sn), art arda
-        # 3 hatada ibk.crawl kendisi de durur.
-        ("ibk", {"days": _ibk_gunleri(bugun)}),
+        # T099 (A137): İBK dizini planda yok; İBK kararları Resmî Gazete'den canlı (resmi_gazete_tara(tur="ibk")).
         # T070 dalga 3: planın sonunda, öndeki kaynakların süresini değiştirmeden (yukarıdaki süre satırları).
         ("bedk", {}),
         ("titck", {"limit": DALGA3_SINIR["titck"]}),
         ("csgb_tsg", {"limit": DALGA3_SINIR["csgb_tsg"]}),
     ]
-
-
-def _ibk_gunleri(bugun: time.struct_time) -> List[str]:
-    gun = datetime.date(bugun.tm_year, bugun.tm_mon, bugun.tm_mday)
-    return [(gun - datetime.timedelta(days=i)).isoformat() for i in range(IBK_GUN)]
 
 
 # --------------------------------------------------------------------------- #

@@ -108,23 +108,18 @@ MODULES = [
     "etik_kurulu",
     "hsk",
     "aihm_ceviri",
-    # T070, third wave: BEDK examples, EPDK licence registry, TİTCK lists and circulars, KGK Board decisions,
-    # ÇSGB collective agreement opinions.
+    # T070, third wave: BEDK examples, TİTCK lists and circulars, KGK Board decisions, ÇSGB collective agreement
+    # opinions. T099 (A137): epdk_sicil, kik, ibk and spor_baglanti are out of this list (no decision read in the
+    # 09.12.2026 live probe); their modules stay. server.KALDIRILAN_KURUMLAR answers an old desk that still sends them.
     "bedk",
-    "epdk_sicil",
     "titck",
     "kgk",
     "csgb_tsg",
-    # T093: Kamu İhale Kurumu, link only (EKAP queries sit behind a human verification check; RG for regulatory
-    # Board decisions).
-    "kik",
     "tbmm",
-    "ibk",
-    # Sports law (T071): TFF boards live, CAS and FIBA BAT live per requested decision, the rest link only.
+    # Sports law (T071): TFF boards live, CAS and FIBA BAT live per requested decision.
     "tff",
     "cas",
     "fiba_bat",
-    "spor_baglanti",
 ]
 
 _loaded: Dict[str, Source] = {}

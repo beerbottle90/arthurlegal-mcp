@@ -1,7 +1,8 @@
-"""T090: Switzerland (ch_) and the United States (us_) behind every profile, with the same answer on /mcp and
-/openai/mcp. No network: the backends' clients are given a fake opener that answers from their recorded fixtures.
+"""T090, T100: the United States (us_) behind every profile, with the same answer on /mcp and /openai/mcp. No
+network: the backend's client is given a fake opener that answers from its recorded fixtures. Switzerland (ch_)
+left the gateway with T099 (A137); its own tests stay in ch-fedlex-mcp/tests.
 
-    python -m unittest tests.test_ch_us
+    python -m unittest tests.test_us
 """
 from __future__ import annotations
 
@@ -28,7 +29,6 @@ DIRECTORY = {t.name: t for t in server.build_directory()[0]}
 OPENAI_TOOLS, OPENAI_TEXT, _ = server.build_openai()
 OPENAI = {t.name: t for t in OPENAI_TOOLS}
 
-CH = ["ch_search_laws", "ch_get_law"]
 US = ["us_search_federal_register", "us_get_federal_register_document", "us_search_cfr", "us_get_cfr_section",
       "us_cfr_section_history", "us_search_uscode", "us_get_uscode_section"]
 
@@ -95,12 +95,12 @@ def _plain(out):
 class Profiles(unittest.TestCase):
     def test_loaded(self):
         loaded = {e["prefix"]: e for e in server._loaded}
-        self.assertEqual(loaded["ch"]["tools"], 2, server._failed)
         self.assertEqual(loaded["us"]["tools"], 7, server._failed)
-        self.assertFalse([f for f in server._failed if f["prefix"] in ("ch", "us")])
+        self.assertFalse([f for f in server._failed if f["prefix"] == "us"])
+        self.assertNotIn("ch", loaded)   # T099
 
     def test_every_profile_has_the_same_tools_and_texts(self):
-        for name in CH + US:
+        for name in US:
             for profile in (DIRECTORY, OPENAI):
                 self.assertIn(name, profile)
                 self.assertEqual(profile[name].description, MCP[name].description, name)
@@ -111,26 +111,24 @@ class Profiles(unittest.TestCase):
     def test_instructions_list_the_prefixes(self):
         main = server.INSTRUCTIONS_HEADER + "\n\n" + "\n\n".join(server._instructions)
         for text in (main, server.build_directory()[1], OPENAI_TEXT):
-            self.assertIn("`ch_`", text)
+            self.assertNotIn("`ch_`", text)   # T099
             self.assertIn("`us_`", text)
 
     def test_every_source_has_a_measured_accuracy_item(self):
         # T090: the live accuracy test (arthur-tr-hukuk-mcp/arama_kalemleri.json) holds at least one measured item
         # per source, and each names a tool the gateway really serves under its backend's prefix.
         with open(os.path.join(ROOT, "arthur-tr-hukuk-mcp", "arama_kalemleri.json"), encoding="utf-8") as fh:
-            items = [k for k in json.load(fh)["kalemler"] if k.get("arka_uc") in ("ch", "us")]
+            items = [k for k in json.load(fh)["kalemler"] if k.get("arka_uc") == "us"]
         for k in items:
             self.assertIn("%s_%s" % (k["arka_uc"], k["arac"]), MCP, k["id"])
             self.assertIn("%s_%s" % (k["arka_uc"], k["arac"]), OPENAI, k["id"])
             self.assertTrue(k.get("olcum") and k.get("kaynak"), k["id"])
         tools = {"%s_%s" % (k["arka_uc"], k["arac"]) for k in items}
-        for source_tool in ("ch_search_laws", "us_search_federal_register", "us_search_cfr"):
+        for source_tool in ("us_search_federal_register", "us_search_cfr"):
             self.assertIn(source_tool, tools)
 
     def test_same_answer_on_mcp_and_openai(self):
         cases = [
-            ("srv_ch", "ch-fedlex-mcp", "search_datenschutz.json", "ch_search_laws", {"query": "Datenschutz"}, 1),
-            ("srv_ch", "ch-fedlex-mcp", "get_220.json", "ch_get_law", {"sr_number": "220"}, 1),
             # T100: the three real questions (S1 to S3) and the full texts, from today's recorded answers.
             ("srv_us", None, None, "us_search_federal_register", {"query": "non-compete clause rule", "limit": 5}, 1),
             ("srv_us", None, None, "us_get_federal_register_document", {"document_number": "2025-24127"}, 2),
@@ -143,7 +141,7 @@ class Profiles(unittest.TestCase):
             ("srv_us", None, None, "us_get_uscode_section", {"title": 42, "section": "1983"}, 2),
         ]
         for mod_name, folder, fixture, tool, args, requests in cases:
-            client_mod = sys.modules["fedlex" if mod_name == "srv_ch" else "usfed"]
+            client_mod = sys.modules["usfed"]
             answers = []
             for profile in (MCP, OPENAI):
                 client_mod.sinir_sifirla()

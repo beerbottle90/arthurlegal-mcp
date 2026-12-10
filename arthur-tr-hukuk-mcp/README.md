@@ -3,7 +3,7 @@
 > Eski adı **ArthurLegalTR** (23.09.2026'da değişti: ArthurLegal paket deposuyla karışıyordu).
 > İşlev ve araç adları (`tr_`) aynı.
 
-**Türk hukuku tek MCP ucunda: içtihat, mevzuat, 29 kurumun kararları, Resmî Gazete ve semantik arama.**
+**Türk hukuku tek MCP ucunda: içtihat, mevzuat, 27 kurumun kararları, Resmî Gazete ve semantik arama.**
 
 Yargıtay · Danıştay · BAM · yerel mahkeme · KYB · Anayasa Mahkemesi · Uyuşmazlık Mahkemesi ·
 mevzuat (12 tür, madde ağacı, gerekçe) · Resmî Gazete · **Rekabet Kurumu · EPDK · SPK · BDDK ·
@@ -53,7 +53,7 @@ HTTP (claude.ai connector, Copilot Studio): `python server.py --transport http -
 | Şirket | `sirket_ara` | GLEIF (LEI, MERSİS no), ATO üye sorgusu; TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları |
 | Mevzuat | `mevzuat_ara` `mevzuat_getir` `mevzuat_icindekiler` `mevzuat_madde_getir` `mevzuat_gerekce` `mevzuat_icinde_ara` `mevzuat_guncellik` | Bedesten mevzuat (güncellikte RG ve AYM de) |
 | Resmî Gazete | `resmi_gazete_fihrist` `resmi_gazete_getir` `resmi_gazete_ek_sayfa` `resmi_gazete_tara` | resmigazete.gov.tr |
-| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 29 kurum, tek arayüz (Reklam Kurulu, İBK dizini ve BEDK seçkisi yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı, 10 spor kurumu yalnız bağlantı; KİK yalnız bağlantı (EKAP sorguları insan doğrulaması arkasında) |
+| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 27 kurum, tek arayüz, hepsi karar getirir (Reklam Kurulu ve BEDK seçkisi yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı; içtihadı birleştirme kararları `resmi_gazete_tara(tur="ibk")` ile Resmî Gazete'den. EPDK lisans sicili, KİK ve yalnız bağlantı veren 10 spor kurumu T099 ile kalktı (`docs/SOURCES.md`, "Kaldırılanlar 2026-12") |
 | Yerel indeks | `semantik_ara` `belge_getir` | `data/index.db` |
 | Yardımcı | `hukuk_arastirma_rehberi` `status` | — |
 
@@ -129,8 +129,8 @@ Her dış kaynak ana bilgisayar başına tek bir sınırdan geçer (`sinir.py`):
 3,5 sn), aynı anda tek istek, günlük üst sınır, 429 ve 503'te Retry-After, art arda 3 hatada 5 dk durma. Sınır
 dolunca araç `UPSTREAM_RATE_LIMIT` ve UYARI satırı döner. Tablo ve gerekçeler: [docs/SOURCES.md](docs/SOURCES.md).
 Zamanlanmış taramada (`ek_tarama.py`) her kaynak art arda 3 hatada durur ve UYARI satırını yazar; kaynak başına
-900 sn, bütün plan için 100 dk bütçe vardır ve her kaynağın süresi ile istek sayısı yazılır. İBK dizini (son 14
-Resmî Gazete günü) bu kurallarla taramaya geri döndü.
+900 sn, bütün plan için 100 dk bütçe vardır ve her kaynağın süresi ile istek sayısı yazılır. İBK dizini T099 ile
+taramadan çıktı; İBK kararları `resmi_gazete_tara(tur="ibk")` ile Resmî Gazete'den canlı okunur.
 
 ### Mevzuatta konu taraması — `mevzuat_ara(konu=…)`
 
@@ -218,8 +218,8 @@ eşleşmesini kavramsal eşleşme gibi sunmaz.
 | Bedesten içtihat + mevzuat (madde ağacı, gerekçe), AYM, Uyuşmazlık, RG, Rekabet, EPDK, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim | ✅ canlı uçta arama + getirme doğrulandı (2026-09-06) |
 | TİHEK, TBB Disiplin Kurulu, RTÜK, Sayıştay Temyiz Kurulu (canlı), Reklam Kurulu (yerel indeks) | ✅ 05.12.2026'da eklendi; Türkiye'den ve yurt dışından birer yoklama, ayrıntı `docs/SOURCES.md` |
 | TÜRKPATENT, İSTAÇ | ❌ **kaldırıldı**: resmi uçları güvenilir cevap vermiyor (reCAPTCHA, istac.org.tr DNS). Çalışıyormuş gibi gösterilmez; ayrıntı `docs/SOURCES.md` |
-| KİK (Kamu İhale Kurumu) | 🔗 07.12.2026'dan beri yalnız bağlantı (`kik`): Kurul kararları, karar tutanakları, itirazen şikâyet ve yasak sorgulama, EKAP ihale araması insan doğrulaması (Cloudflare Turnstile) ve girişe yönlendiren kota arkasında; cevap resmî sayfalar ve neden, karar okunmaz, "karar yok" demek değildir. Düzenleyici kurul kararları `resmi_gazete_tara(query="Kamu İhale Kurulu")` ile; ayrıntı `docs/SOURCES.md` |
-| YSK, Kamu Görevlileri Etik Kurulu, HSK, AİHM Türkçe çevirileri (canlı + yerel indeks), TBMM (canlı), İBK (Resmî Gazete'den yerel dizin) | ✅ 06.12.2026'da eklendi; Türkiye'den ve yurt dışından yoklama, TBMM sonuçlarında yürürlük yalnız Resmî Gazete'den; ayrıntı `docs/SOURCES.md` |
+| KİK (Kamu İhale Kurumu), EPDK lisans sicili, İBK dizini, 10 yalnız bağlantı spor kurumu | ❌ 09.12.2026'da T099 ile kalktı: karar metni getirmiyorlardı. Eski masadan gelen anahtar üç dilde "Arthur bu kaynağı okumuyor" cevabı alır; KİK düzenleyici kararları `resmi_gazete_tara(query="Kamu İhale Kurulu")`, İBK kararları `resmi_gazete_tara(tur="ibk")` ile; ayrıntı `docs/SOURCES.md` |
+| YSK, Kamu Görevlileri Etik Kurulu, HSK, AİHM Türkçe çevirileri (canlı + yerel indeks), TBMM (canlı) | ✅ 06.12.2026'da eklendi; Türkiye'den ve yurt dışından yoklama, TBMM sonuçlarında yürürlük yalnız Resmî Gazete'den; ayrıntı `docs/SOURCES.md` |
 | Kamu Denetçiliği Kurumu | ❌ eklenmedi: 05.12.2026'da yurt dışından zaman aşımı |
 
 Ayrıntı ve endpoint'ler: [docs/SOURCES.md](docs/SOURCES.md).

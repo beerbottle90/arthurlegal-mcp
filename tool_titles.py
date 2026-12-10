@@ -24,12 +24,12 @@ from typing import Any, Dict
 
 # Shown before the action, so a title says which law it answers for.
 PREFIX_LABELS = {
-    "tr": "Türkiye", "nl": "Netherlands", "pl": "Poland", "at": "Austria",
+    "tr": "Türkiye", "nl": "Netherlands", "at": "Austria",
     "ie": "Ireland", "fi": "Finland", "es": "Spain", "fr": "France", "uk": "UK", "eu": "EU",
     "jp": "Japan", "gleif": "LEI", "tkgm": "Land registry", "az": "Azerbaijan",
     "scholar": "Scholarship", "contracts": "Contracts", "de": "Germany", "hesap": "Türkiye fees",
-    "ch": "Switzerland", "us": "United States",
-    "it": "Italy", "echr": "ECHR", "cz": "Czechia", "kz": "Kazakhstan", "il": "Israel",
+    "us": "United States",
+    "it": "Italy", "echr": "ECHR", "cz": "Czechia", "kz": "Kazakhstan",
 }
 
 TITLES: Dict[str, str] = {
@@ -66,12 +66,6 @@ TITLES: Dict[str, str] = {
     "nl_get_decision": "Netherlands: get a decision by ECLI",
     "nl_search_legislation": "Netherlands: search legislation",
     "nl_list_vocabulary": "Netherlands: list case-law filter values",
-    # Poland
-    "pl_search_by_title": "Poland: search acts by title",
-    "pl_search_indexed": "Poland: subject search of acts",
-    "pl_get_act": "Poland: get act metadata",
-    "pl_get_act_text": "Poland: get act text",
-    "pl_list_year": "Poland: list acts published in a year",
     # Austria
     "at_search_legislation": "Austria: search legislation",
     "at_search_caselaw": "Austria: search case law",
@@ -196,8 +190,6 @@ TITLES: Dict[str, str] = {
     "cz_court_decisions_by_date": "Czechia: court decisions published on a day",
     "cz_get_court_decision": "Czechia: get a court decision",
     "kz_get_document": "Kazakhstan: get an act by registration number (Adilet)",
-    "il_search_laws": "Israel: search laws by name (Knesset)",
-    "il_get_law": "Israel: get a law reference (Knesset)",
     # Whole endpoint
     "status": "Status of every jurisdiction",
     "al_masasi": "Arthur desk (interactive view)",
@@ -210,9 +202,7 @@ TITLES: Dict[str, str] = {
     "hesap_yargi_harci": "Türkiye: court fees and cost advance (tariff calculation)",
     "hesap_faiz": "Türkiye: statutory and commercial default interest (period breakdown)",
     "hesap_iscilik_alacagi": "Türkiye: severance and notice pay (gross, employment claims)",
-    # Switzerland and United States (T090)
-    "ch_search_laws": "Switzerland: search federal legislation (Fedlex)",
-    "ch_get_law": "Switzerland: federal act metadata, versions and official link (Fedlex)",
+    # United States (T090, T100). T099 (A137): Poland, Switzerland and Israel left the gateway.
     "us_search_federal_register": "United States: search the Federal Register",
     "us_get_federal_register_document": "United States: Federal Register document with full text",
     "us_search_cfr": "United States: search federal regulations (eCFR)",

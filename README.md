@@ -1,18 +1,18 @@
 # Arthur MCP
 
-**Nineteen jurisdictions of legal research, the European Court of Human Rights and five other sources, behind one MCP endpoint.**
+**Sixteen jurisdictions of legal research, the European Court of Human Rights and five other sources, behind one MCP endpoint.**
 
-Türkiye · Netherlands · Poland · Austria · Ireland · Finland · Spain · France · United
-Kingdom · European Union · Japan · Azerbaijan · Germany · Switzerland · United States · Italy · Czechia ·
-Kazakhstan · Israel · European Court of Human Rights · legal scholarship · signed resource contracts ·
+Türkiye · Netherlands · Austria · Ireland · Finland · Spain · France · United
+Kingdom · European Union · Japan · Azerbaijan · Germany · United States · Italy · Czechia ·
+Kazakhstan · European Court of Human Rights · legal scholarship · signed resource contracts ·
 GLEIF entity identity · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
-157 tools on `/mcp` (156 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+147 tools on `/mcp` (146 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
-The same server also answers at `/directory/mcp` with the 131 read-only tools listed in the
+The same server also answers at `/directory/mcp` with the 121 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
 Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
@@ -20,7 +20,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 
 Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 151 tools (150 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 141 tools (140 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -65,9 +65,9 @@ or other confidential facts into queries; mask documents locally first (for
 example with [ArthurMask](https://github.com/beerbottle90/arthur-mask)).
 
 Türkiye (`tr_`) is the largest backend: Yargıtay/Danıştay/BAM case law, AYM,
-Uyuşmazlık, all legislation types, Resmî Gazete, and decisions of 29 regulators and public bodies
+Uyuşmazlık, all legislation types, Resmî Gazete, and decisions of 27 regulators and public bodies
 (EPDK, Rekabet, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim and others) behind one
-`tr_kurum_karari_ara` interface, with official links to 11 more (`tr_kurum_listesi` lists all 40;
+`tr_kurum_karari_ara` interface (`tr_kurum_listesi` lists all 27, each returning decisions;
 `tests/test_kurum_sayisi.py` keeps these numbers equal to it), plus a locally indexed
 archive for `tr_semantik_ara`. Source: the `arthur-tr-hukuk-mcp/` folder (formerly `ArthurLegalTR/`).
 
@@ -169,8 +169,8 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 
 ## Tool naming
 
-Every research tool carries its jurisdiction or source as a prefix -- `tr_` `nl_` `pl_` `at_` `ie_` `fi_`
-`es_` `fr_` `uk_` `eu_` `jp_` `it_` `cz_` `kz_` `il_` `echr_` `gleif_` `tkgm_` `hesap_` `az_` `de_` `ch_`
+Every research tool carries its jurisdiction or source as a prefix -- `tr_` `nl_` `at_` `ie_` `fi_`
+`es_` `fr_` `uk_` `eu_` `jp_` `it_` `cz_` `kz_` `echr_` `gleif_` `tkgm_` `hesap_` `az_` `de_`
 `us_` `scholar_` `contracts_`. The prefixes
 are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
 a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
@@ -267,7 +267,9 @@ Two sources stand behind the `de_` prefix:
   (article version on a date included) and fall back to the index if the live call fails.
 - **Judilibre API (Cour de cassation)**: `fr_search_case_law` and `fr_get_case_decision` (Cour de
   cassation, cours d'appel, tribunaux judiciaires, tribunaux de commerce, conseils de prud'hommes),
-  pseudonymised by the court and relevance ranked.
+  pseudonymised by the court and relevance ranked. Since T099 (A137) the gateway lists these two tools only when
+  the PISTE credentials exist (`server.CONDITIONAL_TOOLS`); without them a question on French judicial decisions
+  gets the official Judilibre search page.
 - **Conseil d'État and administrative courts**: not served here; the instructions and `status` give the
   official links (ArianeWeb, opendata.justice-administrative.fr).
 
@@ -288,8 +290,8 @@ the lead; `--stage` keeps them until the next deploy:
 
 `PISTE_KEY_ID=...` may be added to the same command if the application shows an API key (Judilibre's
 OpenAPI declares a `KeyId` header). Until the secrets exist the four Légifrance tools answer from the DILA
-index (or, while it is not built, with `configured: false` and the UYARI line), the two Judilibre tools answer
-`configured: false` with the UYARI line, and `status` shows `fr.piste.configured` and `fr.dila_index`. The Légifrance filter names `NOM_CODE`,
+index (or, while it is not built, with `configured: false` and the UYARI line), the two Judilibre tools are not
+listed, and `status` shows `fr.piste.configured` and `fr.dila_index`. The Légifrance filter names `NOM_CODE`,
 `DATE_VERSION` and `DATE_DECISION` are confirmed on the first live call (the Swagger documents the filter
 shape, not the list of names).
 
@@ -303,19 +305,12 @@ number. The API returns no relevance order, so the pool is ranked here by the ac
 the index (MRR 0.887 against 0.417); on the 5 questions held out from tuning, 4 against 2. The index
 answers `source="index"` until it is retired in a later step.
 
-## Switzerland (`ch_`) and United States (`us_`): official metadata, no text
+## United States (`us_`): question search and full text
 
-Both answer live from official APIs that need no key or account, one request per call, through the same source
-limit as every other live source (`sinir.py`: two seconds between requests, a daily cap, `Retry-After` obeyed, the
-source stops after three failures in a row). Neither serves the text of a norm: the text sits behind paths that
-robots.txt closes, so the answer gives the citation built from the source's own fields and the permanent official
-link to read it.
+It answers live from official APIs, one request per call, through the same source limit as every other live
+source (`sinir.py`: two seconds between requests, a daily cap, `Retry-After` obeyed, the source stops after three
+failures in a row).
 
-- **`ch-fedlex-mcp`** (`ch_search_laws`, `ch_get_law`): the Swiss Federal Chancellery's Fedlex SPARQL endpoint
-  (`fedlex.data.admin.ch`). Search by words in the title, short title (DSG, OR) or SR number; get one act by SR
-  number or ELI with its titles in German, French, Italian, Romansh and English, enforcement status, entry into
-  force, the version in force today with its link, the five previous versions and the versions already published
-  for a later date. Federal Supreme Court decisions are not served: their reuse terms are not yet confirmed.
 - **`us-federal-mcp`** (`us_search_federal_register`, `us_get_federal_register_document`, `us_search_cfr`,
   `us_get_cfr_section`, `us_cfr_section_history`, `us_search_uscode`, `us_get_uscode_section`): a question is
   searched in the Federal Register API, the eCFR API and the govinfo search of the United States Code, then the
@@ -324,9 +319,9 @@ link to read it.
   from govinfo with their edition year. The Code search needs an api.data.gov key (`GOVINFO_API_KEY`); without it a
   section is fetched by citation. Bills and case law are not served.
 
-## Italy, Czechia, Kazakhstan, Israel and the ECtHR: live official sources
+## Italy, Czechia, Kazakhstan and the ECtHR: live official sources
 
-Five backends ask an official source when a question comes; there is no index, nothing is crawled and no dump is
+Four backends ask an official source when a question comes; there is no index, nothing is crawled and no dump is
 downloaded. Each was probed on 2026-12-07 (robots.txt, terms or licence, the endpoint) before any code, and each
 has a confirmed licence or condition, so every tool is on by default.
 
@@ -348,10 +343,8 @@ has a confirmed licence or condition, so every tool is on by default.
 - **Kazakhstan (`kz_`)**: `kz_get_document`, one act by its state registration number (for example `K940001000_`,
   the Civil Code) from Adilet, the Russian text with links to the Kazakh and English pages. No search: the site's
   robots.txt keeps its search results closed.
-- **Israel (`il_`)**: `il_search_laws` and `il_get_law`, the Knesset OData service: the law's name, validity and
-  amendment bindings, with the Knesset page link. Not the text of the law.
 
-Every result carries its citation built from the source's own fields and a permanent official link. All five share
+Every result carries its citation built from the source's own fields and a permanent official link. All four share
 one client (`canli_kaynak.py`) whose every request passes the per host limit of `arthur-tr-hukuk-mcp/sinir.py`
 (at least 2 s apart, one at a time, a daily cap, `Retry-After`, a stop after 3 errors in a row); when a source cannot
 be read the answer carries the UYARI line in Turkish, Azerbaijani and English. Endpoints, terms, pinned undocumented
@@ -359,9 +352,35 @@ calls and known limits: `arthur-tr-hukuk-mcp/docs/SOURCES.md`. Seven questions w
 (`kalite/yabanci_arama_kalemleri.json`) are measured every day (`.github/workflows/yabanci-dogruluk.yml`), outside
 the deploy gate.
 
+## Removed sources (T099, 2026-12)
+
+On 9 December 2026 every research tool was probed live once. Tools that gave no text, answered every call with the
+UYARI line or read no decision left the endpoint (decision A137); the code stays in the repository, so nothing the
+remaining tools share was touched:
+
+- **Poland (`pl_`, five tools)**: the Sejm API search sat behind its firewall ("Request Rejected", unparseable
+  JSON), the text came as raw HTML, and the local index covered 2015 to 2026 only.
+- **Switzerland (`ch_`, two tools)** and **Israel (`il_`, two tools)**: the official sources gave the reference,
+  not the text.
+- **Netherlands**: `nl_search_legislation` (links only, no tool read the text) and `nl_search_caselaw` (a local
+  index of summaries for three weeks of October 2026). `nl_browse_caselaw`, `nl_get_decision` and
+  `nl_list_vocabulary` stay.
+- **France**: `fr_search_case_law` and `fr_get_case_decision` stay in the code and are listed again once the PISTE
+  credentials exist.
+- **Turkish institution keys (13)**: `epdk_sicil` (upstream format error and quota), `ibk` (empty index; the
+  Gazette search `tr_resmi_gazete_tara(tur="ibk")` reads the same decisions live), `kik` and ten link only sports
+  keys (`fifa`, `uefa`, `isvicre_federal`, `tff_uck`, `tff_etik`, `tff_kulup_lisans`, `tff_doping`, `gsb_tahkim`,
+  `wada`, `tdmk`). A desk released before the change that still sends one of them gets a three language answer
+  ("Arthur does not read this source") with the official page and, for `ibk` and `kik`, the live Gazette path;
+  never data.
+
+The United States (`us_`, T100) and Italy (`it_`, T101) were on the same list and were rebuilt to bring full text
+instead. A removed source comes back when it searches the official source, brings the full text, passes a measured
+item in the live accuracy test and keeps the institution hook limits (`docs/SOURCES.md`).
+
 ## Indexes
 
-Six jurisdictions keep a local SQLite index (FTS5 + vectors); the rest are
+Five jurisdictions keep a local SQLite index (FTS5 + vectors); the rest are
 queried upstream and reranked in memory. Spain's `es_search_legislation` asks the BOE
 live since T041 (see [Spain](#spain-es-live-search)); its index stays for `source="index"`
 until it is retired. The indexes are built on a
@@ -434,8 +453,8 @@ index is refreshed without a full image:
   newest decision date, requests and errors per regulator.
 
 The format fits every local index (they share `retrieval.Index`):
-`python indeks_ek.py uret --taban <live base> --yeni <refreshed copy> --ad pl-sejm-mcp --cikti <dir>`
-turns a workstation refresh of Poland, Ireland or another index into an update file, and
+`python indeks_ek.py uret --taban <live base> --yeni <refreshed copy> --ad ie-statutebook-mcp --cikti <dir>`
+turns a workstation refresh of Ireland, Finland or another index into an update file, and
 `python indeks_ek.py karsilastir <base + updates> <refreshed copy>` checks that the two are the
 same. Only the Turkish regulators are crawled on a schedule.
 
@@ -500,6 +519,16 @@ comes from a 120-query known-item measurement over the six local indexes
 (2026-10-09). `mode: "lexical"` and `mode: "semantic"` still give either channel
 alone. With numpy installed (the image has it) the semantic scan is about six
 times faster; without it the ranking is the same.
+
+## Changes since 1.15.0 (next release)
+
+- T099 (A137): sources that gave no text in the 9 December 2026 live probe left the endpoint (see
+  [Removed sources](#removed-sources-t099-2026-12)): Poland, Switzerland and Israel, two Dutch tools, the two
+  Judilibre tools while PISTE is not configured, and 13 Turkish institution keys. Sixteen jurisdictions; 27
+  institutions, all returning decisions. The deploy check accepts that the Polish index leaves `status`; any other
+  index leaving is still an error. Deploy by hand with "Araç sayısı bilerek azaldı". Tool counts 160 to 147
+  on `/mcp`, 134 to 121 on `/directory/mcp`, 154 to 141 on `/openai/mcp` (the counts above also catch up with the
+  three United States Code tools of T100).
 
 ## Changes since 1.14.0 (1.15.0)
 

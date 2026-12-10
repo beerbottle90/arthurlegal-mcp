@@ -82,18 +82,17 @@ try:
 except (OSError, ValueError):
     CODES = {}
 
-INSTRUCTIONS = """Fransız hukuku, resmî kaynaktan: kanunnameler ve Anayasa Konseyi kararları DILA'nın (Légifrance'ı yayımlayan kurum) açık veri dökümünden kurulan dizinden ya da PISTE yapılandırılmışsa Légifrance API'sinden canlı; yargı kararları Judilibre API'sinden (Cour de cassation) canlı.
+INSTRUCTIONS = """Fransız hukuku, resmî kaynaktan: kanunnameler ve Anayasa Konseyi kararları DILA'nın (Légifrance'ı yayımlayan kurum) açık veri dökümünden kurulan dizinden ya da PISTE yapılandırılmışsa Légifrance API'sinden canlı.<JUDILIBRE_GIRIS>
 
 NE ZAMAN. Kanunname maddesi: get_article(code="Code civil", num="1240"). Kanunnamelerde
 konu araması: search_codes. Anayasa Konseyi (Conseil constitutionnel): search_constit,
-get_constit_decision. Yargıtay (Cour de cassation), istinaf (cours d'appel), ilk derece
-(tribunaux judiciaires), ticaret ve iş mahkemeleri: search_case_law, get_case_decision.
+get_constit_decision.<JUDILIBRE_NE_ZAMAN>
 
 DİZİN. Cevapta "mode": "index" varsa metin DILA dökümündendir: `dump_date` (döküm tarihi) ve
 `source_line` satırını (tr, az, en) kullanıcının dilinde cevaba yazın, atıfla birlikte `url`
 (Légifrance) bağlantısını verin. Dizin yalnız bugün yürürlükte olan madde sürümlerini taşır;
 geçmiş bir tarihteki sürüm sorulursa dönen `as_of_note` satırını aynen yazın. `warning_stale`
-varsa onu da aynen yazın. Yargı kararları (search_case_law) dizinde yoktur, yalnız canlıdır.
+varsa onu da aynen yazın.
 Dizin anahtar sözcükle ve ilgiye göre sıralar: kanunname belliyse search_codes'a `code` verin
 (ör. "légitime défense" için Code pénal), yoksa aynı sözcüğü taşıyan başka kanunnamenin kısa
 maddeleri öne geçebilir.
@@ -103,8 +102,7 @@ DANIŞTAY. Conseil d'État ve idare mahkemeleri burada canlı aranmaz: kullanıc
 (https://opendata.justice-administrative.fr/) bağlantısını verin.
 
 ATIF. Her sonuçta `citation`, `url` ve `licence` alanı vardır; birebir kullanın. Légifrance
-metni resmî yayın değildir, resmî metin Journal officiel'dedir. Judilibre kararında mahkeme,
-daire, yer ve tarih ile "Cour de cassation açık verisi, son güncelleme" satırı yazılır.
+metni resmî yayın değildir, resmî metin Journal officiel'dedir.<JUDILIBRE_ATIF>
 
 HÂKİMLER. Fransız hukuku hâkim ve zabıt kâtibi kimliğinin uygulamalarını değerlendirmek,
 karşılaştırmak ya da öngörmek için kullanılmasını suç sayar (COJ L111-13, CJA L10). Hâkim adına
@@ -112,6 +110,27 @@ göre arama, gruplama ya da analiz yapmayın; araçlar bu alanları zaten dönd�
 
 ÇEKİLEMEZSE. Araç "configured": false ya da hata dönerse cevabı ezberden yazmayın; dönen
 `warning` satırını ("UYARI: veri çekilemedi, teyidiniz gerekli: ...") aynen yazın."""
+
+# T099 (A137): the Judilibre tools need the PISTE credentials. Without them the gateway does not list
+# search_case_law and get_case_decision, so the instructions name them only when the credentials exist.
+# Without them a question on French judicial decisions gets the official Judilibre page, not a tool.
+_JUDILIBRE = {
+    "<JUDILIBRE_GIRIS>": " Yargı kararları Judilibre API'sinden (Cour de cassation) canlı.",
+    "<JUDILIBRE_NE_ZAMAN>": (" Yargıtay (Cour de cassation), istinaf (cours d'appel), ilk derece\n"
+                             "(tribunaux judiciaires), ticaret ve iş mahkemeleri: search_case_law, get_case_decision.\n"
+                             "Yargı kararları dizinde yoktur, yalnız canlıdır."),
+    "<JUDILIBRE_ATIF>": (" Judilibre kararında mahkeme,\ndaire, yer ve tarih ile \"Cour de cassation açık verisi, "
+                         "son güncelleme\" satırı yazılır."),
+}
+_JUDILIBRE_YOK = {
+    "<JUDILIBRE_GIRIS>": (" Yargı kararları (Cour de cassation ve öteki yargı mahkemeleri) bu sunucuda okunmuyor: "
+                          "kullanıcıya Judilibre arama sayfasını (https://www.courdecassation.fr/recherche-judilibre) "
+                          "verin, kararı ezberden yazmayın."),
+    "<JUDILIBRE_NE_ZAMAN>": "",
+    "<JUDILIBRE_ATIF>": "",
+}
+for _yer, _metin in (_JUDILIBRE if _api.configured else _JUDILIBRE_YOK).items():
+    INSTRUCTIONS = INSTRUCTIONS.replace(_yer, _metin)
 
 
 # --------------------------------------------------------------------------- #

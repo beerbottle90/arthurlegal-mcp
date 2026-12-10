@@ -683,8 +683,7 @@ class IbkTest(unittest.TestCase):
         plan = dict(ek_tarama.plan(kayit, datetime.datetime(2026, 12, 7, 3, 30).timetuple()))
         for k in ("ysk", "etik_kurulu", "hsk", "aihm_ceviri"):
             self.assertEqual(plan[k], {"limit": ek_tarama.DALGA2_SINIR[k]})
-        self.assertEqual(plan["ibk"]["days"][0], "2026-12-07")  # T063: İBK geri, son IBK_GUN gün
-        self.assertEqual(len(plan["ibk"]["days"]), ek_tarama.IBK_GUN)
+        self.assertNotIn("ibk", plan)  # T099: İBK listeden çıktı, taramada da yok
         alinan = {}
 
         class Kaynak:
@@ -700,7 +699,7 @@ class IbkTest(unittest.TestCase):
 # Sunucu                                                                       #
 # --------------------------------------------------------------------------- #
 YENI = {"ysk": "canlı + yerel indeks", "etik_kurulu": "canlı + yerel indeks", "hsk": "canlı + yerel indeks",
-        "aihm_ceviri": "canlı + yerel indeks", "tbmm": "canlı", "ibk": "yerel indeks"}
+        "aihm_ceviri": "canlı + yerel indeks", "tbmm": "canlı"}
 
 
 class SunucuTest(unittest.TestCase):
@@ -721,16 +720,15 @@ class SunucuTest(unittest.TestCase):
             self.assertEqual(liste[anahtar]["tur"], tur, anahtar)
             self.assertTrue(liste[anahtar]["homepage"].startswith("https://"), anahtar)
             self.assertTrue(liste[anahtar]["label"], anahtar)
-        # 19 kurum + dalga 3 (T070) 5 + spor hukuku (T071): 5 karar veren (TFF üç kurul, CAS, FIBA BAT) ve 10 yalnız bağlantı
-        # + KİK (T093) yalnız bağlantı.
-        self.assertEqual(server.t_kurum_listesi({})["total"], 40)
+        # T099 (A137): metin getirmeyen 13 anahtar (İBK, EPDK sicili, KİK, on spor bağlantısı) çıktı; 27 kurum, hepsi karar verir.
+        self.assertEqual(server.t_kurum_listesi({})["total"], 27)
 
     def test_talimat_ve_rehber_kurumlari_sayar(self):
         for anahtar in YENI:
             self.assertIn(anahtar, server.INSTRUCTIONS)
             self.assertIn(anahtar, server.GUIDE)
         karar_veren = sum(1 for s in server.KURUM if s.karar_verir())
-        self.assertEqual(karar_veren, 29)
+        self.assertEqual(karar_veren, 27)
         self.assertIn("%d kurumun" % karar_veren, server.INSTRUCTIONS)
         self.assertIn("https://inhak.adalet.gov.tr", server.INSTRUCTIONS)
         self.assertIn("yürürlükte değildir", server.INSTRUCTIONS)
@@ -754,44 +752,13 @@ class SunucuTest(unittest.TestCase):
         self.assertNotIn("basvuru_no", canli["results"][1])
         self.assertEqual(canli["tam_metin_sonuclari"][0]["ref"], "aihm_ceviri:karar:yaramus-turkiye29092026105034")
 
-    def test_ibk_yerel_indeks_bos_liste_degil(self):
-        out = server.t_kurum_ara({"kurum": "ibk", "query": "faiz"})
-        self.assertEqual(out["error_code"], "INDEX_EMPTY")
-        self.assertNotIn("results", out)
-        self.assertIn("resmi_gazete_tara(tur='ibk'", out["canli_yol"])  # A65: dizin elle dolar, canlı yol gösterilir
-        self.assertNotIn("zamanlanmış tarama", out["error"])  # A65: İBK dizini taramayla değil elle dolar
-        self.assertEqual(set(out["error_diller"]), {"tr", "az", "en"})
-        self.assertTrue(out["uyari"].startswith("UYARI: veri çekilemedi, teyidiniz gerekli: "))
-
-    def test_ibk_taramadan_aramaya_uctan_uca(self):
-        """Zamanlanmış taramanın yolu (crawl.tara_kurum, kaynak damgası) ile dizine giren İBK aranır ve getirilir."""
-        def yanit(yol, _p):
-            if yol.endswith("20250416.htm"):
-                return ornek("rg_ibk_20250416.html")
-            if yol.endswith("20250416-5.htm"):
-                raise net.HttpError(404, yol, b"")
-            if yol.endswith("20250416-5.pdf"):
-                return b"%PDF-1.4 taranmis"
-            raise AssertionError(yol)
-        import ocr as ocr_modulu
-        eski = (ibk._http, ibk.pdf_to_text, ocr_modulu.hazir)
-        ibk._http, ibk.pdf_to_text, ocr_modulu.hazir = SahteHttp(yanit), (lambda b: ("", 3)), (lambda: False)
-        self.addCleanup(lambda: (setattr(ibk, "_http", eski[0]), setattr(ibk, "pdf_to_text", eski[1]),
-                                 setattr(ocr_modulu, "hazir", eski[2])))
-        idx = server._index
-        sonuc, _ = crawl.tara_kurum(idx, "ibk", server.sources.get("ibk"), only_new=True, days=["2025-04-16"],
-                                    log=lambda m: None)
-        idx.db.commit()
-        idx.reindex_fts()
-        self.assertEqual(sonuc["indexed"], 1)
-        out = server.t_kurum_ara({"kurum": "ibk", "query": "Danıştay İçtihatları Birleştirme Kurulu 2021/5"})
-        self.assertNotIn("error_code", out)
-        refs = [r.get("ref") for r in out["results"]]
-        self.assertIn("ibk:20250416-5", refs)
-        g = server.t_kurum_getir({"kurum": "ibk", "id": "ibk:20250416-5"})
-        self.assertEqual(g["metin_kaynagi"], "yerel indeks")
-        self.assertIn("RG 16.04.2025", g["citation"])
-        self.assertIn("resmi_gazete_ek_sayfa(", g["text"])
+    def test_ibk_kaldirildi_canli_rg_yolu(self):
+        for out in (server.t_kurum_ara({"kurum": "ibk", "query": "faiz"}),
+                    server.t_kurum_getir({"kurum": "ibk", "id": "ibk:20250416-5"})):
+            self.assertEqual(out["error_code"], "SOURCE_REMOVED")
+            self.assertNotIn("results", out)
+            self.assertIn("ibk", out["canli_yol"])            # canlı yol: Resmî Gazete taraması
+            self.assertEqual(set(out["error_diller"]), {"tr", "az", "en"})
 
     def test_gerekce_tbmm_yolu(self):
         cagri = {}

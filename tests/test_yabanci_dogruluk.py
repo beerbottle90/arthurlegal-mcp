@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KALEMLER = os.path.join(ROOT, "kalite", "yabanci_arama_kalemleri.json")
 AKIS = os.path.join(ROOT, ".github", "workflows", "yabanci-dogruluk.yml")
 ARKA_UCLAR = {"it": "it-normattiva-mcp", "echr": "echr-hudoc-mcp", "cz": "cz-esbirka-mcp",
-              "kz": "kz-adilet-mcp", "il": "il-knesset-mcp", "us": "us-federal-mcp"}
+              "kz": "kz-adilet-mcp", "us": "us-federal-mcp"}
 
 sys.path.insert(0, os.path.join(ROOT, "arthur-tr-hukuk-mcp"))
 import arama_dogrulugu as ad  # noqa: E402
@@ -39,7 +39,6 @@ FIKSTURLU = {
     "cz-soud-2026-12-01-89-2012": ("cz", [(("/api/opendata/2026/12/01?page=1",), "opendata_2026_12_01_page1.json")]),
     "kz-gk-statya-2": ("kz", [(("GET https://adilet.zan.kz/api/documents/by-ngr/K940001000_",),
                                "by_ngr_K940001000_.json.gz")]),
-    "il-chok-hachozim": ("il", [(("KNS_IsraelLaw?", "substringof('חוק החוזים',Name)"), "israellaw_name_chozim.json")]),
     # T100: us_sahte serves the whole recording of 2026-12-09 by request (fixtures/canli_2026_12_09/index.json).
     "us-s1-fr-rekabet-yasagi-arama": ("us", []),
     "us-fr-2025-24127-metin": ("us", []),

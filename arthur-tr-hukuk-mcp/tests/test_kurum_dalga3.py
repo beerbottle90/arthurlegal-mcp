@@ -31,8 +31,8 @@ import xlsx  # noqa: E402
 from sources import bedk, csgb_tsg, epdk_sicil, kgk, kurum_ortak, titck, uc_dil  # noqa: E402
 
 FIX = os.path.join(HERE, "fixtures", "dalga3")
-YENI = {"bedk": "yerel indeks", "epdk_sicil": "canlı sicil", "titck": "canlı + yerel indeks", "kgk": "canlı",
-        "csgb_tsg": "canlı + yerel indeks"}
+YENI = {"bedk": "yerel indeks", "titck": "canlı + yerel indeks", "kgk": "canlı",
+        "csgb_tsg": "canlı + yerel indeks"}   # T099: epdk_sicil listeden çıktı, modülü ve testleri duruyor
 MODULLER = {"bedk": bedk, "epdk_sicil": epdk_sicil, "titck": titck, "kgk": kgk, "csgb_tsg": csgb_tsg}
 TIRE = re.compile(r"[–—]| - ")
 
