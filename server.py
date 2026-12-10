@@ -10,7 +10,7 @@ time. One endpoint means one.
 
 How it is put together, and why
 -------------------------------
-The standard-library servers and the three older ones are **loaded in-process**, not proxied. Their
+The standard-library servers and the two older ones are **loaded in-process**, not proxied. Their
 tool handlers are called directly, so aggregation costs nothing measurable — and
 the whole thing ships as a single container with no network between the parts.
 de-eli runs on FastMCP and is async, so it is proxied over HTTP when reachable
@@ -94,21 +94,14 @@ STDLIB_BACKENDS = [
     # byte for byte (tests/test_retrieval.py), so edit it there first and copy it over.
     ("tr", os.path.join(AL, "arthur-tr-hukuk-mcp"), "srv_tr",
      "🇹🇷 Türkiye: içtihat + mevzuat + kurum ve kurul kararları + Resmî Gazete"),
-    ("nl", os.path.join(ROOT, "nl-rechtspraak-mcp"), "srv_nl", "🇳🇱 Hollanda — içtihat + mevzuat"),
-    ("at", os.path.join(ROOT, "at-ris-mcp"), "srv_at", "🇦🇹 Avusturya — mevzuat + içtihat"),
+    # T105 (A151, 10.12.2026): nl-rechtspraak-mcp is out of this table: no search with the question (browse by
+    # filters, text by ECLI). Folder stays; see REMOVED_BACKENDS.
     ("ie", os.path.join(ROOT, "ie-statutebook-mcp"), "srv_ie", "🇮🇪 İrlanda — Act'ler"),
-    ("fi", os.path.join(ROOT, "fi-finlex-mcp"), "srv_fi", "🇫🇮 Finlandiya — mevzuat"),
-    ("es", os.path.join(ROOT, "es-boe-mcp"), "srv_es", "🇪🇸 İspanya — mevzuat"),
     # French law (fr-piste-mcp): codes and Conseil constitutionnel from the DILA open data index built at
     # boot from fr-piste-mcp/ek (T092, A115), or live from Légifrance when the PISTE credentials (Fly
     # secrets) exist; judicial courts live from Judilibre with the same credentials, else the UYARI line.
     ("fr", os.path.join(ROOT, "fr-piste-mcp"), "srv_fr",
      "🇫🇷 Fransa: kanunnameler ve Anayasa Konseyi (DILA açık veri dizini ya da Légifrance)"),
-    ("uk", os.path.join(ROOT, "uk-legislation-mcp"), "srv_uk",
-     "🇬🇧 Birleşik Krallık — mevzuat + işlenmemiş tadiller"),
-    ("eu", os.path.join(ROOT, "eu-cellar-mcp"), "srv_eu",
-     "🇪🇺 AB — mevzuat + CJEU içtihadı (CELLAR)"),
-    ("jp", os.path.join(ROOT, "jp-egov-mcp"), "srv_jp", "🇯🇵 Japonya — mevzuat"),
     ("gleif", os.path.join(ROOT, "gleif-mcp"), "srv_gleif",
      "🌍 Tüzel kişi kimliği + grup yapısı (LEI)"),
     # Not a jurisdiction and not a corpus. It fetches single parcels from TKGM Parsel
@@ -125,14 +118,13 @@ STDLIB_BACKENDS = [
     # tariff publication, or an index it could not read, is reported on the result instead of a firm total.
     ("hesap", os.path.join(ROOT, "hesap-mcp"), "srv_hesap",
      "🇹🇷 Hesap kartları — avukatlık asgari ücreti, yargı harcı, gider avansı, faiz, kıdem ve ihbar (hesabı kod yapar)"),
-    # German statute text from gesetze-im-internet.de. NeuRIS, behind the proxied
-    # de-eli tools, lacks the core codes in its test phase (BGB, HGB, StGB, ZPO ...),
-    # so the text of a norm comes from here: same de_ prefix, different tool names.
-    ("de", os.path.join(ROOT, "de-gii-mcp"), "srv_de_gii",
-     "🇩🇪 Almanya — kanun metni (gesetze-im-internet.de)"),
+    # T105 (A150, 10.12.2026): at-ris-mcp, fi-finlex-mcp, es-boe-mcp, uk-legislation-mcp, eu-cellar-mcp, jp-egov-mcp,
+    # de-gii-mcp and eqanun-api (az) are out of these tables: the text came back, but in the 10.12 live probe their
+    # search did not bring the lawyer's question to the relevant act (title-only search, a narrow index, repealed
+    # or amending acts first). Folders stay; see REMOVED_BACKENDS.
     # T099 (A137): ch-fedlex-mcp, pl-sejm-mcp and il-knesset-mcp are out of this table: they gave no text (09.12.2026
     # live probe). Their folders stay (shared client copies and test samples); see REMOVED_BACKENDS.
-    ("us", os.path.join(ROOT, "us-federal-mcp"), "srv_us", "🇺🇸 ABD: Federal Register, CFR ve United States Code (tam metin)"),
+    ("us", os.path.join(ROOT, "us-federal-mcp"), "srv_us", "🇺🇸 ABD: Federal Register ve United States Code (tam metin)"),
     # T088: official sources read live, no index and no key. Every request goes through
     # canli_kaynak.py (a byte copy in each directory, tests/test_canli_kaynak_kopyalari.py),
     # which passes it to arthur-tr-hukuk-mcp/sinir.py (2 s between requests, one in flight,
@@ -142,16 +134,23 @@ STDLIB_BACKENDS = [
     ("echr", os.path.join(ROOT, "echr-hudoc-mcp"), "srv_echr", "⚖️ AİHM: kararlar (canlı, HUDOC)"),
     # T103 (10.12.2026): cz-esbirka-mcp is out of this table: e-Sbírka stopped serving the text of the current Civil
     # Code version and the court tool has no text search. Folder stays, see REMOVED_BACKENDS.
-    ("kz", os.path.join(ROOT, "kz-adilet-mcp"), "srv_kz", "🇰🇿 Kazakistan: mevzuat, numarayla (canlı, Adilet)"),
+    # T105 (A151): kz-adilet-mcp is out of this table: no search, an act only by its registration number.
 ]
 
 # T099 (A137, 09.12.2026): tools that gave no text in the live probe are kept out of the gateway. The code stays in
 # its backend (tests, shared client copies); a tool comes back when it searches the official source, brings the
 # full text and passes a measured item in the live accuracy test (docs/SOURCES.md, "Kaldırılanlar 2026-12").
-REMOVED_BACKENDS = ("pl", "ch", "il", "cz")          # whole backends, out of STDLIB_BACKENDS
+REMOVED_BACKENDS = ("pl", "ch", "il", "cz", "at", "fi", "es", "uk", "eu", "jp", "az", "nl", "kz")  # whole backends, out of the tables
+# de-gii-mcp (de_gesetz_ara, de_norm_getir) is out too (T105); its prefix stays, the de-eli tools carry it.
 REMOVED_TOOLS = frozenset({
     "nl_search_legislation",   # links only, no tool reads the text
     "nl_search_caselaw",       # local index of summaries for three weeks of October 2026
+    # T105 (A150): the text comes back, but the search does not find the question's act.
+    "us_search_cfr",           # first hit a section that ended in 2018
+    "us_get_cfr_section",
+    "us_cfr_section_history",
+    "de_rii_case_search",      # no keyword search (court and docket filters only); de_case_search covers the courts
+    "de_rii_get_case_text",
 })
 # Listed only when the backend says it can serve them: Judilibre needs the PISTE credentials (Fly secrets).
 # The condition sits here, not in fr-piste-mcp, whose tests call the tools without credentials.
@@ -168,10 +167,9 @@ def _listed(name: str, module: Any) -> bool:
     return rule(module) if rule else True
 
 
-# The three older servers expose TOOLS as dicts with a "handler" key rather than
+# The two older servers expose TOOLS as dicts with a "handler" key rather than
 # mcpcore.Tool objects, and live one package deep.
 LEGACY_BACKENDS = [
-    ("az", os.path.join(AL, "eqanun-api"), "eqanun.mcp_server", "🇦🇿 Azerbaycan — mevzuat"),
     ("scholar", os.path.join(AL, "lex-scholar-api"), "lexscholar.mcp_server", "🌍 Hukuk doktrini"),
     ("contracts", os.path.join(AL, "resourcecontracts-api"), "resourcecontracts.mcp_server",
      "🌍 İmzalı sözleşme emsali"),
@@ -228,6 +226,8 @@ def _load_stdlib(prefix: str, directory: str, modname: str, label: str) -> None:
             ))
             count += 1
         text = getattr(module, "INSTRUCTIONS", "")
+        if prefix == "us" and "us_search_cfr" in REMOVED_TOOLS:
+            text = getattr(module, "INSTRUCTIONS_NO_CFR", text)   # T105: no CFR tool in the gateway
         if text:
             _instructions.append("### %s  (araç öneki: `%s_`)\n%s" % (label, prefix, text))
             _instruction_parts.append((prefix, _instructions[-1]))
@@ -494,8 +494,9 @@ def _de_missing_act_hint(term: str, out: Dict[str, Any]) -> None:
             return
     out["not_in_neuris"] = (
         "No act abbreviated %r in these NeuRIS results. NeuRIS is in its test phase and lacks core "
-        "codes (BGB, HGB, StGB, ZPO, StPO, AO, UrhG, GWB, InsO). Get the consolidated text from "
-        "gesetze-im-internet.de: de_norm_getir(kanun=%r, norm=...)." % (term, term))
+        "codes (BGB, HGB, StGB, ZPO, StPO, AO, UrhG, GWB, InsO); this server has no other source for "
+        "German statute text. Do not quote it from memory; point the lawyer to "
+        "https://www.gesetze-im-internet.de/%s/" % (term, term.casefold()))
 
 
 def _de_recent_changes(proxy: _DeEliProxy, args: Dict[str, Any]) -> Any:
@@ -604,7 +605,7 @@ def _load_de_eli(url: str) -> None:
     count = 0
     for spec in proxy.tools:
         name = spec.get("name", "")
-        if name in ("de_ranking_status",):
+        if name in ("de_ranking_status",) or name in REMOVED_TOOLS:
             continue
         # de-eli already namespaces its tools with de_; renaming would break the
         # identifiers its own instructions and this package's guides refer to.
@@ -788,9 +789,7 @@ def _status(exclude: Tuple[str, ...] = (), exposed: Optional[int] = None) -> Any
         except Exception as exc:  # noqa: BLE001
             out["de_live"] = {"reachable": False, "error": "%s: %s" % (type(exc).__name__, exc)}
             out["warning"] = (out.get("warning", "") + " The German backend is loaded but "
-                              "not answering: its de_ tools (de-eli) will fail until it is back; "
-                              "de_norm_getir and de_gesetz_ara (gesetze-im-internet.de) are not "
-                              "affected.").strip()
+                              "not answering: its de_ tools (de-eli) will fail until it is back.").strip()
     return _scrub_status(out) if _public_status() else out
 
 
@@ -999,11 +998,9 @@ Sayıştay Temyiz Kurulu, Reklam Kurulu, YSK, Kamu Görevlileri Etik Kurulu, HSK
 Bilgi Edinme Değerlendirme Kurulu, TİTCK, KGK Kurul kararları, ÇSGB toplu sözleşme görüşleri,
 TBMM teklif ve komisyon raporları, Resmî Gazete (içtihadı birleştirme kararları dahil: `tr_resmi_gazete_tara(tur="ibk")`),
 semantik arşiv; KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği YOK, resmî uçları buradan cevap vermiyor) ·
-`nl_` Hollanda (içtihat: tarih, mahkeme ve alanla göz atma, ECLI ile metin; anahtar sözcükle içtihat araması ve mevzuat yok) ·
-`at_` Avusturya · `ie_` İrlanda · `fi_` Finlandiya · `es_` İspanya · `fr_` Fransa · `uk_` Birleşik Krallık ·
-`eu_` AB (CELLAR) · `jp_` Japonya · `az_` Azerbaycan · `de_` Almanya ·
-`us_` ABD (Federal Register, CFR ve United States Code: kaynağın kendi terimleriyle arama, en ilgili iki üç sonucun tam metni, metin tarihiyle; içtihat denetlenmez) ·
-`it_` İtalya · `kz_` Kazakistan (yalnız numarayla) ·
+`ie_` İrlanda · `fr_` Fransa · `de_` Almanya (içtihat; mevzuat NeuRIS deneme aşamasında, temel kanunlar yok) ·
+`us_` ABD (Federal Register ve United States Code: kaynağın kendi terimleriyle arama, en ilgili iki üç sonucun tam metni, metin tarihiyle; içtihat denetlenmez) ·
+`it_` İtalya ·
 `echr_` AİHM kararları (HUDOC; Türkçe çevirileri `tr_kurum_karari_ara(kurum="aihm_ceviri")`) ·
 `gleif_` tüzel kişi kimliği (LEI) · `scholar_` doktrin · `contracts_` sözleşme emsali ·
 `tkgm_` tapu-kadastro: parseli TKGM Parsel Sorgu'dan canlı getirir (il/ilçe/mahalle + ada/parsel,
@@ -1048,7 +1045,7 @@ if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
 DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across sixteen jurisdictions and the European Court of Human Rights, plus legal-entity identity (LEI), open-access legal scholarship and published resource contracts, behind one endpoint.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `nl_` Netherlands (case law: browse by date, court and area, text by ECLI; no keyword case law search, no legislation) · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `fr_` France · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `us_` United States (Federal Register, CFR and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts (ResourceContracts.org) · `it_` Italy · `kz_` Kazakhstan (by registration number) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `ie_` Ireland · `fr_` France · `de_` Germany (case law; legislation from NeuRIS, still in its test phase, without the core codes) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts (ResourceContracts.org) · `it_` Italy · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 CITATIONS. Results carry a `citation` field built from the official record, and a `source_url` where the source provides one; both are meant to be quoted as returned. For a Turkish statutory article, `tr_mevzuat_madde_getir` returns the article text, its heading and a ready citation in one call.
@@ -1131,7 +1128,7 @@ OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, 
 DESK. <ILK_ARAC> Then research and deliver the full answer with al_masaya_yaz; then write a two or three sentence summary in the chat and say the full answer is on the desk (if al_masaya_yaz fails, write the full answer in the chat). The desk checks the article citations of the answer against the official text itself. If the user asks for a file (Word, Excel, CSV), put its content in the dosyalar field of al_masaya_yaz: the desk offers it for download; do not also build it with code execution.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `nl_` Netherlands (case law: browse by date, court and area, text by ECLI; no keyword case law search, no legislation) · `at_` Austria · `ie_` Ireland · `fi_` Finland · `es_` Spain · `fr_` France · `uk_` United Kingdom · `eu_` EU law (CELLAR) · `jp_` Japan · `az_` Azerbaijan · `de_` Germany · `us_` United States (Federal Register, CFR and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `kz_` Kazakhstan (by registration number) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `ie_` Ireland · `fr_` France · `de_` Germany (case law; legislation from NeuRIS, still in its test phase, without the core codes) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 UNAVAILABLE SOURCES. An error (`error`, `error_code`) or a result marked `unavailable` / `upstream_blocked` means the answer is missing, not that no such law or decision exists. `status` shows which jurisdictions are loaded.

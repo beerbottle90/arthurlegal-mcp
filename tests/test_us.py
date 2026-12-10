@@ -29,8 +29,9 @@ DIRECTORY = {t.name: t for t in server.build_directory()[0]}
 OPENAI_TOOLS, OPENAI_TEXT, _ = server.build_openai()
 OPENAI = {t.name: t for t in OPENAI_TOOLS}
 
-US = ["us_search_federal_register", "us_get_federal_register_document", "us_search_cfr", "us_get_cfr_section",
-      "us_cfr_section_history", "us_search_uscode", "us_get_uscode_section"]
+US = ["us_search_federal_register", "us_get_federal_register_document", "us_search_uscode", "us_get_uscode_section"]
+# T105 (A150): the CFR tools are out of the gateway (server.REMOVED_TOOLS); the backend keeps them.
+US_CFR = ["us_search_cfr", "us_get_cfr_section", "us_cfr_section_history"]
 
 
 def _fx(folder: str, name: str) -> bytes:
@@ -95,7 +96,7 @@ def _plain(out):
 class Profiles(unittest.TestCase):
     def test_loaded(self):
         loaded = {e["prefix"]: e for e in server._loaded}
-        self.assertEqual(loaded["us"]["tools"], 7, server._failed)
+        self.assertEqual(loaded["us"]["tools"], 4, server._failed)
         self.assertFalse([f for f in server._failed if f["prefix"] == "us"])
         self.assertNotIn("ch", loaded)   # T099
 
@@ -107,6 +108,15 @@ class Profiles(unittest.TestCase):
             self.assertEqual(OPENAI[name].input_schema, MCP[name].input_schema, name)
             self.assertTrue(MCP[name].annotations.get("readOnlyHint"), name)
             self.assertTrue(MCP[name].annotations.get("openWorldHint"), name)
+
+    def test_cfr_tools_are_out(self):
+        for name in US_CFR:
+            for profile in (MCP, DIRECTORY, OPENAI):
+                self.assertNotIn(name, profile)
+        main = server.INSTRUCTIONS_HEADER + "\n\n" + "\n\n".join(server._instructions)
+        for text in (main, server.build_directory()[1], OPENAI_TEXT):
+            self.assertNotIn("search_cfr", text)
+            self.assertNotIn("get_cfr_section", text)
 
     def test_instructions_list_the_prefixes(self):
         main = server.INSTRUCTIONS_HEADER + "\n\n" + "\n\n".join(server._instructions)
@@ -124,7 +134,7 @@ class Profiles(unittest.TestCase):
             self.assertIn("%s_%s" % (k["arka_uc"], k["arac"]), OPENAI, k["id"])
             self.assertTrue(k.get("olcum") and k.get("kaynak"), k["id"])
         tools = {"%s_%s" % (k["arka_uc"], k["arac"]) for k in items}
-        for source_tool in ("us_search_federal_register", "us_search_cfr"):
+        for source_tool in ("us_search_federal_register",):   # T105: CFR out; US Code items in kalite/
             self.assertIn(source_tool, tools)
 
     def test_same_answer_on_mcp_and_openai(self):
@@ -132,10 +142,6 @@ class Profiles(unittest.TestCase):
             # T100: the three real questions (S1 to S3) and the full texts, from today's recorded answers.
             ("srv_us", None, None, "us_search_federal_register", {"query": "non-compete clause rule", "limit": 5}, 1),
             ("srv_us", None, None, "us_get_federal_register_document", {"document_number": "2025-24127"}, 2),
-            ("srv_us", None, None, "us_search_cfr", {"query": "credit card late payment fee safe harbor",
-                                                      "limit": 5}, 1),
-            ("srv_us", None, None, "us_get_cfr_section", {"title": 12, "section": "1026.52"}, 2),
-            ("srv_us", None, None, "us_cfr_section_history", {"title": 12, "section": "1026.52"}, 1),
             ("srv_us", None, None, "us_search_uscode", {"query": "civil action deprivation of rights under color "
                                                                   "of state law", "limit": 5}, 1),
             ("srv_us", None, None, "us_get_uscode_section", {"title": 42, "section": "1983"}, 2),

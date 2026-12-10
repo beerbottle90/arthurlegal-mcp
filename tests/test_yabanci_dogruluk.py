@@ -18,8 +18,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KALEMLER = os.path.join(ROOT, "kalite", "yabanci_arama_kalemleri.json")
 AKIS = os.path.join(ROOT, ".github", "workflows", "yabanci-dogruluk.yml")
-ARKA_UCLAR = {"it": "it-normattiva-mcp", "echr": "echr-hudoc-mcp",
-              "kz": "kz-adilet-mcp", "us": "us-federal-mcp"}
+ARKA_UCLAR = {"it": "it-normattiva-mcp", "echr": "echr-hudoc-mcp", "us": "us-federal-mcp"}  # kz_ T105 (A151) ile kalktı
 
 sys.path.insert(0, os.path.join(ROOT, "arthur-tr-hukuk-mcp"))
 import arama_dogrulugu as ad  # noqa: E402
@@ -34,13 +33,9 @@ FIKSTURLU = {
     # T101 QA F1: madde metni "sistemi di protezione" der; Kalite'nin canlı ham yanıtı (09.12.2026).
     "it-pc-11-koruma-ifadesi-metin": ("it", [(("POST", "dettaglio-atto-urn", ";1~art11\""), "urn_pc_11.json")]),
     "echr-demirtas-2": ("echr", [(("app/query/results", 'appno:"14305/17"'), "query_appno_14305_17.json")]),
-    "kz-gk-statya-2": ("kz", [(("GET https://adilet.zan.kz/api/documents/by-ngr/K940001000_",),
-                               "by_ngr_K940001000_.json.gz")]),
     # T100: us_sahte serves the whole recording of 2026-12-09 by request (fixtures/canli_2026_12_09/index.json).
     "us-s1-fr-rekabet-yasagi-arama": ("us", []),
     "us-fr-2025-24127-metin": ("us", []),
-    "us-s2-ecfr-gec-odeme-ucreti-arama": ("us", []),
-    "us-cfr-1026-52-metin": ("us", []),
     "us-s3-uscode-1983-arama": ("us", []),
     "us-uscode-1983-metin": ("us", []),
 }

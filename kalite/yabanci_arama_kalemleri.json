@@ -1,5 +1,5 @@
 {
-  "aciklama": "Yabancı resmî kaynakların (T088: it_, echr_, kz_; T100: us_; T101: it_ madde metni) doğruluk kalemleri. Biçim arthur-tr-hukuk-mcp/arama_kalemleri.json ile aynıdır ve aynı betikle ölçülür, ama ağ geçidinde (araç adları önekli, --onek boş): python arthur-tr-hukuk-mcp/arama_dogrulugu.py --url http://127.0.0.1:8000/mcp --kalemler kalite/yabanci_arama_kalemleri.json. Günlük koşu .github/workflows/yabanci-dogruluk.yml; dağıtım kapısına girmez. Tek kayıt getiren araçlarda liste olarak yanıtın 'notes' alanı (kaynak satırı, kod ATIF) kullanılır, ölçülen şey 'yanit_icerir'deki künye ve metindir. Bugüne bağlı sürüm seçen kalemler sabit bir tarih verir (in_force_on), yeni sürüm yayımlanınca kalem düşmesin. Beklenen kayıt canlı ölçülmüş kayıttır; 'olcum' alanında tarih ve sıra.",
+  "aciklama": "Yabancı resmî kaynakların (T088: it_, echr_, kz_ (T105 ile kalktı); T100: us_; T101: it_ madde metni) doğruluk kalemleri. Biçim arthur-tr-hukuk-mcp/arama_kalemleri.json ile aynıdır ve aynı betikle ölçülür, ama ağ geçidinde (araç adları önekli, --onek boş): python arthur-tr-hukuk-mcp/arama_dogrulugu.py --url http://127.0.0.1:8000/mcp --kalemler kalite/yabanci_arama_kalemleri.json. Günlük koşu .github/workflows/yabanci-dogruluk.yml; dağıtım kapısına girmez. Tek kayıt getiren araçlarda liste olarak yanıtın 'notes' alanı (kaynak satırı, kod ATIF) kullanılır, ölçülen şey 'yanit_icerir'deki künye ve metindir. Bugüne bağlı sürüm seçen kalemler sabit bir tarih verir (in_force_on), yeni sürüm yayımlanınca kalem düşmesin. Beklenen kayıt canlı ölçülmüş kayıttır; 'olcum' alanında tarih ve sıra.",
   "kalemler": [
     {
       "id": "it-legge-241-yil-tur",
@@ -34,18 +34,6 @@
       "olcum": "2026-12-07: modelsiz sıra 22/22, modelle sıra 1/22."
     },
     {
-      "id": "kz-gk-statya-2",
-      "arac": "kz_get_document",
-      "argumanlar": {"registration_number": "K940001000_", "article": "2"},
-      "liste": "notes",
-      "ilk_n": 1,
-      "en_az": 1,
-      "beklenen": [{"kod": "ATIF"}],
-      "yanit_icerir": {"citation": "Гражданский кодекс Республики Казахстан (Общая часть) (Кодекс Республики Казахстан от 27 декабря 1994 года № 268-XIII), статья 2", "text": "Статья 2. Основные начала гражданского законодательства"},
-      "kaynak": "T088: Adilet yalnız devlet kayıt numarasıyla (NGR); madde kesimi bir sonraki madde başlığında durur.",
-      "olcum": "2026-12-07: künye ve madde 2 (1242 karakter)."
-    },
-    {
       "id": "us-s1-fr-rekabet-yasagi-arama",
       "arac": "us_search_federal_register",
       "argumanlar": {"query": "non-compete clause rule", "limit": 5},
@@ -66,28 +54,6 @@
       "yanit_icerir": {"citation": "90 FR 61299", "text_source": "https://www.govinfo.gov/content/pkg/FR-2025-12-31/html/2025-24127.htm", "text": "The Director currently has delegated authority to grant, deny, and revoke confidential treatment"},
       "kaynak": "T100: belge numarasıyla Federal Register künyesi ve govinfo HTML baskısından tam metin; künye kaynağın kendi alanından, metin govinfo'dan.",
       "olcum": "2026-12-09: metin 16927 karakter, ilk satır '[Federal Register Volume 90, Number 247 (Wednesday, December 31, 2025)]'."
-    },
-    {
-      "id": "us-s2-ecfr-gec-odeme-ucreti-arama",
-      "arac": "us_search_cfr",
-      "argumanlar": {"query": "credit card late payment fee safe harbor", "limit": 5},
-      "ilk_n": 3,
-      "en_az": 1,
-      "beklenen": [{"citation": "12 CFR 1026.52"}],
-      "kaynak": "T100 S2: 'Kredi kartı geç ödeme ücretinin güvenli liman tutarı nerede düzenli?' eCFR araması bölüm başına tek satır (güncel sürüm); 12 CFR 1026.52 ilk üçte beklenir. Birinci sıradaki 12 CFR 226.52 Fed'in eski Regulation Z kısmıdır.",
-      "olcum": "2026-12-09: sıra 2 (164 sonuç; tekilleştirmeden önce aynı bölüm birden çok sürümle tekrar ediyordu)."
-    },
-    {
-      "id": "us-cfr-1026-52-metin",
-      "arac": "us_get_cfr_section",
-      "argumanlar": {"title": 12, "section": "1026.52"},
-      "liste": "notes",
-      "ilk_n": 1,
-      "en_az": 1,
-      "beklenen": [{"kod": "METIN"}],
-      "yanit_icerir": {"citation": "12 CFR 1026.52", "heading": "§ 1026.52 Limitations on fees.", "text": "(b) Limitations on penalty fees. A card issuer must not impose a fee for violating the terms"},
-      "kaynak": "T100: eCFR versioner full ucundan bölümün güncel metni, metin tarihi başlığın eCFR güncellik tarihi (titles.json).",
-      "olcum": "2026-12-09: metin tarihi 2026-12-07, 6780 karakter, § işareti doğru."
     },
     {
       "id": "us-s3-uscode-1983-arama",

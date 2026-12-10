@@ -28,20 +28,20 @@ Ukrayna eklenirse `ua_` olur.
 | Önek | Durum | Kaynak | Arka uç | Görev ve not |
 |---|---|---|---|---|
 | `tr_` | etkin | Türkiye: içtihat, mevzuat, kurum kararları, Resmî Gazete | `arthur-tr-hukuk-mcp` | alt aileler aşağıda |
-| `nl_` | etkin | Hollanda: Rechtspraak | `nl-rechtspraak-mcp` | T099: `nl_search_caselaw` ve `nl_search_legislation` uçta yok (`server.REMOVED_TOOLS`) |
+| `nl_` | ayrılmış | Hollanda: Rechtspraak | `nl-rechtspraak-mcp` (klasör yerinde, yüklenmiyor) | T099: iki arama aracı kalktı; T105 (A151, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: soruyla arama yok (süzgeçle göz atma, ECLI ile karar) |
 | `pl_` | ayrılmış | Polonya: Sejm ELI | `pl-sejm-mcp` (klasör yerinde, yüklenmiyor) | T099 (A137, 09.12.2026) ile uçtan kalktı: arama güvenlik duvarında, metin ham HTML; geri dönüş şartı `docs/SOURCES.md` |
-| `at_` | etkin | Avusturya: RIS | `at-ris-mcp` | |
+| `at_` | ayrılmış | Avusturya: RIS | `at-ris-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: ilk sonuç mülga madde) |
 | `ie_` | etkin | İrlanda: Irish Statute Book | `ie-statutebook-mcp` | |
-| `fi_` | etkin | Finlandiya: Finlex | `fi-finlex-mcp` | |
-| `es_` | etkin | İspanya: BOE | `es-boe-mcp` | |
+| `fi_` | ayrılmış | Finlandiya: Finlex | `fi-finlex-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: dizin yalnız 2025 ile 2026) |
+| `es_` | ayrılmış | İspanya: BOE | `es-boe-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: soru cümlesinde sonuç yok, süresi bitmiş kayıt önde) |
 | `fr_` | etkin | Fransa: Légifrance ve Judilibre (PISTE) | `fr-piste-mcp` | T092 Fransa DILA dizini aynı `fr_` adlarını kullanır, yeni önek yok (A115); T099: Judilibre araçları yalnız PISTE anahtarı varken listelenir (`server.CONDITIONAL_TOOLS`) |
-| `uk_` | etkin | Birleşik Krallık: legislation.gov.uk | `uk-legislation-mcp` | ISO dışı kod, yukarıda |
-| `eu_` | etkin | AB: CELLAR | `eu-cellar-mcp` | |
-| `jp_` | etkin | Japonya: e-Gov | `jp-egov-mcp` | |
-| `de_` | etkin | Almanya: NeuRIS, RII, DIP, OLDP (vekil `de-eli`) ve gesetze-im-internet.de | `de-gii-mcp` ve vekil süreç | iki arka uç aynı önekte, adlar ayrı |
-| `az_` | etkin | Azerbaycan: e-qanun | `eqanun-api` | |
+| `uk_` | ayrılmış | Birleşik Krallık: legislation.gov.uk | `uk-legislation-mcp` (klasör yerinde, yüklenmiyor) | ISO dışı kod, yukarıda; T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: başlık araması, ana kanun ilk beşte yok) |
+| `eu_` | ayrılmış | AB: CELLAR | `eu-cellar-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: yalnız başlık araması) |
+| `jp_` | ayrılmış | Japonya: e-Gov | `jp-egov-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: ilgili kanun sonuçlarda yok) |
+| `de_` | etkin | Almanya: NeuRIS, DIP, OLDP (vekil `de-eli`) | vekil süreç | T105 (A150): `de-gii-mcp` (`de_gesetz_ara`, `de_norm_getir`) yüklenmiyor, RII araçları uçta yok (`server.REMOVED_TOOLS`): anahtar sözcük araması yok |
+| `az_` | ayrılmış | Azerbaycan: e-qanun | `eqanun-api` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: değişiklik kanunları Kodun önünde) |
 | `ch_` | ayrılmış | İsviçre: Fedlex (Federal Şansölyelik) | `ch-fedlex-mcp` (klasör yerinde, yüklenmiyor) | T090; T099 (A137) ile uçtan kalktı: yalnız künye, metin yok |
-| `us_` | etkin | ABD: Federal Register, eCFR, United States Code (govinfo) | `us-federal-mcp` | T090; T100 tam metin; US Code araması `GOVINFO_API_KEY` ister, Congress.gov yok |
+| `us_` | etkin | ABD: Federal Register, United States Code (govinfo) | `us-federal-mcp` | T090; T100 tam metin; US Code araması `GOVINFO_API_KEY` ister, Congress.gov yok; T105 (A150): CFR araçları uçta yok (`server.REMOVED_TOOLS`), ilk sonuç sona ermiş bölüm |
 | `gleif_` | etkin | Tüzel kişi kimliği (LEI) | `gleif-mcp` | ülke değil |
 | `scholar_` | etkin | Açık erişimli hukuk doktrini | `lex-scholar-api` | ülke değil |
 | `contracts_` | etkin | ResourceContracts.org | `resourcecontracts-api` | ülke değil |
@@ -51,7 +51,7 @@ Ukrayna eklenirse `ua_` olur.
 | `it_` | etkin | İtalya: Normattiva (madde dizini ve canlı metin) | `it-normattiva-mcp` | T088, T101 |
 | `echr_` | etkin | AİHM HUDOC özgün kararları | `echr-hudoc-mcp` | T088; Türkçe çeviriler `tr_kurum_karari_ara(kurum="aihm_ceviri")` olarak kalır, iki açıklama birbirini adıyla anar |
 | `cz_` | ayrılmış | Çekya: e-Sbírka ve mahkeme kararları | `cz-esbirka-mcp` (klasör yerinde, yüklenmiyor) | T088; T103 (10.12.2026, Ertuğ kararı) ile uçtan kalktı: e-Sbírka güncel Medeni Kanun sürümünün metnini vermiyor, mahkeme aracında metin araması yok |
-| `kz_` | etkin | Kazakistan: Adilet | `kz-adilet-mcp` | T088 |
+| `kz_` | ayrılmış | Kazakistan: Adilet | `kz-adilet-mcp` (klasör yerinde, yüklenmiyor) | T088; T105 (A151, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: arama yok, yalnız devlet kayıt numarasıyla getirme |
 | `il_` | ayrılmış | İsrail: Knesset | `il-knesset-mcp` (klasör yerinde, yüklenmiyor) | T088; T099 (A137) ile uçtan kalktı: yalnız künye, metin yok; A138 eklenmez |
 | `uyap_` | yerel | UYAP, avukatın kendi oturumu | `arthur-uyap` deposu | bu uçta yasak |
 | `arthur_mask_` | yerel | ArthurMask belgeleri | `arthur-mask` deposu | bu uçta yasak |

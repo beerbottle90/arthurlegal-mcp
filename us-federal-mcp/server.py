@@ -55,6 +55,21 @@ NOT HERE: bills (Congress.gov) and case law. Say that these were not checked.
 If a source cannot be reached, or stops on a refusal, the answer carries `uyari` (Turkish) and `uyari_diller`
 (TR, AZ, EN): write that line and do not fill the gap."""
 
+# T105 (A150, 10.12.2026): the Arthur gateway lists no CFR tool; it uses this text instead of INSTRUCTIONS.
+INSTRUCTIONS_NO_CFR = (
+    INSTRUCTIONS
+    .replace("the Federal Register and the eCFR (Office of\nthe Federal Register)",
+             "the Federal Register (Office of the Federal\nRegister)")
+    .replace("rules and notices (`search_federal_register`), regulations (`search_cfr`), statutes\n(`search_uscode`)",
+             "rules and notices (`search_federal_register`), statutes (`search_uscode`)")
+    .replace("(`get_federal_register_document`, `get_cfr_section`, `get_uscode_section`)",
+             "(`get_federal_register_document`, `get_uscode_section`)")
+    .replace(INSTRUCTIONS[INSTRUCTIONS.index("CFR: `search_cfr`"):INSTRUCTIONS.index("UNITED STATES CODE:")],
+             "NOT LISTED HERE: the Code of Federal Regulations (CFR). Say that regulations were not checked and give "
+             "https://www.ecfr.gov/ for the lawyer to verify.\n\n")
+)
+assert "search_cfr" not in INSTRUCTIONS_NO_CFR and "get_cfr_section" not in INSTRUCTIONS_NO_CFR
+
 _FR_ARA = ("TR: ABD Federal Register'da (kural, kural taslağı, duyuru) kurumun kendi terimleriyle arar; künye, "
            "özet ve resmî bağlantı, en ilgili önce. Hiçbir başlık cevap vermezse ikinci ve üçüncü ifadeyle yeniden "
            "arayın. AZ: ABŞ Federal Register-də (qayda, qayda layihəsi, bildiriş) qurumun öz terminləri ilə "

@@ -34,13 +34,10 @@ class GiiBundleTest(unittest.TestCase):
 
         self.addCleanup(restore)
 
-    def test_de_gii_tools_are_exposed_with_the_de_prefix(self) -> None:
-        entry = next(b for b in server.STDLIB_BACKENDS if b[2] == "srv_de_gii")
-        before, failed = len(server._tools), len(server._failed)
-        server._load_stdlib(*entry)
-        self.assertEqual(len(server._failed), failed, server._failed[failed:])
-        self.assertEqual([t.name for t in server._tools[before:]], ["de_norm_getir", "de_gesetz_ara"])
-
+    def test_de_gii_is_out_of_the_gateway(self) -> None:
+        # T105 (A150): gesetze-im-internet.de has no question search; the folder stays, the backend is not loaded.
+        self.assertFalse([b for b in server.STDLIB_BACKENDS if b[2] == "srv_de_gii"])
+        self.assertTrue(os.path.isdir(os.path.join(os.path.dirname(server.__file__), "de-gii-mcp")))
 
 if __name__ == "__main__":
     unittest.main()
