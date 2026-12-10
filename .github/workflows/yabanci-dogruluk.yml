@@ -1,4 +1,4 @@
-# Yabancı resmî kaynakların doğruluk testi (T088: it_, echr_, cz_, kz_, il_; T100: us_; T101: İtalya dizini).
+# Yabancı resmî kaynakların doğruluk testi (T088: it_, echr_, kz_; T100: us_; T101: İtalya dizini; cz_ T103 ile kalktı).
 #
 # Arama doğruluğu (arama-dogrulugu.yml) Türkiye arka ucunu ölçer; bu iş ağ geçidini açar ve cevabı bilinen
 # sorularda (kalite/yabanci_arama_kalemleri.json) beklenen kaydın ilk sıralarda, künyenin ve metnin yanıtta olup
@@ -36,7 +36,6 @@ on:
     paths:
       - "it-normattiva-mcp/**"
       - "echr-hudoc-mcp/**"
-      - "cz-esbirka-mcp/**"
       - "kz-adilet-mcp/**"
       - "us-federal-mcp/**"
       - "fr-piste-mcp/**"

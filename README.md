@@ -3,7 +3,7 @@
 **Sixteen jurisdictions of legal research, the European Court of Human Rights and five other sources, behind one MCP endpoint.**
 
 Türkiye · Netherlands · Austria · Ireland · Finland · Spain · France · United
-Kingdom · European Union · Japan · Azerbaijan · Germany · United States · Italy · Czechia ·
+Kingdom · European Union · Japan · Azerbaijan · Germany · United States · Italy ·
 Kazakhstan · European Court of Human Rights · legal scholarship · signed resource contracts ·
 GLEIF entity identity · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
@@ -170,7 +170,7 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 ## Tool naming
 
 Every research tool carries its jurisdiction or source as a prefix -- `tr_` `nl_` `at_` `ie_` `fi_`
-`es_` `fr_` `uk_` `eu_` `jp_` `it_` `cz_` `kz_` `echr_` `gleif_` `tkgm_` `hesap_` `az_` `de_`
+`es_` `fr_` `uk_` `eu_` `jp_` `it_` `kz_` `echr_` `gleif_` `tkgm_` `hesap_` `az_` `de_`
 `us_` `scholar_` `contracts_`. The prefixes
 are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
 a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
@@ -319,9 +319,9 @@ failures in a row).
   from govinfo with their edition year. The Code search needs an api.data.gov key (`GOVINFO_API_KEY`); without it a
   section is fetched by citation. Bills and case law are not served.
 
-## Italy, Czechia, Kazakhstan and the ECtHR: live official sources
+## Italy, Kazakhstan and the ECtHR: live official sources
 
-Four backends ask an official source when a question comes; there is no index, nothing is crawled and no dump is
+Three backends ask an official source when a question comes; there is no index, nothing is crawled and no dump is
 downloaded. Each was probed on 2026-12-07 (robots.txt, terms or licence, the endpoint) before any code, and each
 has a confirmed licence or condition, so every tool is on by default.
 
@@ -336,15 +336,11 @@ has a confirmed licence or condition, so every tool is on by default.
 - **European Court of Human Rights (`echr_`)**: `echr_search` and `echr_get_document`, HUDOC with its own relevance
   order (the binding text; free for information, "© ECHR-CEDH"). The Turkish translations of the Ministry of Justice
   stay in `tr_kurum_karari_ara(kurum="aihm_ceviri")`; the two name each other.
-- **Czechia (`cz_`)**: `cz_get_act`, an act or one paragraph from the e-Sbírka SPARQL endpoint (Ministry of the
-  Interior, CC0 equivalent) in the version in force today or on a date; `cz_court_decisions_by_date` and
-  `cz_get_court_decision`, the anonymised decisions of district, regional and high courts published on a day
-  (rozhodnuti.justice.cz open data, no free text search).
 - **Kazakhstan (`kz_`)**: `kz_get_document`, one act by its state registration number (for example `K940001000_`,
   the Civil Code) from Adilet, the Russian text with links to the Kazakh and English pages. No search: the site's
   robots.txt keeps its search results closed.
 
-Every result carries its citation built from the source's own fields and a permanent official link. All four share
+Every result carries its citation built from the source's own fields and a permanent official link. All three share
 one client (`canli_kaynak.py`) whose every request passes the per host limit of `arthur-tr-hukuk-mcp/sinir.py`
 (at least 2 s apart, one at a time, a daily cap, `Retry-After`, a stop after 3 errors in a row); when a source cannot
 be read the answer carries the UYARI line in Turkish, Azerbaijani and English. Endpoints, terms, pinned undocumented

@@ -29,7 +29,7 @@ PREFIX_LABELS = {
     "jp": "Japan", "gleif": "LEI", "tkgm": "Land registry", "az": "Azerbaijan",
     "scholar": "Scholarship", "contracts": "Contracts", "de": "Germany", "hesap": "Türkiye fees",
     "us": "United States",
-    "it": "Italy", "echr": "ECHR", "cz": "Czechia", "kz": "Kazakhstan",
+    "it": "Italy", "echr": "ECHR", "kz": "Kazakhstan",
 }
 
 TITLES: Dict[str, str] = {
@@ -186,9 +186,6 @@ TITLES: Dict[str, str] = {
     "it_get_article": "Italy: get an article (Normattiva)",
     "echr_search": "ECHR: search case law (HUDOC)",
     "echr_get_document": "ECHR: get a judgment or decision (HUDOC)",
-    "cz_get_act": "Czechia: get an act (e-Sbírka)",
-    "cz_court_decisions_by_date": "Czechia: court decisions published on a day",
-    "cz_get_court_decision": "Czechia: get a court decision",
     "kz_get_document": "Kazakhstan: get an act by registration number (Adilet)",
     # Whole endpoint
     "status": "Status of every jurisdiction",
