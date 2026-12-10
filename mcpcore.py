@@ -18,9 +18,9 @@ tool to anyone who can reach the port; that is an explicit opt-in via
 Origin header names another site is refused, so a web page cannot reach the
 local port through DNS rebinding.
 
-Opt-in observation hooks (``SESSION_IDS``, ``BILDIRIM_KANCASI``, ``istek_baglami``)
-are inert by default: unless an embedding application turns them on, responses
-and headers are exactly what they were without them.
+Opt-in observation hooks (``SESSION_IDS``, ``BILDIRIM_KANCASI``, ``istek_baglami``,
+``istek_ua``, ``run(dispatcher_sinifi=...)``) are inert by default: unless an embedding
+application turns them on, responses and headers are exactly what they were without them.
 
 Usage
 -----
@@ -44,7 +44,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 __all__ = ["Tool", "Resource", "McpError", "ContentResult", "run", "run_stdio", "run_http",
-           "build_parser", "istek_baglami"]
+           "build_parser", "istek_baglami", "istek_ua"]
 
 # Cap the JSON-RPC request body: without this a single Content-Length header can
 # drive the process out of memory.
@@ -108,6 +108,13 @@ def istek_baglami() -> Dict[str, Any]:
     """
     return {"session_id": getattr(_baglam, "session_id", None),
             "request_id": getattr(_baglam, "request_id", None)}
+
+
+def istek_ua() -> Optional[str]:
+    """The User-Agent header of the HTTP POST being handled on this thread (None under stdio or
+    when the client sent none). Read only by an embedding application's own counter; nothing in
+    this module writes it anywhere. Same lifetime rule as ``istek_baglami``."""
+    return getattr(_baglam, "user_agent", None)
 
 
 class McpError(Exception):
@@ -481,6 +488,7 @@ def _make_handler(dispatcher: Dispatcher, routes: Optional[Dict[str, Dispatcher]
             gelen = self.headers.get("Mcp-Session-Id") or None
             _baglam.session_id = gelen
             _baglam.request_id = None
+            _baglam.user_agent = self.headers.get("User-Agent") or None
             if not SESSION_IDS or gelen:
                 return None
             mesajlar = msg if isinstance(msg, list) else [msg]
@@ -653,15 +661,18 @@ def run(
     argv: Optional[List[str]] = None,
     resources: Optional[List[Resource]] = None,
     routes: Optional[Dict[str, Dispatcher]] = None,
+    dispatcher_sinifi: Optional[Callable[..., Dispatcher]] = None,
 ) -> None:
     """Serve ``tools`` at /mcp (or over stdio).
 
     ``routes`` adds HTTP-only endpoints, each a ready Dispatcher with its own tool
-    set; stdio has a single endpoint and ignores them.
+    set; stdio has a single endpoint and ignores them. ``dispatcher_sinifi`` builds the
+    /mcp dispatcher instead of ``Dispatcher`` (same arguments), e.g. a subclass that
+    observes calls; left out, nothing changes.
     """
     args = build_parser(name).parse_args(argv)
-    dispatcher = Dispatcher(tools, name=name, version=version, instructions=instructions,
-                            resources=resources)
+    dispatcher = (dispatcher_sinifi or Dispatcher)(tools, name=name, version=version,
+                                                   instructions=instructions, resources=resources)
     if args.transport == "http":
         run_http(dispatcher, args.host, args.port, routes)
     else:
