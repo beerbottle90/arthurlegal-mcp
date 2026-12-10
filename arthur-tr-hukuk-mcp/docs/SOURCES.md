@@ -480,6 +480,11 @@ in Turkish, Azerbaijani and English, pointing at the official page: `UYARI: veri
   filters that page by court, keyword or cited provision.
 - Adilet: no search. robots.txt keeps search results closed, so the tool takes only the state registration number
   (NGR, for example `K940001000_`) and reads the Russian text; Kazakh and English pages are linked.
+  Since 2026-12-10 the server sends only its leaf certificate (CN=zan.kz), without the intermediate; OpenSSL on
+  Linux then fails with "unable to get local issuer certificate". The official intermediate (GoGetSSL G2 TLS
+  RSA4096 SHA256 2022 CA-1, from the leaf's AIA address, under DigiCert Global Root G2) is pinned in
+  `kz-adilet-mcp/guven/` and added for this host only (`canli_kaynak.ara_sertifika_ekle`); verification stays on,
+  the chain must still reach a system root.
 - Knesset: OData carries the reference, validity and amendment bindings, not the text of the law. The law page on
   `main.knesset.gov.il` asks robots for a challenge; the tool never opens it and gives the link for a person.
   Publication references through `KNS_Law` did not resolve on 2026-12-07 and are not used.
