@@ -16,6 +16,10 @@ Kurallar (A51, A72; kurum kancası sınırları):
 * İstemci adı açıktır (``UA``); tarayıcı taklidi yapılmaz.
 * Aynı istek kısa süre (``ONBELLEK_S``) önbellekten cevaplanır; hata önbelleğe alınmaz. Önbellek bütün arka uçlarda
   ortaktır ve bayt ile sınırlıdır (``ONBELLEK_TOPLAM_BAYT``); büyük yanıt (``ONBELLEK_KAYIT_BAYT`` üstü) saklanmaz.
+* TLS doğrulaması hiçbir kaynakta kapanmaz. Sunucusu ara sertifikayı göndermeyen kaynak (Adilet, 10.12.2026) için
+  arka uç o ana bilgisayara resmî ara sertifikayı ``ara_sertifika_ekle`` ile bildirir: sertifika yalnız zincir
+  kurmaya yardım eder, güven kökü olmaz (kısmi zincir kapalı), zincir sistemdeki köke bağlanmak zorundadır ve ana
+  bilgisayar adı denetimi sürer.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ import importlib.util
 import json
 import os
 import re
+import ssl
 import sys
 import threading
 import time
@@ -95,6 +100,47 @@ def sinir_modulu() -> Any:
 
 
 # --------------------------------------------------------------------------- #
+# TLS: eksik zincir                                                            #
+# --------------------------------------------------------------------------- #
+# ana bilgisayar -> ara sertifikalar (PEM). Yalnız ``ara_sertifika_ekle`` doldurur; bağlam ilk istekte kurulur.
+_ARA_SERTIFIKA: Dict[str, str] = {}
+_TLS_BAGLAM: Dict[str, ssl.SSLContext] = {}
+_TLS_KILIT = threading.Lock()
+_PEM = re.compile(r"-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\s]+?-----END CERTIFICATE-----")
+
+
+def ara_sertifika_ekle(host: str, pem_yolu: str) -> None:
+    """``host`` sunucusu zincirdeki ara sertifikayı göndermiyorsa resmî ara sertifikayı (PEM dosyası) bildirir.
+
+    Doğrulamayı gevşetmez: sertifika sistem kökleriyle aynı depoya girer, kısmi zincir kapalı kalır (Python 3.13
+    öntanımlı bağlamı onu açar), yani zincir yine sistemdeki güvenilir köke ulaşmak zorundadır. Dosyada sertifika
+    yoksa hata verir: sessizce boş bağlamla devam etmek, sorunu canlıda yeniden gizlerdi."""
+    with open(pem_yolu, encoding="ascii", errors="ignore") as fh:
+        bloklar = _PEM.findall(fh.read())
+    if not bloklar:
+        raise ValueError("%s içinde PEM sertifika yok" % pem_yolu)
+    with _TLS_KILIT:
+        _ARA_SERTIFIKA[host.lower()] = "\n".join(bloklar) + "\n"
+        _TLS_BAGLAM.pop(host.lower(), None)
+
+
+def tls_baglami(host: str) -> Optional[ssl.SSLContext]:
+    """Ara sertifikası bildirilmiş ana bilgisayar için doğrulayan bağlam; öteki her kaynakta ``None`` (öntanımlı)."""
+    host = (host or "").lower()
+    with _TLS_KILIT:
+        pem = _ARA_SERTIFIKA.get(host)
+        if pem is None:
+            return None
+        baglam = _TLS_BAGLAM.get(host)
+        if baglam is None:
+            baglam = ssl.create_default_context()  # CERT_REQUIRED, ad denetimi, sistem kökleri
+            baglam.verify_flags &= ~getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0)
+            baglam.load_verify_locations(cadata=pem)
+            _TLS_BAGLAM[host] = baglam
+        return baglam
+
+
+# --------------------------------------------------------------------------- #
 # Gönderme                                                                     #
 # --------------------------------------------------------------------------- #
 class _Yonlendirme(urllib.request.HTTPRedirectHandler):
@@ -126,7 +172,11 @@ def _gonder(method: str, url: str, govde: Optional[bytes], basliklar: Dict[str, 
             raise KaynakHatasi("UPSTREAM_RATE_LIMIT", sinir.mesaj(host, exc.neden, exc.bekle_s), url, 429) from None
     durum, retry_after = 0, None
     try:
-        opener = urllib.request.build_opener(_Yonlendirme(izinli))
+        baglam = tls_baglami(urllib.parse.urlsplit(url).hostname or "")
+        isleyiciler: List[Any] = [_Yonlendirme(izinli)]
+        if baglam is not None:
+            isleyiciler.append(urllib.request.HTTPSHandler(context=baglam))
+        opener = urllib.request.build_opener(*isleyiciler)
         req = urllib.request.Request(url, data=govde, method=method, headers=basliklar)
         with opener.open(req, timeout=zaman_asimi) as resp:
             durum = resp.status
