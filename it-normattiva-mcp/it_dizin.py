@@ -21,8 +21,10 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import functools
 import importlib.util
 import json
+import math
 import os
 import re
 import sqlite3
@@ -115,6 +117,7 @@ ALIAS = {
 }
 
 
+@functools.lru_cache(maxsize=100_000)
 def _kok(w: str) -> str:
     if len(w) <= 5:
         return w
@@ -124,18 +127,33 @@ def _kok(w: str) -> str:
     return w
 
 
-def _kelimeler(sorgu: str) -> List[str]:
-    t = (sorgu or "").lower().replace("’", "'").replace("*", " ")
+# T102: a question's words. Ranking and match strength read up to SORGU_SOZCUK of them (T101 cut every text at 16
+# distinct words, so a long question lost its end and an article's coverage was read from its first 16 distinct
+# words only); one FTS expression takes FTS_SOZCUK (an AND of more never matches, the OR rung still finds them).
+SORGU_SOZCUK = 40
+FTS_SOZCUK = 24
+
+
+def _olumsuz(t: str) -> str:
+    """'danno non patrimoniale' -> 'danno non_patrimoniale': 'non' is a stop word, and without it the question asks
+    for its opposite (T102 T07: CAP art. 137 'Danno patrimoniale' over c.c. art. 2059 'Danni non patrimoniali').
+    The joined word searches as the phrase "non patrimoniale" (``_fts``)."""
+    return re.sub(r"(?i)\bnon\s+(?=[^\W\d_]{3,})", "non_", t or "")
+
+
+def _kelimeler(sorgu: str, en_cok: int = SORGU_SOZCUK) -> List[str]:
+    t = _olumsuz((sorgu or "").lower().replace("’", "'").replace("*", " "))
     ws = [w for w in re.split(r"[^\w]+", t) if len(w) > 1]
     kalan = [w for w in ws if w not in _STOP] or ws
-    return list(dict.fromkeys(kalan))[:16]
+    return list(dict.fromkeys(kalan))[:en_cok]
 
 
 def _fts(words: Sequence[str], prefix: bool, join: str, kok: bool = False) -> str:
     out = []
     for w in words:
         k = _kok(w) if kok else w
-        out.append('"%s"%s' % (k.replace('"', ""), "*" if prefix else ""))
+        k = k.replace('"', "")
+        out.append('"%s"%s' % ("non " + k[4:] if k.startswith("non_") else k, "*" if prefix else ""))
     return (" %s " % join).join(dict.fromkeys(out))
 
 
@@ -144,6 +162,11 @@ HAVUZ = 200          # candidates re-ranked per search (bm25 order first)
 
 def _koks(metin_: str) -> List[str]:
     return [_kok(w) for w in _kelimeler(metin_)]
+
+
+def _soru_koks(words: Sequence[str]) -> List[str]:
+    """The question's stems for ranking and strength ('non X' already joined by ``_kelimeler``)."""
+    return list(dict.fromkeys(_kok(w) for w in _kelimeler(" ".join(words))))
 
 
 def _tum_koks(metin_: str) -> List[str]:
@@ -155,56 +178,161 @@ def _tum_koks(metin_: str) -> List[str]:
 def _esit(a: str, b: str) -> bool:
     """Two stems name the same word: equal, one a prefix of the other, or the same first six letters
     ('risolubilita', 'risoluzione')."""
-    return a == b or a.startswith(b) or b.startswith(a) or (len(a) >= 6 and len(b) >= 6 and a[:6] == b[:6])
+    return (a == b or a.startswith(b) or b.startswith(a) or (len(a) >= 6 and len(b) >= 6 and a[:6] == b[:6])
+            or (len(a) == len(b) == 5 and a[:4] == b[:4] and a[4] in "aeio" and b[4] in "aeio"))
 
 
-def rerank(words: Sequence[str], rows: Sequence[Any]) -> List[Any]:
+# rerank weights: article coverage, heading coverage, heading precision, bm25 order, heading F1 (T102).
+# Grid on Quality sets: F1 beats coverage plus precision; it keeps a short exact heading (c.c.ons. 52) in the top 3
+RERANK = (3.0, 0.0, 0.0, 0.5, 3.0)
+# heading F-beta: beta under 1 weighs the heading's precision over its coverage of the question
+BETA = 0.7
+# T102 r2: share of the question's weight an article must cover to be a strong match
+KAPSAM_ESIGI = 0.75
+
+
+def _agirlik(q: Sequence[str], agirlik: Optional[Dict[str, float]]) -> Dict[str, float]:
+    return {k: (agirlik or {}).get(k, 1.0) for k in q}
+
+
+class _Kume:
+    """An article's stems with ``_esit`` lookups in a few steps (T101 compared every query stem with every stem)."""
+
+    __slots__ = ("kume", "bas")
+
+    def __init__(self, stems: Sequence[str]) -> None:
+        self.kume = set(stems)
+        self.bas: Dict[str, List[str]] = {}
+        for t in self.kume:
+            self.bas.setdefault(t[:2], []).append(t)
+
+    def var(self, k: str) -> bool:
+        return k in self.kume or any(_esit(k, t) for t in self.bas.get(k[:2], ()))
+
+
+def _baslik_ve_govde(r: Any) -> Tuple[str, str]:
+    baslik = (r["title"] or "").split(" · ", 1)[1] if " · " in (r["title"] or "") else ""
+    return baslik, (r["body"] or "")[:20000]
+
+
+def _ilk_cumle(govde: str) -> str:
+    """A heading for an article that has none (the Costituzione, implementing rules): its first sentence, 25 words
+    at most. 'Il diritto di sciopero si esercita nell'ambito delle leggi che lo regolano.' names Cost. art. 40."""
+    cumle = re.split(r"(?<=[.;:])\s", govde.strip(), maxsplit=1)[0]
+    return " ".join(cumle.split()[:25])
+
+
+SINIR = "\x00"
+
+
+def _yakin_ciftler(q: Sequence[str], tk: Sequence[str], pencere: int = 3) -> List[Tuple[str, str]]:
+    """The question's consecutive stem pairs that stand within ``pencere`` words of each other in ``tk`` (T101 QA F2
+    strength rule; T102 r2 also a ranking term). One pass over the text: each word is matched against the question's
+    stems once (cached per distinct word)."""
+    ciftler = list(zip(q, q[1:]))
+    if not ciftler or not tk:
+        return []
+    onbellek: Dict[str, frozenset] = {}
+    eslesen = []
+    for t in tk:
+        m = onbellek.get(t)
+        if m is None:
+            m = onbellek[t] = frozenset(k for k in q if _esit(k, t))
+        eslesen.append(m)
+    bulunan = set()
+    for i, a_m in enumerate(eslesen):
+        if not a_m:
+            continue
+        for j in range(i + 1, min(len(eslesen), i + 1 + pencere)):
+            if tk[j] == SINIR:
+                break
+            for a, b in ciftler:
+                if a in a_m and b in eslesen[j]:
+                    bulunan.add((a, b))
+    return [c for c in ciftler if c in bulunan]
+
+
+def rerank(words: Sequence[str], rows: Sequence[Any], agirlik: Optional[Dict[str, float]] = None) -> List[Any]:
     """bm25 alone ranks a long article naming every word once over the article whose heading is the question
     ('Diritto di recesso', c. consumo art. 52, under 'Esercizio del diritto di recesso dai contratti a distanza
-    conclusi ...'). Score = share of the query's stems found in the article + share of the heading's words the
-    query names + a small bm25 order term; ties keep the bm25 order."""
-    q = set(_kok(w) for w in words)
+    conclusi ...'). Score = weighted share of the query's stems found in the article + weighted share found in its
+    heading + share of the heading's words the query names + a small order term (bm25 order, strict rung first);
+    ties keep that order. ``agirlik``: stem -> weight (``Index.agirlik``, rarer in the index weighs more: T102,
+    'risarcimento del danno causato da animali' is about animals, c.c. art. 2052, not about 'risarcimento del
+    danno', c.c. art. 1223)."""
+    q = _soru_koks(words)
     if not q or not rows:
         return list(rows)
+    w = _agirlik(q, agirlik)
+    top = sum(w.values()) or 1.0
     puan = []
+    qk = _Kume(q)
     for i, r in enumerate(rows):
-        baslik = (r["title"] or "").split(" · ", 1)[1] if " · " in (r["title"] or "") else ""
-        metin_ = (baslik + " " + (r["body"] or "")[:20000]).lower()
-        icerik = set(_koks(metin_))
-        kapsama = sum(1 for k in q if k in icerik or any(_esit(k, t) for t in icerik)) / len(q)
-        hk = [k for k in _koks(baslik)]
-        hassasiyet = (sum(1 for k in hk if any(_esit(k, x) for x in q)) / len(hk) if hk else 0.0)
-        puan.append((-(2.0 * kapsama + 1.0 * hassasiyet + 0.5 / (1 + i / 10.0)), i))
+        baslik, govde = _baslik_ve_govde(r)
+        hk = _tum_koks(_olumsuz(baslik or _ilk_cumle(govde)))
+        hkume = _Kume(hk)
+        icerik = _Kume(hk + _tum_koks(_olumsuz(govde)))
+        kapsama = sum(w[k] for k in q if icerik.var(k)) / top
+        baslikta = sum(w[k] for k in q if hkume.var(k)) / top
+        hassasiyet = (sum(1 for k in hk if qk.var(k)) / len(hk) if hk else 0.0)
+        b2 = BETA * BETA
+        f1 = ((1 + b2) * baslikta * hassasiyet / (b2 * hassasiyet + baslikta)) if baslikta + hassasiyet else 0.0
+        puan.append((-(RERANK[0] * kapsama + RERANK[1] * baslikta + RERANK[2] * hassasiyet + RERANK[4] * f1
+                       + RERANK[3] / (1 + i / 10.0)), i))
     return [rows[i] for _, i in sorted(puan)]
 
 
-def eslesme_gucu(words: Sequence[str], row: Any) -> str:
+def eslesme_gucu(words: Sequence[str], row: Any, agirlik: Optional[Dict[str, float]] = None) -> str:
     """'strong' or 'weak' (T101 QA F2). A hit is weak when the query's words only occur somewhere in the article:
     'violazione dei dati personali notifica al Garante' finds all five words in the Codice della strada art. 201
     (notifying traffic fines), yet the article is not about personal data. A hit is strong when its heading names
-    half of the query's stems (two at least) or three of them ('Risarcimento per fatto illecito' for a seven stem
-    question, T101 QA F5), or when half of the query's consecutive stem pairs stand within three words of each
-    other in the article, or when the act's own name carries a query stem and at least one pair stands together.
-    Weak is a caution for the reader, not a verdict: the article may still be the rule. Measured 09.12.2026 on 16
-    queries, then on Quality's 22 and 20 query sets: the CdS art. 201 heading names two of S5's five stems and
-    stays weak."""
-    q = list(dict.fromkeys(_kok(w) for w in words))
+    half of the query's stems by weight (two stems at least) or three of them ('Risarcimento per fatto illecito'
+    for a seven stem question, T101 QA F5), or when half of the query's consecutive stem pairs, by weight, stand
+    within three words of each other in the article, or when the act's own name carries a query stem and at least
+    one pair stands together. T102: weights from ``Index.agirlik`` (a heading naming only the question's common
+    words, 'provvedimento amministrativo' of 'obbligo di motivazione del provvedimento amministrativo', no longer
+    makes a hit strong). T102 r2 (Quality r1 F1, wrong strong first results on questions the weights never saw):
+    never strong when the article covers under KAPSAM_ESIGI of the question's weight ('responsabilità dei genitori
+    per i danni causati dai figli minori' and c.c. art. 330, parental authority, no damage); a heading naming two
+    stems is strong only when one is the question's rarest ('addebito della separazione al coniuge' and c.c. art.
+    585, 'Successione del coniuge separato'); the pair rule needs two pairs standing together ('termine per
+    proporre appello' and c.p.p. art. 322-bis, where only 'proporre appello' stands). Weak is a caution for the
+    reader, not a verdict: the article may still be the rule. Measured on Quality's sets and on 22 questions
+    Engineering wrote before changing the rule (T102 evidence)."""
+    q = _soru_koks(words)
     if not q or row is None:
         return "weak"
+    w = _agirlik(q, agirlik)
+    top = sum(w.values()) or 1.0
     baslik_tam = row["title"] or ""
     yasa, _, baslik = baslik_tam.partition(" · ")
-    hs = set(_koks(baslik))
-    baslikta = sum(1 for k in q if any(_esit(k, x) for x in hs))
-    if (baslikta / len(q) >= 0.5 and baslikta >= min(2, len(q))) or baslikta >= 3:
+    hs = set(_tum_koks(_olumsuz(baslik)))
+    # T102 r2: the heading's last word and the text's first word are not neighbours ('... coniuge separato' + 'Il
+    # coniuge ...' made the pair 'separazione, coniuge' of c.c. art. 585); SINIR matches no stem
+    tk = _tum_koks(_olumsuz(baslik)) + [SINIR] + _tum_koks(_olumsuz((row["body"] or "")[:20000]))
+    hk = _Kume(list(hs))
+    baslikta = [k for k in q if hk.var(k)]
+    # a heading of three or more stems that are all the question's ('Risarcimento per fatto illecito' for Quality's
+    # S1k, T101 QA F5) is the question's subject whatever else the question says: strong
+    qk = _Kume(q)
+    if len(baslikta) >= 3 and hs and all(qk.var(h) for h in hs):
+        return "strong"
+    icerik = _Kume(tk)
+    if sum(w[k] for k in q if icerik.var(k)) / top < KAPSAM_ESIGI:
+        return "weak"
+    pay = sum(w[k] for k in baslikta) / top
+    nadir = max(q, key=lambda k: w[k])
+    tam = all(qk.var(h) for h in hs)                  # every heading word is the question's ('Responsabilita' del debitore')
+    if (pay >= 0.5 and len(baslikta) >= min(2, len(q)) and (nadir in baslikta or tam)) or len(baslikta) >= 3:
         return "strong"
     yasa_payi = any(any(_esit(k, x) for x in _koks(yasa or "")) for k in q)
     ciftler = list(zip(q, q[1:]))
     if not ciftler:
         return "strong" if yasa_payi else "weak"
-    tk = _tum_koks(baslik + " . " + (row["body"] or "")[:20000])
-    yakin = set((tk[i], tk[j]) for i in range(len(tk)) for j in range(i + 1, min(len(tk), i + 4)))
-    tutan = sum(1 for a, b in ciftler if any(_esit(a, x) and _esit(b, y) for x, y in yakin))
-    if tutan / len(ciftler) >= 0.5 or (yasa_payi and tutan):
+    tutan = _yakin_ciftler(q, tk)
+    cift_top = sum((w[a] + w[b]) / 2 for a, b in ciftler) or 1.0
+    if (len(tutan) >= min(2, len(ciftler)) and sum((w[a] + w[b]) / 2 for a, b in tutan) / cift_top >= 0.5) or (
+            yasa_payi and tutan):
         return "strong"
     return "weak"
 
@@ -434,9 +562,17 @@ class Index:
         count_sql = "SELECT COUNT(*) " + base
         rows_sql = ("SELECT d.*, snippet(docs_fts, 1, '', '', ' … ', 32) AS snip " + base +
                     " ORDER BY bm25(docs_fts, 6.0, 1.0, 2.0) LIMIT ? OFFSET ?")
-        for rung, expr in (("all words", _fts(words, False, "AND")),
-                           ("all stems", _fts(words, True, "AND", kok=True)),
-                           ("some stems", _fts(words, True, "OR", kok=True))):
+        # T102: the candidates of all three rungs, strict first. T101 stopped at the first rung with a hit, so an
+        # article that words the question differently never met the re-ranking: 'contratto di appalto difformita'
+        # e vizi dell'opera' found all five words in a regulation and never saw c.c. art. 1667, 'Difformita' e vizi
+        # dell'opera', whose text does not say 'contratto'.
+        fw = words[:FTS_SOZCUK]
+        havuz: List[sqlite3.Row] = []
+        kademe: Dict[int, str] = {}
+        toplam = 0
+        for rung, expr in (("all words", _fts(fw, False, "AND")),
+                           ("all stems", _fts(fw, True, "AND", kok=True)),
+                           ("some stems", _fts(fw, True, "OR", kok=True))):
             try:
                 total = db.execute(count_sql, [expr] + params).fetchone()[0]
                 if not total:
@@ -444,9 +580,39 @@ class Index:
                 rows = db.execute(rows_sql, [expr] + params + [HAVUZ, 0]).fetchall()
             except sqlite3.OperationalError:
                 continue
-            rows = rerank(words, rows)
-            return rung, int(total), rows[offset:offset + limit]
-        return "none", 0, []
+            toplam = max(toplam, int(total))            # the OR rung holds every article the others hold
+            for r in rows:
+                if r["id"] not in kademe:
+                    kademe[r["id"]] = rung
+                    havuz.append(r)
+        if not havuz:
+            return "none", 0, []
+        havuz = rerank(words, havuz, self.agirlik(words))
+        # T102 r2 (Quality K3): ``match`` is the rung of the first result; ``total`` the articles any rung found
+        return kademe[havuz[0]["id"]], toplam, havuz[offset:offset + limit]
+
+    def agirlik(self, words: Sequence[str]) -> Dict[str, float]:
+        """Stem -> weight for ranking and strength: ln(N / articles holding the stem), at least 0.25 (T102). A stem
+        no article holds weighs as one held by a single article. Cached per index file."""
+        db = self._db()
+        if db is None:
+            return {}
+        anahtar = _ident(self.path)
+        if getattr(self, "_agirlik_anahtar", None) != anahtar:
+            self._agirlik_onbellek: Dict[str, float] = {}
+            self._agirlik_anahtar = anahtar
+            self._agirlik_n = int(db.execute("SELECT COUNT(*) FROM docs").fetchone()[0]) or 1
+        out: Dict[str, float] = {}
+        for k in _soru_koks(words):
+            if k not in self._agirlik_onbellek:
+                ifade = _fts([k], True, "AND")
+                try:
+                    df = int(db.execute("SELECT COUNT(*) FROM docs_fts WHERE docs_fts MATCH ?", (ifade,)).fetchone()[0])
+                except sqlite3.OperationalError:
+                    df = 0
+                self._agirlik_onbellek[k] = max(0.25, math.log(self._agirlik_n / max(1, df)))
+            out[k] = self._agirlik_onbellek[k]
+        return out
 
     def by_ref(self, ref: str) -> Optional[sqlite3.Row]:
         db = self._db()
