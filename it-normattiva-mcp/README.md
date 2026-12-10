@@ -25,7 +25,7 @@ question to an article; the text itself is read live by URN.
   (139 requests, read again every 90 days).
 
 Not indexed: the Costituzione's transitional provisions; annex articles numbered like "Allegato I.1" (their URN
-cannot be verified); EU regulations such as the GDPR (the `eu_` tools serve them, and the search result says so).
+cannot be verified); EU regulations such as the GDPR (their text is on EUR-Lex; the gateway has no EU tool since T105, and the search result says so).
 
 **URNs.** A code sits in an annex of the decree that approves it, so the article URN carries the annex number:
 `urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043` is Codice civile art. 2043 (annex 1 is the preleggi).
@@ -58,7 +58,7 @@ note (TR, AZ, EN, code `ZAYIF_ESLESME`) names the question and the article and a
 heading and text with the question before citing it (a caution, not a verdict: T101 QA F5). When the
 question's rule is an EU regulation outside the index (personal data: Reg. (UE) 2016/679, breach notice art. 33
 and 34; artificial intelligence: Reg. (UE) 2024/1689) a note (code `AB_TUZUGU`) names the regulation and its CELEX
-for `eu_get_document_text`. When it is a law outside the index (IVA: D.P.R. 633/1972; administrative procedure:
+with its EUR-Lex link. When it is a law outside the index (IVA: D.P.R. 633/1972; administrative procedure:
 L. 241/1990; liability of entities: D.lgs. 231/2001; fixed term and part time work: D.lgs. 81/2015) a note (code
 `DIZIN_DISI_KANUN`) names the law and the `it_get_article` call for it. A strong match is no guarantee the article
 answers the question; the tool description says so in TR, AZ and EN and asks to search in the source's own terms.

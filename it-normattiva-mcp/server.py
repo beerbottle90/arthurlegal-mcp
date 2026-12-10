@@ -43,12 +43,12 @@ DIZIN_YEDEGI = {
 }
 DIZIN_DISI = ck.not_({
     "tr": "Dizin İtalya'nın 40 kanunnamesini, Anayasa'yı, L. 300/1970, L. 392/1978 ve D.lgs. 23/2015'i taşır. AB "
-          "tüzükleri (ör. GDPR) dizinde yoktur; onlar için eu_ araçları. Öteki İtalyan kanunları için it_search_acts.",
+          "tüzükleri (ör. GDPR) dizinde yoktur; onların metni EUR-Lex'tedir (https://eur-lex.europa.eu/), Arthur getirmez. Öteki İtalyan kanunları için it_search_acts.",
     "az": "İndeks İtaliyanın 40 məcəlləsini, Konstitusiyanı, L. 300/1970, L. 392/1978 və D.lgs. 23/2015'i saxlayır. "
-          "AB reqlamentləri (məs. GDPR) indeksdə yoxdur; onlar üçün eu_ alətləri. Digər İtaliya qanunları üçün "
+          "AB reqlamentləri (məs. GDPR) indeksdə yoxdur; onların mətni EUR-Lex-dədir (https://eur-lex.europa.eu/), Arthur gətirmir. Digər İtaliya qanunları üçün "
           "it_search_acts.",
     "en": "The index holds Italy's 40 codes, the Costituzione, L. 300/1970, L. 392/1978 and D.lgs. 23/2015. EU "
-          "regulations (e.g. the GDPR) are not in it; use the eu_ tools. For other Italian laws use it_search_acts.",
+          "regulations (e.g. the GDPR) are not in it; their text is on EUR-Lex (https://eur-lex.europa.eu/), Arthur does not fetch it. For other Italian laws use it_search_acts.",
 }, "KAPSAM")
 # T101 QA F2: a first result that only shares words with the question is not presented as its answer.
 ZAYIF = {
@@ -56,17 +56,17 @@ ZAYIF = {
           "soruyu açıkça adlandırmıyor. Alıntılamadan önce maddenin başlığını ve metnini soruyla karşılaştırın. "
           "Soruyu karşılıyorsa kaynağıyla verin; karşılamıyorsa dizinde bu soruya ait madde bulunamadığını söyleyin "
           "ve soruyu bir kanunun kullanacağı İtalyanca terimlerle yeniden arayın; dizin dışındaki İtalyan kanunları "
-          "için it_search_acts, AB hukuku için eu_ araçları.",
+          "için it_search_acts, AB hukuku için EUR-Lex (Arthur getirmez).",
     "az": "'{q}' üçün indeksdəki ilk nəticə ({atif}) zəif uyğunluqdur: sualın sözləri maddədə keçir, amma başlığı "
           "sualı aydın adlandırmır. Sitat gətirməzdən əvvəl maddənin başlığını və mətnini sualla müqayisə edin. "
           "Sualı cavablandırırsa mənbəyi ilə verin; cavablandırmırsa indeksdə bu suala aid maddə tapılmadığını "
           "deyin və sualı qanunun işlədəcəyi italyan dilindəki terminlərlə yenidən axtarın; indeksdən kənar İtaliya "
-          "qanunları üçün it_search_acts, AB hüququ üçün eu_ alətləri.",
+          "qanunları üçün it_search_acts, AB hüququ üçün EUR-Lex (Arthur gətirmir).",
     "en": "For '{q}' the first result in the index ({atif}) is a weak match: the question's words occur in the "
           "article, but its heading does not clearly name the question. Before citing it, compare the article's "
           "heading and text with the question. If it answers the question, give it with its source; if not, say "
           "that no article for the question was found in the index and search again in the Italian terms a statute "
-          "would use; for Italian laws outside the index use it_search_acts, for EU law the eu_ tools.",
+          "would use; for Italian laws outside the index use it_search_acts, for EU law EUR-Lex (Arthur does not fetch it).",
 }
 # Topics whose rule is an EU regulation, directly applicable in Italy and outside the index: the answer says so
 # for the question at hand, whatever the index returns. (pattern on the query, pattern for the narrower rule,
@@ -79,29 +79,29 @@ AB_KONULARI = (
       "az": " Şəxsi məlumatların pozuntusu barədə nəzarət orqanına bildiriş m. 33, subyektə bildiriş m. 34'dədir.",
       "en": " Notifying a personal data breach to the supervisory authority is art. 33, to the data subject art. 34."},
      {"tr": "'{q}' sorusunun kuralı AB tüzüğündedir: Reg. (UE) 2016/679 (GDPR, CELEX 32016R0679) İtalya'da doğrudan "
-            "uygulanır ve bu dizinde yoktur; eu_get_document_text ile celex 32016R0679 okunur.{dar} D.lgs. 196/2003 "
+            "uygulanır ve bu dizinde yoktur; metni https://eur-lex.europa.eu/legal-content/TR/TXT/?uri=CELEX:32016R0679 adresindedir, Arthur getirmez.{dar} D.lgs. 196/2003 "
             "(Codice in materia di protezione dei dati personali) tüzüğü yalnız tamamlar; dizindeki maddelerini "
             "tüzük hükmü yerine sunmayın.",
       "az": "'{q}' sualının qaydası AB reqlamentindədir: Reg. (UE) 2016/679 (GDPR, CELEX 32016R0679) İtaliyada "
-            "birbaşa tətbiq olunur və bu indeksdə yoxdur; eu_get_document_text ilə celex 32016R0679 oxunur.{dar} "
+            "birbaşa tətbiq olunur və bu indeksdə yoxdur; mətni https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679 ünvanındadır, Arthur gətirmir.{dar} "
             "D.lgs. 196/2003 (Codice in materia di protezione dei dati personali) reqlamenti yalnız tamamlayır; "
             "onun indeksdəki maddələrini reqlamentin hökmü yerinə təqdim etməyin.",
       "en": "The rule for '{q}' is in an EU regulation: Reg. (UE) 2016/679 (GDPR, CELEX 32016R0679) applies directly "
-            "in Italy and is not in this index; read it with eu_get_document_text, celex 32016R0679.{dar} D.lgs. "
+            "in Italy and is not in this index; its text is at https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679 (Arthur does not fetch it).{dar} D.lgs. "
             "196/2003 (Codice in materia di protezione dei dati personali) only supplements it; do not present its "
             "articles in the index as the regulation's rule."}),
     (re.compile(r"(?i)intelligenza\s+artificiale|artificial\s+intelligence|\bai\s+act\b|yapay\s+zek|"
                 r"s[uü]ni\s+intellekt"),
      None, None,
      {"tr": "'{q}' sorusunun ana kuralı AB tüzüğündedir: Reg. (UE) 2024/1689 (yapay zekâ tüzüğü, CELEX 32024R1689) "
-            "İtalya'da doğrudan uygulanır ve bu dizinde yoktur; eu_get_document_text ile celex 32024R1689 okunur. "
+            "İtalya'da doğrudan uygulanır ve bu dizinde yoktur; metni https://eur-lex.europa.eu/legal-content/TR/TXT/?uri=CELEX:32024R1689 adresindedir, Arthur getirmez. "
             "İtalya'nın tamamlayıcı kanunları için it_search_acts.",
       "az": "'{q}' sualının əsas qaydası AB reqlamentindədir: Reg. (UE) 2024/1689 (süni intellekt reqlamenti, CELEX "
-            "32024R1689) İtaliyada birbaşa tətbiq olunur və bu indeksdə yoxdur; eu_get_document_text ilə celex "
-            "32024R1689 oxunur. İtaliyanın tamamlayıcı qanunları üçün it_search_acts.",
+            "32024R1689) İtaliyada birbaşa tətbiq olunur və bu indeksdə yoxdur; mətni "
+            "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R1689 ünvanındadır, Arthur gətirmir. İtaliyanın tamamlayıcı qanunları üçün it_search_acts.",
       "en": "The main rule for '{q}' is in an EU regulation: Reg. (UE) 2024/1689 (the AI Act, CELEX 32024R1689) "
-            "applies directly in Italy and is not in this index; read it with eu_get_document_text, celex "
-            "32024R1689. For Italy's supplementing laws use it_search_acts."}),
+            "applies directly in Italy and is not in this index; its text is at "
+            "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R1689 (Arthur does not fetch it). For Italy's supplementing laws use it_search_acts."}),
 )
 
 
@@ -405,8 +405,8 @@ TOOLS = [
         "AZ: 'strong' uyğunluq düzgünlük zəmanəti deyil; sitat gətirməzdən əvvəl maddənin başlığını və mətnini "
         "sualla müqayisə edin, mənbənin öz italyan dilindəki terminləri ilə axtarın. "
         "Read the notes first: for a question whose rule is an EU regulation "
-        "(personal data, the GDPR; artificial intelligence) a note names the regulation and its CELEX for the eu_ "
-        "tools; for one whose rule is in a frequently needed Italian law outside the index (VAT, D.P.R. 633/1972; "
+        "(personal data, the GDPR; artificial intelligence) a note names the regulation, its CELEX and its EUR-Lex link "
+        "(Arthur does not fetch EU law); for one whose rule is in a frequently needed Italian law outside the index (VAT, D.P.R. 633/1972; "
         "administrative procedure, L. 241/1990; liability of entities, D.lgs. 231/2001; fixed term and other work "
         "contracts, D.lgs. 81/2015) a note names the law and how to open it. EU regulations are not in the index; "
         "other Italian laws are found act by act with it_search_acts.",
@@ -493,7 +493,7 @@ başlığı gibi: "Risarcimento per fatto illecito", "Diritto di recesso", "Disd
 için `it_get_article(urn=...)`. Kanunname maddelerinin URN'si ekin numarasını taşır (Medeni Kanun m. 2043:
 `urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043`); URN'yi aramadan alın, uydurmayın. Dizin dışındaki
 kanunlar için `it_search_acts` (işlem düzeyinde, tarih sırası, İtalyanca terim). AB tüzükleri (GDPR gibi) dizinde
-yoktur: `eu_` araçları. `match_quality: strong` da doğruluk güvencesi değildir: alıntılamadan önce maddenin başlığını
+yoktur; metinleri EUR-Lex'tedir, Arthur getirmez (T105). `match_quality: strong` da doğruluk güvencesi değildir: alıntılamadan önce maddenin başlığını
 ve metnini soruyla karşılaştırın.
 
 ATIF. Cevapta `citation` alanını ve `source_url` bağlantısını aynen yazın; kaynak satırı "Fonte: Normattiva (IPZS),
