@@ -23,11 +23,18 @@
 #             yeni tam döküm yayımlayıp aradaki deltaları kaldırdıysa (çıkış 2) iş kırmızı biter: dizin elle tam
 #             dökümden yeniden kurulur (fr-piste-mcp/README). Sunucu Fransa dizinini 10 günden eski görünce uyarır;
 #             haftada iki koşu bu eşiğin altında kalır. TR taraması bu işe bağlı değil, biri düşerse öteki yazılır.
+#   italya    contents: read. İtalya madde dizininin yenilemesi (T101, it-normattiva-mcp/it_koleksiyon.py yenile):
+#             veri/ek dalındaki it-normattiva-mcp ekleriyle yayımlanmış durumu kurar, Normattiva açık veri
+#             koleksiyonlar listesini okur, "Codici" (V, AKN) yeniyse indirir, kod dışı üç kanunu zaman uyumsuz özel
+#             koleksiyonla alır, Anayasa'yı 90 günde bir madde madde okur (sinir.py: en az 2 sn, tek istek, günlük
+#             sınır, Retry-After, 3 hatada dur; 403, 409 koruma sayfası ve 429'da iş hemen durur, çıkış 3) ve
+#             yalnız değişen maddelerle ek yazar. Dalda İtalya eki yoksa tabanı yazar (ilk koşu, elle). Bir koşu
+#             ~15 istek; Anayasa okunan koşuda ~155. Sunucu dizini 10 günden eski görünce uyarır.
 #   tetikle   actions: write. Fly dağıtımını workflow_dispatch ile başlatır; dağıtım daldaki ekleri imaja alır.
 # Yalnız master'da yazar ve tetikler. Elle "kuru" seçilirse yalnız tarar ve raporlar. Elle "kurum" verilirse
 # (ör. bedk ya da titck,csgb_tsg) yalnız o kurumlar taranır, yazılır ve dağıtılır: yeni eklenen kurum bütün turu
 # (~1 saat, ~200 ile 500 istek) beklemeden birkaç dakikada aranabilir olur (T087: BEDK'nin payı iki istekti).
-# "fr" adı Fransa işidir (ör. "fr" yalnız Fransa; "bedk,fr" ikisi); TR listesine gitmez.
+# "fr" adı Fransa işidir (ör. "fr" yalnız Fransa; "bedk,fr" ikisi); TR listesine gitmez. "italya" İtalya işidir, aynı biçimde.
 # Seçili koşunun özetinde "secim" alanı durur; haftalık denetim "secim" alanı boş olan son koşuyu okur. Dal push'unda koşmaz: her
 # koşu kurum sitelerine ~160 istek atar. (10.11.2026'da bir kez dal push'uyla kuru denendi: GitHub makinelerinden
 # yedi kurumun yedisi cevap verdi, 163 istek, hata yok.)
@@ -102,10 +109,10 @@ jobs:
           # Girdi kabuğa ortam değişkeniyle ve tırnak içinde geçer; geçerli adları ek_tarama.py planla denetler.
           KURUM: ${{ inputs.kurum }}
         run: |
-          tr_kurum=$(printf '%s' "$KURUM" | tr -d ' ' | tr ',' '\n' | grep -vx 'fr' | paste -sd, - || true)
+          tr_kurum=$(printf '%s' "$KURUM" | tr -d ' ' | tr ',' '\n' | grep -vx 'fr' | grep -vx 'italya' | paste -sd, - || true)
           if [ -n "$KURUM" ] && [ -z "$tr_kurum" ]; then
-            echo "Yalnız Fransa seçildi: TR kurum taraması atlandı."
-            echo '::notice title=kurum-tarama-ozet::{"secim": ["fr"], "belge": 0}'
+            echo "Yalnız Fransa ya da İtalya seçildi: TR kurum taraması atlandı."
+            echo '::notice title=kurum-tarama-ozet::{"secim": ["fr", "italya"], "belge": 0}'
             echo "belge=0" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -179,14 +186,76 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  italya:
+    name: İtalya (Normattiva koleksiyonları)
+    # Zamanlı koşu ve kurum seçilmemiş elle koşu: her zaman; seçili koşu: yalnız listede "italya" varsa.
+    if: ${{ !inputs.kurum || contains(inputs.kurum, 'italya') }}
+    runs-on: ubuntu-latest
+    # Olağan koşu birkaç dakika (~15 istek, 10 MB arşiv); Anayasa okunan koşu ~155 istek, ~8 dk. 30 dk geniş pay.
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      KURU: ${{ (github.event_name == 'push' || inputs.kuru || github.ref != 'refs/heads/master') && '--kuru' || '' }}
+    outputs:
+      dosyalar: ${{ steps.yenile.outputs.dosyalar }}
+      veri_sha: ${{ steps.veri.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+
+      - name: Veri dalı (yayımlanmış İtalya ekleri)
+        id: veri
+        run: python .github/dagitim/ek_getir.py --hedef "$RUNNER_TEMP/veri" --gerekli
+
+      - name: Normattiva yenileme
+        id: yenile
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          ek="$RUNNER_TEMP/veri/it-normattiva-mcp/ek"
+          cikti="$RUNNER_TEMP/it-cikti/it-normattiva-mcp/ek"
+          mkdir -p "$ek"
+          set +e
+          python it-normattiva-mcp/it_koleksiyon.py yenile --ek-klasor "$ek" --klasor "$RUNNER_TEMP/it-indir" \
+            --cikti "$cikti" $KURU > "$RUNNER_TEMP/it-ozet.json"
+          kod=$?
+          set -e
+          cat "$RUNNER_TEMP/it-ozet.json"
+          if [ "$kod" -eq 3 ]; then
+            echo "::error::Normattiva isteği reddetti (403, 409 koruma sayfası ya da 429): iş durdu, yeniden denenmez."
+            exit 1
+          fi
+          [ "$kod" -eq 0 ] || exit "$kod"
+          dosyalar=""
+          [ -d "$cikti" ] && dosyalar=$(ls "$cikti" | paste -sd' ' -)
+          echo "dosyalar=$dosyalar" >> "$GITHUB_OUTPUT"
+          echo "::notice title=it-normattiva-ozet::$(python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); print(json.dumps({k: d.get(k) for k in ('istek', 'yeni', 'degisen', 'rimosso', 'koleksiyon_tarihi', 'sure_sn')}))" "$RUNNER_TEMP/it-ozet.json")"
+          echo "İtalya Normattiva: ${dosyalar:-yazılacak ek yok}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: İtalya eki (eser)
+        if: env.KURU == '' && steps.yenile.outputs.dosyalar != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: it-ek
+          path: ${{ runner.temp }}/it-cikti/it-normattiva-mcp/ek/
+          retention-days: 7
+          if-no-files-found: error
+
   yaz:
     name: Veri dalına yaz
-    needs: [tara, fransa]
-    # TR ve Fransa birbirini beklemez: hangisi başarıyla yeni ek ürettiyse o yazılır (tek commit, tek dağıtım).
+    needs: [tara, fransa, italya]
+    # TR, Fransa ve İtalya birbirini beklemez: hangisi başarıyla yeni ek ürettiyse o yazılır (tek commit, tek dağıtım).
     if: >-
       always() && github.ref == 'refs/heads/master' && github.event_name != 'push' && !inputs.kuru && (
         (needs.tara.result == 'success' && needs.tara.outputs.belge != '0' && needs.tara.outputs.belge != '') ||
-        (needs.fransa.result == 'success' && needs.fransa.outputs.dosyalar != ''))
+        (needs.fransa.result == 'success' && needs.fransa.outputs.dosyalar != '') ||
+        (needs.italya.result == 'success' && needs.italya.outputs.dosyalar != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -220,6 +289,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n fr-ek -D "$RUNNER_TEMP/fr-ek"
 
+      - name: İtalya eseri
+        if: needs.italya.result == 'success' && needs.italya.outputs.dosyalar != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n it-ek -D "$RUNNER_TEMP/it-ek"
+
       - name: Denetle, commit'le, gönder
         env:
           TR: ${{ needs.tara.result == 'success' && needs.tara.outputs.belge != '0' && needs.tara.outputs.belge != '' && '1' || '' }}
@@ -228,6 +303,8 @@ jobs:
           BEKLENEN: ${{ needs.tara.outputs.veri_sha }}
           FR_DOSYALAR: ${{ needs.fransa.result == 'success' && needs.fransa.outputs.dosyalar || '' }}
           FR_BEKLENEN: ${{ needs.fransa.outputs.veri_sha }}
+          IT_DOSYALAR: ${{ needs.italya.result == 'success' && needs.italya.outputs.dosyalar || '' }}
+          IT_BEKLENEN: ${{ needs.italya.outputs.veri_sha }}
         run: |
           set -euo pipefail
           ad_kalibi='^[0-9]{4}-[0-9]{2}-[0-9]{2}(-[1-9][0-9]{0,2})?\.jsonl\.gz$'
@@ -261,6 +338,21 @@ jobs:
               git -C veri add -- "$ad/ek/$f"
             done
             mesaj+=("Fransa DILA: $FR_DOSYALAR")
+          fi
+          if [ -n "$IT_DOSYALAR" ]; then
+            ad=it-normattiva-mcp
+            [ "$bas" = "$IT_BEKLENEN" ] \
+              || { echo "::error::veri/ek İtalya yenilemesi sırasında ilerledi; İtalya eki yazılmadı, sonraki koşu yeniden yazar"; exit 1; }
+            hedef="veri/$ad/ek"
+            mkdir -p "$hedef"
+            for f in $IT_DOSYALAR; do
+              [[ "$f" =~ $ad_kalibi ]] || { echo "::error::beklenmeyen İtalya ek adı"; exit 1; }
+              python kod/indeks_ek.py dogrula --ad "$ad" "$RUNNER_TEMP/it-ek/$f"
+              [ ! -e "$hedef/$f" ] || { echo "::error::$f veri dalında zaten var: ekler bir kez yazılır"; exit 1; }
+              install -m 644 "$RUNNER_TEMP/it-ek/$f" "$hedef/$f"
+              git -C veri add -- "$ad/ek/$f"
+            done
+            mesaj+=("İtalya Normattiva: $IT_DOSYALAR")
           fi
           [ "${#mesaj[@]}" -gt 0 ] || { echo "yazılacak ek yok"; exit 0; }
           git -C veri -c user.name="github-actions[bot]" \

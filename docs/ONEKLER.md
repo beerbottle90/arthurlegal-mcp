@@ -48,7 +48,7 @@ Ukrayna eklenirse `ua_` olur.
 | `tkgm_` | etkin | Türkiye tapu kadastro, TKGM Parsel Sorgu | `tkgm-mcp` | yerel `arthur-tapu` aynı araçları öneksiz taşır |
 | `hesap_` | etkin | Türkiye ücret, harç ve faiz hesap kartları | `hesap-mcp` | |
 | `al_` | etkin | Arthur masası (görünüm ve teslim araçları) | `server.py` | yerel `arthurlegal-yerel` de `al_` kullanır; aynı masa |
-| `it_` | etkin | İtalya: Normattiva | `it-normattiva-mcp` | T088 |
+| `it_` | etkin | İtalya: Normattiva (madde dizini ve canlı metin) | `it-normattiva-mcp` | T088, T101 |
 | `echr_` | etkin | AİHM HUDOC özgün kararları | `echr-hudoc-mcp` | T088; Türkçe çeviriler `tr_kurum_karari_ara(kurum="aihm_ceviri")` olarak kalır, iki açıklama birbirini adıyla anar |
 | `cz_` | etkin | Çekya: e-Sbírka ve mahkeme kararları | `cz-esbirka-mcp` | T088 |
 | `kz_` | etkin | Kazakistan: Adilet | `kz-adilet-mcp` | T088 |

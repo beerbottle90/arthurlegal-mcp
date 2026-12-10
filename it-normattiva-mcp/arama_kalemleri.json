@@ -1,0 +1,153 @@
+{
+  "aciklama": "İtalya (it-normattiva-mcp) madde araması doğruluk kalemleri: Normattiva açık veri koleksiyonlarından kurulan madde dizini (T101, A144). Hepsi yerel_indeks: yalnız dizini kurulmuş bir uçta koşar. Koşu: cd arthur-tr-hukuk-mcp && python arama_dogrulugu.py --kalemler ../it-normattiva-mcp/arama_kalemleri.json --url http://127.0.0.1:8097/mcp --yerel-indeks (toplayıcıda araç adı it_search_articles). Soru Türkçe, sorgu kaynağın kendi sözcükleriyle İtalyanca. H1, H2, H3 sıralama ayarından önce yazıldı (örnek dışı). Biçim ve sınıflar arama_dogrulugu.py başındaki açıklamada.",
+  "kalemler": [
+    {
+      "id": "it-madde-2043-haksiz-fiil",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "risarcimento danno ingiusto fatto illecito"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"urn": "urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043"}],
+      "yanit_icerir": {"mode": "index", "licence": "CC BY 4.0", "match_quality": "strong"},
+      "kaynak": "T101 S1: Haksız fiilde zarar tazmini hangi maddede? Codice civile m. 2043 (kanunname eki 2).",
+      "olcum": "2026-12-09: sıra 1 (Codici V AKN 2026-12-09)."
+    },
+    {
+      "id": "it-madde-392-kira-feshi",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "disdetta del contratto di locazione da parte del locatore"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {"urn": "urn:nir:stato:legge:1978-07-27;392~art28"},
+        {"urn": "urn:nir:stato:legge:1978-07-27;392~art29"},
+        {"urn": "urn:nir:stato:legge:1978-07-27;392~art59"},
+        {"urn": "urn:nir:stato:regio.decreto:1942-03-16;262:2~art1596"}
+      ],
+      "kaynak": "T101 S2: Kiraya veren kira sözleşmesini nasıl sona erdirir? L. 392/1978 m. 28, 29, 59 ya da c.c. m. 1596. Anahtar sözcük yığını ('disdetta locazione locatore cessazione contratto') ilk üçe bunları getirmez; kanunun kendi cümle kuruluşu getirir.",
+      "olcum": "2026-12-09: m. 28 ve m. 29 ilk üçte."
+    },
+    {
+      "id": "it-madde-300-18-ise-iade",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "licenziamento illegittimo reintegrazione indennità"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {"urn": "urn:nir:stato:legge:1970-05-20;300~art18"},
+        {"urn": "urn:nir:stato:decreto.legislativo:2015-03-04;23~art2"},
+        {"urn": "urn:nir:stato:decreto.legislativo:2015-03-04;23~art3"}
+      ],
+      "kaynak": "T101 S3: Haksız işten çıkarmada işe iade ve tazminat. L. 300/1970 m. 18 ya da D.lgs. 23/2015 m. 2, 3.",
+      "olcum": "2026-12-09: L. 300/1970 m. 18 sıra 1."
+    },
+    {
+      "id": "it-madde-206-52-cayma",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "diritto di recesso consumatore contratto a distanza"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"urn": "urn:nir:stato:decreto.legislativo:2005-09-06;206~art52"}],
+      "kaynak": "T101 S4: Mesafeli sözleşmede tüketicinin cayma hakkı. Codice del consumo (D.lgs. 206/2005) m. 52.",
+      "olcum": "2026-12-09: sıra 1."
+    },
+    {
+      "id": "it-s5-veri-ihlali-olumsuz",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "violazione dei dati personali notifica al Garante"},
+      "ilk_n": 3,
+      "en_az": 0,
+      "beklenen": [],
+      "yanit_icerir": {"match_quality": "weak", "notes": "32016R0679"},
+      "yanit_icermez": {"match_quality": "strong"},
+      "kaynak": "T101 S5, olumsuz kalem (Kalite r1 F2): Kişisel veri ihlalinin bildirimi. Kural Reg. (UE) 2016/679 m. 33 (denetim makamına) ve m. 34'tedir (ilgili kişiye), doğrudan uygulanan AB tüzüğü, dizinde yok; D.lgs. 196/2003 m. 32-bis ve 33 mülga. Dizindeki ilk sonuç (Codice della strada m. 201, trafik cezası tebliği) cevap diye sunulmamalı: yanıt zayıf eşleşme işaretini ve tüzüğün CELEX'li notunu taşımalı.",
+      "olcum": "2026-12-09 r2: 1. Codice della strada m. 201, match_quality weak; notlarda AB_TUZUGU (GDPR m. 33 ve 34, CELEX 32016R0679) ve ZAYIF_ESLESME."
+    },
+    {
+      "id": "it-s5-veri-ihlali-olumsuz-2",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "notifica di una violazione dei dati personali all'autorità di controllo"},
+      "ilk_n": 3,
+      "en_az": 0,
+      "beklenen": [],
+      "yanit_icerir": {"match_quality": "weak", "notes": "32016R0679"},
+      "yanit_icermez": {"match_quality": "strong"},
+      "kaynak": "T101 S5, Kalite'nin ifadesiyle olumsuz kalem (Kalite r1 F2): dizindeki ilk sonuç (Codice dell'ambiente m. 296) cevap diye sunulmamalı.",
+      "olcum": "2026-12-09 r2: 1. Codice dell'ambiente m. 296, match_quality weak; AB_TUZUGU ve ZAYIF_ESLESME notları."
+    },
+    {
+      "id": "it-madde-1453-fesih",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "risoluzione del contratto per inadempimento"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"urn": "urn:nir:stato:regio.decreto:1942-03-16;262:2~art1453"}],
+      "kaynak": "T101 H1 (örnek dışı): Borçlu ifa etmezse sözleşmeden dönme. Codice civile m. 1453.",
+      "olcum": "2026-12-09: sıra 1."
+    },
+    {
+      "id": "it-madde-2946-zamanasimi",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "prescrizione ordinaria dieci anni"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"urn": "urn:nir:stato:regio.decreto:1942-03-16;262:2~art2946"}],
+      "kaynak": "T101 H2 (örnek dışı): Olağan zamanaşımı süresi. Codice civile m. 2946.",
+      "olcum": "2026-12-09: sıra 1."
+    },
+    {
+      "id": "it-madde-cp-52-mesru-mudafaa",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "legittima difesa"},
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [{"urn": "urn:nir:stato:regio.decreto:1930-10-19;1398:1~art52"}],
+      "kaynak": "T101 H3 (örnek dışı): Meşru müdafaa. Codice penale m. 52 (c.c. m. 2044 de aynı adı taşır).",
+      "olcum": "2026-12-09: sıra 2 (1. c.c. m. 2044)."
+    },
+    {
+      "id": "it-madde-kod-suzgeci",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "legittima difesa", "code": "c.p."},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"urn": "urn:nir:stato:regio.decreto:1930-10-19;1398:1~art52"}],
+      "kaynak": "T101: kod süzgeci ('c.p.' kısaltması Codice penale'ye çözülür).",
+      "olcum": "2026-12-09: sıra 1."
+    },
+    {
+      "id": "it-s1k-haksiz-fiil-kalite-ifadesi",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "responsabilità extracontrattuale risarcimento del danno causato da fatto illecito"},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"urn": "urn:nir:stato:regio.decreto:1942-03-16;262:2~art2043"}],
+      "yanit_icerir": {"match_quality": "strong"},
+      "yanit_icermez": {"notes": "ZAYIF_ESLESME"},
+      "kaynak": "T101 S1, Kalite'nin ifadesi (Kalite r2 F5): doğru madde c.c. 2043 ilk sırada; zayıf işaretlenip modeli doğru kuraldan uzaklaştırmamalı.",
+      "olcum": "2026-12-09 r3: sıra 1, match_quality strong, ZAYIF_ESLESME notu yok (r2'de weak idi)."
+    },
+    {
+      "id": "it-s2a-kira-yakin-iska-izleme",
+      "arac": "search_articles",
+      "yerel_indeks": true,
+      "argumanlar": {"query": "disdetta locazione locatore cessazione contratto"},
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [{"act_urn": "urn:nir:stato:legge:1978-07-27;392"}],
+      "kaynak": "T101 S2a, izleme kalemi (Kalite r2, kabul edilen sınır, birleştirmeyi tutmaz): anahtar sözcük yığınında 1. sırada L. 392/1978 m. 36 (alt kira) strong; doğru kanun ama cevap değil (cevap m. 28, 29, 59 ya da c.c. 1596). Kalem kanunun ilk sırada kaldığını izler; doğal ifade (it-madde-392-kira-feshi) doğru maddeyi verir.",
+      "olcum": "2026-12-09 r3: 1. L. 392/1978 m. 36, strong; m. 28, 29, 59 ilk üçte yok."
+    }
+  ]
+}

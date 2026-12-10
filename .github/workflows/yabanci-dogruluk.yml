@@ -1,4 +1,4 @@
-# Yabancı resmî kaynakların doğruluk testi (T088: it_, echr_, cz_, kz_, il_; T100: us_).
+# Yabancı resmî kaynakların doğruluk testi (T088: it_, echr_, cz_, kz_, il_; T100: us_; T101: İtalya dizini).
 #
 # Arama doğruluğu (arama-dogrulugu.yml) Türkiye arka ucunu ölçer; bu iş ağ geçidini açar ve cevabı bilinen
 # sorularda (kalite/yabanci_arama_kalemleri.json) beklenen kaydın ilk sıralarda, künyenin ve metnin yanıtta olup
@@ -17,6 +17,11 @@
 # fr-piste-mcp/arama_kalemleri.json kalemlerini --yerel-indeks ile ölçer. DILA'ya ya da Légifrance'a istek atmaz
 # (PISTE kimliği yok, sır yok); düşen kalem kırmızıdır ve günlük koşuda tek issue açar. Dal yoksa ya da dizin
 # kurulamazsa iş kırmızıdır: açılıştaki dizin de kurulamaz demektir.
+#
+# Üçüncü iş İtalya'dır (T101): it_search_articles Normattiva açık veri koleksiyonlarından kurulan madde dizininden
+# cevap verir. İş dizini veri/ek dalındaki it-normattiva-mcp eklerinden kurar ve it-normattiva-mcp/arama_kalemleri.json
+# kalemlerini --yerel-indeks ile ölçer; Normattiva'ya istek atmaz. İlk İtalya yazımından önce dalda ek yoktur: iş o
+# zaman uyarı yazar ve yeşil kalır (ölçülemedi). Madde metni kalemleri (it_get_article, canlı) birinci iştedir.
 
 name: Yabancı kaynak doğruluğu
 
@@ -190,3 +195,84 @@ jobs:
       - name: Sunucu günlüğü (hata olursa)
         if: failure()
         run: tail -200 "$RUNNER_TEMP/fr-sunucu.log"
+
+  italya:
+    name: Bilinen sorularda doğru kayıt (İtalya Normattiva dizini)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write # yalnız günlük koşuda düşen kalem için issue
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+
+      - name: İtalya ekleri (veri/ek) ve dizin
+        id: dizin
+        run: |
+          python .github/dagitim/ek_getir.py --hedef "$GITHUB_WORKSPACE" --gerekli
+          cd it-normattiva-mcp
+          if [ ! -d ek ]; then
+            echo "::warning::veri/ek dalında it-normattiva-mcp/ek henüz yok: ilk İtalya yazımı (kurum-taramasi, italya) yapılana kadar ölçülemez."
+            echo "var=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          python it_dizin.py build --ek ek --target data/index.db
+          echo "var=1" >> "$GITHUB_OUTPUT"
+
+      - name: İtalya arka ucunu başlat (127.0.0.1:8097)
+        if: steps.dizin.outputs.var == '1'
+        working-directory: it-normattiva-mcp
+        run: |
+          python server.py --transport http --host 127.0.0.1 --port 8097 > "$RUNNER_TEMP/it-sunucu.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if python -c "import socket; socket.create_connection(('127.0.0.1', 8097), 1)" 2>/dev/null; then
+              echo "sunucu hazır"; exit 0
+            fi
+            sleep 1
+          done
+          echo "sunucu 60 sn içinde açılmadı"; cat "$RUNNER_TEMP/it-sunucu.log"; exit 1
+
+      - name: Doğruluk
+        id: test
+        if: steps.dizin.outputs.var == '1'
+        working-directory: arthur-tr-hukuk-mcp
+        run: |
+          set +e
+          python arama_dogrulugu.py --url http://127.0.0.1:8097/mcp --kalemler ../it-normattiva-mcp/arama_kalemleri.json \
+            --yerel-indeks --json "$RUNNER_TEMP/italya.json"
+          kod=$?
+          {
+            echo "## İtalya Normattiva dizini doğruluğu"
+            echo
+            echo '```json'
+            cat "$RUNNER_TEMP/italya.json" 2>/dev/null || echo "sonuç dosyası yok"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $kod
+
+      - name: Issue (düşen kalem başına)
+        if: failure() && steps.test.outcome == 'failure' && github.event_name == 'schedule' && github.ref == 'refs/heads/master'
+        working-directory: arthur-tr-hukuk-mcp
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KOSU: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          idler=$(python -c "import json,sys; print(' '.join(s['id'] for s in json.load(open(sys.argv[1], encoding='utf-8'))['sonuclar'] if s['sinif'] in ('KALDI', 'HATA', 'ERISIM')))" "$RUNNER_TEMP/italya.json")
+          for id in $idler; do
+            baslik="İtalya dizini doğruluğu düştü: $id"
+            if gh issue list --state open --search "\"$baslik\" in:title" --json title --jq '.[].title' | grep -Fxq "$baslik"; then
+              echo "açık issue var: $baslik"; continue
+            fi
+            gh issue create --title "$baslik" \
+              --body "$(python arama_dogrulugu.py --json "$RUNNER_TEMP/italya.json" --issue-govdesi "$id" --kosu "$KOSU")"
+          done
+
+      - name: Sunucu günlüğü (hata olursa)
+        if: failure()
+        run: tail -200 "$RUNNER_TEMP/it-sunucu.log"

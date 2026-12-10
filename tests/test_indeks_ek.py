@@ -343,13 +343,14 @@ class AcilisTest(unittest.TestCase):
                 os.makedirs(os.path.join(app, j, "ek"))
                 open(os.path.join(app, j, "data", "index.db"), "wb").close()
             os.makedirs(os.path.join(app, "fr-piste-mcp", "ek"))
+            os.makedirs(os.path.join(app, "it-normattiva-mcp", "ek"))
             open(os.path.join(app, ".crawled"), "w").close()
             bin_ = os.path.join(app, "bin")
             os.makedirs(bin_)
             kayit = os.path.join(app, "kayit.txt")
             with open(os.path.join(bin_, "python"), "w", newline="\n") as fh:
                 fh.write('#!/bin/sh\necho "basla $*" >> "$KAYIT"\n'
-                         'case "$*" in *indeks_ek.py*arthur-tr-hukuk-mcp*) sleep 2;; esac\n'
+                         'case "$*" in *indeks_ek.py*arthur-tr-hukuk-mcp*) sleep 2;; *fr_dila.py*) sleep 2;; esac\n'
                          'echo "bitti $*" >> "$KAYIT"\n')
             os.chmod(os.path.join(bin_, "python"), 0o755)
             ortam = dict(os.environ, KAYIT=kayit, EK_HAZIR=os.path.join(app, "hazir"), INDEX_SOURCE=app,
@@ -362,7 +363,7 @@ class AcilisTest(unittest.TestCase):
             while time.time() < son:
                 with open(kayit, encoding="utf-8") as fh:
                     satirlar = fh.read().splitlines()
-                if any(s.startswith("bitti") and "fr_dila.py build" in s for s in satirlar):
+                if any(s.startswith("bitti") and "it_dizin.py build" in s for s in satirlar):
                     break
                 time.sleep(0.5)
 
@@ -372,6 +373,8 @@ class AcilisTest(unittest.TestCase):
             fransa = sira("basla", "fr_dila.py build")
             self.assertLess(sira("bitti", "--ad arthur-tr-hukuk-mcp"), fransa, satirlar)
             self.assertLess(sira("bitti", "--ad pl-sejm-mcp"), fransa, satirlar)
+            # T101 F4: İtalya kurulumu Fransa kurulumu bittikten sonra başlar; ikisi 1 GB makinede aynı anda koşmaz.
+            self.assertLess(sira("bitti", "fr_dila.py build"), sira("basla", "it_dizin.py build"), satirlar)
 
 
 if __name__ == "__main__":

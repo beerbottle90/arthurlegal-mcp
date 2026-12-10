@@ -14,6 +14,10 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASIL = os.path.join(ROOT, "it-normattiva-mcp", "canli_kaynak.py")
 ARKA_UCLAR = ("it-normattiva-mcp", "echr-hudoc-mcp", "cz-esbirka-mcp", "kz-adilet-mcp", "il-knesset-mcp")
+# Ağa hiç çıkmayan modüller (ortak istemciyi içe aktarmaları gerekmez) ve kendi bağlantısını sınır katmanından açan
+# tek koleksiyon yapıcısı (T101).
+AGSIZ = {"it-normattiva-mcp": ("it_dizin.py",)}
+KOLEKSIYON_YAPICILARI = (("it-normattiva-mcp", "it_koleksiyon.py"),)
 _AG = re.compile(r"\b(urllib\.request|http\.client|requests|httpx|socket|urlopen|aiohttp)\b")
 
 
@@ -38,9 +42,30 @@ class KopyaTest(unittest.TestCase):
                     continue
                 with open(os.path.join(dizin, dosya), encoding="utf-8") as fh:
                     kod = fh.read()
+                if (ad, dosya) in KOLEKSIYON_YAPICILARI:
+                    continue
                 self.assertIsNone(_AG.search(kod), "%s/%s ağa canli_kaynak dışından çıkıyor" % (ad, dosya))
-                if dosya != "server.py":
+                if dosya not in ("server.py",) + AGSIZ.get(ad, ()):
                     self.assertIn("import canli_kaynak as ck", kod, "%s/%s" % (ad, dosya))
+
+    def test_koleksiyon_yapicisi_ayni_kapidan_gecer(self) -> None:
+        """T101: it_koleksiyon.py sunucuda değil, koşucuda çalışır; 10 MB arşivi diske akıtır ve yönlendirme
+        izlemez, bu yüzden kendi bağlantısını açar. Yine de her istek aynı sınır katmanından ve tek hosta gider."""
+        for ad, dosya in KOLEKSIYON_YAPICILARI:
+            with open(os.path.join(ROOT, ad, dosya), encoding="utf-8") as fh:
+                kod = fh.read()
+            self.assertIn("import canli_kaynak as ck", kod)
+            self.assertIn("kapi = sinir.al(url)", kod)
+            self.assertIn("sinir = ck.sinir_modulu()", kod)
+            self.assertIn("kapi.cik(", kod)
+            self.assertIn('HOST = "api.normattiva.it"', kod)
+            self.assertIn("!= HOST", kod)
+            self.assertIn("build_opener(_Yonlendirmesiz)", kod)
+            self.assertNotIn("from server import", kod)
+        with open(os.path.join(ROOT, "it-normattiva-mcp", "server.py"), encoding="utf-8") as fh:
+            self.assertNotIn("it_koleksiyon", fh.read())       # the server never downloads a collection
+        with open(os.path.join(ROOT, "it-normattiva-mcp", "it_dizin.py"), encoding="utf-8") as fh:
+            self.assertIsNone(_AG.search(fh.read()))             # the index is read and built offline
 
     def test_aihm_araclari_birbirini_adiyla_anar(self) -> None:
         with open(os.path.join(ROOT, "arthur-tr-hukuk-mcp", "server.py"), encoding="utf-8") as fh:
