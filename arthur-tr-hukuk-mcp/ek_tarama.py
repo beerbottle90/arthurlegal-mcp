@@ -66,7 +66,8 @@ DALGA2_SINIR = {"ysk": 80, "etik_kurulu": 40, "hsk": 60, "aihm_ceviri": 100}
 # TİTCK genelge listesi 3 sayfa, genelge başına sayfa ve en çok 3 PDF (2 sn ara): ilk koşu ~30 genelge ~250 sn,
 # sonra yalnız yeni. ÇSGB tek liste sayfası, görüş başına bir PDF: ilk koşu 18 görüş ~45 sn. Üçü de 900 sn kaynak
 # bütçesinin çok altında; KGK canlıdır, taranmaz.
-DALGA3_SINIR = {"titck": 30, "csgb_tsg": 30}
+# A171 (11.12.2026): TİTCK genelgeleri ve KGK uçtan kalktı; TİTCK artık taranmaz (listeleri canlı sicil).
+DALGA3_SINIR = {"csgb_tsg": 30}
 # T063 (A51, A65): taramadaki her kaynak art arda bu kadar hatada (5xx, 429, bağlantı yok) durur.
 ARDISIK_HATA = 3
 # Kaynak başına süre bütçesi: 06.12.2026 kuru taramasında (run 47587583771) en uzun kaynak EPDK 608 sn, YSK 388,
@@ -109,7 +110,6 @@ def plan(kayit: Dict[str, Any], bugun: Optional[time.struct_time] = None) -> Lis
         # T099 (A137): İBK dizini planda yok; İBK kararları Resmî Gazete'den canlı (resmi_gazete_tara(tur="ibk")).
         # T070 dalga 3: planın sonunda, öndeki kaynakların süresini değiştirmeden (yukarıdaki süre satırları).
         ("bedk", {}),
-        ("titck", {"limit": DALGA3_SINIR["titck"]}),
         ("csgb_tsg", {"limit": DALGA3_SINIR["csgb_tsg"]}),
     ]
 

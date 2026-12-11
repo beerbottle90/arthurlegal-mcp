@@ -31,8 +31,9 @@ import xlsx  # noqa: E402
 from sources import bedk, csgb_tsg, epdk_sicil, kgk, kurum_ortak, titck, uc_dil  # noqa: E402
 
 FIX = os.path.join(HERE, "fixtures", "dalga3")
-YENI = {"bedk": "yerel indeks", "titck": "canlı + yerel indeks", "kgk": "canlı",
+YENI = {"bedk": "yerel indeks", "titck": "canlı sicil",
         "csgb_tsg": "canlı + yerel indeks"}   # T099: epdk_sicil listeden çıktı, modülü ve testleri duruyor
+# A171 (11.12.2026): kgk listeden çıktı, TİTCK yalnız üç listesiyle (canlı sicil) kaldı; modüller ve testleri duruyor.
 MODULLER = {"bedk": bedk, "epdk_sicil": epdk_sicil, "titck": titck, "kgk": kgk, "csgb_tsg": csgb_tsg}
 TIRE = re.compile(r"[–—]| - ")
 
@@ -181,6 +182,39 @@ class OrtakTest(unittest.TestCase):
         karar_veren = sum(1 for k in server.KURUM if getattr(k, "karar_verir", lambda: True)())
         self.assertIn("%d kurumun" % karar_veren, server.INSTRUCTIONS)
         self.assertIn("https://www.csgb.gov.tr/cgm/yayinlar/toplu-sozlesme-gorusleri/", server.INSTRUCTIONS)
+
+    def test_a171_kgk_ve_titck_genelgeleri_kaldirildi(self):
+        self.assertNotIn("kgk", server.KURUM_KEYS)
+        for args in ({"kurum": "kgk", "query": "konkordato"}, {"kurum": "kgk", "id": "kgk:x"}):
+            for arac in (server.t_kurum_ara, server.t_kurum_getir):
+                out = arac(args)
+                self.assertEqual(out["error_code"], "SOURCE_REMOVED")
+                self.assertEqual(set(out["uyari_diller"]), {"tr", "az", "en"})
+                self.assertIn("tam okunamıyordu", out["uyari"])
+                self.assertTrue(out["source_url"].startswith("https://www.kgk.gov.tr"))
+        cagrilar = []
+        eski = (titck.search, titck.get)
+        sahte = lambda args: cagrilar.append(args) or {"results": []}   # noqa: E731
+        server.sources.get("titck").search = server.sources.get("titck").get = sahte
+        try:
+            for args in ({"kurum": "titck"}, {"kurum": "titck", "tur": "genelge", "query": "2026/1"},
+                         {"kurum": "titck", "params": {"tur": "genelge"}}):
+                out = server.t_kurum_ara(args)
+                self.assertEqual(out["error_code"], "SOURCE_REMOVED", args)
+                self.assertEqual(out["source_url"], titck.BASE + titck.GENELGE)
+                self.assertEqual(out["turler"], ["ruhsat_iptal", "kozmetik_guvensiz", "referans_fiyat"])
+            for kimlik in ("genelge:abc", "titck:genelge:abc"):
+                self.assertEqual(server.t_kurum_getir({"kurum": "titck", "id": kimlik})["error_code"], "SOURCE_REMOVED")
+            self.assertEqual(cagrilar, [])
+            server.t_kurum_ara({"kurum": "titck", "tur": "ruhsat_iptal", "query": "parasetamol"})
+            server.t_kurum_getir({"kurum": "titck", "id": "ruhsat_iptal:2014/690"})
+            self.assertEqual(len(cagrilar), 2)
+        finally:
+            server.sources.get("titck").search, server.sources.get("titck").get = eski
+        kaynak = server.sources.get("titck")
+        self.assertFalse(kaynak.crawlable)
+        self.assertNotIn("genelge", kaynak.search_schema["properties"]["tur"]["enum"])
+        self.assertNotIn("genelge", kaynak.label)
 
     def test_tam_metin_kaynaklari(self):
         self.assertIn("titck", server.TAM_METIN_KAYNAKLARI)

@@ -53,6 +53,7 @@ from sources import aihm_ceviri  # noqa: E402
 from sources import sirket  # noqa: E402
 from sources import mevzuat_guncellik  # noqa: E402
 from sources import uc_dil  # noqa: E402
+from sources import titck  # noqa: E402  (A171: the circular page for the removed answer)
 from textx import HAS_PYPDF  # noqa: E402
 
 __version__ = "0.10.0"
@@ -95,6 +96,8 @@ KALDIRILAN_KURUMLAR = {
     "epdk_sicil": "epdk_sicil", "kik": "kik", "ibk": "ibk",
     **{k: "spor_baglanti" for k in ("fifa", "uefa", "isvicre_federal", "tff_uck", "tff_etik", "tff_kulup_lisans",
                                     "tff_doping", "gsb_tahkim", "wada", "tdmk")},
+    # A171 (11.12.2026): not in Arthur's source claim; two subpages of the KGK decisions page were not read.
+    "kgk": "kgk",
 }
 KALDIRILAN_MESAJ = {
     "tr": "Arthur bu kaynağı okumuyor: {0} listeden kaldırıldı, çünkü karar metni getirmiyordu. Bu cevap 'karar yok' "
@@ -123,6 +126,48 @@ KALDIRILAN_CANLI_YOL = {
 }
 
 
+# A171: KGK and the TİTCK circulars did return text, only not all of it; their answer says that instead.
+KALDIRILAN_MESAJ_KISMI = {
+    "tr": "Arthur bu kaynağı okumuyor: {0} listeden kaldırıldı, çünkü metni tam okunamıyordu. Bu cevap 'karar yok' "
+          "demek değildir; resmî sayfayı açınız: {1}",
+    "az": "Arthur bu mənbəni oxumur: {0} siyahıdan çıxarıldı, çünki mətni tam oxunmurdu. Bu cavab 'qərar yoxdur' "
+          "demək deyil; rəsmi səhifəni açın: {1}",
+    "en": "Arthur does not read this source: {0} was removed from the list because its text could not be read in full. "
+          "This answer does not mean there is no decision; open the official page: {1}",
+}
+KISMI_KALDIRILAN = {"kgk"}
+# A171 (11.12.2026): TİTCK's circulars are out (most attachments are scanned PDFs with no text layer). titck stays for
+# its three registry lists; the circular code stays in sources/titck.py and its own tests.
+TITCK_KALDIRILAN_TUR = "genelge"
+TITCK_TURLER = ("ruhsat_iptal", "kozmetik_guvensiz", "referans_fiyat")
+
+
+def _kaldirilan_govde(key: str, ad: str, adres: str, mesaj: Dict[str, str]) -> Dict[str, Any]:
+    diller = {d: mesaj[d].format(ad, adres or "-").replace(": -", "") for d in uc_dil.DILLER}
+    return {"kurum": key, "kaynak": ad, "error_code": "SOURCE_REMOVED", "unavailable": True,
+            "source_url": adres, "error": diller["tr"], "error_diller": diller,
+            "uyari": diller["tr"], "uyari_diller": diller}
+
+
+def _titck_genelge_cevap(args: Dict[str, Any], getir: bool) -> Optional[Dict[str, Any]]:
+    """The answer for a TİTCK circular (tur genelge, its default, or an id genelge:...), or None for the lists."""
+    if (args.get("kurum") or "").strip().lower() != "titck":
+        return None
+    if getir:
+        kimlik = str(args.get("id") or "").strip()
+        if kimlik.startswith("titck:"):
+            kimlik = kimlik[len("titck:"):]
+        if not kimlik.startswith(TITCK_KALDIRILAN_TUR + ":"):
+            return None
+    else:
+        tur = str(args.get("tur") or (args.get("params") or {}).get("tur") or "").strip().lower()
+        if tur in TITCK_TURLER:
+            return None
+    out = _kaldirilan_govde("titck", "TİTCK genelgeleri", titck.BASE + titck.GENELGE, KALDIRILAN_MESAJ_KISMI)
+    out["turler"] = list(TITCK_TURLER)
+    return out
+
+
 def _kaldirilan_cevap(args: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """The answer for a removed key, or None when the key is not one of them."""
     key = (args.get("kurum") or "").strip().lower()
@@ -137,10 +182,7 @@ def _kaldirilan_cevap(args: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                 ad, adres = src.label, src.homepage or ""
     except Exception:  # noqa: BLE001, the answer stands without the label
         pass
-    diller = {d: KALDIRILAN_MESAJ[d].format(ad, adres or "-").replace(": -", "") for d in uc_dil.DILLER}
-    out: Dict[str, Any] = {"kurum": key, "kaynak": ad, "error_code": "SOURCE_REMOVED", "unavailable": True,
-                           "source_url": adres, "error": diller["tr"], "error_diller": diller,
-                           "uyari": diller["tr"], "uyari_diller": diller}
+    out = _kaldirilan_govde(key, ad, adres, KALDIRILAN_MESAJ_KISMI if key in KISMI_KALDIRILAN else KALDIRILAN_MESAJ)
     canli = KALDIRILAN_CANLI_YOL.get(key)
     if canli:
         out["canli_yol"] = canli[0]
@@ -167,7 +209,7 @@ def _baglanti(src: sources.Source, args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def t_kurum_ara(args: Dict[str, Any]) -> Any:
-    kaldirilan = _kaldirilan_cevap(args)
+    kaldirilan = _kaldirilan_cevap(args) or _titck_genelge_cevap(args, getir=False)
     if kaldirilan is not None:
         return kaldirilan
     src = _kurum(args)
@@ -231,7 +273,7 @@ def _tam_metinle(src: sources.Source, out: Dict[str, Any], q: str) -> None:
 
 
 def t_kurum_getir(args: Dict[str, Any]) -> Any:
-    kaldirilan = _kaldirilan_cevap(args)
+    kaldirilan = _kaldirilan_cevap(args) or _titck_genelge_cevap(args, getir=True)
     if kaldirilan is not None:
         return kaldirilan
     src = _kurum(args)
@@ -625,9 +667,8 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      yürürlükte değildir, TBMM kabul tarihi yürürlük tarihi değildir. Her sonuçtaki 'yururluk' satırını aktarın.
    Bilgi edinme: bedk (Bilgi Edinme Değerlendirme Kurulu; Adalet Bakanlığının kitabındaki örnek kararlar, yerel
      indeks; seçkidir, tam arşiv değildir; künyede kitabın baskısı ve sayfası)
-   İlaç ve kozmetik: titck (tur=genelge|ruhsat_iptal|kozmetik_guvensiz|referans_fiyat; listeler canlı sicil, liste
-     tarihiyle gelir; genelge metni sayfadan ve PDF'ten)
-   Muhasebe ve bağımsız denetim: kgk (KGK Kurul kararları; Resmî Gazete'de yayımlananın metni resmi_gazete_getir ile)
+   İlaç ve kozmetik: titck (tur=ruhsat_iptal|kozmetik_guvensiz|referans_fiyat; canlı sicil, liste tarihiyle gelir).
+     TİTCK genelgeleri ve KGK Kurul kararları Arthur'da okunmuyor: resmî sayfayı verin, "karar yok" demeyin
    Kamu görevlileri toplu sözleşmesi: csgb_tsg (Çalışma Genel Müdürlüğünün idari görüş yazıları; yargı kararı
      değildir; tarih ve sayı görüş yazısının PDF'inden)
    Kamu ihale: Kamu İhale Kurumunun Kurul kararları Arthur'da okunmuyor (EKAP sorguları insan doğrulaması
@@ -727,7 +768,7 @@ def build_tools() -> List[Tool]:
                                                  "RG'de yayımlanmayan kendi belgeleri)"
                                                  # T070
                                                  "; titck: "
-                                                 "genelge|ruhsat_iptal|kozmetik_guvensiz|referans_fiyat"},
+                                                 "ruhsat_iptal|kozmetik_guvensiz|referans_fiyat"},
         "kanun_no": {"type": "integer", "description": "tbmm (tur=kanun): kanun numarası"},
         "params": {"type": "object", "additionalProperties": True,
                    "description": "Kuruma özel diğer filtreler (kurum_listesi.search_params)"},
@@ -852,12 +893,12 @@ def build_tools() -> List[Tool]:
 
 INSTRUCTIONS = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme, protokol, dilekçe veya karar gövdesi dâhil) yazmadan önce tr_mevzuat_madde_getir(number="6769", madde_no="120") ile metnini ve başlığını çekin; yanıttaki citation alanını birebir kullanın ve maddeye yüklediğiniz içeriğin (hakkın sahibi, şart, süre, sonuç) başlık ve metinle örtüştüğünü kontrol edin. Çekilemeyen maddeyi ezberden yazmayın; yerine açıkça "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/" yazın.
 
-arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 27 kurumun kararları + semantik arama).
+arthur-tr-hukuk-mcp: Türk hukuku araştırma sunucusu (içtihat + mevzuat + 26 kurumun kararları + semantik arama).
 
 ARAÇ AİLELERİ. `ictihat_*` Yargıtay/Danıştay/BAM/yerel/KYB · `aym_*` Anayasa Mahkemesi · `uyusmazlik_*` ·
 `mevzuat_*` kanun–tebliğ, madde ağacı, gerekçe · `resmi_gazete_*` · `kurum_karari_*` (rekabet, epdk, spk, bddk,
 kvkk, btk, gib, sigorta_tahkim, rtuk, tihek, tbb_disiplin, sayistay, reklam_kurulu, ysk, etik_kurulu, hsk, aihm_ceviri,
-tbmm, bedk, titck, kgk, csgb_tsg; spor: tff_tahkim, tff_pfdk, tff_afdk, cas, fiba_bat; içtihadı birleştirme kararları
+tbmm, bedk, titck, csgb_tsg; spor: tff_tahkim, tff_pfdk, tff_afdk, cas, fiba_bat; içtihadı birleştirme kararları
 `resmi_gazete_tara(tur="ibk")` ile Resmî Gazete'den) · `semantik_ara` yerel indeks · `status`.
 Spor kaynakları devlet kaynağı değildir: her sonuçtaki `nitelik` ve `uyari` satırı aktarılır; TFF kurul kararlarında
 kesinlik 5894 sayılı Kanun m. 5 ve m. 6'dan `tr_mevzuat_madde_getir` ile okunur, ezberden yazılmaz. FIFA, UEFA,
@@ -875,8 +916,8 @@ kararları Resmî Gazete'dedir: `resmi_gazete_tara(query="Kamu İhale Kurulu", d
 EPDK lisans sicili, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği Kurumu bilinçli olarak YOK: resmi uçları buradan çalışmıyor (reCAPTCHA, DNS,
 yurt dışından zaman aşımı). Bu kurumlar sorulursa bunu söyleyin; sonuç uydurmayın.
 `bedk` Bilgi Edinme Değerlendirme Kurulu kararlarının kitaptaki seçkisidir, tam arşiv değildir. `titck`
-listeleri sicil kaydıdır, kurum kararı değildir. `kgk` Resmî Gazete'de yayımlanan kararı
-`resmi_gazete_getir`e yönlendirir. `csgb_tsg` idari görüş yazısıdır, yargı kararı değildir. Bu kaynakların her
+listeleri sicil kaydıdır, kurum kararı değildir; TİTCK genelgeleri ve KGK Kurul kararları Arthur'da okunmuyor (resmî
+sayfayı verin, "karar yok" demeyin). `csgb_tsg` idari görüş yazısıdır, yargı kararı değildir. Bu kaynakların her
 yanıtındaki `uyari` satırı (üç dilde `uyari_diller`) aynen aktarılır.
 
 İLK ÇAĞRI. Karmaşık soruda önce `hukuk_arastirma_rehberi`; sonuçlar ince göründüğünde `status`. Yüklenememiş
@@ -896,7 +937,7 @@ Sayıştay https://www.sayistay.gov.tr/KararlarTemyiz · Reklam Kurulu
 https://ticaret.gov.tr/tuketici/ticari-reklamlar/reklam-kurulu-kararlari · YSK https://www.ysk.gov.tr/tr/karar/listesi ·
 Etik Kurulu https://www.etik.gov.tr/kararlar/etik-ihlal-kararlari/ · HSK https://www.hsk.gov.tr/disiplin-kararlari_4242 ·
 BEDK https://bedk.adalet.gov.tr/ · EPDK sicili https://www.epdk.gov.tr/Detay/Icerik/3-0-226/web-servisler ·
-TİTCK https://www.titck.gov.tr/mevzuat/liste/genelge · KGK https://www.kgk.gov.tr/DynamicContentDetail/5115/Kurul-Kararlar%C4%B1 ·
+TİTCK https://www.titck.gov.tr/ · KGK https://www.kgk.gov.tr/DynamicContentDetail/5115/Kurul-Kararlar%C4%B1 ·
 ÇSGB https://www.csgb.gov.tr/cgm/yayinlar/toplu-sozlesme-gorusleri/ ·
 AİHM çevirileri https://inhak.adalet.gov.tr/Home/TumHaberler/3 (bağlayıcı metin https://hudoc.echr.coe.int) · TBMM
 https://www.tbmm.gov.tr/yasama/kanun-teklifleri · İBK kararları Resmî Gazete https://www.resmigazete.gov.tr/ · TFF

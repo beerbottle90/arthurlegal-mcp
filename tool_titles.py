@@ -25,9 +25,9 @@ from typing import Any, Dict
 # Shown before the action, so a title says which law it answers for.
 PREFIX_LABELS = {
     "tr": "Türkiye",
-    "ie": "Ireland", "fr": "France",
-    "gleif": "LEI", "tkgm": "Land registry",
-    "scholar": "Scholarship", "contracts": "Contracts", "de": "Germany", "hesap": "Türkiye fees",
+    "fr": "France",
+    "tkgm": "Land registry",
+    "de": "Germany", "hesap": "Türkiye fees",
     "us": "United States",
     "it": "Italy", "echr": "ECHR",
 }
@@ -60,11 +60,6 @@ TITLES: Dict[str, str] = {
     "tr_semantik_ara": "Türkiye: hybrid search of the local archive",
     "tr_belge_getir": "Türkiye: get a local archive document",
     "tr_hukuk_arastirma_rehberi": "Türkiye: research guide (which tool for which question)",
-    # Ireland
-    "ie_search_acts": "Ireland: search Acts",
-    "ie_get_section": "Ireland: get a section of an Act",
-    "ie_get_act": "Ireland: get a whole Act",
-    "ie_list_year": "Ireland: list Acts of a year",
     # France (live: Légifrance, Judilibre)
     "fr_search_codes": "France: search codes in force",
     "fr_get_article": "France: get a code article",
@@ -72,11 +67,6 @@ TITLES: Dict[str, str] = {
     "fr_get_constit_decision": "France: get a Conseil constitutionnel decision",
     "fr_search_case_law": "France: search judicial decisions (Judilibre)",
     "fr_get_case_decision": "France: get a judicial decision (Judilibre)",
-    # Legal-entity identity
-    "gleif_search_entities": "LEI: search legal entities",
-    "gleif_autocomplete": "LEI: resolve a company name",
-    "gleif_get_entity": "LEI: get an entity record",
-    "gleif_get_group_structure": "LEI: get parents and children",
     # Land registry (main endpoint only; not in the directory profile)
     "tkgm_baslangic": "Land registry: guide and limits",
     "tkgm_parsel_sorgula": "Land registry: live parcel lookup",
@@ -100,36 +90,13 @@ TITLES: Dict[str, str] = {
     "tkgm_parsel_foyu": "Land registry: Word sheet for one parcel",
     "tkgm_portfoy_tablosu": "Land registry: Excel table for many parcels",
     "tkgm_tapu_kaydi_oku": "Land registry: structure and mask a title record",
-    # Legal scholarship
-    "scholar_search_legal_scholarship": "Scholarship: search open-access legal articles",
-    "scholar_compare_jurisdictions": "Scholarship: compare jurisdictions",
-    "scholar_get_scholarship_article": "Scholarship: get article metadata",
-    "scholar_get_scholarship_fulltext": "Scholarship: get article full text",
-    "scholar_resolve_doi": "Scholarship: resolve a DOI",
-    "scholar_list_sources": "Scholarship: list sources",
-    # Published resource contracts
-    "contracts_search_contracts": "Contracts: search petroleum and mining contracts",
-    "contracts_count_contracts": "Contracts: count matching contracts",
-    "contracts_get_contract_metadata": "Contracts: get contract metadata",
-    "contracts_get_contract_text": "Contracts: get contract text",
-    "contracts_get_contract_annotations": "Contracts: get key-clause annotations",
-    "contracts_list_countries": "Contracts: list countries",
-    "contracts_list_resources": "Contracts: list resources",
-    "contracts_list_years": "Contracts: list signature years",
-    "contracts_list_annotation_categories": "Contracts: list annotation categories",
     # Germany
-    "de_search": "Germany: search federal legislation",
-    "de_get_act": "Germany: get act metadata",
-    "de_get_text": "Germany: get act text",
-    "de_list_publishers": "Germany: list publication organs",
-    "de_recent_changes": "Germany: recently published acts",
     "de_case_search": "Germany: search federal court decisions (NeuRIS)",
     "de_get_decision": "Germany: get decision metadata",
     "de_get_decision_text": "Germany: get decision text",
     "de_oldp_case_search": "Germany: search case law at all court levels (Open Legal Data)",
     "de_oldp_get_case": "Germany: get a decision (Open Legal Data)",
     "de_dip_search": "Germany: search Bundestag documents (DIP)",
-    "de_coverage": "Germany: coverage and sources",
     "de_dip_get_document": "Germany: get a Bundestag document",
     # T088: official sources read live
     "it_search_articles": "Italy: find articles of the codes (Normattiva open data)",

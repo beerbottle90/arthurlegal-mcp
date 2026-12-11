@@ -1,12 +1,11 @@
 # Arthur MCP
 
-**Six jurisdictions of legal research, the European Court of Human Rights and five other sources, behind one MCP endpoint.**
+**Five jurisdictions of legal research, the European Court of Human Rights and two other sources, behind one MCP endpoint.**
 
-Türkiye · Ireland · France · Germany · United States · Italy ·
-European Court of Human Rights · legal scholarship · signed resource contracts ·
-GLEIF entity identity · Turkish land registry (TKGM) · Turkish fee calculator cards.
+Türkiye · France · Germany (case law) · United States · Italy ·
+European Court of Human Rights · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
-102 tools on `/mcp` (101 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+73 tools on `/mcp` (72 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
@@ -64,9 +63,9 @@ or other confidential facts into queries; mask documents locally first (for
 example with [ArthurMask](https://github.com/beerbottle90/arthur-mask)).
 
 Türkiye (`tr_`) is the largest backend: Yargıtay/Danıştay/BAM case law, AYM,
-Uyuşmazlık, all legislation types, Resmî Gazete, and decisions of 27 regulators and public bodies
+Uyuşmazlık, all legislation types, Resmî Gazete, and decisions of 26 regulators and public bodies
 (EPDK, Rekabet, SPK, BDDK, KVKK, BTK, GİB, Sigorta Tahkim and others) behind one
-`tr_kurum_karari_ara` interface (`tr_kurum_listesi` lists all 27, each returning decisions;
+`tr_kurum_karari_ara` interface (`tr_kurum_listesi` lists all 26, each returning decisions;
 `tests/test_kurum_sayisi.py` keeps these numbers equal to it), plus a locally indexed
 archive for `tr_semantik_ara`. Source: the `arthur-tr-hukuk-mcp/` folder (formerly `ArthurLegalTR/`).
 
@@ -103,7 +102,7 @@ The directory listing points at a narrower profile of the same server:
 
     https://arthurlegal-mcp.fly.dev/directory/mcp
 
-- **76 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
+- **47 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
   `destructiveHint: false` and `openWorldHint` (`tool_titles.py`), so Claude can run them without asking each time. Nothing on this
   endpoint writes, deletes or sends anything on your behalf.
 - **No land-registry or fee calculator tools.** The `tkgm_` and `hesap_` tools stay on `/mcp` only; the desk shows
@@ -124,8 +123,8 @@ Example prompts:
    recent one."
 3. "Compare the definition of personal data in the Turkish Personal Data Protection Law (6698,
    Article 3) with section 3 of the UK Data Protection Act 2018."
-4. "Which Act governs arbitration in Ireland? Quote the section on the arbitrator's
-   jurisdiction."
+4. "Quote Article 2043 of the Italian Civil Code on liability for unlawful acts, with its
+   citation."
 5. "Which EU regulation lays down harmonised rules on artificial intelligence, and is it in
    force? Give its CELEX number."
 
@@ -168,9 +167,9 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 
 ## Tool naming
 
-Every research tool carries its jurisdiction or source as a prefix -- `tr_` `ie_`
-`fr_` `it_` `echr_` `gleif_` `tkgm_` `hesap_` `de_`
-`us_` `scholar_` `contracts_`. The prefixes
+Every research tool carries its jurisdiction or source as a prefix -- `tr_`
+`fr_` `it_` `echr_` `tkgm_` `hesap_` `de_`
+`us_`. The prefixes
 are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
 a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
 tools (`al_masasi`, `al_masada_basla`, `al_masaya_yaz`, `al_dosya`) belong to the endpoint itself. Across the underlying servers
@@ -238,15 +237,18 @@ sha384 fingerprint matches the one in the view's import map.
 One source stands behind the `de_` prefix:
 
 - **de-eli** (pinned `de-eli-mcp==0.5.4`, a separate FastMCP process proxied over
-  HTTP): NeuRIS legislation and case law (`/v1/rechtsprechung`, seven federal courts
+  HTTP): NeuRIS case law (`/v1/rechtsprechung`, seven federal courts
   since 2010, full text), the Bundestag DIP and Open
   Legal Data. The aggregator reranks its search results with the same embeddings as
   every other jurisdiction, rebuilds decision citations from NeuRIS's German field
-  names, returns `de_recent_changes` newest first and compacts DIP results.
+  names and compacts DIP results.
 - **Out since T105 (A150, 10.12.2026):** `de-gii-mcp` (`de_norm_getir`, `de_gesetz_ara`), which found a law only by
   its name, and the two rechtsprechung-im-internet.de tools, which have no keyword search (`de_case_search` covers the
-  same courts). NeuRIS is still in its test phase and lacks the core codes (BGB, HGB, StGB, ZPO, StPO, AO, UrhG, GWB,
-  InsO); `de_search` then says so and points to gesetze-im-internet.de instead of a tool.
+  same courts).
+- **Out since A171 (11.12.2026):** the NeuRIS legislation tools (`de_search`, `de_get_act`, `de_get_text`,
+  `de_list_publishers`, `de_recent_changes`, `de_coverage`). NeuRIS is still in its test phase and lacks the core codes
+  (BGB, HGB, StGB, ZPO, StPO, AO, UrhG, GWB, InsO). The instructions send a German statutory provision to the official
+  text at gesetze-im-internet.de, or dejure.org when that site cannot be reached, and never to a tool.
 
 ## France (`fr_`): DILA open data index, Légifrance and Judilibre
 
@@ -333,7 +335,7 @@ calls and known limits: `arthur-tr-hukuk-mcp/docs/SOURCES.md`. Questions with a 
 (`kalite/yabanci_arama_kalemleri.json`) are measured every day (`.github/workflows/yabanci-dogruluk.yml`), outside
 the deploy gate.
 
-## Removed sources (T099, T103, T105; 2026-12)
+## Removed sources (T099, T103, T105, A171; 2026-12)
 
 On 9 December 2026 every research tool was probed live once. Tools that gave no text, answered every call with the
 UYARI line or read no decision left the endpoint (decision A137); the code stays in the repository, so nothing the
@@ -374,18 +376,29 @@ text must come back. Where the text came back but the search did not find the qu
   filters or by ECLI.
 - **Kazakhstan (`kz_`, decision A151)**: no search; an act only by its state registration number.
 
+On 11 December 2026 the sources that are not in Arthur's source claim left too (decision A171); the code stays:
+
+- **Ireland (`ie_`, four tools)**: Acts from 2015 on only, as first enacted, with no amendment applied.
+- **Germany**: the six NeuRIS legislation tools (above); the case law and Bundestag DIP tools stay.
+- **Legal scholarship (`scholar_`, six tools)**, **resource contracts (`contracts_`, nine tools)** and **LEI
+  (`gleif_`, four tools)**. `tr_sirket_ara` keeps its own GLEIF lookup for Turkish companies.
+- **Turkish institutions**: `kgk` (two subpages of the KGK decisions page were not read in the 11.12 check) and the
+  TİTCK circulars (`tr_kurum_karari_ara(kurum="titck", tur="genelge")`; most attachments are scanned PDFs without a
+  text layer). TİTCK's three registry lists stay. Both answer with the three language "Arthur does not read this
+  source" line and the official page.
+
 The United States (`us_`, T100) and Italy (`it_`, T101) were on the T099 list and were rebuilt to bring full text
 instead. A removed source comes back when it searches the official source, brings the full text, passes a measured
 item in the live accuracy test and keeps the institution hook limits (`docs/SOURCES.md`).
 
 ## Indexes
 
-Two indexes are seeded at boot (Türkiye and Ireland; T105 took Spain, Finland and the Netherlands out of the
-gateway); the rest are queried upstream and reranked in memory. The indexes are built on a
+Only the Turkish index is seeded at boot (T105 took Spain, Finland and the Netherlands out of the gateway, A171
+Ireland); the rest are queried upstream or built at boot from update files. The indexes are built on a
 workstation and baked into the image at `baked/<jurisdiction>.db`:
 
     python crawl.py --embed          # in each jurisdiction directory
-    # copy each finished index to baked/<directory>.db, e.g. baked/ie-statutebook-mcp.db
+    # copy each finished index to baked/<directory>.db, e.g. baked/arthur-tr-hukuk-mcp.db
     flyctl deploy                    # full image (Dockerfile); start.sh seeds from baked/
 
 Crawling is a maintenance task, not something a booting container does. Baking
@@ -449,8 +462,8 @@ index is refreshed without a full image:
   newest decision date, requests and errors per regulator.
 
 The format fits every local index (they share `retrieval.Index`):
-`python indeks_ek.py uret --taban <live base> --yeni <refreshed copy> --ad ie-statutebook-mcp --cikti <dir>`
-turns a workstation refresh of Ireland, Finland or another index into an update file, and
+`python indeks_ek.py uret --taban <live base> --yeni <refreshed copy> --ad <directory> --cikti <dir>`
+turns a workstation refresh of an index into an update file, and
 `python indeks_ek.py karsilastir <base + updates> <refreshed copy>` checks that the two are the
 same. Only the Turkish regulators are crawled on a schedule.
 
@@ -519,7 +532,7 @@ times faster; without it the ranking is the same.
 ## Changes since 1.15.0 (next release)
 
 - T099 (A137): sources that gave no text in the 9 December 2026 live probe left the endpoint (see
-  [Removed sources](#removed-sources-t099-t103-t105-2026-12)): Poland, Switzerland and Israel, two Dutch tools, the two
+  [Removed sources](#removed-sources-t099-t103-t105-a171-2026-12)): Poland, Switzerland and Israel, two Dutch tools, the two
   Judilibre tools while PISTE is not configured, and 13 Turkish institution keys. Sixteen jurisdictions; 27
   institutions, all returning decisions. The deploy check accepts that the Polish index leaves `status`; any other
   index leaving is still an error. Deploy by hand with "Araç sayısı bilerek azaldı". Tool counts 160 to 147
@@ -536,6 +549,11 @@ times faster; without it the ranking is the same.
   lists of 10 December, 161, 135 and 155 before T099; the T099 and T103 lines above are one short); the Spanish,
   Finnish and Dutch indexes are no longer seeded or crawled at boot, and the deploy check accepts that their indexes leave
   `status`.
+- A171 (11.12.2026): sources that are not in Arthur's source claim left the endpoint: Ireland (`ie_`), the six German
+  legislation tools, `scholar_`, `contracts_`, `gleif_`, the KGK institution key and the TİTCK circulars. Five
+  jurisdictions. Tool counts 102 to 73 on `/mcp`, 76 to 47 on `/directory/mcp`, 96 to 67 on `/openai/mcp`; the Irish
+  index is no longer seeded or crawled at boot, the scheduled crawl no longer reads TİTCK circulars, and the deploy
+  check accepts that the `ie` index leaves `status`. Deploy by hand with "Araç sayısı bilerek azaldı".
 
 ## Changes since 1.14.0 (1.15.0)
 

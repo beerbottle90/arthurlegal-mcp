@@ -3,7 +3,7 @@
 > Eski adı **ArthurLegalTR** (23.09.2026'da değişti: ArthurLegal paket deposuyla karışıyordu).
 > İşlev ve araç adları (`tr_`) aynı.
 
-**Türk hukuku tek MCP ucunda: içtihat, mevzuat, 27 kurumun kararları, Resmî Gazete ve semantik arama.**
+**Türk hukuku tek MCP ucunda: içtihat, mevzuat, 26 kurumun kararları, Resmî Gazete ve semantik arama.**
 
 Yargıtay · Danıştay · BAM · yerel mahkeme · KYB · Anayasa Mahkemesi · Uyuşmazlık Mahkemesi ·
 mevzuat (12 tür, madde ağacı, gerekçe) · Resmî Gazete · **Rekabet Kurumu · EPDK · SPK · BDDK ·
@@ -53,7 +53,7 @@ HTTP (claude.ai connector, Copilot Studio): `python server.py --transport http -
 | Şirket | `sirket_ara` | GLEIF (LEI, MERSİS no), ATO üye sorgusu; TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları |
 | Mevzuat | `mevzuat_ara` `mevzuat_getir` `mevzuat_icindekiler` `mevzuat_madde_getir` `mevzuat_gerekce` `mevzuat_icinde_ara` `mevzuat_guncellik` | Bedesten mevzuat (güncellikte RG ve AYM de) |
 | Resmî Gazete | `resmi_gazete_fihrist` `resmi_gazete_getir` `resmi_gazete_ek_sayfa` `resmi_gazete_tara` | resmigazete.gov.tr |
-| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 27 kurum, tek arayüz, hepsi karar getirir (Reklam Kurulu ve BEDK seçkisi yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı; içtihadı birleştirme kararları `resmi_gazete_tara(tur="ibk")` ile Resmî Gazete'den. EPDK lisans sicili, KİK ve yalnız bağlantı veren 10 spor kurumu T099 ile kalktı (`docs/SOURCES.md`, "Kaldırılanlar 2026-12") |
+| Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 26 kurum, tek arayüz, hepsi karar getirir (Reklam Kurulu ve BEDK seçkisi yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı; içtihadı birleştirme kararları `resmi_gazete_tara(tur="ibk")` ile Resmî Gazete'den. EPDK lisans sicili, KİK ve yalnız bağlantı veren 10 spor kurumu T099 ile kalktı (`docs/SOURCES.md`, "Kaldırılanlar 2026-12") |
 | Yerel indeks | `semantik_ara` `belge_getir` | `data/index.db` |
 | Yardımcı | `hukuk_arastirma_rehberi` `status` | — |
 

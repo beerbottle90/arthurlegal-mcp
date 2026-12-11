@@ -66,7 +66,8 @@ class OnekTablosu(unittest.TestCase):
             self.assertIn(d, DURUMLAR, p)
         for p in ("it", "echr"):                # T088, v3.7.0 entegrasyonunda birleşti
             self.assertEqual(ONEKLER.get(p), "etkin", p)
-        for p in ("pl", "ch", "il", "cz", "nl", "kz"):      # T099 (A137), T103, T105: uçtan kalktı, kod yerinde
+        for p in ("pl", "ch", "il", "cz", "nl", "kz",       # T099 (A137), T103, T105: uçtan kalktı, kod yerinde
+                  "ie", "gleif", "scholar", "contracts"):  # A171 (11.12.2026)
             self.assertEqual(ONEKLER.get(p), "ayrılmış", p)
         self.assertEqual(ONEKLER.get("fr"), "etkin")         # T092 DILA aynı fr_ adları (A115)
         self.assertEqual(AILELER.get("tr_resmi_gazete"), "etkin")
@@ -211,7 +212,8 @@ class KurumKodlari(unittest.TestCase):
     def test_kaldirilan_kodlar_canlida_yok(self):
         # T099 (A137): 13 kod canlıdan çıktı ve tabloda ayrılmış; hiçbir profilde şemada görünmez.
         kaldirilan = {"epdk_sicil", "kik", "ibk", "fifa", "uefa", "isvicre_federal", "tff_uck", "tff_etik",
-                      "tff_kulup_lisans", "tff_doping", "gsb_tahkim", "wada", "tdmk"}
+                      "tff_kulup_lisans", "tff_doping", "gsb_tahkim", "wada", "tdmk",
+                      "kgk"}   # A171 (11.12.2026)
         tablo = _kurum_tablosu()
         self.assertEqual({k for k, d in tablo.items() if d == "ayrılmış"} & kaldirilan, kaldirilan)
         for profil, tools in PROFILES.items():

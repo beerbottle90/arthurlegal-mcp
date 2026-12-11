@@ -550,17 +550,22 @@ copies and test samples of the remaining tools are untouched.
 | `uk_` (five tools; T105) | title search; the Employment Rights Act 1996 not in the first five (section text works) | none |
 | `eu_` (four tools; T105) | title search only; a question sentence finds nothing (text works) | none |
 | `jp_` (five tools; T105) | the Labour Contracts Act not among the hits for "dismissal" (article text works) | none |
-| `de_gesetz_ara`, `de_norm_getir` (`de-gii-mcp`; T105) | law names only, no question search | `de_search` (NeuRIS, without the core codes), `de_case_search` |
+| `de_gesetz_ara`, `de_norm_getir` (`de-gii-mcp`; T105) | law names only, no question search | `de_case_search` (`de_search` left with A171) |
 | `de_rii_case_search`, `de_rii_get_case_text` (T105) | no keyword search (court and docket filters only) | `de_case_search` (same courts, full text) |
 | `us_search_cfr`, `us_get_cfr_section`, `us_cfr_section_history` (T105) | first hit a section that ended in 2018 | `us_search_federal_register`, `us_search_uscode` |
 | `nl_browse_caselaw`, `nl_get_decision`, `nl_list_vocabulary` (T105, A151) | no search with the question (date, court and area filters; text by ECLI) | none |
 | `kz_get_document` (T105, A151) | no search; an act only by its state registration number | none |
+| `kgk` (A171, 2026-12-11) | two subpages of the decisions page were not read in the 11.12 check; not in Arthur's source claim | `resmi_gazete_tara` for decisions published in the Gazette |
+| `titck` circulars, `tur="genelge"` (A171) | most attachments are scanned PDFs without a text layer; not in Arthur's source claim | the three TİTCK lists (`ruhsat_iptal`, `kozmetik_guvensiz`, `referans_fiyat`) |
+| `ie_` (four tools; A171), `gleif_`, `scholar_`, `contracts_` (gateway) | not in Arthur's source claim; Ireland: Acts from 2015 on, as first enacted, no amendment applied | `tr_sirket_ara` keeps its GLEIF lookup |
+| `de_search`, `de_get_act`, `de_get_text`, `de_list_publishers`, `de_recent_changes`, `de_coverage` (A171) | NeuRIS legislation without the core codes; not in Arthur's source claim | gesetze-im-internet.de, else dejure.org (official pages, no tool); `de_case_search` |
 
 `us_` (T100) and `it_` (T101) were on the same list and were rebuilt to bring full text instead.
 
 A desk released before the change may still send a removed key: `server.KALDIRILAN_KURUMLAR` answers in Turkish,
 Azerbaijani and English that Arthur does not read the source, with its official page and, for `ibk` and `kik`, the
-live Gazette path. The answer carries no data.
+live Gazette path. `kgk` and a TİTCK circular (A171) get the same answer, saying the text could not be read in full;
+the TİTCK answer also lists the three types that stay. The answer carries no data.
 
 **Return condition.** A removed source comes back when it searches the official source live (or, where the source
 has no search, from an index under the A133 rule), brings the **full** text, passes at least one measured item in

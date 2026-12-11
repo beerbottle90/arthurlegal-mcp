@@ -447,10 +447,9 @@ class OpenAIKurumlar(unittest.TestCase):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
     def test_openai_dalga3_ayni_kurumlar(self):
-        """T070: dalga 3 kurumları (BEDK, TİTCK, KGK, ÇSGB) /openai/mcp'de /mcp ile aynı türde; EPDK sicili T099 ile
-        kalktı."""
-        beklenen = {"bedk": "yerel indeks", "titck": "canlı + yerel indeks",
-                    "kgk": "canlı", "csgb_tsg": "canlı + yerel indeks"}
+        """T070: dalga 3 kurumları (BEDK, TİTCK, ÇSGB) /openai/mcp'de /mcp ile aynı türde; EPDK sicili T099 ile
+        kalktı; A171: KGK kalktı, TİTCK yalnız üç listesiyle (canlı sicil)."""
+        beklenen = {"bedk": "yerel indeks", "titck": "canlı sicil", "csgb_tsg": "canlı + yerel indeks"}
         for araclar in (OPENAI_TOOLS, server._tools):
             arac = {t.name: t for t in araclar}
             out = arac["tr_kurum_listesi"].handler({})
@@ -464,7 +463,9 @@ class OpenAIKurumlar(unittest.TestCase):
                 self.assertIn(anahtar, enum)
             self.assertNotIn("epdk_sicil", enum)
             self.assertNotIn("epdk_sicil", tur)
-        for ad in ("Bilgi Edinme Değerlendirme Kurulu", "TİTCK", "KGK", "ÇSGB"):
+            self.assertNotIn("kgk", enum)
+            self.assertNotIn("kgk", tur)
+        for ad in ("Bilgi Edinme Değerlendirme Kurulu", "TİTCK", "ÇSGB"):
             self.assertIn(ad, OPENAI_TEXT, ad)
 
     def test_openai_dalga2_ayni_kurumlar(self):
@@ -479,7 +480,7 @@ class OpenAIKurumlar(unittest.TestCase):
             self.assertEqual(tur.get(anahtar), "canlı + yerel indeks", anahtar)
         self.assertEqual(tur.get("tbmm"), "canlı")
         self.assertNotIn("ibk", tur)
-        self.assertEqual(len(tur), 27)   # T099 (A137): 40 eksi EPDK sicili, İBK, KİK ve 10 yalnız bağlantı spor kurumu
+        self.assertEqual(len(tur), 26)   # T099 (A137): 40 eksi EPDK sicili, İBK, KİK ve 10 yalnız bağlantı spor kurumu; A171: KGK
         self.assertIn("kanun_no", arac["tr_mevzuat_gerekce"].input_schema["properties"])
         for ad in ("YSK", "Etik Kurulu", "HSK", "AİHM", "TBMM", 'resmi_gazete_tara(tur="ibk")'):
             self.assertIn(ad, OPENAI_TEXT, ad)
@@ -553,8 +554,19 @@ class T099Kaldirma(unittest.TestCase):
                   "az_search_acts", "az_get_act_fulltext", "at_search_legislation", "fi_search_acts",
                   "es_search_legislation", "uk_search_legislation", "eu_search_eu_law", "jp_search_laws",
                   # T105 (A151): soruyla arama yok.
-                  "nl_browse_caselaw", "nl_get_decision", "nl_list_vocabulary", "kz_get_document")
-    KALDIRILAN_ONEK = ("pl_", "ch_", "il_", "cz_", "at_", "fi_", "es_", "uk_", "eu_", "jp_", "az_", "nl_", "kz_")
+                  "nl_browse_caselaw", "nl_get_decision", "nl_list_vocabulary", "kz_get_document",
+                  # A171 (11.12.2026): Arthur'un kaynak iddiasında yok.
+                  "ie_search_acts", "ie_get_section", "ie_get_act", "ie_list_year",
+                  "de_search", "de_get_act", "de_get_text", "de_list_publishers", "de_recent_changes", "de_coverage",
+                  "gleif_search_entities", "gleif_autocomplete", "gleif_get_entity", "gleif_get_group_structure",
+                  "scholar_search_legal_scholarship", "scholar_compare_jurisdictions",
+                  "scholar_get_scholarship_article", "scholar_get_scholarship_fulltext", "scholar_resolve_doi",
+                  "scholar_list_sources", "contracts_search_contracts", "contracts_count_contracts",
+                  "contracts_get_contract_metadata", "contracts_get_contract_text",
+                  "contracts_get_contract_annotations", "contracts_list_countries", "contracts_list_resources",
+                  "contracts_list_years", "contracts_list_annotation_categories")
+    KALDIRILAN_ONEK = ("pl_", "ch_", "il_", "cz_", "at_", "fi_", "es_", "uk_", "eu_", "jp_", "az_", "nl_", "kz_",
+                       "ie_", "gleif_", "scholar_", "contracts_")
 
     def test_kaldirilan_araclar_hicbir_ucta_yok(self):
         for ad, araclar in (("/mcp", server._tools), ("/directory/mcp", DIRECTORY_TOOLS), ("/openai/mcp", OPENAI_TOOLS)):
@@ -596,8 +608,26 @@ class T099Kaldirma(unittest.TestCase):
     def test_talimatlarda_kaldirilan_yok(self):
         for metin in (MAIN_TEXT, OPENAI_TEXT, DIRECTORY_TEXT):
             for kelime in self.KALDIRILAN + ("`pl_`", "`ch_`", "`il_`", "`cz_`", "`nl_`", "`kz_`", "Czechia", "Çekya", "epdk_sicil", "isvicre_federal", "tff_uck",
-                                             "gsb_tahkim", "kurum=\"ibk\"", "nineteen", "19 yargı"):
+                                             "gsb_tahkim", "kurum=\"ibk\"", "nineteen", "19 yargı",
+                                             # A171
+                                             "`ie_`", "`gleif_`", "`scholar_`", "`contracts_`", "sixteen", "16 yargı",
+                                             "kurum=\"kgk\"", "titck: genelge"):
                 self.assertNotIn(kelime, metin)
+
+    def test_a171_almanya_icin_resmi_kaynak_ve_kalan_araclar(self):
+        """A171: Alman kanun maddesi için araç yok; talimat gesetze-im-internet.de, bağlanmazsa dejure.org gösterir.
+        Almanya içtihadı ve Bundestag DIP araçları kalır (de-eli canlıdaysa)."""
+        for metin in (MAIN_TEXT, OPENAI_TEXT, DIRECTORY_TEXT):
+            self.assertIn("https://www.gesetze-im-internet.de/", metin)
+            self.assertIn("https://dejure.org/", metin)
+        self.assertTrue({"de_search", "de_get_act", "de_get_text", "de_list_publishers", "de_recent_changes",
+                         "de_coverage"} <= server.REMOVED_TOOLS)
+        for kalan in ("de_case_search", "de_get_decision", "de_get_decision_text", "de_oldp_case_search",
+                      "de_oldp_get_case", "de_dip_search", "de_dip_get_document"):
+            self.assertNotIn(kalan, server.REMOVED_TOOLS)
+        for onek in ("ie", "gleif", "scholar", "contracts"):
+            self.assertIn(onek, server.REMOVED_BACKENDS)
+            self.assertNotIn(onek, [p for p, _, _, _ in server.STDLIB_BACKENDS + server.LEGACY_BACKENDS])
 
 
 if __name__ == "__main__":

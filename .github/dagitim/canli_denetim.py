@@ -141,7 +141,8 @@ def belge_olc(kez: int = 4) -> dict[str, int]:
 
 # T099 (A137): yükleme tablosundan bilerek çıkarılan arka uçlar (server.REMOVED_BACKENDS ile aynı; test bakar).
 # Bunların indeksi status'tan kaybolabilir; başka bir dizinin kaybolması hâlâ hatadır.
-BILEREK_KALDIRILAN = frozenset({"pl", "ch", "il", "cz", "at", "fi", "es", "uk", "eu", "jp", "az", "nl", "kz"})
+BILEREK_KALDIRILAN = frozenset({"pl", "ch", "il", "cz", "at", "fi", "es", "uk", "eu", "jp", "az", "nl", "kz",
+                                "ie", "gleif", "scholar", "contracts"})   # A171
 
 
 def belgeleri_karsilastir(once: dict, sonra: dict, azalabilir: bool) -> list[str]:

@@ -123,8 +123,8 @@ KONTROLLER: List[Kontrol] = [
         ("aihm_ceviri", {"query": "Türkiye"}, "id"),
         ("tbmm", {"query": "kanun"}, "id"),
         # T070 dalga 3. BEDK yalnız yerel indekste (kitap): CI'da açılan arka ucun indeksi boş, burada yok.
-        ("titck", {"tur": "genelge"}, "id"),
-        ("kgk", {"query": "konkordato"}, "id"),
+        # A171 (11.12.2026): TİTCK genelgeleri ve KGK kalktı; TİTCK'nin ruhsat iptal listesi kalır.
+        ("titck", {"tur": "ruhsat_iptal", "query": "parasetamol"}, "id"),
         ("csgb_tsg", {"query": "ek ödeme"}, "id"),
     )
 ]
