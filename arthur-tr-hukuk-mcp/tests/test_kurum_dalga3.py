@@ -362,6 +362,42 @@ class BedkSunucuTest(unittest.TestCase):
         self.assertTrue(out["uyari_diller"]["az"] and out["uyari_diller"]["en"])
 
 
+class KapaliKaynakIndeksTest(unittest.TestCase):
+    """A177: kapatılan kaynağın (A171 TİTCK genelgeleri) indekste kalan satırı semantik aramada görünmez, belge_getir
+    kapatma cevabını (üç dil, resmî sayfa) verir; açık kaynağın satırı etkilenmez."""
+
+    def setUp(self):
+        self.dizin = tempfile.mkdtemp()
+        self.eski = server._index
+        server._index = retrieval.Index(os.path.join(self.dizin, "i.db"))
+        for ref, kurum, baslik in (("titck:genelge:ilac-guvenlik-genelgesi", "titck", "İlaç güvenliği genelgesi"),
+                                   ("rekabet:2026-1", "rekabet", "İlaç dağıtımı kurul kararı")):
+            server._index.upsert({"ref": ref, "title": baslik, "body": baslik + " ilaç ruhsat genelge metni",
+                                  "url": "https://ornek.gov.tr/" + kurum, "subject": kurum, "citation": baslik})
+        server._index.db.commit()
+        server._index.reindex_fts()
+
+    def tearDown(self):
+        server._index.db.close()
+        server._index = self.eski
+        shutil.rmtree(self.dizin, ignore_errors=True)
+
+    def test_semantik_aramada_kapali_satir_yok(self):
+        out = server.t_semantik_ara({"query": "ilaç genelge", "mode": "lexical"})
+        refs = [r["ref"] for r in out["results"]]
+        self.assertEqual(refs, ["rekabet:2026-1"])
+        self.assertEqual(out["total"], 1)
+        out = server.t_semantik_ara({"query": "ilaç genelge", "mode": "lexical", "kurum": "titck"})
+        self.assertEqual(out["results"], [])
+
+    def test_belge_getir_kapatma_cevabi(self):
+        out = server.t_belge_getir({"ref": "titck:genelge:ilac-guvenlik-genelgesi"})
+        self.assertEqual(out["error_code"], "SOURCE_REMOVED")
+        self.assertEqual(set(out["error_diller"]), {"tr", "az", "en"})
+        self.assertIn("titck.gov.tr", out["source_url"])
+        self.assertEqual(server.t_belge_getir({"ref": "rekabet:2026-1"})["ref"], "rekabet:2026-1")
+
+
 # --------------------------------------------------------------------------- #
 # EPDK sicili                                                                  #
 # --------------------------------------------------------------------------- #

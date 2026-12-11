@@ -10,7 +10,7 @@ no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
-The same server also answers at `/directory/mcp` with the 76 read-only tools listed in the
+The same server also answers at `/directory/mcp` with the 47 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
 Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
@@ -18,7 +18,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 
 Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 96 tools (95 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 67 tools (66 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -121,12 +121,12 @@ Example prompts:
 1. "Quote Article 21 of the Turkish Labour Law (Law 4857) with its citation."
 2. "Search Turkish Court of Cassation decisions on reinstatement (işe iade) and open the most
    recent one."
-3. "Compare the definition of personal data in the Turkish Personal Data Protection Law (6698,
-   Article 3) with section 3 of the UK Data Protection Act 2018."
+3. "Find German Federal Court of Justice (BGH) decisions on termination for a landlord's own use
+   (Eigenbedarf) and open the most recent one."
 4. "Quote Article 2043 of the Italian Civil Code on liability for unlawful acts, with its
    citation."
-5. "Which EU regulation lays down harmonised rules on artificial intelligence, and is it in
-   force? Give its CELEX number."
+5. "Find recent European Court of Human Rights judgments against Türkiye on freedom of expression
+   and open the latest one."
 
 Privacy: [PRIVACY.md](PRIVACY.md). Support: ertug@datsproject.io or
 [open an issue](https://github.com/beerbottle90/arthurlegal-mcp/issues).
