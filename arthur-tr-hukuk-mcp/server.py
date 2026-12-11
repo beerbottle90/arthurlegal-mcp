@@ -486,17 +486,33 @@ def t_semantik_ara(args: Dict[str, Any]) -> Any:
         filters["date_from"] = args["date_from"]
     if args.get("date_to"):
         filters["date_to"] = args["date_to"]
-    out = idx.search(q, mode=args.get("mode") or "hybrid", limit=max(1, min(int(args.get("limit") or 10), 50)),
+    limit = max(1, min(int(args.get("limit") or 10), 50))
+    # A177: rows of a closed source stay in the built index until the next full rebuild; ask for a margin and drop them.
+    out = idx.search(q, mode=args.get("mode") or "hybrid", limit=limit + 20,
                      filters=filters, snippet_chars=int(args.get("snippet_chars") or 400))
+    sonuclar = [r for r in out.get("results") or [] if not _kapali_ref(r.get("ref") or "", r.get("subject") or "")]
+    if len(sonuclar) != len(out.get("results") or []) or len(sonuclar) > limit:
+        out["results"] = sonuclar[:limit]
+        out["total"] = len(out["results"])
     out["note"] = ("Yerel indeks yalnız taranmış (crawl) kaynakları kapsar; kapsam için status. "
                    "Tam belge: belge_getir(ref). Sonuçtaki citation alanı verbatim alıntılanır.")
     return out
+
+
+def _kapali_ref(ref: str, subject: str = "") -> bool:
+    """A177: an index row of a closed source (TİTCK circulars since A171, a key in KALDIRILAN_KURUMLAR)."""
+    anahtar = subject or ref.split(":", 1)[0]
+    return ref.startswith("titck:" + TITCK_KALDIRILAN_TUR + ":") or anahtar in KALDIRILAN_KURUMLAR
 
 
 def t_belge_getir(args: Dict[str, Any]) -> Any:
     ref = (args.get("ref") or "").strip()
     if not ref:
         raise McpError("ref gerekli (semantik_ara sonucundaki ref).")
+    if _kapali_ref(ref):
+        if ref.startswith("titck:"):
+            return _titck_genelge_cevap({"kurum": "titck", "id": ref}, getir=True)
+        return _kaldirilan_cevap({"kurum": ref.split(":", 1)[0]})
     doc = index().get(ref)
     if not doc:
         raise McpError("İndekste yok: %s" % ref)

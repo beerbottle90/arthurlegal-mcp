@@ -240,6 +240,17 @@ class ShapingTest(unittest.TestCase):
         self.assertEqual(out["cursor"], "c")
         self.assertLess(len(out["items"][0]["text"]), 2100)
 
+    def test_dip_note_points_to_the_official_statute_site(self) -> None:
+        """A177: DIP stays (search and full text worked live on 11.12.2026); its note no longer names de_search."""
+        note = ("Source: DIP. DIP records legislative history - it does not carry consolidated statute text "
+                "(use de_search for that).")
+        self.start({"de_dip_get_document": lambda args: {"id": "280050", "content": "Drucksache 21/631", "note": note}})
+        out = server._de_call(self.proxy, "de_dip_get_document", {"resource": "drucksache-text", "doc_id": "280050"})
+        self.assertNotIn("de_search", out["note"])
+        self.assertIn("https://www.gesetze-im-internet.de/", out["note"])
+        self.assertIn("https://dejure.org/", out["note"])
+        self.assertEqual(out["content"], "Drucksache 21/631")
+
     def test_search_widens_the_pool_and_flags_a_missing_code(self) -> None:
         pool = [_act("X%d" % i, "2020-01-01") for i in range(50)]
         self.start({"de_search": lambda args: {"total_items": 19, "items": list(pool)}})

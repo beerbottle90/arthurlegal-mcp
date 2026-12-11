@@ -446,7 +446,9 @@ def _de_call(proxy: _DeEliProxy, name: str, args: Dict[str, Any]) -> Any:
         return _de_reranked(proxy, name, args)
     out = proxy.call(name, args)
     if name == "de_dip_search":
-        return _de_compact_dip(out)
+        return _de_dip_note(_de_compact_dip(out))
+    if name == "de_dip_get_document":
+        return _de_dip_note(out)
     if name in ("de_get_decision", "de_get_decision_text"):
         return _de_decision_citation(proxy, name, args, out)
     return out
@@ -529,6 +531,18 @@ def _de_recent_changes(proxy: _DeEliProxy, args: Dict[str, Any]) -> Any:
     return shaped
 
 
+# A177: de-eli's DIP note sends a statute question to de_search, which A171 took out of the gateway.
+_DIP_STALE = "(use de_search for that)"
+_DIP_CURRENT = ("(Arthur has no German statute tool: open the provision on https://www.gesetze-im-internet.de/, "
+                "else https://dejure.org/)")
+
+
+def _de_dip_note(out: Any) -> Any:
+    if isinstance(out, dict) and isinstance(out.get("note"), str):
+        out["note"] = out["note"].replace(_DIP_STALE, _DIP_CURRENT)
+    return out
+
+
 def _de_compact_dip(out: Any) -> Any:
     """DIP has no page size: one `vorgang` search returned 48 full records (63,846 characters).
 
@@ -600,7 +614,7 @@ _de_proxy: Optional[_DeEliProxy] = None
 
 def _load_de_eli(url: str) -> None:
     global _de_proxy
-    label = "🇩🇪 Almanya — mevzuat + içtihat"
+    label = "🇩🇪 Almanya: içtihat ve Bundestag belgeleri"
     proxy = _DeEliProxy(url)
     try:
         proxy.connect()
