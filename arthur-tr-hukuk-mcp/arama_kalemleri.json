@@ -330,6 +330,24 @@
       "olcum": "2026-12-07: sıra 1 (1 sonuç), C1 yanıtta; bu bilgisayardan tek liste isteği, 0,3 sn."
     },
     {
+      "id": "guncellik-2942-aym-metinde",
+      "arac": "mevzuat_guncellik",
+      "argumanlar": {
+        "number": "2942",
+        "rg_gun": 1
+      },
+      "liste": "taranan.aym.metinde_anilan",
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "rg": "RG 02.12.2026, S. 33448"
+        }
+      ],
+      "kaynak": "T063 A50: 2942 Kamulaştırma Kanunu geçici m. 6'yı iptal eden AYM E. 2025/164, K. 2026/105 kararı RG 02.12.2026 sayı 33448'de yayımlandı, iptal dokuz ay ertelemeli (02.09.2027). 06.12.2026'da Bedesten metni kararı anmıyordu, kalem onu aday olarak ölçtü (eski kimlik guncellik-2942-aym-islenmemis). 11.12.2026'da Bedesten metni kararı işledi: aday listesi boş, karar metinde_anilan listesinde. Kalem, kendi notunun öngördüğü gibi yeniden ölçüldü ve artık işlenmiş kararın metinde_anilan'da göründüğünü ölçer (2004 kalemiyle aynı biçim).",
+      "olcum": "2026-12-06: aday 1. sırada (tur AYM kararı, rg_number 33448). 2026-12-11: adaylar boş, metinde_anilan 1. sırada (RG 02.12.2026, S. 33448), canlı Fly ucu; CI koşusu 48746966167 eski kalemle KALDI verdi."
+    },
+    {
       "id": "guncellik-2004-aym-metinde",
       "arac": "mevzuat_guncellik",
       "argumanlar": {

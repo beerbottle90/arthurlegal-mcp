@@ -43,6 +43,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from net import HttpError
 from textx import count_hits, html_to_text, iso_tarih, paginate, pdf_to_text, strip_tags, tr_fold
 from sources import Source, normlar
+from sources.kvkk import _GLOBALSIGN_GCC_R46_OV_2025
 from sources.kurum_ortak import (Onbellek, erisilemez, gecersiz, istemci, kunye, liste_suz, sayi, tr_tarih,
                                  yapi_degisti)
 
@@ -58,7 +59,11 @@ LISTE_SURESI = 6 * 3600.0                 # a list changes a few times a month, 
 LISTE_EN_COK = 2 * 1024 * 1024           # the largest list page seen is 645 KB (Liste/55); PM G1
 PDF_EN_COK = 16 * 1024 * 1024             # the largest BDDK document seen is 1 MB (Tekdüzen Hesap Planı, 177 pages)
 
-_http = istemci(BASE, ("www.bddk.org.tr", "bddk.org.tr"), accept="text/html,application/pdf,*/*", timeout=120.0)
+# www.bddk.org.tr sends only its leaf (*.bddk.gov.tr, issuer GlobalSign GCC R46 OV TLS CA 2025), like KVKK
+# since 17.11.2026: from Fly every BDDK call failed with "TLS certificate ... could not be verified" (11.12.2026
+# check). Same issuing CA as KVKK, so the same pinned intermediate (net.chain_context): verification stays on.
+_http = istemci(BASE, ("www.bddk.org.tr", "bddk.org.tr"), accept="text/html,application/pdf,*/*", timeout=120.0,
+                intermediates=_GLOBALSIGN_GCC_R46_OV_2025)
 
 # Titles use a hyphen or an en dash between date and number: "(06.08.2026 - 11548) …" / "(23.05.2024 – 10914) …",
 # some put a space before the closing parenthesis, and older ones use slashes: "(13.12.2018 - 8149 ) …",

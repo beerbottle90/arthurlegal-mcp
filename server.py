@@ -1246,12 +1246,18 @@ if __name__ == "__main__":
         sys.stderr.write(" (%d backend yüklenemedi: %s)"
                          % (len(_failed), ", ".join(f["prefix"] for f in _failed)))
     sys.stderr.write("\n")
-    directory = Dispatcher(directory_tools, name="arthurlegal-mcp", version=__version__,
-                           instructions=directory_text, resources=directory_views)
+    # T107 (A165): kimliksiz kullanım sayacı (sayac.py). Yalnız canlı uygulamada, SAYAC_URL ve SAYAC_ANAHTARI
+    # ile açılır; kapalıyken üç uç düz Dispatcher'dır ve run'a ek argüman gitmez: davranış bugünküyle aynı.
+    import sayac
+    sayim = sayac.ortamdan()
+    directory = (sayim.dispatcher("dizin") if sayim else Dispatcher)(
+        directory_tools, name="arthurlegal-mcp", version=__version__,
+        instructions=directory_text, resources=directory_views)
     openai_tools, openai_text, openai_views = build_openai()
     sys.stderr.write("arthurlegal-mcp: %s: %d araç\n" % (OPENAI_PATH, len(openai_tools)))
-    openai = Dispatcher(openai_tools, name="arthurlegal-mcp", version=__version__,
-                        instructions=openai_text, resources=openai_views)
+    openai = (sayim.dispatcher("openai") if sayim else Dispatcher)(
+        openai_tools, name="arthurlegal-mcp", version=__version__,
+        instructions=openai_text, resources=openai_views)
     routes = {DIRECTORY_PATH: directory, OPENAI_PATH: openai}
     # Denetim logu yalnız ayrı test uygulamasında açılır (README: "Denetim logu"). AUDIT_LOG=1
     # değilken bu blok hiç çalışmaz: araçlar sarılmaz, oturum kimliği verilmez, yanıtlar aynı
@@ -1268,5 +1274,11 @@ if __name__ == "__main__":
             sys.stderr.write("arthurlegal-mcp: denetim logu AÇIK (AUDIT_LOG=1)\n")
             sys.stderr.write("arthurlegal-mcp: %s sunulmuyor (denetim logu açıkken yalnız /mcp)\n"
                              % DIRECTORY_PATH)
+    sayim_ek = {}
+    if sayim is not None:
+        sayim.baslat()
+        sayim_ek = {"dispatcher_sinifi": sayim.dispatcher("mcp")}
+        sys.stderr.write("arthurlegal-mcp: kullanım sayacı açık (günlük toplamlar, %d dk'da bir %s)\n"
+                         % (sayac.ARALIK_SN // 60, sayim.url))
     run(_tools, name="arthurlegal-mcp", version=__version__, instructions=text,
-        resources=_resources, routes=routes)
+        resources=_resources, routes=routes, **sayim_ek)

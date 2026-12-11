@@ -1,6 +1,6 @@
 # Arthur MCP: privacy policy
 
-Effective: 13 November 2026
+Effective: 11 December 2026
 
 This policy covers the hosted Arthur MCP endpoints:
 
@@ -21,6 +21,11 @@ The service is operated by DATS Web3 Solutions, Inc. Contact details are at the 
   search text after answering. To avoid repeating requests to official sources, it keeps recently
   fetched public documents in memory under their official identifiers (such as a law and article
   number) until they expire or the server restarts.
+- **Usage counts.** The service counts, per day, how many sessions start on each endpoint, with a
+  coarse client family (Claude, ChatGPT, an Arthur install, other), and how many times each tool is
+  called and fails. Only these totals are kept, in ArthurLegal's database at Cloudflare. No IP
+  address, session identifier, user agent string, search text or tool argument is recorded. Our own
+  deployment checks are counted separately.
 - Do not put client names or other confidential facts into a request. Mask documents on your
   own computer first (for example with [ArthurMask](https://github.com/beerbottle90/arthur-mask)).
 
@@ -44,6 +49,14 @@ conversation, so whatever you ask Claude to search for can reach the service as 
 
 Public documents fetched from official sources may be added to the service's own index of
 public legal documents so that later searches are faster. Nothing you send is added to it.
+
+## Usage counts
+
+The service counts, per day, how many sessions start on each endpoint, with a coarse client family
+(Claude, ChatGPT, an Arthur install, other), and how many times each tool is called and fails. Only
+these totals are kept, in ArthurLegal's database at Cloudflare. No IP address, session identifier,
+user agent string, search text or tool argument is recorded. Our own deployment checks are counted
+separately.
 
 ## Interactive views
 
