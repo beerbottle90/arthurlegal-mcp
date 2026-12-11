@@ -337,7 +337,7 @@
 
 ## 0.8.2 · 2026-12-01
 
-- KVKK sertifika zinciri (#78; değişiklik 24.11.2026'dan beri canlıda, sürüm numarası şimdi verildi): kvkk.gov.tr
+- KVKK sertifika zinciri (issue #78, PR #101; değişiklik 24.11.2026'dan beri canlıda, sürüm numarası şimdi verildi): kvkk.gov.tr
   17.11.2026'daki sertifika yenilemesinden beri yalnız yaprak sertifikayı gönderiyor. KVKK istemcisi eksik ara
   sertifikayı (GlobalSign GCC R46 OV TLS CA 2025) yalnız kendi deposuna ekler (`net.chain_context`): doğrulama ve ad
   denetimi açık, kök sistem deposundan gelir, başka kaynak etkilenmez.

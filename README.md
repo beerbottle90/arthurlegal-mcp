@@ -70,8 +70,8 @@ Uyuşmazlık, all legislation types, Resmî Gazete, and decisions of 27 regulato
 `tests/test_kurum_sayisi.py` keeps these numbers equal to it), plus a locally indexed
 archive for `tr_semantik_ara`. Source: the `arthur-tr-hukuk-mcp/` folder (formerly `ArthurLegalTR/`).
 
-The archive holds the decisions' text, not just their titles: 19,627 documents on 2026-11-13, every one
-vectorised (the current count is in `status`, `local_index.documents`).
+The archive holds the decisions' text, not just their titles: 19,734 documents on 2026-12-01, every one
+vectorised. The count grows with every regulator scan; the current one is in `status` (`local_index.documents`).
 EPDK's decisions before 2016 were old Word files or scans; their text was read on the crawl
 workstation (Word files directly, scans with OCR), and when a live document yields no text
 `tr_kurum_karari_getir` answers from the archive, with a warning where the text came from OCR.
@@ -404,7 +404,7 @@ Turkish index is vectorised on the machine at boot).
 
 | Index | Command | Scope | Documents | Last crawl |
 |---|---|---|---|---|
-| `arthur-tr-hukuk-mcp` | `sh tazele.sh` (new decisions per regulator, Rekabet text, `--pack`) | Rekabet, EPDK, BTK, SPK, BDDK, KVKK, Sigorta Tahkim; ranges per regulator in `local_index.by_kurum` | 19,627 | 2026-11-12 |
+| `arthur-tr-hukuk-mcp` | `sh tazele.sh` (new decisions per regulator, Rekabet text, `--pack`) | Rekabet, EPDK, BTK, SPK, BDDK, KVKK, Sigorta Tahkim; ranges per regulator in `local_index.by_kurum` | grows twice a week (regulator scan): `status` `local_index.documents`; 19,734 on 2026-12-01 | `status` `last_crawl` (2026-11-30 on 2026-12-01) |
 | `nl-rechtspraak-mcp` | `python crawl.py --from 2026-10-05 --to 2026-10-25` | decisions 2026-10-05..2026-10-25, summaries | 7,050 | 2026-10-26 |
 | `pl-sejm-mcp` | `python crawl.py --publisher DU --from 2015 --to 2026` | Dziennik Ustaw 2015-2026: titles, type, issuer, keywords | 28,313 | 2026-11-09 |
 | `ie-statutebook-mcp` | `python crawl.py --from 2015 --to 2026` | Acts 2015-2026, as enacted, full text | 505 | 2026-11-09 |
@@ -452,7 +452,33 @@ The format fits every local index (they share `retrieval.Index`):
 `python indeks_ek.py uret --taban <live base> --yeni <refreshed copy> --ad ie-statutebook-mcp --cikti <dir>`
 turns a workstation refresh of Ireland, Finland or another index into an update file, and
 `python indeks_ek.py karsilastir <base + updates> <refreshed copy>` checks that the two are the
-same. Only the Turkish regulators are crawled on a schedule.
+same.
+
+The other five local indexes (Netherlands, Finland, Spain, Poland, Ireland) are scanned weekly by their own
+workflow, apart from the regulator scan:
+[`.github/workflows/yerel-indeks-taramasi.yml`](.github/workflows/yerel-indeks-taramasi.yml), Sundays at 03:30
+UTC, or by hand (`kuru`: report only). There is no baked index on GitHub's machines either; a registry per index
+on `veri/ek` (`<index>/ek/parmak.json.gz`: every known ref and a fingerprint of the document as the scan builds
+it) stands in for it. [`yerel_tarama.py`](yerel_tarama.py) crawls into an empty temporary index with the
+index's own `crawl.py` and writes the new documents and those whose fingerprint changed into one update file:
+
+| Index | What a weekly run reads | Why |
+|---|---|---|
+| `nl-rechtspraak-mcp` | decisions (summaries) from 14 days before the registry's last day to today, one request per day | decisions are added, not changed; late publications |
+| `fi-finlex-mcp` | every consolidated statute 2025 to this year | a consolidated text changes in place |
+| `es-boe-mcp` | the metadata list (about 13 requests), then the text head of each new act or act whose metadata changed | the head costs one request per act |
+| `pl-sejm-mcp` | Dziennik Ustaw 2015 to this year | the in force flag of older acts changes |
+| `ie-statutebook-mcp` | last year and this year | Acts stay as enacted |
+
+Each index is its own job with read-only permissions; the write job runs only when all five finished, checks
+every file with the code on `master`, commits them in one commit to `veri/ek` and starts the deploy. A failed
+scan writes and deploys nothing; the next week scans again. A week without changes still writes an update file
+with no documents, so `last_crawl` in `status` (taken from the newest update file) shows the last successful
+scan. At least one second between two requests to the same host. The registry is not part of the image: the
+deploy takes only `*.jsonl.gz` and `kayit.json.gz`.
+
+To start the registry from a refreshed index (base plus its updates):
+`python yerel_tarama.py kayit --indeks <index.db> --ad <index> --cikti <veri/ek copy>`.
 
 A full image is needed only when the base is rebuilt (or the Python base image changes): apply
 the branch's updates to a copy of the base, refresh it (`tazele.sh`), bake it, regenerate the

@@ -5,7 +5,10 @@
 
 Finlex pages five documents at a time and offers no page-size parameter, so a
 year with ~1,000 acts costs ~200 requests. The crawler stops a year as soon as a
-page comes back empty.
+page comes back empty, or brings no expression it has not already seen that year:
+since late 2026 Finlex ignores ``?page=N`` and answers every page with page 1
+(checked 2026-12-01), which would otherwise cost the whole page budget for five
+documents.
 
 Both language expressions (``fin@`` and ``swe@``) are indexed. Finnish and
 Swedish are both official, the texts are equally authoritative, and indexing
@@ -30,7 +33,7 @@ def crawl(index: Index, act_type: str, year_from: int, year_to: int,
     client = FinlexClient()
     total = 0
     for year in range(int(year_from), int(year_to) + 1):
-        page, in_year = 1, 0
+        page, in_year, seen = 1, 0, set()
         while page <= max_pages:
             try:
                 batch = client.list_year(act_type, year, page=page)
@@ -39,6 +42,11 @@ def crawl(index: Index, act_type: str, year_from: int, year_to: int,
                 break
             if not batch["results"]:
                 break
+            uris = {d.get("expression_uri") or "" for d in batch["results"]} - {""}
+            if uris and uris <= seen:
+                sys.stderr.write("%s %d page %d repeats earlier pages; year stopped\n" % (act_type, year, page))
+                break
+            seen |= uris
             for doc in batch["results"]:
                 uri = doc.get("expression_uri") or ""
                 if not uri:

@@ -29,6 +29,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 DAL = "veri/ek"
 YEREL_REF = "refs/ek-getir/veri"
 _YOL = re.compile(r"^([a-z0-9][a-z0-9-]{0,63})/ek/(\d{4}-\d{2}-\d{2}(?:-[1-9][0-9]{0,2})?\.jsonl\.gz|kayit\.json\.gz)$")
+# Yerel indeks taramasının parmak kaydı (yerel_tarama.py): dalda durur, imaja girmez; uyarısız atlanır.
+_PARMAK = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}/ek/parmak\.json\.gz$")
 
 _spec = importlib.util.spec_from_file_location("indeks_ek", os.path.join(ROOT, "indeks_ek.py"))
 indeks_ek = importlib.util.module_from_spec(_spec)
@@ -112,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
         print("::error::%s" % exc)
         return 1
     for yol in sonuc.get("yok_sayilan", []):
+        if _PARMAK.match(yol):
+            continue
         print("::warning::veri dalında beklenmeyen yol yok sayıldı: %s" % yol[:200])
     print(json.dumps(sonuc, ensure_ascii=False))
     cikti = os.environ.get("GITHUB_OUTPUT")
