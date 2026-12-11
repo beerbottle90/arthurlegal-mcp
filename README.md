@@ -588,6 +588,8 @@ These went live after 17.11.2026 while the number stayed 1.12.1; 1.13.0 names th
 | `EQANUN_PROXY` | env | Azerbaijan: e-qanun.az is reached through `az-relay` (Frankfurt, private network only), because it does not answer from Amsterdam |
 | `SEMANTIC_RESIDENT_MB` | env | memory budget for vectors kept as float16 (all indexes together; `0` or unset = read from SQLite per query). Hosted: `160` on 1 GB machines (meaning searches ~30-50% faster); at 512 MB keep `0`, the SQLite page cache needs that memory more (with 141 MB of vectors, Turkish and Polish searches slowed from ~1.2 s to 7-8 s) |
 | `EPDK_ISITMA` | env | EPDK decision lists fetched once in the background after boot, one request every 4 s (~131 per machine, at most 30 a minute for two machines), so the first `tr_kurum_karari_ara(kurum="epdk")` does not wait ~40 s; a list past its 6 h lifetime is served while it is refreshed the same way. Unset: on only under `MCP_TRANSPORT=http` (the hosted image); `0` off, `1` on |
+| `SAYAC_URL` | env | Usage counter endpoint, `https://arthurlegal.ai/api/sunucu-sayac` (`fly.toml`). See "Kullanım sayacı" |
+| `SAYAC_ANAHTARI` | secret | Bearer key of that endpoint (same value as the site Worker's `SUNUCU_SAYAC_ANAHTARI`). Set by a lead only. Unset: the counter is off |
 
 A document holds exactly one vector (`vecs.doc_id` is the primary key), so
 changing `EMBEDDINGS_MODEL` does not add a second vector -- the next embedding
@@ -599,6 +601,31 @@ rank by distances computed across two unrelated vector spaces.
 Without a key the server still answers, on BM25 and fuzzy matching, and every
 response says `semantic: "off"` rather than passing a keyword match off as a
 conceptual one.
+
+## Kullanım sayacı (T107)
+
+Canlı uygulama gün başına kimliksiz toplamlar sayar (`sayac.py`): her uçta (`mcp`, `dizin`, `openai`)
+kaç oturum açıldığı ve hangi aracın kaç kez çağrıldığı ve hata verdiği, kaba istemci ailesiyle
+(`claude`, `chatgpt`, `al-kurulum`, `denetim`, `diger`). Bir satır yalnız `gun`, `uc`, `aile`, `tur`,
+`ad`, `adet` alanlarıdır. IP, oturum kimliği, User-Agent metni, arama metni ve araç girdisi tutulmaz ve
+gönderilmez; ham istemci adı ve User-Agent yalnız bu beş aileden birine çevrilir. Bizim canlı
+denetimimiz (`.github/dagitim/canli_denetim.py`, User-Agent `ArthurLegal-dagitim`) `denetim` satırına
+düşer. Gizlilik metni: [PRIVACY.md](PRIVACY.md) "Usage counts".
+
+- **Nasıl çalışır:** her makine bellekte sayar; 10 dakikada bir ve kapanma sinyalinde (en çok 3 sn)
+  toplamları `SAYAC_URL`'ye `Authorization: Bearer <SAYAC_ANAHTARI>` ile gönderir. Gönderilemeyen
+  paket aynı gönderim numarasıyla yeniden denenir (Worker aynı numarayı ikinci kez saymaz). Bellek
+  4.900 satırla sınırlıdır. İstek yolunda yalnız bir sözlük artırımı vardır; sayaç hata verirse yanıt
+  aynen gider, stderr'e tek satır düşer. Açıkken yanıtlar ve başlıklar bayt bayt aynıdır
+  (`tests/test_sayac.py`).
+- **Ne zaman açık:** yalnız `FLY_APP_NAME` `arthurlegal-mcp`, `SAYAC_URL` https adresi ve
+  `SAYAC_ANAHTARI` gizli değeri birlikteyken. Yerelde, CI'da, testlerde ve denetim logu test
+  uygulamasında hiçbir yere bir şey gitmez.
+- **Nasıl okunur:** sayılar sitenin D1 veritabanında (`arthurlegal-sayac`, tablo `sunucu_gunluk`),
+  okuma ucu yoktur. Cloudflare hesabında yetkili biri salt okuma sorgusuyla bakar (`arthurlegal-site`
+  README, "Kullanım sayaçları").
+- **Nasıl kapatılır:** hızlı yol `fly secrets unset SAYAC_ANAHTARI` (makineler yeniden başlar, sayaç
+  kendini kapatır); tam yol bu değişikliği geri alan commit.
 
 ## Denetim logu (yalnız test uygulaması)
 

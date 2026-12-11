@@ -20,6 +20,9 @@ primary_region = "ams"
   # meaning searches got faster instead, hybrid median NL 1,054 -> 522 ms, PL
   # 1,283 -> 725, TR 1,198 -> 877, with ~530 MB left free (2026-10-10).
   SEMANTIC_RESIDENT_MB = "160"
+  # T107 (A165): kimliksiz kullanım sayacının adresi (sayac.py). Gizli değil; anahtar Fly gizli değeri
+  # SAYAC_ANAHTARI'dır. Sayaç yalnız FLY_APP_NAME "arthurlegal-mcp" iken ve anahtar varken açılır.
+  SAYAC_URL = "https://arthurlegal.ai/api/sunucu-sayac"
 
 [http_service]
   internal_port = 8080
