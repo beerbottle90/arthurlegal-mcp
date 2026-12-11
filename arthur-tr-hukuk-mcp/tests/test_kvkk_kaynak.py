@@ -59,10 +59,22 @@ class AraSertifika(unittest.TestCase):
     def test_ek_guven_yalniz_kvkk_alan_adinda(self):
         self.assertEqual(kvkk._http.allowed_domains, frozenset({"kvkk.gov.tr"}))
         self.assertFalse(kvkk._http.allowed("https://www.resmigazete.gov.tr/"))
-        for istemci in (bddk._http, resmi_gazete._http):
+        for istemci in (resmi_gazete._http,):
             ctx = istemci.ssl_context
             adlar = {_konu(c).get("commonName") for c in ctx.get_ca_certs()} if ctx else set()
             self.assertNotIn("GlobalSign GCC R46 OV TLS CA 2025", adlar)
+
+    def test_bddk_ayni_ara_sertifikayla_dogrulamali(self):
+        # 11.12.2026: www.bddk.org.tr de yalnız yaprak sertifikayı gönderiyor (aynı GlobalSign GCC R46 OV CA).
+        ctx = bddk._http.ssl_context
+        self.assertIsNotNone(ctx)
+        self.assertTrue(bddk._http.verify)
+        self.assertTrue(bddk._http.pinned_chain)
+        self.assertEqual(ctx.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(ctx.check_hostname)
+        adlar = {_konu(c).get("commonName") for c in ctx.get_ca_certs()}
+        self.assertIn("GlobalSign GCC R46 OV TLS CA 2025", adlar)
+        self.assertFalse(bddk._http.allowed("https://www.kvkk.gov.tr/"))
 
     def test_dogrulamasiz_istemciye_ara_sertifika_verilmez(self):
         with self.assertRaises(ValueError):
