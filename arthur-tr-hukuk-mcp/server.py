@@ -182,6 +182,10 @@ def t_kurum_ara(args: Dict[str, Any]) -> Any:
         if k not in ("kurum", "params") and v not in (None, ""):
             merged[k] = v
     out = src.search(merged)
+    if _canli_erisilemedi(src, out) and str(merged.get("query") or "").strip():
+        yedek = _indeks_yedegi(src, out, _yerel_kurum_ara(src, args))
+        if yedek is not None:
+            return yedek
     if (isinstance(out, dict) and src.key in TAM_METIN_KAYNAKLARI and not out.get("error_code")
             # TİTCK's lists (ruhsat iptal, kozmetik, fiyat) are registries: only its circulars are indexed.
             and not (src.key == "titck" and out.get("tur") != "genelge")):
@@ -242,6 +246,10 @@ def t_kurum_getir(args: Dict[str, Any]) -> Any:
         if yerel is not None:
             return yerel
     out = src.get(args)
+    if _canli_erisilemedi(src, out):
+        yedek = _indeks_yedegi(src, out, _yerel_belge(src, args))
+        if yedek is not None:
+            return yedek
     if src.key == "epdk" and isinstance(out, dict) and len((out.get("text") or "").strip()) < 200:
         out = _epdk_arsivden(args, out)
     return out
@@ -298,6 +306,42 @@ def _yerel_kurum_ara(src: sources.Source, args: Dict[str, Any]) -> Dict[str, Any
                         "belge_getir(ref). citation alanı birebir alıntılanır." % (src.tur(), src.key)})
     # T070: the source's own scope warning (BEDK: a selection from a book, not the full archive), three languages.
     return uc_dil.birlestir(out, src.uyari)
+
+
+# 11.12.2026 check: a live and indexed source whose site does not answer (Etik Kurulu from Fly timed out every call,
+# then the per host breaker answered 429) returned only an error although the index held the documents' full text.
+# Such an answer now comes from the index, the UYARI line first and the live error kept: the copy is the last crawl's,
+# not the site's present state. Only for a source the crawl indexes; never an empty list in place of an error.
+_CANLI_HATA_KODLARI = {"UPSTREAM_UNAVAILABLE", "UPSTREAM_RATE_LIMIT"}
+INDEKS_YEDEGI = {
+    "INDEKS_YEDEGI": {
+        "tr": "Kurumun sitesine şu an ulaşılamadı; sonuç bu sunucunun yerel indeksindeki son tarama kopyasından "
+              "verildi, sitedeki güncel hâli farklı olabilir. Teyit: {0}",
+        "az": "Qurumun saytına hazırda çatmaq olmadı; nəticə bu serverin yerli indeksindəki son tarama nüsxəsindən "
+              "verildi, saytdakı cari vəziyyət fərqli ola bilər. Təsdiq: {0}",
+        "en": "The institution's site could not be reached just now; this answer comes from the last crawl's copy in "
+              "this server's local index and may differ from the site's present state. Verify at: {0}",
+    },
+}
+
+
+def _canli_erisilemedi(src: sources.Source, out: Any) -> bool:
+    return (isinstance(out, dict) and out.get("error_code") in _CANLI_HATA_KODLARI
+            and src.crawlable and src.key in TAM_METIN_KAYNAKLARI)
+
+
+def _indeks_yedegi(src: sources.Source, canli: Dict[str, Any],
+                   yerel: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """The index answer for a live failure, or None (the live error then stands)."""
+    if not yerel or yerel.get("error_code") or not (yerel.get("results") or yerel.get("text")):
+        return None
+    yerel = dict(yerel)
+    yerel["canli_hata"] = canli.get("error")
+    yerel["metin_kaynagi"] = "yerel indeks (canlı kaynağa erişilemedi)"
+    yerel["kurum"], yerel["kaynak"] = src.key, src.label
+    adres = canli.get("source_url") or src.homepage
+    yerel = uc_dil.ekle(yerel, BOS_INDEKS_UYARI, ["VERI_CEKILEMEDI"], adres)
+    return uc_dil.ekle(yerel, INDEKS_YEDEGI, ["INDEKS_YEDEGI"], adres)
 
 
 def _yerel_belge(src: sources.Source, args: Dict[str, Any]) -> Optional[Dict[str, Any]]:
