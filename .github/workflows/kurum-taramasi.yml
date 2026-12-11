@@ -32,7 +32,7 @@
 #             ~15 istek; Anayasa okunan koşuda ~155. Sunucu dizini 10 günden eski görünce uyarır.
 #   tetikle   actions: write. Fly dağıtımını workflow_dispatch ile başlatır; dağıtım daldaki ekleri imaja alır.
 # Yalnız master'da yazar ve tetikler. Elle "kuru" seçilirse yalnız tarar ve raporlar. Elle "kurum" verilirse
-# (ör. bedk ya da titck,csgb_tsg) yalnız o kurumlar taranır, yazılır ve dağıtılır: yeni eklenen kurum bütün turu
+# (ör. bedk ya da bedk,csgb_tsg) yalnız o kurumlar taranır, yazılır ve dağıtılır: yeni eklenen kurum bütün turu
 # (~1 saat, ~200 ile 500 istek) beklemeden birkaç dakikada aranabilir olur (T087: BEDK'nin payı iki istekti).
 # "fr" adı Fransa işidir (ör. "fr" yalnız Fransa; "bedk,fr" ikisi); TR listesine gitmez. "italya" İtalya işidir, aynı biçimde.
 # Seçili koşunun özetinde "secim" alanı durur; haftalık denetim "secim" alanı boş olan son koşuyu okur. Dal push'unda koşmaz: her

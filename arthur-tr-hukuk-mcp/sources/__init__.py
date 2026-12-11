@@ -111,9 +111,11 @@ MODULES = [
     # T070, third wave: BEDK examples, TİTCK lists and circulars, KGK Board decisions, ÇSGB collective agreement
     # opinions. T099 (A137): epdk_sicil, kik, ibk and spor_baglanti are out of this list (no decision read in the
     # 09.12.2026 live probe); their modules stay. server.KALDIRILAN_KURUMLAR answers an old desk that still sends them.
+    # A171 (11.12.2026): kgk is out of this list too (two subpages of its decisions page were not read in the 11.12
+    # check); its module stays and server.KALDIRILAN_KURUMLAR answers an old desk. TİTCK stays for its three lists;
+    # its circulars are closed in server.py (TITCK_KALDIRILAN_TUR).
     "bedk",
     "titck",
-    "kgk",
     "csgb_tsg",
     "tbmm",
     # Sports law (T071): TFF boards live, CAS and FIBA BAT live per requested decision.

@@ -113,7 +113,7 @@ class TaramaTest(unittest.TestCase):
                                                   "Dosya No: 2026/1294", "2026-10-08"), _onek="reklam_kurulu:374:")]),
         }
         self.kaynaklar.update({k: _Dalga2() for k in ("ysk", "etik_kurulu", "hsk", "aihm_ceviri", "ibk")})
-        self.kaynaklar.update({k: _Dalga2() for k in ("bedk", "titck", "csgb_tsg")})        # T070 dalga 3
+        self.kaynaklar.update({k: _Dalga2() for k in ("bedk", "csgb_tsg")})        # T070 dalga 3 (titck: A171)
         self._eski = sources.load_all
         sources.load_all = lambda: self.kaynaklar           # crawl._backfill kaynağı buradan alır
         self.addCleanup(setattr, sources, "load_all", self._eski)
@@ -138,7 +138,8 @@ class TaramaTest(unittest.TestCase):
         for k, sinir in ek_tarama.DALGA3_SINIR.items():                    # T070: yalnız yeni, sınırlı
             self.assertEqual(p[k], {"limit": sinir})
         self.assertEqual(p["bedk"], {})                                     # kitap değişmedikçe indirilmez
-        self.assertEqual([k for k, _ in ek_tarama.plan(self.kayit)][-3:], ["bedk", "titck", "csgb_tsg"])
+        self.assertEqual([k for k, _ in ek_tarama.plan(self.kayit)][-2:], ["bedk", "csgb_tsg"])
+        self.assertNotIn("titck", p)                                        # A171: TİTCK genelgeleri kalktı
         self.assertEqual(dict(ek_tarama.plan(self.kayit, time.strptime("2027-01-03", "%Y-%m-%d")))["spk"],
                          {"years": [2026, 2027]})
 

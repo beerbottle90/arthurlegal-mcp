@@ -10,7 +10,7 @@ time. One endpoint means one.
 
 How it is put together, and why
 -------------------------------
-The standard-library servers and the two older ones are **loaded in-process**, not proxied. Their
+The standard-library servers are **loaded in-process**, not proxied. Their
 tool handlers are called directly, so aggregation costs nothing measurable — and
 the whole thing ships as a single container with no network between the parts.
 de-eli runs on FastMCP and is async, so it is proxied over HTTP when reachable
@@ -96,14 +96,15 @@ STDLIB_BACKENDS = [
      "🇹🇷 Türkiye: içtihat + mevzuat + kurum ve kurul kararları + Resmî Gazete"),
     # T105 (A151, 10.12.2026): nl-rechtspraak-mcp is out of this table: no search with the question (browse by
     # filters, text by ECLI). Folder stays; see REMOVED_BACKENDS.
-    ("ie", os.path.join(ROOT, "ie-statutebook-mcp"), "srv_ie", "🇮🇪 İrlanda — Act'ler"),
+    # A171 (11.12.2026): ie-statutebook-mcp is out of this table: only Acts from 2015 on, as first enacted, with no
+    # amendment applied. Folder stays; see REMOVED_BACKENDS.
     # French law (fr-piste-mcp): codes and Conseil constitutionnel from the DILA open data index built at
     # boot from fr-piste-mcp/ek (T092, A115), or live from Légifrance when the PISTE credentials (Fly
     # secrets) exist; judicial courts live from Judilibre with the same credentials, else the UYARI line.
     ("fr", os.path.join(ROOT, "fr-piste-mcp"), "srv_fr",
      "🇫🇷 Fransa: kanunnameler ve Anayasa Konseyi (DILA açık veri dizini ya da Légifrance)"),
-    ("gleif", os.path.join(ROOT, "gleif-mcp"), "srv_gleif",
-     "🌍 Tüzel kişi kimliği + grup yapısı (LEI)"),
+    # A171: gleif-mcp (LEI) is out of this table: not in Arthur's source claim. Folder stays; tr_sirket_ara keeps its
+    # own GLEIF lookup.
     # Not a jurisdiction and not a corpus. It fetches single parcels from TKGM Parsel
     # Sorgu through one rate-limited gate (tkgm_canli: one request in flight per machine,
     # at most 30 a minute for all users and machines together, backs off on 429/503,
@@ -140,8 +141,9 @@ STDLIB_BACKENDS = [
 # T099 (A137, 09.12.2026): tools that gave no text in the live probe are kept out of the gateway. The code stays in
 # its backend (tests, shared client copies); a tool comes back when it searches the official source, brings the
 # full text and passes a measured item in the live accuracy test (docs/SOURCES.md, "Kaldırılanlar 2026-12").
-REMOVED_BACKENDS = ("pl", "ch", "il", "cz", "at", "fi", "es", "uk", "eu", "jp", "az", "nl", "kz")  # whole backends, out of the tables
+REMOVED_BACKENDS = ("pl", "ch", "il", "cz", "at", "fi", "es", "uk", "eu", "jp", "az", "nl", "kz", "ie", "gleif", "scholar", "contracts")  # whole backends, out of the tables
 # de-gii-mcp (de_gesetz_ara, de_norm_getir) is out too (T105); its prefix stays, the de-eli tools carry it.
+# A171 (11.12.2026): ie, gleif, scholar and contracts are not in Arthur's source claim; folders stay.
 REMOVED_TOOLS = frozenset({
     "nl_search_legislation",   # links only, no tool reads the text
     "nl_search_caselaw",       # local index of summaries for three weeks of October 2026
@@ -151,6 +153,15 @@ REMOVED_TOOLS = frozenset({
     "us_cfr_section_history",
     "de_rii_case_search",      # no keyword search (court and docket filters only); de_case_search covers the courts
     "de_rii_get_case_text",
+    # A171 (11.12.2026): German statute tools are not in Arthur's source claim (NeuRIS lacks the core codes). The
+    # instructions send a German statutory provision to gesetze-im-internet.de, else dejure.org. Case law and the
+    # Bundestag documents (de_dip_) stay.
+    "de_search",
+    "de_get_act",
+    "de_get_text",
+    "de_list_publishers",
+    "de_recent_changes",
+    "de_coverage",
 })
 # Listed only when the backend says it can serve them: Judilibre needs the PISTE credentials (Fly secrets).
 # The condition sits here, not in fr-piste-mcp, whose tests call the tools without credentials.
@@ -167,13 +178,11 @@ def _listed(name: str, module: Any) -> bool:
     return rule(module) if rule else True
 
 
-# The two older servers expose TOOLS as dicts with a "handler" key rather than
+# The older servers expose TOOLS as dicts with a "handler" key rather than
 # mcpcore.Tool objects, and live one package deep.
-LEGACY_BACKENDS = [
-    ("scholar", os.path.join(AL, "lex-scholar-api"), "lexscholar.mcp_server", "🌍 Hukuk doktrini"),
-    ("contracts", os.path.join(AL, "resourcecontracts-api"), "resourcecontracts.mcp_server",
-     "🌍 İmzalı sözleşme emsali"),
-]
+# A171 (11.12.2026): lex-scholar-api (scholar_) and resourcecontracts-api (contracts_) are out of this table: not in
+# Arthur's source claim. Folders stay; see REMOVED_BACKENDS. The loader stays for a backend that comes back.
+LEGACY_BACKENDS: List[Tuple[str, str, str, str]] = []
 
 # de-eli is async/FastMCP; proxied rather than imported. Its tools already carry a
 # de_ prefix upstream, so they are passed through unrenamed.
@@ -990,19 +999,20 @@ INSTRUCTIONS_HEADER = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme
 
 CANLI VERİ: Araç veri getiremezse (hata, `error_code`, `unavailable`, `upstream_blocked`, onay yok) hafızadan doldurmayın; aynı UYARI satırını aracın `source_url`'si ya da kaynağın resmî giriş sayfasıyla yazın; bağlantı uydurulmaz, "[doğrulayın]" etiketi kullanılmaz.
 
-Arthur: 16 yargı çevresi, AİHM ve 5 ek kaynak (LEI, doktrin, sözleşme, tapu-kadastro, hesap kartları) tek uçta.
+Arthur: 5 yargı çevresi, AİHM ve 2 ek kaynak (tapu kadastro, hesap kartları) tek uçta.
 
 ARAÇ ÖNEKLERİ. Her araştırma aracı ait olduğu yargı çevresinin ya da kaynağın önekini taşır:
 `tr_` Türkiye (içtihat, mevzuat, EPDK/Rekabet/SPK/BDDK/KVKK/BTK/GİB/Sigorta Tahkim/RTÜK, TİHEK, TBB Disiplin Kurulu,
 Sayıştay Temyiz Kurulu, Reklam Kurulu, YSK, Kamu Görevlileri Etik Kurulu, HSK, AİHM kararlarının Türkçe çevirileri,
-Bilgi Edinme Değerlendirme Kurulu, TİTCK, KGK Kurul kararları, ÇSGB toplu sözleşme görüşleri,
+Bilgi Edinme Değerlendirme Kurulu, TİTCK ilaç ve kozmetik listeleri, ÇSGB toplu sözleşme görüşleri,
 TBMM teklif ve komisyon raporları, Resmî Gazete (içtihadı birleştirme kararları dahil: `tr_resmi_gazete_tara(tur="ibk")`),
-semantik arşiv; KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği YOK, resmî uçları buradan cevap vermiyor) ·
-`ie_` İrlanda · `fr_` Fransa · `de_` Almanya (içtihat; mevzuat NeuRIS deneme aşamasında, temel kanunlar yok) ·
+semantik arşiv; KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği YOK, resmî uçları buradan cevap vermiyor; KGK kararları
+ve TİTCK genelgeleri de YOK) ·
+`fr_` Fransa · `de_` Almanya (yalnız içtihat ve Bundestag belgeleri; kanun metni aracı yok: Alman kanun maddesi
+resmî metinden, https://www.gesetze-im-internet.de/, bağlanmazsa https://dejure.org/; ezberden yazılmaz) ·
 `us_` ABD (Federal Register ve United States Code: kaynağın kendi terimleriyle arama, en ilgili iki üç sonucun tam metni, metin tarihiyle; içtihat denetlenmez) ·
 `it_` İtalya ·
 `echr_` AİHM kararları (HUDOC; Türkçe çevirileri `tr_kurum_karari_ara(kurum="aihm_ceviri")`) ·
-`gleif_` tüzel kişi kimliği (LEI) · `scholar_` doktrin · `contracts_` sözleşme emsali ·
 `tkgm_` tapu-kadastro: parseli TKGM Parsel Sorgu'dan canlı getirir (il/ilçe/mahalle + ada/parsel,
 koordinat ya da yer adı; dosya İSTEMEYİN), rapor, ölçü, kroki; ilk canlı çağrıda onay kartı döner,
 önce `tkgm_baslangic`. `hesap_` hesap kartları: avukatlık asgari ücreti, yargı harcı, gider avansı, faiz dökümü
@@ -1042,10 +1052,10 @@ if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
 # (build_directory) are the same as on /mcp, in their own language and with their own
 # usage rules; only the Turkish one loses its opening citation rule. The facts are the
 # same as in INSTRUCTIONS_HEADER.
-DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across sixteen jurisdictions and the European Court of Human Rights, plus legal-entity identity (LEI), open-access legal scholarship and published resource contracts, behind one endpoint.
+DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across five jurisdictions (Türkiye, France, Germany, the United States, Italy) and the European Court of Human Rights, behind one endpoint.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `ie_` Ireland · `fr_` France · `de_` Germany (case law; legislation from NeuRIS, still in its test phase, without the core codes) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts (ResourceContracts.org) · `it_` Italy · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law and Bundestag documents only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `it_` Italy · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 CITATIONS. Results carry a `citation` field built from the official record, and a `source_url` where the source provides one; both are meant to be quoted as returned. For a Turkish statutory article, `tr_mevzuat_madde_getir` returns the article text, its heading and a ready citation in one call.
@@ -1123,12 +1133,12 @@ def build_directory() -> Tuple[List[Tool], str, List[Resource]]:
 # OpenAI profile header. ChatGPT reads the first 512 characters most closely, so they carry
 # the desk trigger and the citation rule on their own; the rest describes the tools. Host
 # neutral: no client name, no model advice (ChatGPT models are not measured yet).
-OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, sixteen jurisdictions and the ECtHR behind one endpoint. If the user says "Arthur Masası'nı aç", "masayı aç" or names a desk module, call al_masasi. Before writing any Turkish statutory article, fetch it with tr_mevzuat_madde_getir and quote its `citation` verbatim; never cite from memory. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz gerekli: <official source URL>" and do not fill the gap.
+OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, five jurisdictions and the ECtHR behind one endpoint. If the user says "Arthur Masası'nı aç", "masayı aç" or names a desk module, call al_masasi. Before writing any Turkish statutory article, fetch it with tr_mevzuat_madde_getir and quote its `citation` verbatim; never cite from memory. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz gerekli: <official source URL>" and do not fill the gap.
 
 DESK. <ILK_ARAC> Then research and deliver the full answer with al_masaya_yaz; then write a two or three sentence summary in the chat and say the full answer is on the desk (if al_masaya_yaz fails, write the full answer in the chat). The desk checks the article citations of the answer against the official text itself. If the user asks for a file (Word, Excel, CSV), put its content in the dosyalar field of al_masaya_yaz: the desk offers it for download; do not also build it with code execution.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `ie_` Ireland · `fr_` France · `de_` Germany (case law; legislation from NeuRIS, still in its test phase, without the core codes) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `gleif_` legal-entity identity (LEI) · `scholar_` open-access legal scholarship · `contracts_` petroleum and mining contracts · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law and Bundestag documents only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 UNAVAILABLE SOURCES. An error (`error`, `error_code`) or a result marked `unavailable` / `upstream_blocked` means the answer is missing, not that no such law or decision exists. `status` shows which jurisdictions are loaded.

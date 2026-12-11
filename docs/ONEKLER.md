@@ -31,20 +31,20 @@ Ukrayna eklenirse `ua_` olur.
 | `nl_` | ayrılmış | Hollanda: Rechtspraak | `nl-rechtspraak-mcp` (klasör yerinde, yüklenmiyor) | T099: iki arama aracı kalktı; T105 (A151, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: soruyla arama yok (süzgeçle göz atma, ECLI ile karar) |
 | `pl_` | ayrılmış | Polonya: Sejm ELI | `pl-sejm-mcp` (klasör yerinde, yüklenmiyor) | T099 (A137, 09.12.2026) ile uçtan kalktı: arama güvenlik duvarında, metin ham HTML; geri dönüş şartı `docs/SOURCES.md` |
 | `at_` | ayrılmış | Avusturya: RIS | `at-ris-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: ilk sonuç mülga madde) |
-| `ie_` | etkin | İrlanda: Irish Statute Book | `ie-statutebook-mcp` | |
+| `ie_` | ayrılmış | İrlanda: Irish Statute Book | `ie-statutebook-mcp` (klasör yerinde, yüklenmiyor) | A171 (11.12.2026, Ertuğ kararı) ile uçtan kalktı: Arthur'un kaynak iddiasında yok; yalnız 2015 sonrası Act'ler, ilk kabul hâli, değişiklikler işlenmemiş |
 | `fi_` | ayrılmış | Finlandiya: Finlex | `fi-finlex-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: dizin yalnız 2025 ile 2026) |
 | `es_` | ayrılmış | İspanya: BOE | `es-boe-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: soru cümlesinde sonuç yok, süresi bitmiş kayıt önde) |
 | `fr_` | etkin | Fransa: Légifrance ve Judilibre (PISTE) | `fr-piste-mcp` | T092 Fransa DILA dizini aynı `fr_` adlarını kullanır, yeni önek yok (A115); T099: Judilibre araçları yalnız PISTE anahtarı varken listelenir (`server.CONDITIONAL_TOOLS`) |
 | `uk_` | ayrılmış | Birleşik Krallık: legislation.gov.uk | `uk-legislation-mcp` (klasör yerinde, yüklenmiyor) | ISO dışı kod, yukarıda; T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: başlık araması, ana kanun ilk beşte yok) |
 | `eu_` | ayrılmış | AB: CELLAR | `eu-cellar-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: yalnız başlık araması) |
 | `jp_` | ayrılmış | Japonya: e-Gov | `jp-egov-mcp` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: ilgili kanun sonuçlarda yok) |
-| `de_` | etkin | Almanya: NeuRIS, DIP, OLDP (vekil `de-eli`) | vekil süreç | T105 (A150): `de-gii-mcp` (`de_gesetz_ara`, `de_norm_getir`) yüklenmiyor, RII araçları uçta yok (`server.REMOVED_TOOLS`): anahtar sözcük araması yok |
+| `de_` | etkin | Almanya: NeuRIS içtihadı, DIP, OLDP (vekil `de-eli`) | vekil süreç | T105 (A150): `de-gii-mcp` (`de_gesetz_ara`, `de_norm_getir`) yüklenmiyor, RII araçları uçta yok (`server.REMOVED_TOOLS`): anahtar sözcük araması yok; A171 (11.12.2026): mevzuat araçları (`de_search`, `de_get_act`, `de_get_text`, `de_list_publishers`, `de_recent_changes`, `de_coverage`) uçta yok, Alman kanun maddesi için talimat gesetze-im-internet.de, bağlanmazsa dejure.org gösterir |
 | `az_` | ayrılmış | Azerbaycan: e-qanun | `eqanun-api` (klasör yerinde, yüklenmiyor) | T105 (A150, 10.12.2026, Ertuğ kararı) ile uçtan kalktı: metin geliyor ama arama soruyu ilgili kayda götürmüyor (10.12 canlı yoklama: değişiklik kanunları Kodun önünde) |
 | `ch_` | ayrılmış | İsviçre: Fedlex (Federal Şansölyelik) | `ch-fedlex-mcp` (klasör yerinde, yüklenmiyor) | T090; T099 (A137) ile uçtan kalktı: yalnız künye, metin yok |
 | `us_` | etkin | ABD: Federal Register, United States Code (govinfo) | `us-federal-mcp` | T090; T100 tam metin; US Code araması `GOVINFO_API_KEY` ister, Congress.gov yok; T105 (A150): CFR araçları uçta yok (`server.REMOVED_TOOLS`), ilk sonuç sona ermiş bölüm |
-| `gleif_` | etkin | Tüzel kişi kimliği (LEI) | `gleif-mcp` | ülke değil |
-| `scholar_` | etkin | Açık erişimli hukuk doktrini | `lex-scholar-api` | ülke değil |
-| `contracts_` | etkin | ResourceContracts.org | `resourcecontracts-api` | ülke değil |
+| `gleif_` | ayrılmış | Tüzel kişi kimliği (LEI) | `gleif-mcp` (klasör yerinde, yüklenmiyor) | ülke değil; A171 (11.12.2026, Ertuğ kararı) ile uçtan kalktı: kaynak iddiasında yok (`tr_sirket_ara` kendi GLEIF sorgusunu sürdürür) |
+| `scholar_` | ayrılmış | Açık erişimli hukuk doktrini | `lex-scholar-api` (klasör yerinde, yüklenmiyor) | ülke değil; A171 (11.12.2026, Ertuğ kararı) ile uçtan kalktı: kaynak iddiasında yok |
+| `contracts_` | ayrılmış | ResourceContracts.org | `resourcecontracts-api` (klasör yerinde, yüklenmiyor) | ülke değil; A171 (11.12.2026, Ertuğ kararı) ile uçtan kalktı: kaynak iddiasında yok |
 | `tkgm_` | etkin | Türkiye tapu kadastro, TKGM Parsel Sorgu | `tkgm-mcp` | yerel `arthur-tapu` aynı araçları öneksiz taşır |
 | `hesap_` | etkin | Türkiye ücret, harç ve faiz hesap kartları | `hesap-mcp` | |
 | `al_` | etkin | Arthur masası (görünüm ve teslim araçları) | `server.py` | yerel `arthurlegal-yerel` de `al_` kullanır; aynı masa |
@@ -115,8 +115,11 @@ ya da yapımda olan kodları tutar; kod canlıya girince satırı buradan silini
 | `gsb_tahkim` | ayrılmış | GSB Tahkim Kurulu | T099: yalnız bağlantıydı |
 | `wada` | ayrılmış | WADA | T099: yalnız bağlantıydı |
 | `tdmk` | ayrılmış | Türkiye Dopingle Mücadele Komisyonu | T099: yalnız bağlantıydı |
+| `kgk` | ayrılmış | KGK Kurul kararları | A171 (11.12.2026): kurum denetiminde iki alt sayfa okunmadı, kaynak iddiasında yok |
 
-Bu 13 kod T099 (A137, 09.12.2026) ile canlıdan çıktı: hiçbiri karar metni getirmiyordu. Kodlar başka anlamda
+İlk 13 kod T099 (A137, 09.12.2026) ile canlıdan çıktı: hiçbiri karar metni getirmiyordu. `kgk` A171 (11.12.2026) ile
+çıktı. TİTCK kodu kalır; A171 ile yalnız genelgeleri (`tur="genelge"`, taranmış PDF, metin yok) kapandı, ilaç ve
+kozmetik listeleri sürer. Kodlar başka anlamda
 kullanılmaz; eski bir masa birini gönderirse `arthur-tr-hukuk-mcp/server.py` `KALDIRILAN_KURUMLAR` üç dilde "Arthur bu
 kaynağı okumuyor" cevabını verir. Bir kod, kaynağı karar metnini getirip canlı doğruluk testinde ölçülmüş bir kalemi
 geçince geri döner ve satırı buradan silinir.

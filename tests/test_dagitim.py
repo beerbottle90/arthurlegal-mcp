@@ -181,10 +181,12 @@ class LiveCheckDecisionsTest(unittest.TestCase):
 
     def test_removed_backend_may_leave_status(self) -> None:
         # T099: pl is out of the load table on purpose; its index leaving status is not an error, any other is.
-        once = {"tr": 19599, "pl": 28313, "ie": 7050}
-        self.assertEqual(canli_denetim.belgeleri_karsilastir(once, {"tr": 19599, "ie": 7050}, False), [])
+        once = {"tr": 19599, "pl": 28313, "it": 7050}
+        self.assertEqual(canli_denetim.belgeleri_karsilastir(once, {"tr": 19599, "it": 7050}, False), [])
         self.assertEqual(len(canli_denetim.belgeleri_karsilastir(once, {"tr": 19599}, True)), 1)
-        self.assertEqual(len(canli_denetim.belgeleri_karsilastir(once, {"pl": 28313, "ie": 7050}, True)), 1)
+        self.assertEqual(len(canli_denetim.belgeleri_karsilastir(once, {"pl": 28313, "it": 7050}, True)), 1)
+        # A171: the Irish index left the gateway on purpose too.
+        self.assertEqual(canli_denetim.belgeleri_karsilastir({"tr": 19599, "ie": 7050}, {"tr": 19599}, False), [])
 
     def test_removed_list_matches_the_gateway(self) -> None:
         with open(os.path.join(ROOT, "server.py"), encoding="utf-8") as fh:

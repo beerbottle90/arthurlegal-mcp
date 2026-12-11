@@ -450,12 +450,28 @@ GET_SCHEMA = {"type": "object", "properties": {
     "page": {"type": "integer", "default": 1}, "page_chars": {"type": "integer", "default": 8000}},
     "required": ["id"]}
 
+# A171 (11.12.2026): the circulars are out of the source Arthur serves (most attachments are scanned PDFs with no text
+# layer); server.py answers tur="genelge" with the removed answer. search, get and crawl above still read them (their
+# tests stay); the source registers the three lists only, live and not indexed.
+LISTE_TURLERI = list(LISTELER)
+SOURCE_SEARCH_SCHEMA = {"type": "object", "properties": {
+    "tur": {"type": "string", "enum": LISTE_TURLERI, "description": "ruhsat_iptal, kozmetik_guvensiz, referans_fiyat"},
+    "query": {"type": "string", "description": "Ürün, firma, etkin madde, ruhsat no ya da barkod"},
+    "year": {"type": "integer", "description": "ruhsat_iptal: listenin yıl sayfası"},
+    "page": {"type": "integer", "default": 1}, "limit": {"type": "integer", "default": 20, "maximum": 50}},
+    "required": ["tur"]}
+SOURCE_GET_SCHEMA = {"type": "object", "properties": {
+    "id": {"type": "string", "description": "Arama sonucundaki kimlik (ruhsat_iptal:<ruhsat no>, "
+                                            "kozmetik_guvensiz:<kimlik>, referans_fiyat:<kimlik>)"},
+    "page": {"type": "integer", "default": 1}, "page_chars": {"type": "integer", "default": 8000}},
+    "required": ["id"]}
+
 SOURCE = Source(
-    key="titck", label="TİTCK: genelgeler, ruhsat iptal, güvensiz kozmetik ürün ve referans fiyat listeleri",
+    key="titck", label="TİTCK: ruhsat iptal, güvensiz kozmetik ürün ve referans fiyat listeleri",
     kind="kurum",
-    notes="Genelgeler canlı + yerel indeks; ruhsat iptal listesi, kozmetik güvensiz ürünler ve referans bazlı "
-          "ilaç fiyat listesi canlı sicil (tur ile seçilir). Listeler kurum kararı değildir, liste tarihiyle gelir. "
+    notes="Ruhsat iptal listesi, kozmetik güvensiz ürünler ve referans bazlı ilaç fiyat listesi canlı sicil (tur ile "
+          "seçilir). Listeler kurum kararı değildir, liste tarihiyle gelir. Genelgeler Arthur'da okunmuyor. "
           "Perakende İlaç Fiyat Listesi giriş istediği için yok.",
-    search=search, get=get, crawl=crawl, search_schema=SEARCH_SCHEMA, get_schema=GET_SCHEMA,
-    homepage=BASE + GENELGE,
+    search=search, get=get, search_schema=SOURCE_SEARCH_SCHEMA, get_schema=SOURCE_GET_SCHEMA,
+    tur_etiketi="canlı sicil", homepage=BASE + "/",
 )

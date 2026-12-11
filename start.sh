@@ -30,7 +30,8 @@ INDEX_SRC="${INDEX_SOURCE:-/data/index}"
 # T099 (A137): pl-sejm-mcp is out of the gateway; its index is no longer seeded, crawled or updated.
 # T105 (A150): es-boe-mcp and fi-finlex-mcp are out too, same treatment.
 # T105 (A151): nl-rechtspraak-mcp is out too.
-JURISDICTIONS="arthur-tr-hukuk-mcp ie-statutebook-mcp"
+# A171 (11.12.2026): ie-statutebook-mcp is out too, same treatment.
+JURISDICTIONS="arthur-tr-hukuk-mcp"
 
 # Seed the indexes from an attached storage bucket when one is mounted.
 #
@@ -65,19 +66,8 @@ if [ "$seeded" -eq "$expected" ]; then
     touch "$APP/.crawled"
 fi
 
-# Crawl whatever the bucket did not supply, in the background, and vectorise it
-# in the same pass (--embed). Without --embed the index would build but hold no
-# vectors: semantic search would report itself "on", contribute nothing, and the
-# results would quietly be keyword-only. Blocking on this would fail the
-# platform health check; every search tool reports an empty index plainly in the
-# meantime.
-if [ ! -f "$APP/.crawled" ]; then
-    (
-      cd "$APP/ie-statutebook-mcp" && python crawl.py --from 2015 --to 2026 --embed           || true
-      touch "$APP/.crawled"
-      echo "index crawl finished" >&2
-    ) &
-fi
+# A171: the boot crawl of whatever the bucket did not supply is gone with the Irish index, the last one it built.
+# The Turkish index is never crawled here (it is baked; its vectors are filled below).
 
 # Index updates (ek): documents added or corrected since the baked indexes were
 # built, shipped as small files next to each backend (<backend>/ek/*.jsonl.gz,
@@ -127,7 +117,9 @@ fi
 # its own (`PRAGMA data_version`), and those documents are found by keyword
 # until then. Each index takes its updates first (ek_uygula above): all
 # updates, then the marker, then the vectors.
-DIGER="ie-statutebook-mcp"
+# A171: no other index is seeded now (ie-statutebook-mcp left the gateway); the loop and its marker stay, so a
+# returning index needs only its name here.
+DIGER=""
 (for j in $DIGER; do
     [ -f "$APP/$j/data/index.db" ] || continue
     ek_uygula "$j"

@@ -76,8 +76,9 @@ and never say "resmî çeviri".
 
 `bedk` is a local index built from one book (`bedk.kitap_bol`; no live search, a `get` reads the index first).
 `epdk_sicil` is a live registry (`tur_etiketi="canlı sicil"`), never stored; it never shows the tax number.
-`titck` is live for its three lists (registries, six hour cache) and indexes only circulars; `_tam_metinle` runs
-only for `tur="genelge"`. `kgk` is live only: the search walks the entry page, the groups and one level of
+`titck` is live for its three lists (registries, six hour cache); since A171 (2026-12-11) its circulars are closed in
+`server.py` (`_titck_genelge_cevap`) and the source registers no crawl, while `titck.search`, `get` and `crawl` still
+read them for their tests. `kgk` left `sources.MODULES` with A171 (`KALDIRILAN_KURUMLAR`); its module is live only: the search walks the entry page, the groups and one level of
 subpages (12 hour cache); a `get` never walks the tree (`Onbellek.varsa`) and never fetches a Gazette decision
 (it points to `resmi_gazete_getir`). `csgb_tsg` is live and crawlable; the crawl ref is `csgb_tsg:<live id>`.
 A `Source.uyari` (three languages, `sources/uc_dil.py`) is the source's scope warning: the server adds it to local
