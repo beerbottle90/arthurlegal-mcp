@@ -73,7 +73,8 @@ def _ilk(sonuc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     for anahtar in ("results", "items"):
         liste = sonuc.get(anahtar)
         if isinstance(liste, list) and liste and isinstance(liste[0], dict):
-            return liste[0]
+            # A listed result whose document is not out yet (pdf_yok) cannot be fetched: take the first that is.
+            return next((x for x in liste if isinstance(x, dict) and not x.get("pdf_yok")), liste[0])
     return None
 
 
