@@ -167,6 +167,24 @@ class TihekTest(_Istemci):
         self.assertEqual(ilk["citation"], "TİHEK, 2025/877 sayılı karar")
         self.assertEqual(ilk["karar_no"], "2025/877")
 
+    def test_pdfsiz_karar_isaretlenir_ve_getir_acik_hata_verir(self):
+        # 12.12.2026: en yeni karar listede PDF'siz (karar ""); duman testi 08.12'den beri bunu getirmeye çalışıp düştü.
+        kayit = {"baslik": "2026/1254 Sayılı Kurul Kararı", "aciklama": "Kısa özet.", "konu": "Uzlaşma",
+                 "yil": "2026", "sayi": 1254, "karar": ""}
+        self.istemci(lambda *a: json.dumps({"recordsFiltered": 2, "data": [kayit, TIHEK_LISTE["data"][0]]},
+                                           ensure_ascii=False))
+        sonuc = tihek.search({"query": "ayrımcılık"})
+        ilk = sonuc["results"][0]
+        self.assertTrue(ilk["pdf_yok"])
+        self.assertIn("henüz yayımlamadı", ilk["uyari"])
+        self.assertEqual(ilk["source_url"], tihek.SAYFA)
+        self.assertNotIn("pdf_yok", sonuc["results"][1])
+        hata = tihek.get({"id": ""})
+        self.assertEqual(hata["error_code"], "INVALID_ARGUMENT")
+        self.assertIn("henüz yayımlanmamış", hata["error"])
+        import duman_testi
+        self.assertEqual(duman_testi._ilk(sonuc)["id"], "j3lyua.pdf")
+
     def test_gecersiz_sonuc_reddedilir(self):
         self.assertEqual(tihek.search({"sonuc": "Bilinmeyen"})["error_code"], "INVALID_ARGUMENT")
 
