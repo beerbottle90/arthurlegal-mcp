@@ -144,8 +144,11 @@ class KalemDosyasi(unittest.TestCase):
                            # T071: spor kaynaklarında arama toplantının ya da kararın içinde yapılır.
                            "kurum_karari_getir",
                            "sirket_ara"),  # T089: şirket kimliği
-                    "ch": ("search_laws",),                                   # T090, ch-fedlex-mcp
+                    "ch": ("search_laws",                                     # T090, ch-fedlex-mcp
+                           "search_articles", "get_article", "search_decisions"),  # T115: madde ve içtihat
                     "us": ("search_federal_register", "search_cfr"),          # T090, us-federal-mcp
+                    "at": ("search_legislation", "get_provision", "search_caselaw"),  # T115, at-ris-mcp
+                    "nl": ("search_legislation", "get_provision", "search_caselaw"),  # T115, nl-rechtspraak-mcp
                 }
                 self.assertIn(ad.kalem_arka_ucu(k), araclar)
                 self.assertIn(k["arac"], araclar[ad.kalem_arka_ucu(k)])
