@@ -795,7 +795,7 @@ def _onbellek_durumu() -> Dict[str, Any]:
     if on is None:
         return {"acik": False}
     try:
-        return {"acik": True, **on.ozet()}
+        return {**ictihat_onbellek.konum(), **on.ozet()}
     except Exception as exc:  # noqa: BLE001
         return {"acik": True, "error": str(exc)}
 

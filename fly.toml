@@ -23,6 +23,22 @@ primary_region = "ams"
   # T107 (A165): kimliksiz kullanım sayacının adresi (sayac.py). Gizli değil; anahtar Fly gizli değeri
   # SAYAC_ANAHTARI'dır. Sayaç yalnız FLY_APP_NAME "arthurlegal-mcp" iken ve anahtar varken açılır.
   SAYAC_URL = "https://arthurlegal.ai/api/sunucu-sayac"
+  # T113 (A188, A192): the learning cache of court decisions read through Bedesten lives on a volume so it
+  # outlives deploys and restarts (arthur-tr-hukuk-mcp/ictihat_onbellek.py). When the folder is missing (no
+  # volume attached) the cache falls back to the machine disk next to the index and says so in status.
+  ICTIHAT_ONBELLEK_PATH = "/onbellek/ictihat_onbellek.db"
+
+# T113 (A192): one volume per machine, created BEFORE the merge that brings this section (PR #176):
+#   flyctl machines list -a arthurlegal-mcp            (two machines, region of each)
+#   flyctl volumes create ictihat_onbellek -a arthurlegal-mcp --region ams --size 1 --yes   (machine 1)
+#   flyctl volumes create ictihat_onbellek -a arthurlegal-mcp --region ams --size 1 --yes   (machine 2)
+# (use each machine's own region if the list shows one other than ams)
+# A deploy with this section and no unattached volume per machine fails, and with it the automatic deploy.
+# Each machine keeps its own cache (volumes are not shared). Not in fly.denetim.toml: the test app has no
+# volume and uses the fallback.
+[[mounts]]
+  source = "ictihat_onbellek"
+  destination = "/onbellek"
 
 [http_service]
   internal_port = 8080

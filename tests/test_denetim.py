@@ -383,8 +383,10 @@ class KapaliykenTest(_Temel):
         """
         canli, test = _toml_degerleri(FLY_TOML), _toml_degerleri(FLY_DENETIM_TOML)
         farkli = {k for k in canli.keys() | test.keys() if canli.get(k) != test.get(k)}
+        # T113 (A192): the volume of the learning cache is live only; the test app uses the fallback (no volume).
         self.assertEqual(farkli, {("", "app"), ("http_service", "auto_stop_machines"),
-                                  ("http_service", "min_machines_running"), ("env", "TKGM_MAKINE_SAYISI")})
+                                  ("http_service", "min_machines_running"), ("env", "TKGM_MAKINE_SAYISI"),
+                                  ("mounts", "source"), ("mounts", "destination")})
         self.assertNotEqual(test[("", "app")], '"%s"' % denetim.CANLI_UYGULAMA)
         self.assertEqual(test[("http_service", "auto_stop_machines")], "true")
 

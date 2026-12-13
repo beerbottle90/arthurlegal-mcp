@@ -13,9 +13,9 @@ Nothing is downloaded in bulk and no upstream is added: the cache grows only wit
 Embedding tokens are counted from the provider's ``usage`` field, logged per call on stderr and added to a
 running total that ``status`` shows.
 
-Location: ``ICTIHAT_ONBELLEK_PATH`` (``off`` switches the cache off); by default ``ictihat_onbellek.db`` in the
-folder of ``INDEX_PATH``. The file is never committed (``*.db`` and ``data/`` are git ignored); on Fly it
-outlives a restart only on a mounted volume (README "Learning cache").
+Location: ``ICTIHAT_ONBELLEK_PATH`` (``off`` switches the cache off); on Fly it names a file on the mounted volume
+(fly.toml ``[[mounts]]``, ``/onbellek``). Without it, or when that folder is missing, ``ictihat_onbellek.db`` in
+the folder of ``INDEX_PATH``. The file is never committed (``*.db`` and ``data/`` are git ignored).
 """
 
 from __future__ import annotations
@@ -61,6 +61,7 @@ _TARIH = re.compile(r"^(\d{1,2})\.(\d{1,2})\.(\d{4})$")
 _yerel = threading.local()
 _ACIK: Dict[str, "Onbellek"] = {}
 _ACIK_KILIT = threading.Lock()
+_YEDEK_NEDENI: Optional[str] = None
 
 
 # --------------------------------------------------------------------------- #
@@ -129,15 +130,45 @@ def gom(texts: Sequence[str], tur: str) -> Tuple[List[List[float]], int, bool]:
 # --------------------------------------------------------------------------- #
 # The cache                                                                    #
 # --------------------------------------------------------------------------- #
+def varsayilan_yol() -> str:
+    """The cache next to the index: on Fly the machine disk, which a deploy or restart wipes."""
+    indeks = os.environ.get("INDEX_PATH") or os.path.join(HERE, "data", "index.db")
+    return os.path.join(os.path.dirname(os.path.abspath(indeks)), DOSYA_ADI)
+
+
 def yol() -> str:
-    """The cache file, or "" when the cache is switched off."""
+    """The cache file, or "" when the cache is switched off.
+
+    ``ICTIHAT_ONBELLEK_PATH`` names a file on a mounted volume (fly.toml ``[[mounts]]``). Its folder is the mount
+    point and is never created here: when it is missing (no volume attached, as on a machine created before the
+    volume or in the test app) the cache falls back to the file next to the index, says so on stderr and in
+    ``status``, and the tools work as before. Creating the folder would put the "persistent" cache on a disk the
+    next deploy wipes, and hide that it did."""
     deger = (os.environ.get("ICTIHAT_ONBELLEK_PATH") or "").strip()
     if deger.lower() in ("off", "0", "kapali", "kapalı"):
         return ""
     if deger:
-        return deger
-    indeks = os.environ.get("INDEX_PATH") or os.path.join(HERE, "data", "index.db")
-    return os.path.join(os.path.dirname(os.path.abspath(indeks)), DOSYA_ADI)
+        if os.path.isdir(os.path.dirname(os.path.abspath(deger))):
+            return deger
+        global _YEDEK_NEDENI
+        if _YEDEK_NEDENI is None:
+            sys.stderr.write("ictihat_onbellek: %s yok (birim bagli degil); onbellek indeksin yaninda, kalici degil\n"
+                             % os.path.dirname(os.path.abspath(deger)))
+        _YEDEK_NEDENI = "ICTIHAT_ONBELLEK_PATH klasörü yok (birim bağlı değil): önbellek indeksin yanında, kalıcı değil."
+        return varsayilan_yol()
+    return varsayilan_yol()
+
+
+def konum() -> Dict[str, Any]:
+    """Where the cache lives, for ``status``: on the configured volume or next to the index (and why)."""
+    p = yol()
+    if not p:
+        return {"acik": False}
+    istenen = (os.environ.get("ICTIHAT_ONBELLEK_PATH") or "").strip()
+    out: Dict[str, Any] = {"acik": True, "birimde": bool(istenen) and p == istenen}
+    if istenen and p != istenen:
+        out["uyari"] = _YEDEK_NEDENI
+    return out
 
 
 def ac() -> Optional["Onbellek"]:
@@ -150,7 +181,8 @@ def ac() -> Optional["Onbellek"]:
         on = _ACIK.get(p)
         if on is None:
             try:
-                os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True)
+                if p != (os.environ.get("ICTIHAT_ONBELLEK_PATH") or "").strip():
+                    os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True)   # the index folder, never a mount
                 on = Onbellek(p)
             except Exception as exc:  # noqa: BLE001
                 sys.stderr.write("ictihat_onbellek: acilamadi (%s): %s\n" % (p, exc))

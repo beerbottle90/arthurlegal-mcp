@@ -28,6 +28,10 @@ primary_region = "ams"
   # T107 (A165): kimliksiz kullanım sayacının adresi (sayac.py). Gizli değil; anahtar Fly gizli değeri
   # SAYAC_ANAHTARI'dır. Sayaç yalnız FLY_APP_NAME "arthurlegal-mcp" iken ve anahtar varken açılır.
   SAYAC_URL = "https://arthurlegal.ai/api/sunucu-sayac"
+  # T113 (A188, A192): the learning cache of court decisions read through Bedesten lives on a volume so it
+  # outlives deploys and restarts (arthur-tr-hukuk-mcp/ictihat_onbellek.py). When the folder is missing (no
+  # volume attached) the cache falls back to the machine disk next to the index and says so in status.
+  ICTIHAT_ONBELLEK_PATH = "/onbellek/ictihat_onbellek.db"
 
 [http_service]
   internal_port = 8080

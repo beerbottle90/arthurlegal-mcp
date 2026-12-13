@@ -321,6 +321,35 @@ class AracMetniTest(unittest.TestCase):
         self.assertIn("ictihat_onbellek", tools["semantik_ara"].input_schema["properties"]["kaynak"]["enum"])
         self.assertIn("yalnız daha önce okunmuş", tools["semantik_ara"].description)
 
+    def test_birim_klasoru_yoksa_indeksin_yanina_duser(self):
+        dizin = tempfile.mkdtemp(prefix="onbellek-yedek-")
+        try:
+            indeks = os.path.join(dizin, "data", "index.db")
+            birim = os.path.join(dizin, "onbellek", "ictihat_onbellek.db")     # mount point missing
+            with mock.patch.dict(os.environ, {"INDEX_PATH": indeks, "ICTIHAT_ONBELLEK_PATH": birim}):
+                self.assertEqual(ictihat_onbellek.yol(), os.path.join(os.path.dirname(indeks), "ictihat_onbellek.db"))
+                durum = ictihat_onbellek.konum()
+                self.assertFalse(durum["birimde"])
+                self.assertIn("kalıcı değil", durum["uyari"])
+                on = ictihat_onbellek.ac()
+                self.assertIsNotNone(on)
+                self.assertFalse(os.path.exists(os.path.dirname(birim)))     # the mount point is never created
+                on.db.close()
+                ictihat_onbellek._ACIK.clear()
+                os.makedirs(os.path.dirname(birim))                          # volume attached
+                self.assertEqual(ictihat_onbellek.yol(), birim)
+                self.assertEqual(ictihat_onbellek.konum(), {"acik": True, "birimde": True})
+        finally:
+            ictihat_onbellek._ACIK.clear()
+            shutil.rmtree(dizin, ignore_errors=True)
+
+    def test_fly_toml_birimi_ve_yolu_eslesir(self):
+        kok = os.path.dirname(os.path.dirname(HERE))
+        with open(os.path.join(kok, "fly.toml"), encoding="utf-8") as f:
+            metin = f.read()
+        self.assertIn('ICTIHAT_ONBELLEK_PATH = "/onbellek/ictihat_onbellek.db"', metin)
+        self.assertIn('[[mounts]]\n  source = "ictihat_onbellek"\n  destination = "/onbellek"', metin)
+
     def test_varsayilan_yol_indeksin_yaninda(self):
         with mock.patch.dict(os.environ, {"INDEX_PATH": os.path.join("x", "data", "index.db")}):
             os.environ.pop("ICTIHAT_ONBELLEK_PATH", None)
