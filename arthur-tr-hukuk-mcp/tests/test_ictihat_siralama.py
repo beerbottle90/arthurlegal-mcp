@@ -108,6 +108,17 @@ class OrderingTest(unittest.TestCase):
 class ShortlistTest(unittest.TestCase):
     """ictihat_semantik_ara says how much of the candidate set it never read."""
 
+    def setUp(self):
+        # The pre-cache path (T113: ICTIHAT_ONBELLEK_PATH=off): these tests pin the shortlist notes, not the cache.
+        self._onbellek = os.environ.get("ICTIHAT_ONBELLEK_PATH")
+        os.environ["ICTIHAT_ONBELLEK_PATH"] = "off"
+
+    def tearDown(self):
+        if self._onbellek is None:
+            os.environ.pop("ICTIHAT_ONBELLEK_PATH", None)
+        else:
+            os.environ["ICTIHAT_ONBELLEK_PATH"] = self._onbellek
+
     def run_tool(self, total, rows, **args):
         fake = FakeBedesten(total=total, rows=rows)
         saved = (bedesten_ictihat._http, bedesten_ictihat.get, server.retrieval.semantic_rerank)

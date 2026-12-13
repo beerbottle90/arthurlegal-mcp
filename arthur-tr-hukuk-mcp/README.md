@@ -211,6 +211,29 @@ Gömme ucu ortam değişkenleriyle seçilir; hiçbiri yoksa `127.0.0.1:11434` (O
 Vektör yoksa `semantik_ara` yine cevap verir ve `retrieval.semantic: "off"` der; anahtar kelime
 eşleşmesini kavramsal eşleşme gibi sunmaz.
 
+### Learning cache of court decisions (T113, A188)
+
+Bedesten searches by keyword and its result rows carry no text, so every decision read costs a request at the
+shared 3.5 s bucket. `ictihat_onbellek.py` keeps each decision that `ictihat_getir` or `ictihat_semantik_ara` reads
+(full text, citation, ids) and its vector in `ictihat_onbellek.db`, a SQLite file next to the index:
+
+* a decision read once is served from the cache (`onbellek: true`); it is never fetched again, and its vector is
+  reused, so a repeated shortlist costs only its searches and the question's embedding;
+* `semantik_ara(query, kaynak="ictihat_onbellek")` searches every decision read so far with the hybrid rule. Every
+  answer carries `kapsam_uyarisi` and `uyari_diller` (TR, AZ, EN): only decisions read before, so a missing
+  decision is never read as "no case law";
+* `ictihat_semantik_ara` takes up to three court language phrasings (`initial_keyword` and `ifadeler`) and searches
+  them one after another inside the Bedesten bucket; new fetches stop once `max_docs` decisions are read (cached
+  ones count), so a repeated question costs only its searches;
+* the citation of a decision comes from the search rows seen (`kunye` table), never from inference; a decision read
+  before its row was seen gets its citation when the row appears;
+* embedding tokens are taken from the provider's `usage` field, logged per call on stderr
+  (`ictihat_onbellek: gomme ...`), returned in `gomme` and summed in `status.ictihat_onbellek.gomme_token_toplam`.
+
+No bulk download, no new upstream, no rate limit change. `ICTIHAT_ONBELLEK_PATH` moves the file (`off` switches the
+cache off). The file is git ignored. On Fly the cache survives a restart or deploy only when that path is on a
+mounted volume; each machine keeps its own cache.
+
 ## Durum (2026-09-06)
 
 | Kaynak | Durum |

@@ -21,6 +21,7 @@ python crawl.py --source kvkk,bddk --embed        # build data/index.db
 - `retrieval.py` — FTS5 + trigram + vector index (RRF). This is the canonical copy: the ten backends listed in
   arthurlegal-mcp's `tests/test_retrieval.py` carry it byte for byte (that test checks), so edit it here first.
 - `mcpcore.py` — vendored JSON-RPC MCP core. Do not edit; upstream is arthurlegal-mcp.
+- `ictihat_onbellek.py`: learning cache of decisions read through Bedesten (T113): text, citation, vector; never re-fetched.
 - `crawl.py` — builds the local index; stamps `subject = <kurum key>` so `semantik_ara` can filter.
 
 ## Rules that are not style

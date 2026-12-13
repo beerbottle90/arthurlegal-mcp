@@ -2,6 +2,17 @@
 
 ## Yayımlanmamış
 
+### Learning cache of court decisions (T113, A188)
+
+- `ictihat_getir` and `ictihat_semantik_ara` keep every decision they read (text, citation, ids, vector) in
+  `ictihat_onbellek.db` next to the index; a cached decision is never fetched from Bedesten again.
+- `semantik_ara(kaynak="ictihat_onbellek")` searches the decisions read so far (hybrid); every answer says, in TR, AZ
+  and EN, that these are only decisions read before.
+- `ictihat_semantik_ara` takes up to three phrasings (`ifadeler`), searched sequentially in the Bedesten bucket;
+  `initial_keyword` is no longer required when `ifadeler` is given; a repeated question fetches no decision; answers report `bedesten_istek`, `onbellekten`
+  and the embedding tokens used (`gomme`). `ictihat_ara` marks rows whose text is cached (`onbellekte`).
+- `status.ictihat_onbellek`: decisions, vectors, citation rows, embedding token total. README "Learning cache".
+
 ### Metin getirmeyen kaynaklar listeden çıktı (T099, A137)
 
 - 09.12.2026 canlı yoklamasında karar metni getirmeyen 13 kurum anahtarı `sources.MODULES`'tan çıktı: `epdk_sicil`,
