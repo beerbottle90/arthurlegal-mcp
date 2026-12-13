@@ -1,240 +1,203 @@
 #!/usr/bin/env python3
-"""nl-rechtspraak-mcp — Dutch case law and legislation over MCP. No auth, stdlib only.
+"""nl-rechtspraak-mcp — Dutch legislation and case law over MCP. No auth, stdlib only.
 
     python server.py                                 # stdio
     python server.py --transport http --port 8000    # http://127.0.0.1:8000/mcp
 
-Legislation search works immediately (KOOP SRU searches upstream).
-Case-law search needs an index first:
+T115 (2026-12-13), 2nd round: every tool is live and searches with the question. No crawl, no local index
+(crawl.py and retrieval.py stay for the old summary index, which the server no longer loads).
 
-    python crawl.py --from 2024-01-01 --to 2026-08-30
+- search_legislation: wetten.overheid.nl text search over consolidated law valid today, exact phrase first.
+- get_provision: one article's official text from the Basiswettenbestand XML (KOOP), the version valid today.
+- search_caselaw: uitspraken.rechtspraak.nl full-text search, ranked by relevance, court and date filters.
+- get_decision: a decision's full text by ECLI (data.rechtspraak.nl Open Data).
+Every request goes through arthur-tr-hukuk-mcp/sinir.py (2 s, 3 s for wetten.overheid.nl; daily cap; Retry-After).
 """
 
 from __future__ import annotations
 
-import json
 from typing import Any, Dict
 
 from mcpcore import McpError, Tool, run
-from rechtspraak import KoopClient, NlError, RechtspraakClient, court_from_title
-from retrieval import Index, embeddings_status
+from rechtspraak import (COURTS, KINDS, SINIRLAR, SORTS, UITSPRAKEN, WETTEN, CaseSearchClient, NlError,
+                         RechtspraakClient, WettenClient, uyari)
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 
 _cases = RechtspraakClient()
-_laws = KoopClient()
-_index = Index()
+_search = CaseSearchClient()
+_laws = WettenClient()
 
-INSTRUCTIONS = """Dutch case law from Rechtspraak Open Data, read live.
+INSTRUCTIONS = """Dutch law, read live from the official sources. No key.
 
-THE ONE THING TO INTERNALISE. The official Dutch case-law API has **no free-text
-search**, and it silently ignores parameters it does not recognise: passing
-`q=energie` returns all 3,751,381 decisions while looking like a search result.
-This server therefore never forwards a keyword to that API. `browse_caselaw`
-uses only the filters the API genuinely honours (date, court, legal area);
-`get_decision` reads a decision by its ECLI; `list_vocabulary` gives the court
-and legal area names the filters accept. There is no keyword search over Dutch
-case law here and no Dutch legislation tool: for a statute give the user
-https://wetten.overheid.nl/ and do not answer from memory.
+LEGISLATION. (1) `search_legislation` with the words THE STATUTE ITSELF USES, in
+Dutch ("dringend eigen gebruik", "onrechtmatige daad"): wetten.overheid.nl
+searches the text of consolidated law valid today. The exact phrase is tried
+first (`match: "phrase"`), then all words, then one word left out at a time
+(`relaxed`). The site does not rank: results come by kind (Wetten, AMvB,
+ministeriële regelingen), then title, so a phrase hit is the strongest signal.
+(2) `get_provision` with the result's `bwb_id` and `article` (or `path`) returns
+the OFFICIAL text of the version valid today (or on `as_of`), with the date the
+article took effect and a citation carrying the date. A known act can be named
+directly: `act` "Burgerlijk Wetboek Boek 6", article "162".
 
-ECLI DISCIPLINE. An ECLI is the citation. Copy it verbatim from a result; never
-construct or guess one. A malformed ECLI is rejected rather than guessed at.
+CASE LAW. `search_caselaw` searches the full text of the decisions published on
+rechtspraak.nl, ranked by relevance (Rechtspraak's own search). Default:
+judgments only; `kind: "opinions"` gives the Advocate-General's conclusions.
+Filter by `court` (hr, rvs, crvb, cbb, gerechtshof, rechtbank) and dates. Then
+`get_decision` with the ECLI. A Hoge Raad judgment summarised "Art. 81 lid 1
+RO" gives no reasons: read the conclusion it refers to (`related`).
 
-TEXT AVAILABILITY. Rechtspraak publishes metadata for far more decisions than it
-publishes texts. A decision with an empty body is normal and is flagged; it does
-not mean the case does not exist."""
+CITATIONS. Copy `citation` and `ecli` verbatim. Never construct an ECLI or a
+BWBR id. Quote a statute with its date ("geldend op").
 
-
-def _t_search_caselaw(args: Dict[str, Any]) -> Any:
-    query = (args.get("query") or "").strip()
-    if not query:
-        raise McpError("query is required")
-    if _index.count() == 0:
-        raise McpError(
-            "The case-law index is empty. Dutch case law cannot be keyword-searched "
-            "upstream, so this server needs a crawl first: "
-            "`python crawl.py --from 2024-01-01 --to 2026-08-30`. "
-            "browse_caselaw and get_decision work without an index."
-        )
-    filters: Dict[str, Any] = {}
-    for key, col in (("court", "court"), ("subject", "subject"),
-                     ("date_from", "date_from"), ("date_to", "date_to")):
-        if args.get(key):
-            filters[col] = args[key]
-    out = _index.search(
-        query,
-        mode=args.get("mode", "hybrid"),
-        limit=int(args.get("limit", 20)),
-        filters=filters,
-    )
-    for item in out["results"]:
-        if not item.get("court"):
-            # Summary crawls before 2026-10 stored no court; the title names it.
-            item["court"] = court_from_title(item.get("title", ""))
-    if filters.get("court"):
-        missing = _index.db.execute("SELECT COUNT(*) FROM docs WHERE court = ''").fetchone()[0]
-        if missing:
-            out["court_filter_warning"] = (
-                "%d indexed decisions have no court stored (crawled before courts "
-                "were recorded), so this filter cannot match them. The operator "
-                "can repair the index offline with `python crawl.py "
-                "--backfill-court`; until then, search without `court` and read "
-                "the court from each result." % missing)
-    out["index_coverage"] = _index.get_state("coverage") or "unknown — call status (server_status when run standalone)"
-    out["coverage_warning"] = (
-        "Searches the LOCAL index only, not all 3.75M Dutch decisions. Absence "
-        "from these results is not evidence that no such decision exists."
-    )
-    return out
+FAILURE. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz
+gerekli: https://wetten.overheid.nl/" (legislation) or
+"https://uitspraken.rechtspraak.nl/" (case law) and do not fill the gap."""
 
 
-def _t_browse_caselaw(args: Dict[str, Any]) -> Any:
-    if args.get("query") or args.get("keyword") or args.get("q"):
-        raise McpError(
-            "This tool cannot do keyword search — the upstream API has none and "
-            "would silently ignore the parameter, returning all 3.75M decisions "
-            "as if they matched. Filter here by date, court or subject, then read "
-            "a decision with get_decision."
-        )
-    try:
-        return _cases.search(
-            max_results=int(args.get("limit", 50)),
-            offset=int(args.get("offset", 0)),
-            date=args.get("date", ""),
-            date_to=args.get("date_to", ""),
-            subject=args.get("subject", ""),
-            creator=args.get("court", ""),
-            doc_type=args.get("doc_type", ""),
-            modified_since=args.get("modified_since", ""),
-        )
-    except NlError as exc:
-        raise McpError(str(exc)) from exc
-
-
-def _t_get_decision(args: Dict[str, Any]) -> Any:
-    try:
-        return _cases.get_decision(args["ecli"], max_chars=int(args.get("max_chars", 60000)))
-    except (NlError, KeyError) as exc:
-        raise McpError(str(exc)) from exc
+def _hata(exc: Exception, url: str) -> McpError:
+    return McpError("%s %s" % (exc, uyari(url)["tr"]))
 
 
 def _t_search_legislation(args: Dict[str, Any]) -> Any:
     try:
-        out = _laws.search(args["query"], start=int(args.get("start", 1)),
-                           limit=int(args.get("limit", 20)),
-                           source=args.get("source") or "consolidated",
-                           as_of=args.get("as_of", ""))
-    except (NlError, KeyError) as exc:
-        raise McpError(str(exc)) from exc
-    if out["source"] == "consolidated":
-        out["scope"] = (
-            "Consolidated law (BWB, wetten.overheid.nl), searched by title and "
-            "abbreviation — one result per regulation, the version valid on "
-            "`as_of`. For Staatsblad/Staatscourant texts use "
-            "source='official_publications'.")
-    else:
-        out["scope"] = (
-            "Full-text CQL search across KOOP's official publications "
-            "(gazettes, parliamentary papers). These are announcements and "
-            "amending acts, not consolidated law.")
-    return out
-
-
-def _t_vocabulary(args: Dict[str, Any]) -> Any:
-    try:
-        return {"values": _cases.vocabulary(args.get("which", "Rechtsgebieden"))}
+        return _laws.search_text(args.get("query") or args.get("terms") or "", as_of=args.get("as_of", ""),
+                                 limit=int(args.get("limit", 10)))
     except NlError as exc:
-        raise McpError(str(exc)) from exc
+        raise _hata(exc, WETTEN + "/") from exc
 
 
-def _index_updates() -> Dict[str, Any]:
-    """Updates applied at boot on top of the baked index (indeks_ek.py at the repository root)."""
+def _t_get_provision(args: Dict[str, Any]) -> Any:
     try:
-        value = json.loads(_index.get_state("ek") or "null")
-    except ValueError:
-        return {}
-    return {"index_updates": value} if isinstance(value, dict) else {}
+        return _laws.get_provision(args.get("act") or args.get("bwb_id") or "", article=args.get("article", ""),
+                                   path=args.get("path", ""), as_of=args.get("as_of", ""))
+    except NlError as exc:
+        raise _hata(exc, WETTEN + "/") from exc
+
+
+def _t_search_caselaw(args: Dict[str, Any]) -> Any:
+    try:
+        return _search.search(args.get("query", ""), court=(args.get("court") or "").lower(),
+                              kind=args.get("kind") or "judgments", sort=args.get("sort") or "relevance",
+                              date_from=args.get("date_from", ""), date_to=args.get("date_to", ""),
+                              limit=int(args.get("limit", 10)), start=int(args.get("start", 0)))
+    except NlError as exc:
+        raise _hata(exc, UITSPRAKEN + "/") from exc
+
+
+def _t_get_decision(args: Dict[str, Any]) -> Any:
+    try:
+        return _cases.get_decision(args.get("ecli", ""), max_chars=int(args.get("max_chars", 60000)))
+    except NlError as exc:
+        raise _hata(exc, UITSPRAKEN + "/") from exc
 
 
 def _t_status(args: Dict[str, Any]) -> Any:
     return {
         "server": "nl-rechtspraak-mcp",
         "version": __version__,
+        "mode": "live, no local index; every request through sinir.py",
         "sources": {
-            "case law": "data.rechtspraak.nl Open Data — 3,751,381 ECLIs, no auth",
-            "legislation": "zoekservice.overheid.nl SRU (BWB, consolidated law, "
-                           "default) + repository.overheid.nl SRU 2.0 (official "
-                           "publications, full-text) — no auth",
+            "legislation search": "wetten.overheid.nl text search (consolidated law, valid on a date)",
+            "provision text": "Basiswettenbestand XML (repository.officiele-overheidspublicaties.nl), version "
+                              "found through KOOP SRU (zoekservice.overheid.nl)",
+            "case law search": "uitspraken.rechtspraak.nl /api/zoek (the courts' own search, relevance)",
+            "decision text": "data.rechtspraak.nl Open Data, by ECLI",
         },
-        "indexed_decisions": _index.count(),
-        "index_coverage": _index.get_state("coverage") or "not crawled",
-        "last_crawl": _index.get_state("last_crawl") or "never — run crawl.py",
-        "upstream_quirk": (
-            "data.rechtspraak.nl has no free-text search and silently ignores "
-            "unknown parameters: ?q=, ?keyword= and ?text= all return the "
-            "unfiltered 3,751,381. Verified 2026-08-30."
-        ),
-        **_index_updates(),
-        **embeddings_status(),
+        "limits": {h: {"interval_s": v["aralik_s"], "daily": v["gunluk"]} for h, v in SINIRLAR.items()},
+        "known_upstream_quirks": [
+            "wetten.overheid.nl does not rank text search results: kind, then title.",
+            "data.rechtspraak.nl has no free-text search and silently ignores unknown parameters; "
+            "search goes to uitspraken.rechtspraak.nl instead.",
+            "Without a validity date BWB returns every historical version; this server always sends one.",
+        ],
     }
 
 
+_TR_AZ_ARA = ("TR: Hollanda mevzuatının metninde arar (wetten.overheid.nl, resmî), bugün yürürlükteki sürüm; "
+              "kanunun kendi Felemenkçe kelimeleriyle arayın, maddeyi get_provision ile okuyun. AZ: Niderland "
+              "qanunvericiliyinin mətnində axtarır (wetten.overheid.nl, rəsmi), bu gün qüvvədə olan versiya; "
+              "qanunun öz sözləri ilə axtarın, maddəni get_provision ilə oxuyun.")
+_TR_AZ_MADDE = ("TR: Hollanda kanununun bir maddesinin resmî metni (Basiswettenbestand), bugün yürürlükteki sürüm. "
+                "AZ: Niderland qanununun maddəsinin rəsmi mətni (Basiswettenbestand), bu gün qüvvədə olan versiya.")
+_TR_AZ_KARAR_ARA = ("TR: Hollanda mahkeme kararlarının tam metninde arama (rechtspraak.nl), ilgiye göre sıralı; "
+                    "Hoge Raad, Raad van State ve öteki mahkemeler. AZ: Niderland məhkəmə qərarlarının tam "
+                    "mətnində axtarış (rechtspraak.nl), uyğunluğa görə sıralı.")
+_TR_AZ_KARAR = ("TR: Bir Hollanda kararının ECLI ile tam metni (rechtspraak.nl). AZ: Niderland qərarının ECLI ilə "
+                "tam mətni (rechtspraak.nl).")
+
 TOOLS = [
     Tool(
-        "search_caselaw",
-        "Keyword and concept search over Dutch decisions in the LOCAL index. This "
-        "is the only way to search Dutch case law by words — the official API "
-        "cannot. Hybrid retrieval (BM25 + fuzzy, plus dense vectors when "
-        "EMBEDDINGS_URL is set). ALWAYS read `index_coverage` in the response: "
-        "the index holds what was crawled, not all 3.75M decisions, so a miss is "
-        "not proof of absence.",
+        "search_legislation",
+        "Search the TEXT of Dutch consolidated law (wetten.overheid.nl, official) valid today, or on `as_of`. "
+        "Use Dutch words the statute itself uses (\"dringend eigen gebruik\" finds Burgerlijk Wetboek Boek 7 "
+        "art. 274). The exact phrase is tried first, then all words, then one word left out at a time "
+        "(`match`, `relaxed`). Each result is one article with `bwb_id`, `article` and `path`; the site does not "
+        "rank (kind, then title). Read the text with get_provision. " + _TR_AZ_ARA,
         {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Dutch legal terms work best, e.g. 'overmacht levering', 'kartelverbod'."},
-                "mode": {"type": "string", "enum": ["hybrid", "lexical", "semantic", "fuzzy"], "default": "hybrid"},
-                "court": {"type": "string", "description": "Exact court name as indexed, e.g. 'Raad van State'."},
-                "subject": {"type": "string", "description": "Legal area, e.g. 'Bestuursrecht'."},
-                "date_from": {"type": "string", "description": "ISO date lower bound."},
-                "date_to": {"type": "string", "description": "ISO date upper bound."},
-                "limit": {"type": "integer", "default": 20},
+                "query": {"type": "string", "description": "Dutch words or phrase from the statute, e.g. "
+                                                            "'dringend eigen gebruik'."},
+                "as_of": {"type": "string", "description": "YYYY-MM-DD; default today (Amsterdam)."},
+                "limit": {"type": "integer", "default": 10, "minimum": 1, "maximum": 50},
+            },
+            "required": ["query"],
+        },
+        _t_search_legislation,
+    ),
+    Tool(
+        "get_provision",
+        "The OFFICIAL text of one Dutch article from the Basiswettenbestand (the consolidated law behind "
+        "wetten.overheid.nl), in the version valid today or on `as_of`, with the date the article took effect, "
+        "the amending act and a dated citation. `act`: a BWBR id from search_legislation, a title "
+        "('Burgerlijk Wetboek Boek 6') or an abbreviation ('Awb'); `article`: '162', '7:274', '3:40'; or `path` "
+        "from a search result. A repealed article is flagged (`status: vervallen`). " + _TR_AZ_MADDE,
+        {
+            "type": "object",
+            "properties": {
+                "act": {"type": "string", "description": "BWBR id, title or abbreviation."},
+                "article": {"type": "string", "description": "Article number, e.g. '274', '6:162', '3:40'."},
+                "path": {"type": "string", "description": "A search result's `path` (exact article)."},
+                "as_of": {"type": "string", "description": "YYYY-MM-DD; default today."},
+            },
+            "required": ["act"],
+        },
+        _t_get_provision,
+    ),
+    Tool(
+        "search_caselaw",
+        "Full-text search over Dutch decisions published on rechtspraak.nl, ranked by relevance (the courts' "
+        "own search). Default judgments only; `kind` 'opinions' gives Advocate-General conclusions, 'all' both. "
+        "`court`: " + ", ".join("%s = %s" % (k, v[1]) for k, v in COURTS.items()) + ". `sort`: relevance "
+        "(default), newest, oldest. Each hit has ecli, court, date, docket, the official summary and related "
+        "decisions; read the text with get_decision. " + _TR_AZ_KARAR_ARA,
+        {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Dutch words, e.g. 'dringend eigen gebruik bedrijfsruimte'."},
+                "court": {"type": "string", "enum": sorted(COURTS)},
+                "kind": {"type": "string", "enum": list(KINDS), "default": "judgments"},
+                "sort": {"type": "string", "enum": sorted(SORTS), "default": "relevance"},
+                "date_from": {"type": "string", "description": "YYYY-MM-DD, decision date."},
+                "date_to": {"type": "string", "description": "YYYY-MM-DD, decision date."},
+                "limit": {"type": "integer", "default": 10, "minimum": 1, "maximum": 50},
+                "start": {"type": "integer", "default": 0, "description": "0-indexed offset."},
             },
             "required": ["query"],
         },
         _t_search_caselaw,
     ),
     Tool(
-        "browse_caselaw",
-        "Browse decisions using the filters the official API genuinely honours: "
-        "date (or a date range), court, legal area, document type. NO KEYWORD "
-        "SEARCH — passing one is refused rather than silently ignored. Use it to "
-        "enumerate a court's output over a period, or to find recent decisions.",
-        {
-            "type": "object",
-            "properties": {
-                "date": {"type": "string", "description": "YYYY-MM-DD. With date_to, forms a range."},
-                "date_to": {"type": "string", "description": "YYYY-MM-DD upper bound."},
-                "court": {"type": "string", "description": "Instantie value from list_vocabulary('Instanties')."},
-                "subject": {"type": "string", "description": "Rechtsgebied URI from list_vocabulary('Rechtsgebieden')."},
-                "doc_type": {"type": "string", "enum": ["Uitspraak", "Conclusie"]},
-                "modified_since": {"type": "string", "description": "Only records changed since this date."},
-                "limit": {"type": "integer", "default": 50, "description": "Max 1000."},
-                "offset": {"type": "integer", "default": 0},
-            },
-        },
-        _t_browse_caselaw,
-    ),
-    Tool(
         "get_decision",
-        "Full text and metadata of one decision by ECLI. Returns court, date, "
-        "docket number, procedure, legal area and the judgment body. A "
-        "`conclusie` is an Advocate-General's opinion, not a judgment — the "
-        "`document_kind` field says which. Copy the ECLI from a search result; "
-        "malformed ones are rejected, not guessed.",
+        "Full text and metadata of one Dutch decision by ECLI (data.rechtspraak.nl). A `conclusie` is an "
+        "Advocate-General's opinion, not a judgment: `document_kind` says which. Copy the ECLI from a search "
+        "result; malformed ones are rejected. " + _TR_AZ_KARAR,
         {
             "type": "object",
             "properties": {
-                "ecli": {"type": "string", "description": "e.g. ECLI:NL:HR:2024:1"},
+                "ecli": {"type": "string", "description": "e.g. ECLI:NL:HR:2022:494"},
                 "max_chars": {"type": "integer", "default": 60000},
             },
             "required": ["ecli"],
@@ -242,56 +205,8 @@ TOOLS = [
         _t_get_decision,
     ),
     Tool(
-        "search_legislation",
-        "Search Dutch legislation upstream via KOOP SRU. Default "
-        "(source='consolidated'): consolidated law in BWB, the database behind "
-        "wetten.overheid.nl, by title words or abbreviation ('Burgerlijk Wetboek "
-        "Boek 6', 'Awb', or a BWBR id). One result per regulation — the version "
-        "valid today or on `as_of` — with the permanent wetten.overheid.nl link "
-        "(`url`, keyed by the BWBR id), the dated version link and its validity "
-        "(`valid_from`/`valid_to`). source='official_publications' instead "
-        "full-text searches the Staatsblad, Staatscourant and parliamentary "
-        "papers: announcements and amending acts, not the law as it now reads.",
-        {
-            "type": "object",
-            "properties": {
-                "query": {"type": "string", "description": "Title words, an abbreviation or a BWBR id, e.g. 'energiewet', 'Burgerlijk Wetboek Boek 6', 'Awb'."},
-                "source": {
-                    "type": "string",
-                    "enum": ["consolidated", "official_publications"],
-                    "default": "consolidated",
-                    "description": "consolidated = BWB / wetten.overheid.nl; official_publications = gazettes and parliamentary papers (full text).",
-                },
-                "as_of": {"type": "string", "description": "YYYY-MM-DD — consolidated only: the version valid on this date (default today). BWB's version history starts around 2002; earlier dates miss most regulations."},
-                "start": {"type": "integer", "default": 1, "description": "1-indexed record offset."},
-                "limit": {"type": "integer", "default": 20, "description": "Max 100."},
-            },
-            "required": ["query"],
-        },
-        _t_search_legislation,
-    ),
-    Tool(
-        "list_vocabulary",
-        "Controlled values for the browse_caselaw filters: 'Rechtsgebieden' "
-        "(4 legal areas), 'Instanties' (261 courts), 'Proceduresoorten'. Use "
-        "these exact values — invented ones are silently ignored upstream.",
-        {
-            "type": "object",
-            "properties": {
-                "which": {
-                    "type": "string",
-                    "enum": ["Rechtsgebieden", "Instanties", "Proceduresoorten"],
-                    "default": "Rechtsgebieden",
-                }
-            },
-        },
-        _t_vocabulary,
-    ),
-    Tool(
         "server_status",
-        "Index size, which date ranges were crawled at which depth, last crawl "
-        "time, and whether semantic search is active. Call this before concluding "
-        "that a Dutch decision does not exist.",
+        "Sources, request limits and known upstream quirks of this server.",
         {"type": "object", "properties": {}},
         _t_status,
     ),

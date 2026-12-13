@@ -116,6 +116,10 @@ TITLES: Dict[str, str] = {
     "at_search_caselaw": "Austria: search judgments of the supreme courts (RIS)",
     "at_get_decision": "Austria: full text of a judgment (RIS)",
     "at_fetch_document": "Austria: read a RIS document file",
+    "nl_search_legislation": "Netherlands: search the text of law in force (wetten.overheid.nl)",
+    "nl_get_provision": "Netherlands: official text of an article in force (Basiswettenbestand)",
+    "nl_search_caselaw": "Netherlands: search court decisions (rechtspraak.nl)",
+    "nl_get_decision": "Netherlands: full text of a decision by ECLI (rechtspraak.nl)",
     # Whole endpoint
     "status": "Status of every jurisdiction",
     "al_masasi": "Arthur desk (interactive view)",

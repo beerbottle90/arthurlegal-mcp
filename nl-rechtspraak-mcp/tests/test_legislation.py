@@ -1,4 +1,4 @@
-"""search_legislation: consolidated law (BWB) by default, gazettes only on request.
+"""KOOP SRU title lookup: consolidated law (BWB) by default, gazettes only on request.
 
 Regression found live on 2026-10-09: "Burgerlijk Wetboek Boek 6" returned 228
 records from the KOOP publications repository, the first three of them
@@ -43,6 +43,19 @@ def _load_server():
 SERVER = _load_server()
 
 
+def _title_search(args):
+    """KoopClient's BWB title lookup, which nl_get_provision uses to find the version valid on a day.
+
+    T115 (2026-12-13): search_legislation became the wetten.overheid.nl text search (tests/test_t115.py); the
+    title lookup these tests pin stayed in the client.
+    """
+    try:
+        return rechtspraak.KoopClient().search(args["query"], source=args.get("source") or "consolidated",
+                                               as_of=args.get("as_of", ""))
+    except rechtspraak.NlError as exc:
+        raise McpError(str(exc)) from exc
+
+
 def _fixture(name: str) -> str:
     with open(os.path.join(HERE, "fixtures", name), encoding="utf-8") as fh:
         return fh.read()
@@ -76,7 +89,7 @@ class ConsolidatedByDefault(unittest.TestCase):
     def test_title_finds_the_code_itself_with_a_permanent_wetten_link(self):
         fake = FakeFetch({BWB: "bwb_bw6_current.xml"})
         with mock.patch.object(rechtspraak, "_fetch", fake):
-            out = SERVER._t_search_legislation({"query": "Burgerlijk Wetboek Boek 6"})
+            out = _title_search({"query": "Burgerlijk Wetboek Boek 6"})
 
         self.assertIn("x-connection=BWB", fake.urls[-1])
         first = out["results"][0]
@@ -91,7 +104,7 @@ class ConsolidatedByDefault(unittest.TestCase):
     def test_only_the_version_in_force_is_asked_for(self):
         fake = FakeFetch({BWB: "bwb_bw6_current.xml"})
         with mock.patch.object(rechtspraak, "_fetch", fake):
-            SERVER._t_search_legislation({"query": "Burgerlijk Wetboek Boek 6"})
+            _title_search({"query": "Burgerlijk Wetboek Boek 6"})
         cql = fake.cql()
         self.assertIn('overheidbwb.titel all "Burgerlijk Wetboek Boek 6"', cql)
         self.assertRegex(cql, r'overheidbwb\.geldigheidsdatum = "\d{4}-\d{2}-\d{2}"')
@@ -100,13 +113,13 @@ class ConsolidatedByDefault(unittest.TestCase):
         # Without a validity date BWB returns one record per version (toestand).
         fake = FakeFetch({BWB: "bwb_bw6_versions.xml"})
         with mock.patch.object(rechtspraak, "_fetch", fake):
-            out = SERVER._t_search_legislation({"query": "Burgerlijk Wetboek Boek 6"})
+            out = _title_search({"query": "Burgerlijk Wetboek Boek 6"})
         self.assertEqual([r["identifier"] for r in out["results"]], ["BWBR0005289"])
 
     def test_as_of_selects_the_version_valid_on_that_day(self):
         fake = FakeFetch({BWB: "bwb_bw6_current.xml"})
         with mock.patch.object(rechtspraak, "_fetch", fake):
-            out = SERVER._t_search_legislation(
+            out = _title_search(
                 {"query": "Burgerlijk Wetboek Boek 6", "as_of": "2001-01-01"})
         self.assertIn('overheidbwb.geldigheidsdatum = "2001-01-01"', fake.cql())
         self.assertEqual(out["as_of"], "2001-01-01")
@@ -114,20 +127,20 @@ class ConsolidatedByDefault(unittest.TestCase):
     def test_a_malformed_as_of_is_refused_not_guessed(self):
         with mock.patch.object(rechtspraak, "_fetch", FakeFetch({})):
             with self.assertRaises(McpError):
-                SERVER._t_search_legislation(
+                _title_search(
                     {"query": "Burgerlijk Wetboek Boek 6", "as_of": "01-01-2001"})
 
     def test_a_bwbr_identifier_is_looked_up_directly(self):
         fake = FakeFetch({BWB: "bwb_bw6_current.xml"})
         with mock.patch.object(rechtspraak, "_fetch", fake):
-            SERVER._t_search_legislation({"query": "bwbr0005289"})
+            _title_search({"query": "bwbr0005289"})
         self.assertIn('dcterms.identifier = "BWBR0005289"', fake.cql())
 
     def test_an_sru_diagnostic_is_an_error_not_an_empty_result(self):
         fake = FakeFetch({BWB: "bwb_diagnostic.xml"})
         with mock.patch.object(rechtspraak, "_fetch", fake):
             with self.assertRaises(McpError) as ctx:
-                SERVER._t_search_legislation({"query": "Burgerlijk Wetboek Boek 6"})
+                _title_search({"query": "Burgerlijk Wetboek Boek 6"})
         self.assertIn("invalid format", str(ctx.exception))
 
 
@@ -136,7 +149,7 @@ class OfficialPublicationsOnRequest(unittest.TestCase):
     def test_gazettes_are_a_separate_source(self):
         fake = FakeFetch({REPOSITORY: "repository_bw6.xml"})
         with mock.patch.object(rechtspraak, "_fetch", fake):
-            out = SERVER._t_search_legislation(
+            out = _title_search(
                 {"query": "Burgerlijk Wetboek Boek 6", "source": "official_publications"})
         self.assertIn(REPOSITORY, fake.urls[-1])
         first = out["results"][0]
@@ -144,14 +157,6 @@ class OfficialPublicationsOnRequest(unittest.TestCase):
         # The publication's own page, never a wetten.overheid.nl path it does not have.
         self.assertEqual(first["url"], "https://zoek.officielebekendmakingen.nl/stcrt-2025-5530.html")
         self.assertEqual(out["source"], "official_publications")
-
-    def test_schema_offers_both_sources_and_defaults_to_consolidated(self):
-        tool = next(t for t in SERVER.TOOLS if t.name == "search_legislation")
-        source = tool.input_schema["properties"]["source"]
-        self.assertEqual(source["default"], "consolidated")
-        self.assertEqual(sorted(source["enum"]), ["consolidated", "official_publications"])
-        self.assertIn("as_of", tool.input_schema["properties"])
-        self.assertIn("wetten.overheid.nl", tool.description)
 
 
 if __name__ == "__main__":

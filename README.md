@@ -1,8 +1,8 @@
 # Arthur MCP
 
-**Seven jurisdictions of legal research, the European Court of Human Rights and two other sources, behind one MCP endpoint.**
+**Eight jurisdictions of legal research, the European Court of Human Rights and two other sources, behind one MCP endpoint.**
 
-Türkiye · France · Germany (case law) · United States · Italy · Switzerland · Austria ·
+Türkiye · France · Germany (case law) · United States · Italy · Switzerland · Austria · Netherlands ·
 European Court of Human Rights · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
 73 tools on `/mcp` (72 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
@@ -372,6 +372,24 @@ index, no key, every request through `arthur-tr-hukuk-mcp/sinir.py`:
 
 Three measured items in `arthur-tr-hukuk-mcp/arama_kalemleri.json` (`arka_uc: "at"`) run in the daily accuracy job.
 
+## Netherlands (`nl_`): wetten.overheid.nl statutes and rechtspraak.nl case law (T115, second round)
+
+Four tools, all live from the official sources, no index, no key, every request through
+`arthur-tr-hukuk-mcp/sinir.py` (3 s between requests to wetten.overheid.nl, 2 s to the others):
+
+- **Statutes**: `nl_search_legislation` searches the text of consolidated law valid today (or on `as_of`) on
+  wetten.overheid.nl, in the statute's own Dutch words. The site does not rank (kind, then title), so the exact
+  phrase is asked first ("dringend eigen gebruik" finds Burgerlijk Wetboek Boek 7 art. 274 among eight
+  regulations), then all the words, then one word left out at a time (`relaxed`). `nl_get_provision` reads one
+  article's official text from the Basiswettenbestand XML (KOOP), the version valid on the day, with the date the
+  article took effect and a dated citation; a repealed article is flagged.
+- **Case law**: `nl_search_caselaw` uses the courts' own full-text search (uitspraken.rechtspraak.nl), ranked by
+  relevance, judgments by default (Advocate-General opinions on request), with court and date filters.
+  `nl_get_decision` gives a decision's full text by ECLI (Rechtspraak Open Data). The old summary index and the
+  filter-only browse are gone.
+
+Three measured items in `arthur-tr-hukuk-mcp/arama_kalemleri.json` (`arka_uc: "nl"`) run in the daily accuracy job.
+
 ## Removed sources (T099, T103, T105, A171; 2026-12)
 
 On 9 December 2026 every research tool was probed live once. Tools that gave no text, answered every call with the
@@ -383,7 +401,8 @@ remaining tools share was touched:
 - **Israel (`il_`, two tools)**: the official source gave the reference, not the text. (Switzerland left on the
   same ground and came back with T115, see above.)
 - **Netherlands**: `nl_search_legislation` (links only, no tool read the text) and `nl_search_caselaw` (a local
-  index of summaries for three weeks of October 2026); the other three Dutch tools left with T105.
+  index of summaries for three weeks of October 2026); the other three Dutch tools left with T105. (Back with
+  T115 under the same names, live; see above.)
 - **France**: `fr_search_case_law` and `fr_get_case_decision` stay in the code and are listed again once the PISTE
   credentials exist.
 - **Turkish institution keys (13)**: `epdk_sicil` (upstream format error and quota), `ibk` (empty index; the
@@ -411,7 +430,7 @@ text must come back. Where the text came back but the search did not find the qu
 - **Germany**: `de_gesetz_ara`, `de_norm_getir` (law names only) and the two RII tools (no keyword search).
 - **United States**: the three CFR tools (first hit a section that ended in 2018).
 - **Netherlands (`nl_`, decision A151)**: no search with the question; decisions only by date, court and area
-  filters or by ECLI.
+  filters or by ECLI. (Back with T115, see above: text search on wetten.overheid.nl and rechtspraak.nl.)
 - **Kazakhstan (`kz_`, decision A151)**: no search; an act only by its state registration number.
 
 On 11 December 2026 the sources that are not in Arthur's source claim left too (decision A171); the code stays:
@@ -432,7 +451,7 @@ item in the live accuracy test and keeps the institution hook limits (`docs/SOUR
 ## Indexes
 
 Only the Turkish index is seeded at boot (T105 took Spain, Finland and the Netherlands out of the gateway, A171
-Ireland); the rest are queried upstream or built at boot from update files. The indexes are built on a
+Ireland; the Netherlands came back with T115 as live search, no index); the rest are queried upstream or built at boot from update files. The indexes are built on a
 workstation and baked into the image at `baked/<jurisdiction>.db`:
 
     python crawl.py --embed          # in each jurisdiction directory
