@@ -98,7 +98,7 @@ class Profiles(unittest.TestCase):
         loaded = {e["prefix"]: e for e in server._loaded}
         self.assertEqual(loaded["us"]["tools"], 4, server._failed)
         self.assertFalse([f for f in server._failed if f["prefix"] == "us"])
-        self.assertNotIn("ch", loaded)   # T099
+        self.assertNotIn("pl", loaded)   # T099 (ch T115 ile döndü)
 
     def test_every_profile_has_the_same_tools_and_texts(self):
         for name in US:
@@ -121,7 +121,7 @@ class Profiles(unittest.TestCase):
     def test_instructions_list_the_prefixes(self):
         main = server.INSTRUCTIONS_HEADER + "\n\n" + "\n\n".join(server._instructions)
         for text in (main, server.build_directory()[1], OPENAI_TEXT):
-            self.assertNotIn("`ch_`", text)   # T099
+            self.assertIn("`ch_`", text)      # T099 ile kalktı, T115 ile döndü
             self.assertIn("`us_`", text)
 
     def test_every_source_has_a_measured_accuracy_item(self):

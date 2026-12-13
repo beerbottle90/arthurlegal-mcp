@@ -19,6 +19,7 @@ os.environ.pop("FLY_APP_NAME", None)
 os.environ["KAYNAK_MAKINE_SAYISI"] = "1"
 
 import fedlex  # noqa: E402
+import opencaselaw  # noqa: E402
 import server  # noqa: E402
 from mcpcore import McpError  # noqa: E402
 
@@ -238,12 +239,14 @@ class Texts(unittest.TestCase):
 
     def test_tools_and_notes(self):
         names = [t.name for t in server.TOOLS]
-        self.assertEqual(names, ["search_laws", "get_law", "server_status"])
-        for t in server.TOOLS[:2]:
+        self.assertEqual(names, ["search_laws", "get_law", "get_article", "search_articles", "search_decisions",
+                                 "get_decision", "server_status"])
+        for t in server.TOOLS[:6]:
             self.assertIn("TR: ", t.description)
             self.assertIn("AZ: ", t.description)
         texts = [server.INSTRUCTIONS] + [t.description for t in server.TOOLS]
         texts += list(fedlex.METIN_NOTU.values()) + list(fedlex.GELECEK_NOTU.values()) + list(fedlex.UYARI_DILLER.values())
+        texts += list(opencaselaw.KAYNAK_NOTU.values()) + list(opencaselaw.UYARI_DILLER.values())
         for text in texts:
             self.assertIsNone(self.DASH.search(text), text[:80])
             self.assertNotIn("ArthurLegal", text)
@@ -258,3 +261,120 @@ class Texts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --------------------------------------------------------------------------- #
+# T115: official article text (version in force) and OpenCaseLaw
+# --------------------------------------------------------------------------- #
+def _client_on(fake: Fake, today: str) -> fedlex.FedlexClient:
+    fedlex.sinir_sifirla()
+    fedlex._HTML_CACHE.clear()
+    clock = Clock()
+    fedlex.sinir_al(fedlex.DATA_HOST, saat=clock.now, uyku=clock.sleep)
+    return fedlex.FedlexClient(opener=fake, today=lambda: today)
+
+
+class Article(unittest.TestCase):
+    """sparql_220_html.json: recorded 2026-12-13 (versions 2025-10-01 .. 2027-07-01, ca/t/s columns added);
+    or_20261001_parca.html: three <article> blocks cut from the 2026-10-01 German HTML file."""
+
+    def test_future_version_is_not_the_law(self):
+        fake = Fake(_fx("sparql_220_html.json"), _fx("or_20261001_parca.html"))
+        out = _client_on(fake, "2026-12-13").get_article("220", "201")
+        self.assertEqual(out["version_date"], "2026-10-01")          # not 2027-07-01
+        self.assertIn("/20261001/", fake.requests[1].full_url)
+        self.assertEqual([v["date"] for v in out["upcoming_versions"]], ["2027-07-01"])
+        self.assertIn("2027-07-01", out["gelecek_notu"]["tr"])
+        self.assertTrue(out["found"])
+        self.assertTrue(out["text"].startswith("1 Der Käufer soll"))
+        self.assertIn("\n2 Versäumt dieses der Käufer", out["text"])
+        self.assertNotIn("74", out["text"].split("unwirksam.")[-1])   # footnote mark left out
+        self.assertEqual(out["citation"], "Art. 201 OR (SR 220), Fassung vom 2026-10-01")
+
+    def test_as_of_reads_the_older_version(self):
+        fake = Fake(_fx("sparql_220_html.json"), _fx("or_20261001_parca.html"))
+        out = _client_on(fake, "2026-12-13").get_article("220", "41", as_of="2026-05-01")
+        self.assertEqual(out["version_date"], "2026-01-01")
+        self.assertIn("/20260101/", fake.requests[1].full_url)
+
+    def test_on_the_day_of_the_future_version_it_is_used(self):
+        fake = Fake(_fx("sparql_220_html.json"), _fx("or_20261001_parca.html"))
+        out = _client_on(fake, "2027-07-01").get_article("220", "41")
+        self.assertEqual(out["version_date"], "2027-07-01")
+        self.assertNotIn("upcoming_versions", out)
+
+    def test_article_with_letter(self):
+        fake = Fake(_fx("sparql_220_html.json"), _fx("or_20261001_parca.html"))
+        out = _client_on(fake, "2026-12-13").get_article("220", "6a")
+        self.assertTrue(out["text"].startswith("1 Die Zusendung einer unbestellten Sache"))
+
+    def test_missing_article_says_so(self):
+        fake = Fake(_fx("sparql_220_html.json"), _fx("or_20261001_parca.html"))
+        out = _client_on(fake, "2026-12-13").get_article("220", "999")
+        self.assertFalse(out["found"])
+        self.assertIn("note", out)
+
+    def test_bad_input_is_refused_before_any_request(self):
+        fake = Fake()
+        c = _client_on(fake, "2026-12-13")
+        for args in (("22x", "1"), ("220", "1; DROP"), ("220", "41", "en")):
+            with self.assertRaises(fedlex.FedlexHatasi):
+                c.get_article(*args)
+        self.assertEqual(fake.requests, [])
+
+    def test_only_the_file_store_host_is_read(self):
+        with self.assertRaises(fedlex.FedlexHatasi):
+            _client_on(Fake(), "2026-12-13")._html("https://example.org/filestore/x.html")
+
+
+def _ocl(fake: Fake) -> opencaselaw.OpenCaseLawClient:
+    fedlex.sinir_sifirla()
+    clock = Clock()
+    fedlex.sinir_al(opencaselaw.HOST, saat=clock.now, uyku=clock.sleep)
+    return opencaselaw.OpenCaseLawClient(opener=fake)
+
+
+class OpenCaseLaw(unittest.TestCase):
+    """Answers recorded from https://mcp.opencaselaw.ch/api on 2026-12-13 (decision text cut to 6,000 chars)."""
+
+    def test_decision_search_keeps_the_court_link_and_the_source_note(self):
+        fake = Fake(_fx("ocl_decisions.json"))
+        out = _ocl(fake).search_decisions("Mängelrüge Kaufvertrag", court="bger", limit=3)
+        first = out["results"][0]
+        self.assertEqual(first["decision_id"], "bger_4A_399_2018")
+        self.assertEqual(first["citation_string_de"], "BGer 4A_399/2018 vom 8. Februar 2019")
+        self.assertIn("source_url", first)
+        self.assertIn("resmî yayını değil", out["kaynak_notu"]["tr"])
+        url = fake.requests[0].full_url
+        self.assertTrue(url.startswith("https://mcp.opencaselaw.ch/api/decisions?"))
+        self.assertIn("court=bger", url)
+
+    def test_decision_text(self):
+        out = _ocl(Fake(_fx("ocl_decision.json"))).get_decision("bger_4A_399_2018", 3000)
+        self.assertTrue(out["found"])
+        self.assertEqual(len(out["text"]), 3000)
+        self.assertTrue(out["truncated"])
+        self.assertEqual(out["ecli"], "ECLI:CH:BGER:2019:4A_399.2018")
+        self.assertIn("Art. 201 Abs. 3 OR", out["statutes"])
+
+    def test_article_search_points_to_the_official_text(self):
+        out = _ocl(Fake(_fx("ocl_laws_search.json"))).search_articles("Mängel Kaufsache Rüge")
+        first = out["results"][0]
+        self.assertEqual(first["next_step"]["tool"], "ch_get_article")
+        self.assertEqual(first["next_step"]["arguments"]["sr_number"], first["sr_number"])
+        self.assertNotIn(">>>", first["snippet"])
+
+    def test_upstream_failure_gives_the_uyari_line(self):
+        err = urllib.error.HTTPError("https://mcp.opencaselaw.ch/api/decisions", 503, "x", None, None)
+        tool = [t for t in server.TOOLS if t.name == "search_decisions"][0]
+        eski, server._ocl = server._ocl, _ocl(Fake(err))
+        try:
+            out = tool.handler({"query": "Mietzins"})
+        finally:
+            server._ocl = eski
+        self.assertTrue(out["unavailable"])
+        self.assertTrue(out["uyari"].startswith("UYARI: veri çekilemedi"))
+
+    def test_bad_id_is_refused(self):
+        with self.assertRaises(fedlex.FedlexHatasi):
+            _ocl(Fake()).get_decision("../../etc")

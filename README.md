@@ -1,6 +1,6 @@
 # Arthur MCP
 
-**Five jurisdictions of legal research, the European Court of Human Rights and two other sources, behind one MCP endpoint.**
+**Six jurisdictions of legal research, the European Court of Human Rights and two other sources, behind one MCP endpoint.**
 
 Türkiye · France · Germany (case law) · United States · Italy ·
 European Court of Human Rights · Turkish land registry (TKGM) · Turkish fee calculator cards.
@@ -335,6 +335,26 @@ calls and known limits: `arthur-tr-hukuk-mcp/docs/SOURCES.md`. Questions with a 
 (`kalite/yabanci_arama_kalemleri.json`) are measured every day (`.github/workflows/yabanci-dogruluk.yml`), outside
 the deploy gate.
 
+## Switzerland (`ch_`): Fedlex statutes and OpenCaseLaw case law (T115)
+
+Six tools, all live, no index, no key, every request through `arthur-tr-hukuk-mcp/sinir.py`:
+
+- **Statutes, official text**: `ch_get_article` reads one article from Fedlex (Federal Chancellery) in the
+  consolidated version in force today, or on `as_of`: the latest version whose date of application is not after
+  that day. Fedlex also lists announced future versions (on 2026-12-13 the Code of Obligations had one dated
+  2027-07-01); they are never quoted as the law and come back in `upcoming_versions` with a three language note.
+  The citation carries the version date. `ch_search_laws` and `ch_get_law` find an act and its versions (SPARQL).
+  The HTML file store is disallowed in Fedlex's robots.txt; under decision A140 a limited live hook reading one
+  file per question records the Disallow and does not treat it as a block.
+- **Article search**: `ch_search_articles` searches the text of every federal article (OpenCaseLaw statute index)
+  and points to `ch_get_article` for the official text.
+- **Case law**: `ch_search_decisions` and `ch_get_decision` (Federal Supreme Court, Federal Administrative and
+  Criminal Courts, cantonal courts) come from OpenCaseLaw (CC0 data, MIT code, `mcp.opencaselaw.ch/api`). It is
+  not the official publication: www.bger.ch answers automated requests with a security wall, which Arthur does not
+  pass. Every decision keeps the court's own link (`source_url`) and a three language source note.
+
+Three measured items in `arthur-tr-hukuk-mcp/arama_kalemleri.json` (`arka_uc: "ch"`) run in the daily accuracy job.
+
 ## Removed sources (T099, T103, T105, A171; 2026-12)
 
 On 9 December 2026 every research tool was probed live once. Tools that gave no text, answered every call with the
@@ -343,8 +363,8 @@ remaining tools share was touched:
 
 - **Poland (`pl_`, five tools)**: the Sejm API search sat behind its firewall ("Request Rejected", unparseable
   JSON), the text came as raw HTML, and the local index covered 2015 to 2026 only.
-- **Switzerland (`ch_`, two tools)** and **Israel (`il_`, two tools)**: the official sources gave the reference,
-  not the text.
+- **Israel (`il_`, two tools)**: the official source gave the reference, not the text. (Switzerland left on the
+  same ground and came back with T115, see above.)
 - **Netherlands**: `nl_search_legislation` (links only, no tool read the text) and `nl_search_caselaw` (a local
   index of summaries for three weeks of October 2026); the other three Dutch tools left with T105.
 - **France**: `fr_search_case_law` and `fr_get_case_decision` stay in the code and are listed again once the PISTE
