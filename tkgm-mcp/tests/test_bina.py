@@ -295,6 +295,42 @@ class Binalar(unittest.TestCase):
             with self.assertRaises(bina.BinaHatasi):
                 bina._http(url, 0, 10)
 
+    def test_yonlendirme_izlenmez_ikinci_istek_gitmez(self):
+        # Yerel sunucu izinli adres yerine geçer ve 302 döndürür: istemci tek istek gönderir, hedefe gitmez.
+        import http.server
+        import threading
+        from unittest import mock
+        gelen = []
+
+        class _Isleyici(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                gelen.append(self.path)
+                if self.path == "/catalog.json":
+                    self.send_response(302)
+                    self.send_header("Location", "/baska-yer")
+                    self.end_headers()
+                else:
+                    govde = b'{"latest": "2026-11-18.0"}'
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(len(govde)))
+                    self.end_headers()
+                    self.wfile.write(govde)
+
+            def log_message(self, *a):
+                pass
+
+        sunucu = http.server.HTTPServer(("127.0.0.1", 0), _Isleyici)
+        threading.Thread(target=sunucu.serve_forever, daemon=True).start()
+        try:
+            katalog = "http://127.0.0.1:%d/catalog.json" % sunucu.server_port
+            with mock.patch.object(bina, "KATALOG", katalog), self.assertRaises(bina.BinaHatasi) as cm:
+                bina._http(katalog, 0, None)
+        finally:
+            sunucu.shutdown()
+            sunucu.server_close()
+        self.assertIn("yönlendirme", str(cm.exception))
+        self.assertEqual(gelen, ["/catalog.json"])
+
 
 class KatCozumle(unittest.TestCase):
     def test_nitelikten_kat(self):
