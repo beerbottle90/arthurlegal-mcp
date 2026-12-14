@@ -531,6 +531,69 @@
       ],
       "kaynak": "T115 2. tur: OGH kararları RIS'ten, varsayılan yalnız kararlar (Rechtssatz değil); norm karar metninde \"§ 30 MRG\" ibaresiyle aranır. Tarih penceresi geçmişte (Mart 2022), sonuç kümesi değişmez: 1 Ob 27/22k (23.3.2022) ilk beşte olmalı.",
       "olcum": "2026-12-13: GECTI, sıra 2; yalnız kararlar, norm metinde \"§ 30 MRG\" ibaresiyle; canlı RIS, 1 istek."
+    },
+    {
+      "id": "nl-madde-bw7-274-dringend-eigen-gebruik",
+      "arka_uc": "nl",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "dringend eigen gebruik",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "title": "Burgerlijk Wetboek Boek 7",
+          "article": "274"
+        }
+      ],
+      "kaynak": "T115 2. tur: Hollanda mevzuatı, wetten.overheid.nl metin araması (resmî). Kiraya verenin kendi ihtiyacı nedeniyle konut kirasının sona erdirilmesi BW 7:274 lid 1 onder c'de; kanunun kendi ifadesi tam ifade aramasıyla ilk 3'te olmalı. Bugün yürürlükteki sürüm (tarih her istekte gönderilir).",
+      "olcum": "2026-12-13: GECTI, sıra 1 (BW 7:274; ikinci 7:296); tam ifade, 8 düzenleme; 1 istek."
+    },
+    {
+      "id": "nl-bw6-162-yururlukteki-metin",
+      "arka_uc": "nl",
+      "arac": "get_provision",
+      "argumanlar": {
+        "act": "Burgerlijk Wetboek Boek 6",
+        "article": "162"
+      },
+      "liste": "matches",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "bwb_id": "BWBR0005289",
+          "article": "162"
+        }
+      ],
+      "yanit_icerir": {
+        "text": "onrechtmatige daad pleegt"
+      },
+      "kaynak": "T115 2. tur: BW 6:162'nin resmî metni Basiswettenbestand XML'inden, bugün yürürlükteki sürüm; başlığı tam eşleşen düzenleme ilk sırada.",
+      "olcum": "2026-12-13: GECTI, sıra 1; metin repository.officiele-overheidspublicaties.nl BWB XML'inden (sürüm 2026-12-09), 2 istek."
+    },
+    {
+      "id": "nl-hr-dringend-eigen-gebruik-bedrijfsruimte",
+      "arka_uc": "nl",
+      "arac": "search_caselaw",
+      "argumanlar": {
+        "query": "dringend eigen gebruik bedrijfsruimte",
+        "court": "hr",
+        "date_from": "2020-01-01",
+        "date_to": "2023-12-31",
+        "limit": 10
+      },
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "ecli": "ECLI:NL:HR:2022:494"
+        }
+      ],
+      "kaynak": "T115 2. tur: Hoge Raad içtihadı, rechtspraak.nl tam metin araması (ilgiye göre). Tarih penceresi geçmişte olduğundan küme yeni kararla değişmez; HR 1 april 2022 (iş yeri kirasında kendi ihtiyacı) ilk beşte olmalı.",
+      "olcum": "2026-12-13: GECTI, sıra 2 (birinci ECLI:NL:HR:2020:146); canlı uitspraken.rechtspraak.nl, 1 istek."
     }
   ]
 }

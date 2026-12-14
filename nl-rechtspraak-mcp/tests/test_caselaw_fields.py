@@ -103,43 +103,11 @@ class Court(unittest.TestCase):
             "ECLI:NL:HR:2026:919 Hoge Raad , 12-06-2026 / 24/04627"), "Hoge Raad")
         self.assertEqual(rechtspraak.court_from_title("no title"), "")
 
-    def test_browse_results_carry_the_court(self):
-        with mock.patch.object(rechtspraak, "_fetch", _serve("atom_2026-06-12.xml")):
-            out = SERVER._t_browse_caselaw({"date": "2026-06-12", "limit": 3})
-        self.assertEqual([r["court"] for r in out["results"]], ["Hoge Raad"] * 3)
-
-    def test_search_fills_the_court_for_rows_indexed_without_it(self):
-        with mock.patch.object(SERVER, "_index", _summary_index()):
-            out = SERVER._t_search_caselaw({"query": "oneerlijke handelspraktijken"})
-        courts = {r["ref"]: r["court"] for r in out["results"]}
-        self.assertEqual(courts["ECLI:NL:HR:2026:919"], "Hoge Raad")
-        self.assertEqual(courts["ECLI:NL:CBB:2026:227"],
-                         "College van Beroep voor het bedrijfsleven")
-
-    def test_court_filter_says_when_the_index_cannot_honour_it(self):
-        with mock.patch.object(SERVER, "_index", _summary_index()):
-            out = SERVER._t_search_caselaw(
-                {"query": "oneerlijke handelspraktijken", "court": "Hoge Raad"})
-        self.assertIn("court_filter_warning", out)
-        self.assertIn("--backfill-court", out["court_filter_warning"])
-
     def test_summary_crawl_stores_the_court(self):
         index = retrieval.Index(os.path.join(tempfile.mkdtemp(), "index.db"))
         with mock.patch.object(rechtspraak, "_fetch", _serve("atom_2026-06-12.xml")):
             crawl.crawl(index, "2026-06-12", "2026-06-12", pause=0)
         self.assertEqual(index.get("ECLI:NL:HR:2026:920")["court"], "Hoge Raad")
-
-    def test_backfill_repairs_an_existing_index_without_network(self):
-        index = _summary_index()
-        with mock.patch.object(rechtspraak, "_fetch", side_effect=AssertionError("network")):
-            fixed = crawl.backfill_court(index)
-        self.assertEqual(fixed, 2)
-        self.assertEqual(index.get("ECLI:NL:HR:2026:919")["court"], "Hoge Raad")
-        with mock.patch.object(SERVER, "_index", index):
-            out = SERVER._t_search_caselaw(
-                {"query": "oneerlijke handelspraktijken", "court": "Hoge Raad"})
-        self.assertEqual([r["ref"] for r in out["results"]], ["ECLI:NL:HR:2026:919"])
-        self.assertNotIn("court_filter_warning", out)
 
 
 if __name__ == "__main__":

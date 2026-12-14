@@ -1,0 +1,372 @@
+<?xml version='1.0' encoding='utf-8'?>
+<toestand xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" bwb-ng-vast-deel="http://wetten.overheid.nl/id/BWBR0005290/2026-12-09/0" xsi:noNamespaceSchemaLocation="https://repository.officiele-overheidspublicaties.nl/Schema/BWB-toestand/2016-1/xsd/toestand_2016-1.xsd" bwb-id="BWBR0005290" inwerkingtreding="2026-12-09"><wetgeving><wet-besluit><wettekst><artikel bwb-ng-variabel-deel="/Boek7/Titeldeel1/Afdeling9A/Artikel46a" code="y1-46a" stam-id="2976373" versie-id="21357432" id="C30663341" label-id="2925354" inwerking="2014-06-13" label="Artikel 46a" bron="Stb.2014-140" effect="vervallen" ondertekening_bron="2014-03-12" publicatie_bron="2014-04-03" publicatie_iwt="2014-04-03" status="vervallen">
+                <kop>
+                  <label>Artikel</label>
+                  <nr status="officieel">46a</nr>
+                </kop>
+                <al>
+                  <redactie type="vervanging">Vervallen</redactie>
+                </al>
+                <meta-data>
+                  <brondata>
+                    <oorspronkelijk>
+                      <publicatie effect="vervallen" soort="Stb" urlidentifier="stb-2014-140">
+                        <publicatiejaar>2014</publicatiejaar>
+                        <publicatienr>140</publicatienr>
+                        <uitgiftedatum isodatum="2014-04-03">03-04-2014</uitgiftedatum>
+                        <ondertekeningsdatum isodatum="2014-03-12">12-03-2014</ondertekeningsdatum>
+                        <dossierref dossier="33520">33520</dossierref>
+                      </publicatie>
+                    </oorspronkelijk>
+                    <inwerkingtreding>
+                      <publicatie effect="vervallen" soort="Stb" urlidentifier="stb-2014-140">
+                        <publicatiejaar>2014</publicatiejaar>
+                        <publicatienr>140</publicatienr>
+                        <uitgiftedatum isodatum="2014-04-03">03-04-2014</uitgiftedatum>
+                        <ondertekeningsdatum isodatum="2014-03-12">12-03-2014</ondertekeningsdatum>
+                        <dossierref dossier="33520">33520</dossierref>
+                      </publicatie>
+                      <inwerkingtreding.datum isodatum="2014-06-13">13-06-2014</inwerkingtreding.datum>
+                    </inwerkingtreding>
+                  </brondata>
+                  <jcis>
+                    <jci versie="1.0" verwijzing="1.0:c:BWBR0005290&amp;artikel=46a&amp;g=2026-12-09" onderdeel="artikel=46a" korte-verwijzing="1.0:c:BWBR0005290&amp;artikel=46a" />
+                    <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=1&amp;afdeling=9A&amp;artikel=46a&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="artikel=46a" korte-verwijzing="jci1.3:c:BWBR0005290&amp;artikel=46a" />
+                  </jcis>
+                </meta-data>
+              </artikel>
+              <artikel bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274" stam-id="3254243" versie-id="29915892" id="C43457831" label-id="3226194" inwerking="2024-07-01" label="Artikel 274" bron="Stb.2023-480" effect="wijziging" ondertekening_bron="2023-12-11" publicatie_bron="2023-12-20" publicatie_iwt="2024-06-11" status="goed">
+                  <kop>
+                    <label>Artikel</label>
+                    <nr status="officieel">274</nr>
+                  </kop>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid1" label-id="3226194L1">
+                    <lidnr status="officieel">1</lidnr>
+                    <al>De rechter kan de vordering slechts toewijzen</al>
+                    <lijst level="single" nr-sluiting="." start="1" type="expliciet">
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid1/Onderdeela">
+                        <li.nr>a.</li.nr>
+                        <al>indien de huurder zich niet heeft gedragen zoals een goed huurder betaamt;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=1&amp;o=a&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=a" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid1/Onderdeelb">
+                        <li.nr>b.</li.nr>
+                        <al>indien de verhuurder zijn vordering grondt op een beding als omschreven in lid 2 en aan de eisen van dat lid is voldaan, tenzij de verhuurder geen belang meer heeft bij de ontruiming;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=1&amp;o=b&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=b" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid1/Onderdeelc">
+                        <li.nr>c.</li.nr>
+                        <al>indien de verhuurder aannemelijk maakt dat hij het verhuurde zo dringend nodig heeft voor eigen gebruik, vervreemding van de gehuurde woonruimte niet daaronder begrepen, dat van hem, de belangen van beide partijen en van onderhuurders naar billijkheid in aanmerking genomen, niet kan worden gevergd dat de huurovereenkomst wordt verlengd, en tevens blijkt dat de huurder, met uitzondering van de huurder, bedoeld in de <intref doc="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274c&amp;z=2026-12-09&amp;g=2026-12-09" label-id="13461284,13461294,13461304" verwijzing-id="2760997" bwb-id="BWBR0005290" bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274c">artikelen 274c tot en met 274e</intref>, andere passende woonruimte kan verkrijgen;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=1&amp;o=c&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=c" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid1/Onderdeeld">
+                        <li.nr>d.</li.nr>
+                        <al>indien de huurder niet toestemt in een redelijk aanbod tot het aangaan van een nieuwe huurovereenkomst met betrekking tot dezelfde woonruimte, voor zover dit aanbod niet een wijziging inhoudt van de huurprijs of, in het geval dat onderafdeling 2 op de opgezegde huurovereenkomst van toepassing is, van de servicekosten;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=1&amp;o=d&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=d" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid1/Onderdeele">
+                        <li.nr>e.</li.nr>
+                        <al>indien de verhuurder een krachtens het geldende omgevingsplan aan het verhuurde toegedeelde functie wil verwezenlijken;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=1&amp;o=e&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=e" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid1/Onderdeelf">
+                        <li.nr>f.</li.nr>
+                        <al>indien de huurovereenkomst een onzelfstandige woning betreft, die deel uitmaakt van de woning waarin de verhuurder zijn hoofdverblijf heeft, en de verhuurder aannemelijk maakt dat zijn belangen bij beëindiging van de huur zwaarder wegen dan die van de huurder bij voortzetting daarvan;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=1&amp;o=f&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=f" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid1/Onderdeelg">
+                        <li.nr>g.</li.nr>
+                        <al>indien de huurovereenkomst een zelfstandige woning betreft in een gebouw waarvoor een omgevingsvergunning als bedoeld in <extref doc="jci1.3:c:BWBR0037885&amp;artikel=5.36" label-id="13453114" verwijzing-id="3326746" bwb-id="BWBR0037885">artikel 5.36, tweede lid, van de Omgevingswet</extref> is verleend met een termijn van maximaal vijftien jaren en de huurovereenkomst is opgezegd tegen de dag waarop die omgevingsvergunning komt te vervallen. In de schriftelijke huurovereenkomst moet melding zijn gemaakt van de omgevingsvergunning, bedoeld in de eerste volzin, en van het tijdvak waarvoor die is verleend;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=1&amp;o=g&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=g" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid1/Onderdeelh">
+                        <li.nr>h.</li.nr>
+                        <al>indien de verhuurder, die een natuurlijk persoon is die niet handelt in de uitoefening van een beroep of bedrijf en niet meer dan één woning verhuurt, tot verkoop van de woning wil overgaan welke hij direct voorafgaand aan de ingangsdatum van de huurovereenkomst gedurende een periode van ten minste twee jaar als eigenaar heeft bewoond;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=1&amp;o=h&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=h" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid1/Onderdeeli">
+                        <li.nr>i.</li.nr>
+                        <al>indien de huurder die op grond van <extref doc="jci1.3:c:BWBR0005181&amp;artikel=54d" label-id="16887794" verwijzing-id="3278317" bwb-id="BWBR0005181">artikel 54d van de Woningwet</extref> als oudste bewoner de huur heeft voortgezet de leeftijd van achtentwintig jaren heeft bereikt of, indien deze overleden is, zou hebben bereikt, en tevens blijkt dat de huurder en eventuele medehuurders als bedoeld in het achtste lid van dat artikel andere passende woonruimte kan of kunnen verkrijgen.</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=1&amp;o=i&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=i" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                    </lijst>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=1&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=1" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid2" label-id="3226194L2">
+                    <lidnr status="officieel">2</lidnr>
+                    <al>In het geval dat uitdrukkelijk van de huurder en telkens van een opvolgend huurder is bedongen dat de gehuurde woonruimte na afloop van de bij dat beding overeengekomen termijn moet worden ontruimd, kan de verhuurder overeenkomstig lid 1 aanhef en onder b, op dat beding de in dat lid bedoelde vordering gronden:</al>
+                    <lijst level="single" nr-sluiting="." start="1" type="expliciet">
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid2/Onderdeela">
+                        <li.nr>a.</li.nr>
+                        <al>indien de verhuurder de woning zelf wil betrekken, of</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=2&amp;o=a&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=a" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid2/Onderdeelb">
+                        <li.nr>b.</li.nr>
+                        <al>indien de verhuurder jegens wie een vorige huurder het recht heeft verkregen de woning opnieuw te betrekken, deze huurder daartoe gelegenheid wil geven.</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=2&amp;o=b&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=b" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                    </lijst>
+                    <al>De bij het beding bepaalde termijn kan met wederzijds goedvinden worden verlengd voordat de met de huurder oorspronkelijk overeengekomen termijn is verstreken.</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=2&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=2" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid3" label-id="3226194L3">
+                    <lidnr status="officieel">3</lidnr>
+                    <al>Onder eigen gebruik in de zin van lid 1 onder c, wordt mede begrepen renovatie van woonruimte die zonder beëindiging van de huur niet mogelijk is.</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=3&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=3" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid4" label-id="3226194L4">
+                    <lidnr status="officieel">4</lidnr>
+                    <al>Bij de beoordeling van de vraag of andere woonruimte voor de huurder passend is, houdt de rechter geen rekening met de bijdragen van het Rijk, die de huurder ter tegemoetkoming in de kosten, verbonden aan het genot van de woning, kan verkrijgen.</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=4&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=4" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid5" label-id="3226194L5">
+                    <lidnr status="officieel">5</lidnr>
+                    <al>Een vordering, gegrond op eigen gebruik in de zin van lid 1 onder c is niet toewijsbaar </al>
+                    <lijst level="single" nr-sluiting="." start="1" type="expliciet">
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid5/Onderdeela">
+                        <li.nr>a.</li.nr>
+                        <al>ten aanzien van woonruimte waarop <extref doc="jci1.3:c:BWBR0035303&amp;hoofdstuk=2" label-id="12690594" verwijzing-id="2646277" bwb-id="BWBR0035303">hoofdstuk 2 van de Huisvestingswet 2014</extref> van toepassing is, zolang de verhuurder geen huisvestingsvergunning als bedoeld in <extref doc="jci1.3:c:BWBR0035303&amp;artikel=8" label-id="12690444" verwijzing-id="2646278" bwb-id="BWBR0035303">artikel 8 van die wet</extref> overlegt behoudens het geval dat het eigen gebruik in iets anders bestaat dan bewoning;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=5&amp;o=a&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=a" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid5/Onderdeelb">
+                        <li.nr>b.</li.nr>
+                        <al>indien de verhuurder de rechtsopvolger van de vorige verhuurder is en de opzegging is geschied binnen drie jaar nadat de rechtsopvolging schriftelijk ter kennis van de huurder is gebracht.</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=5&amp;o=b&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=b" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                    </lijst>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=5&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=5" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid6" label-id="3226194L6">
+                    <lidnr status="officieel">6</lidnr>
+                    <al>In de gevallen bedoeld in lid 1 onder a en d kan de rechter, voordat hij de vordering toewijst, aan de huurder een termijn van ten hoogste een maand toestaan om alsnog aan zijn verplichtingen te voldoen of het aanbod te aanvaarden.</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=6&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=6" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid7" label-id="3226194L7">
+                    <lidnr status="officieel">7</lidnr>
+                    <al>Een vordering gegrond op lid 1 onder h is alleen toewijsbaar indien:</al>
+                    <lijst level="single" nr-sluiting="." start="1" type="expliciet">
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid7/Onderdeela">
+                        <li.nr>a.</li.nr>
+                        <al>de verhuurder zijn vordering niet eerder heeft gegrond op dat onderdeel;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=7&amp;o=a&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=a" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid7/Onderdeelb">
+                        <li.nr>b.</li.nr>
+                        <al>de verhuurder niet eerder dan drie maanden voor het eind van de in onderdeel d bedoelde termijn een huwelijk of een geregistreerd partnerschap is aangegaan met de persoon met wie hij een gezamenlijke huishouding voert;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=7&amp;o=b&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=b" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid7/Onderdeelc">
+                        <li.nr>c.</li.nr>
+                        <al>sedert de ingangsdatum van de huurovereenkomst niet meer dan twee jaren zijn verstreken;</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=7&amp;o=c&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=c" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                      <li bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274/Lid7/Onderdeeld">
+                        <li.nr>d.</li.nr>
+                        <al>uitdrukkelijk in de huurovereenkomst is bedongen dat de verhuurder de huurovereenkomst na afloop van de bij dat beding overeengekomen termijn kan opzeggen ten behoeve van verkoop.</al>
+                        <meta-data>
+                          <jcis>
+                            <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=7&amp;o=d&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="o=d" />
+                          </jcis>
+                        </meta-data>
+                      </li>
+                    </lijst>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;lid=7&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=7" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <meta-data>
+                    <brondata>
+                      <oorspronkelijk>
+                        <publicatie effect="wijziging" soort="Stb" urlidentifier="stb-2023-480">
+                          <publicatiejaar>2023</publicatiejaar>
+                          <publicatienr>480</publicatienr>
+                          <uitgiftedatum isodatum="2023-12-20">20-12-2023</uitgiftedatum>
+                          <ondertekeningsdatum isodatum="2023-12-11">11-12-2023</ondertekeningsdatum>
+                          <dossierref dossier="36195">36195</dossierref>
+                        </publicatie>
+                      </oorspronkelijk>
+                      <inwerkingtreding>
+                        <publicatie effect="wijziging" soort="Stb" urlidentifier="stb-2024-152">
+                          <publicatiejaar>2024</publicatiejaar>
+                          <publicatienr>152</publicatienr>
+                          <uitgiftedatum isodatum="2024-06-11">11-06-2024</uitgiftedatum>
+                          <ondertekeningsdatum isodatum="2024-06-05">05-06-2024</ondertekeningsdatum>
+                        </publicatie>
+                        <inwerkingtreding.datum isodatum="2024-07-01">01-07-2024</inwerkingtreding.datum>
+                      </inwerkingtreding>
+                    </brondata>
+                    <jcis>
+                      <jci versie="1.0" verwijzing="1.0:c:BWBR0005290&amp;artikel=274&amp;g=2026-12-09" onderdeel="artikel=274" korte-verwijzing="1.0:c:BWBR0005290&amp;artikel=274" />
+                      <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="artikel=274" korte-verwijzing="jci1.3:c:BWBR0005290&amp;artikel=274" />
+                    </jcis>
+                  </meta-data>
+                </artikel>
+                <artikel bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel275" stam-id="3254253" versie-id="28566592" id="C40430991" label-id="3226284" inwerking="2022-07-01" label="Artikel 275" bron="Stb.2022-152" effect="wijziging" ondertekening_bron="2022-03-30" publicatie_bron="2022-04-20" publicatie_iwt="2022-05-27" status="goed">
+                  <kop>
+                    <label>Artikel</label>
+                    <nr status="officieel">275</nr>
+                  </kop>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel275/Lid1" label-id="3226284L1">
+                    <lidnr status="officieel">1</lidnr>
+                    <al>Indien de rechter een vordering tot beëindiging van de huurovereenkomst op de gronden, bedoeld in <intref doc="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;z=2026-12-09&amp;g=2026-12-09" label-id="3226194" verwijzing-id="2333257" bwb-id="BWBR0005290" bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274">artikel 274 lid 1 onder c en e</intref> toewijst, kan hij een bedrag vaststellen dat de verhuurder aan de huurder moet betalen ter tegemoetkoming in diens verhuis- en inrichtingskosten.</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=275&amp;lid=1&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=1" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel275/Lid2" label-id="3226284L2">
+                    <lidnr status="officieel">2</lidnr>
+                    <al>De rechter kan, voordat hij een beslissing geeft, waarin dit bedrag wordt vastgesteld, zijn voornemen ter kennis van partijen brengen en een termijn stellen waarbinnen de verhuurder de opzegging kan intrekken. Maakt de verhuurder van deze bevoegdheid gebruik, dan beslist de rechter uitsluitend over de proceskosten.</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=275&amp;lid=2&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=2" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel275/Lid3" label-id="3226284L3">
+                    <lidnr status="officieel">3</lidnr>
+                    <al>Bij beëindiging van de huurovereenkomst op de gronden, bedoeld in <intref doc="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=274&amp;z=2026-12-09&amp;g=2026-12-09" label-id="3226194" verwijzing-id="2333258" bwb-id="BWBR0005290" bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel274">artikel 274 lid 1 onder c</intref> in verbinding met lid 3 en in artikel 274 lid 1 onder e, draagt de verhuurder bij in de kosten die de verhuizing voor de huurder meebrengt.</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=275&amp;lid=3&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=3" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel275/Lid4" label-id="3226284L4">
+                    <lidnr status="officieel">4</lidnr>
+                    <al>De minimumbijdrage in de verhuis- en inrichtingskosten voor de huurders van zelfstandige woningen, woonwagens, standplaatsen en ligplaatsen wordt bij ministeriële regeling van de Minister van Binnenlandse Zaken en Koninkrijksrelaties vastgesteld en zal jaarlijks voor 1 maart worden gewijzigd voor zover de consumentenprijsindex daartoe aanleiding geeft. Het in de eerste zin genoemde bedrag wordt afgerond op hele euro’s.</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=275&amp;lid=4&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=4" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <lid bwb-ng-variabel-deel="/Boek7/Titeldeel4/Afdeling5/ParagraafOnderafdeling4/Artikel275/Lid5" label-id="3226284L5">
+                    <lidnr status="officieel">5</lidnr>
+                    <al>De verhuurder kan eventuele door de gemeente aan de huurder te verstrekken bijdragen of vergoedingen voor verhuis- of inrichtingskosten in mindering brengen op de hoogte van de bijdrage, bedoeld in het vierde lid.</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=275&amp;lid=5&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="lid=5" />
+                      </jcis>
+                    </meta-data>
+                  </lid>
+                  <meta-data>
+                    <brondata>
+                      <oorspronkelijk>
+                        <publicatie effect="wijziging" soort="Stb" urlidentifier="stb-2022-152">
+                          <publicatiejaar>2022</publicatiejaar>
+                          <publicatienr>152</publicatienr>
+                          <uitgiftedatum isodatum="2022-04-20">20-04-2022</uitgiftedatum>
+                          <ondertekeningsdatum isodatum="2022-03-30">30-03-2022</ondertekeningsdatum>
+                          <dossierref dossier="35408">35408</dossierref>
+                        </publicatie>
+                      </oorspronkelijk>
+                      <inwerkingtreding>
+                        <publicatie effect="wijziging" soort="Stb" urlidentifier="stb-2022-196">
+                          <publicatiejaar>2022</publicatiejaar>
+                          <publicatienr>196</publicatienr>
+                          <uitgiftedatum isodatum="2022-05-27">27-05-2022</uitgiftedatum>
+                          <ondertekeningsdatum isodatum="2022-05-16">16-05-2022</ondertekeningsdatum>
+                        </publicatie>
+                        <inwerkingtreding.datum isodatum="2022-07-01">01-07-2022</inwerkingtreding.datum>
+                      </inwerkingtreding>
+                    </brondata>
+                    <jcis>
+                      <jci versie="1.0" verwijzing="1.0:c:BWBR0005290&amp;artikel=275&amp;g=2026-12-09" onderdeel="artikel=275" korte-verwijzing="1.0:c:BWBR0005290&amp;artikel=275" />
+                      <jci versie="1.3" verwijzing="jci1.3:c:BWBR0005290&amp;boek=7&amp;titeldeel=4&amp;afdeling=5&amp;paragraaf=Onderafdeling_4&amp;artikel=275&amp;z=2026-12-09&amp;g=2026-12-09" onderdeel="artikel=275" korte-verwijzing="jci1.3:c:BWBR0005290&amp;artikel=275" />
+                    </jcis>
+                  </meta-data>
+                </artikel>
+                </wettekst></wet-besluit></wetgeving></toestand>
