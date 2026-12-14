@@ -538,7 +538,7 @@ copies and test samples of the remaining tools are untouched.
 | `kik` | link only by design (EKAP behind a human verification check) | `resmi_gazete_tara(query="Kamu İhale Kurulu")` |
 | `fifa`, `uefa`, `isvicre_federal`, `tff_uck`, `tff_etik`, `tff_kulup_lisans`, `tff_doping`, `gsb_tahkim`, `wada`, `tdmk` | link only by design, no decision read | `tff_tahkim`, `tff_pfdk`, `tff_afdk`, `cas`, `fiba_bat` stay |
 | `pl_` (five tools) | Sejm API "Request Rejected" and unparseable JSON on search, raw HTML text, index 2015 to 2026 only | none |
-| `ch_` (two tools) | Fedlex gives `text: null` | none |
+| `ch_` (two tools) | Fedlex gives `text: null` | **back with T115 (2026-12-13)**: official article text from the Fedlex file store, version in force today; case law and article search from OpenCaseLaw (CC0) |
 | `il_` (two tools) | Knesset OData gives the reference, not the text | none |
 | `cz_` (three tools; T103, 2026-12-10) | e-Sbírka lists the fragments of the 2026-01-01 Civil Code version (89/2012 Sb.) without order, content or text, so the current version has no text; the court tool has no text search | none |
 | `nl_search_legislation`, `nl_search_caselaw` | links only; index of summaries for 2026-10-05 to 2026-10-25 | none (the rest of `nl_` left with T105) |

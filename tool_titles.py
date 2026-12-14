@@ -104,6 +104,13 @@ TITLES: Dict[str, str] = {
     "it_get_article": "Italy: get an article (Normattiva)",
     "echr_search": "ECHR: search case law (HUDOC)",
     "echr_get_document": "ECHR: get a judgment or decision (HUDOC)",
+    # T115: Switzerland (Fedlex statutes, OpenCaseLaw case law)
+    "ch_search_laws": "Switzerland: find a federal act by title or SR number (Fedlex)",
+    "ch_get_law": "Switzerland: act details and versions (Fedlex)",
+    "ch_get_article": "Switzerland: official text of an article in force (Fedlex)",
+    "ch_search_articles": "Switzerland: search the text of federal articles",
+    "ch_search_decisions": "Switzerland: search court decisions (OpenCaseLaw)",
+    "ch_get_decision": "Switzerland: full text of a court decision (OpenCaseLaw)",
     # Whole endpoint
     "status": "Status of every jurisdiction",
     "al_masasi": "Arthur desk (interactive view)",

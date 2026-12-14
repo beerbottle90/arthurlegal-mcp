@@ -545,7 +545,7 @@ class T099Kaldirma(unittest.TestCase):
     """T099 (A137): metin vermeyen araçlar üç uçta da yok; kalan önekler yerinde; Judilibre anahtar varken döner."""
 
     KALDIRILAN = ("pl_search_by_title", "pl_search_indexed", "pl_get_act", "pl_get_act_text", "pl_list_year",
-                  "ch_search_laws", "ch_get_law", "il_search_laws", "il_get_law",
+                  "il_search_laws", "il_get_law",
                   "nl_search_legislation", "nl_search_caselaw",
                   "cz_get_act", "cz_court_decisions_by_date", "cz_get_court_decision",   # cz_: T103
                   # T105 (A150): metin geliyor, arama soruyu bulmuyor.
@@ -565,7 +565,7 @@ class T099Kaldirma(unittest.TestCase):
                   "contracts_get_contract_metadata", "contracts_get_contract_text",
                   "contracts_get_contract_annotations", "contracts_list_countries", "contracts_list_resources",
                   "contracts_list_years", "contracts_list_annotation_categories")
-    KALDIRILAN_ONEK = ("pl_", "ch_", "il_", "cz_", "at_", "fi_", "es_", "uk_", "eu_", "jp_", "az_", "nl_", "kz_",
+    KALDIRILAN_ONEK = ("pl_", "il_", "cz_", "at_", "fi_", "es_", "uk_", "eu_", "jp_", "az_", "nl_", "kz_",
                        "ie_", "gleif_", "scholar_", "contracts_")
 
     def test_kaldirilan_araclar_hicbir_ucta_yok(self):
@@ -607,7 +607,7 @@ class T099Kaldirma(unittest.TestCase):
 
     def test_talimatlarda_kaldirilan_yok(self):
         for metin in (MAIN_TEXT, OPENAI_TEXT, DIRECTORY_TEXT):
-            for kelime in self.KALDIRILAN + ("`pl_`", "`ch_`", "`il_`", "`cz_`", "`nl_`", "`kz_`", "Czechia", "Çekya", "epdk_sicil", "isvicre_federal", "tff_uck",
+            for kelime in self.KALDIRILAN + ("`pl_`", "`il_`", "`cz_`", "`nl_`", "`kz_`", "Czechia", "Çekya", "epdk_sicil", "isvicre_federal", "tff_uck",
                                              "gsb_tahkim", "kurum=\"ibk\"", "nineteen", "19 yargı",
                                              # A171
                                              "`ie_`", "`gleif_`", "`scholar_`", "`contracts_`", "sixteen", "16 yargı",

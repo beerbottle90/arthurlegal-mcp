@@ -5,9 +5,11 @@ What is read and what is not (T090, observed 2026-12-07):
 
 * ``POST https://fedlex.data.admin.ch/sparqlendpoint`` answers JSON without a key; one query per tool call
   (``get_law`` resolves the SR number inside the same query).
-* The text files live under ``https://fedlex.data.admin.ch/filestore/``, which ``robots.txt`` closes to
-  automated clients (``Disallow: /filestore/*``). They are not read. The answer carries the official
-  link instead, and says so in three languages.
+* The text files live under ``https://fedlex.data.admin.ch/filestore/``. ``robots.txt`` disallows that
+  path; under the A140 rule (09.12.2026) a limited live hook that reads one file per question records the
+  Disallow and does not treat it as a block. ``get_article`` (T115) reads the HTML file of ONE consolidated
+  version, the latest whose ``dateApplicability`` is not after today (or after ``as_of``): Fedlex lists
+  announced future versions too, and the newest one is not the law in force.
 
 Every request goes through the shared source limit (``arthur-tr-hukuk-mcp/sinir.py``): at least 2 s between
 requests, one at a time, a daily cap, Retry-After on 429 and 503, a 5 minute pause after 3 failures in a row.
@@ -16,6 +18,7 @@ The values below are the whole server's; with several machines each takes its sh
 
 from __future__ import annotations
 
+import html as htmllib
 import importlib.util
 import json
 import os
@@ -28,7 +31,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPARQL_URL = "https://fedlex.data.admin.ch/sparqlendpoint"
@@ -36,6 +39,7 @@ DATA_HOST = "fedlex.data.admin.ch"
 WEB = "https://www.fedlex.admin.ch"
 UA = "Arthur/1.0 (arthurlegal-mcp ch-fedlex; +https://github.com/beerbottle90/arthurlegal-mcp)"
 MAX_BYTES = 2_000_000
+MAX_HTML_BYTES = 12_000_000   # OR (SR 220) is about 2.7 MB in one file
 TIMEOUT_S = 30.0
 
 LANG_URI = "http://publications.europa.eu/resource/authority/language/"
@@ -48,7 +52,11 @@ STATUS = {"0": "in force", "1": "no longer published in the SR", "2": "not appli
 # host -> limit for the whole server (see sinir.py); a source's own stricter limit would win.
 SINIRLAR: Dict[str, Dict[str, Any]] = {
     DATA_HOST: {"aralik_s": 2.0, "gunluk": 500,
-                "gerekce": "Fedlex SPARQL: one query per tool call, low volume; no published limit"},
+                "gerekce": "Fedlex SPARQL and file store: at most two requests per tool call, low volume; "
+                           "no published limit"},
+    "mcp.opencaselaw.ch": {"aralik_s": 2.0, "gunluk": 800,
+                           "gerekce": "OpenCaseLaw REST API (CC0 data): one request per tool call; no published "
+                                      "limit, kept at the institution hook pace"},
 }
 
 PREFIX = ("PREFIX jolux: <http://data.legilux.public.lu/resource/ontology/jolux#>\n"
@@ -61,18 +69,18 @@ _ELI = re.compile(r"^(?:https?://(?:fedlex\.data\.admin\.ch|www\.fedlex\.admin\.
                   r"(?:/[0-9]{8})?(?:/(?:de|fr|it|rm|en))?/?$")
 _WORD = re.compile(r"\w+", re.UNICODE)
 
+HTML_FORMAT = "https://fedlex.data.admin.ch/vocabulary/user-format/html"
+_ART = re.compile(r"^[0-9]{1,4}[a-z]{0,10}$")
+
 UYARI_DILLER = {
     "tr": "UYARI: veri çekilemedi, teyidiniz gerekli: %s/" % WEB,
     "az": "XƏBƏRDARLIQ: məlumat əldə edilmədi, təsdiqiniz tələb olunur: %s/" % WEB,
     "en": "WARNING: data could not be retrieved, please verify: %s/" % WEB,
 }
 METIN_NOTU = {
-    "tr": "Madde metni bu araçta yok: Fedlex metin dosyalarını robots.txt ile otomatik okumaya kapatıyor. "
-          "Metni resmî bağlantıdan okuyun; atıftan önce yürürlükteki sürümün tarihine bakın.",
-    "az": "Maddənin mətni bu alətdə yoxdur: Fedlex mətn fayllarının avtomatik oxunmasını robots.txt ilə "
-          "bağlayır. Mətni rəsmi keçiddən oxuyun; istinad etməzdən əvvəl qüvvədə olan versiyanın tarixinə baxın.",
-    "en": "The article text is not served here: Fedlex closes its text files to automated reading in robots.txt. "
-          "Read the text at the official link; check the date of the version in force before citing it.",
+    "tr": "Bu araç künye verir; bir maddenin resmî metni için ch_get_article kullanın (bugün yürürlükteki sürüm).",
+    "az": "Bu alət rekvizitləri verir; maddənin rəsmi mətni üçün ch_get_article istifadə edin (bu gün qüvvədə olan versiya).",
+    "en": "This tool gives the act's details; for the official text of an article use ch_get_article (the version in force today).",
 }
 GELECEK_NOTU = {
     "tr": "Bu metnin ileri tarihli sürümü var (%s): metin o tarihte değişir.",
@@ -344,6 +352,150 @@ WHERE {
         if lang == "en":
             out["language_note"] = EN_NOTU
         return out
+
+
+    # -- one article, official text (T115) ---------------------------------- #
+    def get_article(self, sr_number: str, article: str, language: str = "de", as_of: str = "") -> Dict[str, Any]:
+        sr_number = (sr_number or "").strip()
+        art = re.sub(r"\s+", "", (article or "").strip().lower()).replace("art.", "")
+        lang = (language or "de").lower()
+        if not _SR.match(sr_number):
+            raise FedlexHatasi("sr_number must look like 220, 235.1 or 0.101", "BAD_REQUEST")
+        if not _ART.match(art):
+            raise FedlexHatasi("article must look like 41, 201 or 41a", "BAD_REQUEST")
+        if lang not in ("de", "fr", "it", "rm"):
+            raise FedlexHatasi("language must be one of de, fr, it, rm (official texts)", "BAD_REQUEST")
+        today = self._today()
+        on = (as_of or "").strip() or today
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", on):
+            raise FedlexHatasi("as_of must be YYYY-MM-DD", "BAD_REQUEST")
+        rows = self.sparql("""SELECT DISTINCT ?ca ?d ?url ?t ?s WHERE {
+  { SELECT DISTINCT ?ca WHERE { ?ca a jolux:ConsolidationAbstract . %s FILTER(STR(?x) = "%s") } }
+  ?ca jolux:isRealizedBy ?ae . ?ae jolux:language <%s> ; jolux:title ?t0 . BIND(STR(?t0) AS ?t)
+  OPTIONAL { ?ae jolux:titleShort ?s0 } BIND(COALESCE(STR(?s0), "") AS ?s)
+  ?cons jolux:isMemberOf ?ca ; jolux:dateApplicability ?d0 ; jolux:isRealizedBy ?e . BIND(STR(?d0) AS ?d)
+  ?e jolux:language <%s> ; jolux:isEmbodiedBy ?m .
+  ?m jolux:userFormat <%s> ; jolux:isExemplifiedBy ?url .
+} LIMIT 3000""" % (_SR_OF, sr_number, LANG_URI + LANGS[lang], LANG_URI + LANGS[lang], HTML_FORMAT))
+        pick = choose_version(rows, on)
+        if not pick:
+            return {"found": False, "sr_number": sr_number, "article": art, "as_of": on,
+                    "note": "Fedlex lists no consolidated HTML version of this SR number in force on %s. "
+                            "Check the number with ch_search_laws." % on,
+                    "source": "Fedlex SPARQL (%s)" % SPARQL_URL}
+        html = self._html(pick["url"])
+        text, heading = article_text(html, art)
+        ca, date = pick["ca"], pick["d"]
+        future = sorted({r["d"] for r in rows if r.get("ca") == ca and r.get("d", "") > today})
+        short = pick.get("s") or ""
+        out: Dict[str, Any] = {
+            "found": bool(text),
+            "sr_number": sr_number,
+            "article": art,
+            "title": pick.get("t", ""),
+            "short_title": short or None,
+            "version_date": date,
+            "as_of": on,
+            "eli": "%s/%s" % (ca, date.replace("-", "")),
+            "url": web_url(ca, lang, date.replace("-", "")) + "#art_" + art,
+            "file_url": pick["url"],
+            "heading": heading,
+            "text": text,
+            "citation": "Art. %s %s (SR %s), Fassung vom %s" % (art, short or pick.get("t", ""), sr_number, date)
+                        if lang == "de" else "art. %s %s (RS %s), version du %s" % (art, short or pick.get("t", ""),
+                                                                                    sr_number, date),
+            "source": "Fedlex, Classified Compilation, official %s text" % lang.upper(),
+        }
+        if not text:
+            out["note"] = ("Article %s is not in the version of %s. It may be numbered differently (41a, 6bis) "
+                           "or repealed; check the official link." % (art, date))
+        if future:
+            out["upcoming_versions"] = [_version(ca, d, lang) for d in future]
+            out["gelecek_notu"] = {k: v % future[0] for k, v in GELECEK_NOTU.items()}
+        return out
+
+    def _html(self, url: str) -> str:
+        if not url.startswith("https://%s/filestore/" % DATA_HOST):
+            raise FedlexHatasi("unexpected file host", "UPSTREAM_FORMAT")
+        with _KILIT:
+            hit = _HTML_CACHE.get(url)
+        if hit is not None:
+            return hit
+        gate = sinir_al(DATA_HOST)
+        try:
+            gate.gir()
+        except sinir.SinirDoldu as exc:
+            raise FedlexHatasi(sinir.mesaj(DATA_HOST, exc.neden, exc.bekle_s), "UPSTREAM_RATE_LIMIT") from None
+        status, retry_after = 0, None
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html"})
+            with self._ac(req, timeout=TIMEOUT_S * 2) as resp:
+                status = resp.status
+                raw = resp.read(MAX_HTML_BYTES + 1)
+            if len(raw) > MAX_HTML_BYTES:
+                raise FedlexHatasi("Fedlex file larger than %d bytes refused" % MAX_HTML_BYTES)
+        except urllib.error.HTTPError as exc:
+            status = exc.code
+            retry_after = exc.headers.get("Retry-After") if exc.headers else None
+            raise FedlexHatasi("Fedlex file store answered HTTP %d" % exc.code, status=exc.code) from None
+        except (urllib.error.URLError, OSError) as exc:
+            raise FedlexHatasi("Fedlex file store unreachable: %s" % type(exc).__name__) from None
+        finally:
+            gate.cik(status, retry_after)
+        html = raw.decode("utf-8", "replace")
+        with _KILIT:
+            _HTML_CACHE[url] = html
+            while len(_HTML_CACHE) > 4:
+                _HTML_CACHE.pop(next(iter(_HTML_CACHE)))
+        return html
+
+
+_HTML_CACHE: Dict[str, str] = {}
+
+
+def choose_version(rows: List[Dict[str, str]], on: str) -> Optional[Dict[str, str]]:
+    """The consolidation in force on ``on``: the latest dateApplicability not after it.
+
+    Fedlex also lists announced future consolidations (2027-07-01 for the OR on 2026-12-13); taking the newest
+    one would quote a text that is not yet law (Turkish rule: in force means published and applicable).
+    """
+    ok = [r for r in rows if re.match(r"^\d{4}-\d{2}-\d{2}$", r.get("d", "")) and r["d"] <= on and r.get("url")]
+    if not ok:
+        return None
+    ok.sort(key=lambda r: (r["d"], r["url"]))
+    return ok[-1]
+
+
+_TAG = re.compile(r"<[^>]+>")
+
+
+def article_text(html: str, art: str):
+    """Text and heading of ``<article id="art_N">`` in a Fedlex HTML file; footnotes left out."""
+    ids = ["art_%s" % art]
+    m = re.match(r"^(\d+)([a-z]+)$", art)
+    if m:
+        ids.append("art_%s_%s" % m.groups())
+    start = -1
+    for i in ids:
+        start = html.find('<article id="%s"' % i)
+        if start >= 0:
+            break
+    if start < 0:
+        return "", None
+    end = html.find("<article id=", start + 10)
+    chunk = html[start:end if end > 0 else start + 200000]
+    chunk = re.sub(r'(?s)<div class="footnotes">.*?</div>', " ", chunk)
+    chunk = re.sub(r"(?s)<sup><a [^>]*>.*?</a></sup>", "", chunk)
+    hm = re.search(r"(?s)<h6[^>]*>(.*?)</h6>", chunk)
+    heading = None
+    if hm:
+        heading = " ".join(htmllib.unescape(_TAG.sub(" ", hm.group(1))).split()) or None
+        chunk = chunk[:hm.start()] + chunk[hm.end():]
+    chunk = re.sub(r"(?i)<sup>(.*?)</sup>", r"\n\1 ", chunk)
+    chunk = re.sub(r"(?i)</p>|<br\s*/?>", "\n", chunk)
+    text = htmllib.unescape(_TAG.sub(" ", chunk)).replace("\xa0", " ")
+    lines = [" ".join(x.split()) for x in text.split("\n")]
+    return "\n".join(x for x in lines if x).strip(), heading
 
 
 def web_url(eli: str, lang: str = "de", date: str = "") -> str:

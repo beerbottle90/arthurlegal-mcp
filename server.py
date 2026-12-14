@@ -133,6 +133,12 @@ STDLIB_BACKENDS = [
     # observed responses; see arthur-tr-hukuk-mcp/docs/SOURCES.md.
     ("it", os.path.join(ROOT, "it-normattiva-mcp"), "srv_it", "🇮🇹 İtalya: kanunname maddeleri (dizin) ve mevzuat (canlı, Normattiva)"),
     ("echr", os.path.join(ROOT, "echr-hudoc-mcp"), "srv_echr", "⚖️ AİHM: kararlar (canlı, HUDOC)"),
+    # T115 (13.12.2026): Switzerland back. Statutes: the official article text from Fedlex, the consolidated
+    # version in force today (announced future versions are listed, not used); article search over the text.
+    # Case law: OpenCaseLaw (CC0 open data; www.bger.ch walls automated requests), each decision with the
+    # court's own link and a three-language source note. Both live, through sinir.py.
+    ("ch", os.path.join(ROOT, "ch-fedlex-mcp"), "srv_ch",
+     "🇨🇭 İsviçre: federal mevzuat (Fedlex, resmî metin, bugün yürürlükteki sürüm) ve içtihat (OpenCaseLaw)"),
     # T103 (10.12.2026): cz-esbirka-mcp is out of this table: e-Sbírka stopped serving the text of the current Civil
     # Code version and the court tool has no text search. Folder stays, see REMOVED_BACKENDS.
     # T105 (A151): kz-adilet-mcp is out of this table: no search, an act only by its registration number.
@@ -141,7 +147,7 @@ STDLIB_BACKENDS = [
 # T099 (A137, 09.12.2026): tools that gave no text in the live probe are kept out of the gateway. The code stays in
 # its backend (tests, shared client copies); a tool comes back when it searches the official source, brings the
 # full text and passes a measured item in the live accuracy test (docs/SOURCES.md, "Kaldırılanlar 2026-12").
-REMOVED_BACKENDS = ("pl", "ch", "il", "cz", "at", "fi", "es", "uk", "eu", "jp", "az", "nl", "kz", "ie", "gleif", "scholar", "contracts")  # whole backends, out of the tables
+REMOVED_BACKENDS = ("pl", "il", "cz", "at", "fi", "es", "uk", "eu", "jp", "az", "nl", "kz", "ie", "gleif", "scholar", "contracts")  # whole backends, out of the tables
 # de-gii-mcp (de_gesetz_ara, de_norm_getir) is out too (T105); its prefix stays, the de-eli tools carry it.
 # A171 (11.12.2026): ie, gleif, scholar and contracts are not in Arthur's source claim; folders stay.
 REMOVED_TOOLS = frozenset({
@@ -1066,7 +1072,7 @@ if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
 # (build_directory) are the same as on /mcp, in their own language and with their own
 # usage rules; only the Turkish one loses its opening citation rule. The facts are the
 # same as in INSTRUCTIONS_HEADER.
-DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across five jurisdictions (Türkiye, France, Germany, the United States, Italy) and the European Court of Human Rights, behind one endpoint.
+DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across six jurisdictions (Türkiye, France, Germany, the United States, Italy, Switzerland) and the European Court of Human Rights, behind one endpoint.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
 `tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law and Bundestag documents only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `it_` Italy · `echr_` European Court of Human Rights (HUDOC).
@@ -1147,7 +1153,7 @@ def build_directory() -> Tuple[List[Tool], str, List[Resource]]:
 # OpenAI profile header. ChatGPT reads the first 512 characters most closely, so they carry
 # the desk trigger and the citation rule on their own; the rest describes the tools. Host
 # neutral: no client name, no model advice (ChatGPT models are not measured yet).
-OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, five jurisdictions and the ECtHR behind one endpoint. If the user says "Arthur Masası'nı aç", "masayı aç" or names a desk module, call al_masasi. Before writing any Turkish statutory article, fetch it with tr_mevzuat_madde_getir and quote its `citation` verbatim; never cite from memory. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz gerekli: <official source URL>" and do not fill the gap.
+OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, six jurisdictions and the ECtHR behind one endpoint. If the user says "Arthur Masası'nı aç", "masayı aç" or names a desk module, call al_masasi. Before writing any Turkish statutory article, fetch it with tr_mevzuat_madde_getir and quote its `citation` verbatim; never cite from memory. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz gerekli: <official source URL>" and do not fill the gap.
 
 DESK. <ILK_ARAC> Then research and deliver the full answer with al_masaya_yaz; then write a two or three sentence summary in the chat and say the full answer is on the desk (if al_masaya_yaz fails, write the full answer in the chat). The desk checks the article citations of the answer against the official text itself. If the user asks for a file (Word, Excel, CSV), put its content in the dosyalar field of al_masaya_yaz: the desk offers it for download; do not also build it with code execution.
 

@@ -82,16 +82,16 @@ jobs:
           fi
           exit $kod
 
-      # T090, T099: ABD (Federal Register, eCFR, US Code) kalemleri kendi arka ucunda ölçülür (kalemin
+      # T090, T099, T115: ABD ve İsviçre kalemleri kendi arka ucunda ölçülür (kalemin
       # arka_uc alanı). Kaynak başına bir iki istek; arka ucun sınırı (2 sn, günlük üst sınır, Retry-After) geçerli.
       # TR adımı düşse de koşar; çıkış kodları TR adımındaki gibi (2 yalnız ERISIM: uyarı, iş yeşil).
-      - name: Arama doğruluğu (ABD)
+      - name: Arama doğruluğu (ABD, İsviçre)
         id: yabanci
         if: success() || failure()
         run: |
           set +e
           genel=0
-          for satir in us:us-federal-mcp:8073; do
+          for satir in us:us-federal-mcp:8073 ch:ch-fedlex-mcp:8072; do
             IFS=: read -r uc klasor port <<< "$satir"
             (cd "../$klasor" && python server.py --transport http --host 127.0.0.1 --port "$port" > "$RUNNER_TEMP/sunucu-$uc.log" 2>&1 &)
             hazir=0
