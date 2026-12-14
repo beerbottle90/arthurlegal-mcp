@@ -230,6 +230,17 @@ def embeddings_url() -> str:
     return os.environ.get("EMBEDDINGS_URL") or _DEFAULT_URL
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect comes back as an HTTPError 3xx and is not followed: urllib would otherwise
+    resend the Authorization header (the API key) to whatever address the redirect names."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect())
+
+
 def embeddings_model() -> str:
     return os.environ.get("EMBEDDINGS_MODEL") or _DEFAULT_MODEL
 
@@ -354,7 +365,7 @@ def _embed(texts: Sequence[str], timeout: int = 60,
     if key:
         req.add_header("Authorization", "Bearer %s" % key)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _OPENER.open(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         # Rate limits are momentary; one short wait and retry keeps a burst of
@@ -362,7 +373,7 @@ def _embed(texts: Sequence[str], timeout: int = 60,
         if exc.code != 429:
             raise
         time.sleep(1.5)
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _OPENER.open(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     items = data.get("data") or []
     out = [it["embedding"] for it in items]

@@ -97,11 +97,22 @@ class PisteError(Exception):
         self.status = status
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect comes back as an HTTPError 3xx and is not followed: urllib would otherwise
+    resend the Authorization header (the OAuth token) to whatever address the redirect names."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect())
+
+
 def _urllib_transport(method: str, url: str, headers: Dict[str, str],
                       body: Optional[bytes]) -> Tuple[int, Dict[str, str], bytes]:
     req = urllib.request.Request(url, data=body, method=method, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with _OPENER.open(req, timeout=45) as resp:
             return resp.status, dict(resp.headers), resp.read()
     except urllib.error.HTTPError as exc:
         try:

@@ -341,6 +341,38 @@ class BaytEsitligiTest(_Temel):
         })
 
 
+class YonlendirmeTest(_Temel):
+    def test_yonlendirme_izlenmez_anahtar_baska_adrese_gitmez(self):
+        gelen = []
+
+        class Isleyici(BaseHTTPRequestHandler):
+            def _yanit(self):
+                gelen.append((self.command, self.path, self.headers.get("Authorization")))
+                if self.path == "/api/sunucu-sayac":
+                    self.send_response(302)
+                    self.send_header("Location", "http://127.0.0.1:%d/baska" % self.server.server_port)
+                else:
+                    self.send_response(204)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            do_GET = do_POST = _yanit
+
+            def log_message(self, *a):
+                pass
+
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), Isleyici)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            s = sayac.Sayac("http://127.0.0.1:%d/api/sunucu-sayac" % httpd.server_address[1], "deneme-anahtari")
+            durum = s._post("k", [], 5)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+        self.assertEqual(durum, 302)
+        self.assertEqual(gelen, [("POST", "/api/sunucu-sayac", "Bearer deneme-anahtari")])
+
+
 # --------------------------------------------------------------------------- #
 # D. Uçtan uca: gerçek HTTP sunucu + sahte sayaç ucu                           #
 # --------------------------------------------------------------------------- #
