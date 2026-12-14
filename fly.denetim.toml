@@ -5,7 +5,7 @@
 #   flyctl deploy . -c fly.denetim.toml --dockerfile Dockerfile.code --depot=false
 
 app = "arthurlegal-mcp-denetim"
-primary_region = "ams"
+primary_region = "fra"
 
 [build]
 

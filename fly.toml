@@ -1,5 +1,5 @@
 app = "arthurlegal-mcp"
-primary_region = "ams"
+primary_region = "fra"
 
 [build]
 
@@ -28,12 +28,15 @@ primary_region = "ams"
   # volume attached) the cache falls back to the machine disk next to the index and says so in status.
   ICTIHAT_ONBELLEK_PATH = "/onbellek/ictihat_onbellek.db"
 
-# T113 (A192): one volume per machine, created BEFORE the merge that brings this section (PR #176):
-#   flyctl machines list -a arthurlegal-mcp            (two machines, region of each)
-#   flyctl volumes create ictihat_onbellek -a arthurlegal-mcp --region ams --size 1 --yes   (machine 1)
-#   flyctl volumes create ictihat_onbellek -a arthurlegal-mcp --region ams --size 1 --yes   (machine 2)
-# (use each machine's own region if the list shows one other than ams)
-# A deploy with this section and no unattached volume per machine fails, and with it the automatic deploy.
+# T113 (A192): one volume per machine, created BEFORE the merge that brings this section (PR #176).
+# Region (14.12.2026): Fly no longer lists Amsterdam (ams); volumes cannot be created there, so the app moves to
+# Frankfurt (fra), where az-relay already runs. Moving order, all before the merge:
+#   flyctl volumes create ictihat_onbellek -a arthurlegal-mcp --region fra --size 1 --yes   (twice, one per machine)
+#   flyctl machine clone <ams machine> -a arthurlegal-mcp --region fra --attach-volume ictihat_onbellek:/onbellek
+#     (twice; then check both fra machines pass /health and the live check)
+#   flyctl machine destroy <ams machine> -a arthurlegal-mcp --force   (the two old ones)
+#   flyctl volumes list / flyctl machine list   (each fra machine has its own volume attached)
+# A deploy with this section and no attached volume per machine fails, and with it the automatic deploy.
 # Each machine keeps its own cache (volumes are not shared). Not in fly.denetim.toml: the test app has no
 # volume and uses the fallback.
 [[mounts]]
