@@ -64,7 +64,7 @@ class OnekTablosu(unittest.TestCase):
         self.assertGreaterEqual(len(ONEKLER), 20)
         for p, d in ONEKLER.items():
             self.assertIn(d, DURUMLAR, p)
-        for p in ("it", "echr", "ch"):          # T088, v3.7.0 entegrasyonunda birleşti; ch T115 ile döndü
+        for p in ("it", "echr", "ch", "at"):    # T088, v3.7.0 entegrasyonunda birleşti; ch ve at T115 ile döndü
             self.assertEqual(ONEKLER.get(p), "etkin", p)
         for p in ("pl", "il", "cz", "nl", "kz",             # T099 (A137), T103, T105: uçtan kalktı, kod yerinde
                   "ie", "gleif", "scholar", "contracts"):  # A171 (11.12.2026)

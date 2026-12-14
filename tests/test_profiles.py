@@ -551,7 +551,7 @@ class T099Kaldirma(unittest.TestCase):
                   # T105 (A150): metin geliyor, arama soruyu bulmuyor.
                   "us_search_cfr", "us_get_cfr_section", "us_cfr_section_history",
                   "de_gesetz_ara", "de_norm_getir", "de_rii_case_search", "de_rii_get_case_text",
-                  "az_search_acts", "az_get_act_fulltext", "at_search_legislation", "fi_search_acts",
+                  "az_search_acts", "az_get_act_fulltext", "fi_search_acts",                 # at_: T115 ile döndü
                   "es_search_legislation", "uk_search_legislation", "eu_search_eu_law", "jp_search_laws",
                   # T105 (A151): soruyla arama yok.
                   "nl_browse_caselaw", "nl_get_decision", "nl_list_vocabulary", "kz_get_document",
@@ -565,7 +565,7 @@ class T099Kaldirma(unittest.TestCase):
                   "contracts_get_contract_metadata", "contracts_get_contract_text",
                   "contracts_get_contract_annotations", "contracts_list_countries", "contracts_list_resources",
                   "contracts_list_years", "contracts_list_annotation_categories")
-    KALDIRILAN_ONEK = ("pl_", "il_", "cz_", "at_", "fi_", "es_", "uk_", "eu_", "jp_", "az_", "nl_", "kz_",
+    KALDIRILAN_ONEK = ("pl_", "il_", "cz_", "fi_", "es_", "uk_", "eu_", "jp_", "az_", "nl_", "kz_",
                        "ie_", "gleif_", "scholar_", "contracts_")
 
     def test_kaldirilan_araclar_hicbir_ucta_yok(self):

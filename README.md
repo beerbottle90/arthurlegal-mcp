@@ -1,8 +1,8 @@
 # Arthur MCP
 
-**Six jurisdictions of legal research, the European Court of Human Rights and two other sources, behind one MCP endpoint.**
+**Seven jurisdictions of legal research, the European Court of Human Rights and two other sources, behind one MCP endpoint.**
 
-Türkiye · France · Germany (case law) · United States · Italy ·
+Türkiye · France · Germany (case law) · United States · Italy · Switzerland · Austria ·
 European Court of Human Rights · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
 73 tools on `/mcp` (72 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
@@ -355,6 +355,23 @@ Six tools, all live, no index, no key, every request through `arthur-tr-hukuk-mc
 
 Three measured items in `arthur-tr-hukuk-mcp/arama_kalemleri.json` (`arka_uc: "ch"`) run in the daily accuracy job.
 
+## Austria (`at_`): RIS statutes and case law (T115, second round)
+
+Five tools, all live from RIS (Rechtsinformationssystem des Bundes, Federal Chancellery; open data, CC BY 4.0), no
+index, no key, every request through `arthur-tr-hukuk-mcp/sinir.py`:
+
+- **Statutes**: `at_search_legislation` always asks RIS for the version in force today (or on `as_of`); without
+  that date RIS returns every historical version. RIS requires every word to match and returns hits
+  alphabetically: when all the words together find nothing, the search is repeated once per word left out (at most
+  four requests) and the answer says which word went (`relaxed`). `at_get_provision` reads the official text of one
+  provision (`title` "MRG", `section` "§ 30") from the RIS document file, with a citation carrying the date.
+- **Case law**: `at_search_caselaw` (OGH, VwGH, VfGH, BVwG, LVwG; newest first) returns judgments by default, not the
+  Rechtssätze (legal propositions) RIS puts first. RIS indexes norms on Rechtssätze only, so for judgments a `norm`
+  ("MRG §30") is searched in the text as the courts write it ("§ 30 MRG"). `at_get_decision` gives a judgment's
+  full text by docket number. `at_fetch_document` reads any RIS document file.
+
+Three measured items in `arthur-tr-hukuk-mcp/arama_kalemleri.json` (`arka_uc: "at"`) run in the daily accuracy job.
+
 ## Removed sources (T099, T103, T105, A171; 2026-12)
 
 On 9 December 2026 every research tool was probed live once. Tools that gave no text, answered every call with the
@@ -384,7 +401,8 @@ text must come back. Where the text came back but the search did not find the qu
 (T105, decision A150):
 
 - **Azerbaijan (`az_`)**: amending laws ahead of the Labour Code itself; a question sentence found nothing.
-- **Austria (`at_`)**: the first hit a section repealed in 2018; case-law hits were legal propositions.
+- **Austria (`at_`)**: the first hit a section repealed in 2018; case-law hits were legal propositions. (Back with
+  T115, see above: version in force always asked for, judgments instead of propositions.)
 - **Spain (`es_`)**: a question sentence found nothing; one word put an expired 1982 decree first.
 - **Finland (`fi_`)**: the index holds 2025 and 2026 only; the Employment Contracts Act was not found.
 - **United Kingdom (`uk_`)**: title search; the Employment Rights Act 1996 was not in the first five.

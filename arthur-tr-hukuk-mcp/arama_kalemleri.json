@@ -468,6 +468,69 @@
       ],
       "kaynak": "T115: Federal Mahkeme içtihadı OpenCaseLaw üzerinden. Tarih penceresi geçmişte (2019) olduğundan sonuç kümesi yeni kararla değişmez; 4A_399/2018 (8.2.2019) ilk beşte olmalı.",
       "olcum": "2026-12-13: GECTI, sıra 1; canlı OpenCaseLaw."
+    },
+    {
+      "id": "at-madde-mrg-30-kundigungsgrund",
+      "arka_uc": "at",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "terms": "Kündigungsgrund dringend benötigt Vermieter",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "title": "Mietrechtsgesetz",
+          "section": "§ 30"
+        }
+      ],
+      "kaynak": "T115 2. tur: Avusturya federal mevzuatı, RIS (resmî). RIS kelimelerin hepsini arar; kiraya verenin kendi ihtiyacı nedeniyle fesih (Eigenbedarf) MRG § 30 Abs 2 Z 8'de, kanunun kendi kelimeleriyle ilk 3'te olmalı. Bugün yürürlükteki sürüm (tarih her istekte gönderilir).",
+      "olcum": "2026-12-13: GECTI, sıra 1 (MRG § 30; ikinci § 31); at-ris-mcp tek başına, canlı RIS, 1 istek."
+    },
+    {
+      "id": "at-abgb-1295-yururlukteki-metin",
+      "arka_uc": "at",
+      "arac": "get_provision",
+      "argumanlar": {
+        "title": "ABGB",
+        "section": "§ 1295"
+      },
+      "liste": "matches",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "abbreviation": "ABGB",
+          "section": "§ 1295"
+        }
+      ],
+      "yanit_icerir": {
+        "text": "von dem Beschädiger den Ersatz des Schadens"
+      },
+      "kaynak": "T115 2. tur: RIS belge dosyasından ABGB § 1295'in resmî metni, bugün yürürlükteki sürüm; kısaltma tam eşleşen kanun ilk sırada.",
+      "olcum": "2026-12-13: GECTI, sıra 1; metin RIS belge dosyasından (ogd.ris.bka.gv.at), yürürlük tarihi 2026-12-13; 2 istek."
+    },
+    {
+      "id": "at-ogh-eigenbedarf-mrg-30",
+      "arka_uc": "at",
+      "arac": "search_caselaw",
+      "argumanlar": {
+        "terms": "Eigenbedarf",
+        "norm": "MRG §30",
+        "date_from": "2022-03-01",
+        "date_to": "2022-03-31",
+        "limit": 10
+      },
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "docket": "1Ob27/22k"
+        }
+      ],
+      "kaynak": "T115 2. tur: OGH kararları RIS'ten, varsayılan yalnız kararlar (Rechtssatz değil); norm karar metninde \"§ 30 MRG\" ibaresiyle aranır. Tarih penceresi geçmişte (Mart 2022), sonuç kümesi değişmez: 1 Ob 27/22k (23.3.2022) ilk beşte olmalı.",
+      "olcum": "2026-12-13: GECTI, sıra 2; yalnız kararlar, norm metinde \"§ 30 MRG\" ibaresiyle; canlı RIS, 1 istek."
     }
   ]
 }
