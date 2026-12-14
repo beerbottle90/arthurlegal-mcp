@@ -103,7 +103,8 @@ class RechtssatzLists(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.out = SERVER._t_search_caselaw(
-            {"terms": "Schadenersatz", "application": "Justiz", "page_size": 10})
+            {"terms": "Schadenersatz", "application": "Justiz", "page_size": 10,
+             "document_type": "rechtssatz"})
 
     def test_the_answer_stays_small(self):
         # As the MCP layer serialises it.

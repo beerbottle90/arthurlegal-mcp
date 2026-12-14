@@ -545,16 +545,15 @@ class T099Kaldirma(unittest.TestCase):
     """T099 (A137): metin vermeyen araçlar üç uçta da yok; kalan önekler yerinde; Judilibre anahtar varken döner."""
 
     KALDIRILAN = ("pl_search_by_title", "pl_search_indexed", "pl_get_act", "pl_get_act_text", "pl_list_year",
-                  "ch_search_laws", "ch_get_law", "il_search_laws", "il_get_law",
-                  "nl_search_legislation", "nl_search_caselaw",
+                  "il_search_laws", "il_get_law",
                   "cz_get_act", "cz_court_decisions_by_date", "cz_get_court_decision",   # cz_: T103
                   # T105 (A150): metin geliyor, arama soruyu bulmuyor.
                   "us_search_cfr", "us_get_cfr_section", "us_cfr_section_history",
                   "de_gesetz_ara", "de_norm_getir", "de_rii_case_search", "de_rii_get_case_text",
-                  "az_search_acts", "az_get_act_fulltext", "at_search_legislation", "fi_search_acts",
+                  "az_search_acts", "az_get_act_fulltext", "fi_search_acts",                 # at_: T115 ile döndü
                   "es_search_legislation", "uk_search_legislation", "eu_search_eu_law", "jp_search_laws",
                   # T105 (A151): soruyla arama yok.
-                  "nl_browse_caselaw", "nl_get_decision", "nl_list_vocabulary", "kz_get_document",
+                  "nl_browse_caselaw", "nl_list_vocabulary", "kz_get_document",   # nl_: T115 ile döndü (canlı arama)
                   # A171 (11.12.2026): Arthur'un kaynak iddiasında yok.
                   "ie_search_acts", "ie_get_section", "ie_get_act", "ie_list_year",
                   "de_search", "de_get_act", "de_get_text", "de_list_publishers", "de_recent_changes", "de_coverage",
@@ -565,7 +564,7 @@ class T099Kaldirma(unittest.TestCase):
                   "contracts_get_contract_metadata", "contracts_get_contract_text",
                   "contracts_get_contract_annotations", "contracts_list_countries", "contracts_list_resources",
                   "contracts_list_years", "contracts_list_annotation_categories")
-    KALDIRILAN_ONEK = ("pl_", "ch_", "il_", "cz_", "at_", "fi_", "es_", "uk_", "eu_", "jp_", "az_", "nl_", "kz_",
+    KALDIRILAN_ONEK = ("pl_", "il_", "cz_", "fi_", "es_", "uk_", "eu_", "jp_", "az_", "kz_",
                        "ie_", "gleif_", "scholar_", "contracts_")
 
     def test_kaldirilan_araclar_hicbir_ucta_yok(self):
@@ -602,12 +601,15 @@ class T099Kaldirma(unittest.TestCase):
         self.assertTrue(server._listed("fr_get_case_decision", Modul()))
         Api.configured = False
         self.assertFalse(server._listed("fr_search_case_law", Modul()))
-        self.assertFalse(server._listed("nl_search_caselaw", Modul()))
+        # T115: nl_search_caselaw is back (live rechtspraak.nl search); the removed list still wins over a key.
+        self.assertTrue(server._listed("nl_search_caselaw", Modul()))
+        self.assertFalse(server._listed("us_search_cfr", Modul()))
         self.assertTrue(server._listed("nl_get_decision", Modul()))
 
     def test_talimatlarda_kaldirilan_yok(self):
         for metin in (MAIN_TEXT, OPENAI_TEXT, DIRECTORY_TEXT):
-            for kelime in self.KALDIRILAN + ("`pl_`", "`ch_`", "`il_`", "`cz_`", "`nl_`", "`kz_`", "Czechia", "Çekya", "epdk_sicil", "isvicre_federal", "tff_uck",
+            for kelime in self.KALDIRILAN + ("`pl_`", "`il_`", "`cz_`", "`kz_`",   # `nl_` T115 ile döndü
+                                              "Czechia", "Çekya", "epdk_sicil", "isvicre_federal", "tff_uck",
                                              "gsb_tahkim", "kurum=\"ibk\"", "nineteen", "19 yargı",
                                              # A171
                                              "`ie_`", "`gleif_`", "`scholar_`", "`contracts_`", "sixteen", "16 yargı",

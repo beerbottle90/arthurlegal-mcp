@@ -538,13 +538,13 @@ copies and test samples of the remaining tools are untouched.
 | `kik` | link only by design (EKAP behind a human verification check) | `resmi_gazete_tara(query="Kamu İhale Kurulu")` |
 | `fifa`, `uefa`, `isvicre_federal`, `tff_uck`, `tff_etik`, `tff_kulup_lisans`, `tff_doping`, `gsb_tahkim`, `wada`, `tdmk` | link only by design, no decision read | `tff_tahkim`, `tff_pfdk`, `tff_afdk`, `cas`, `fiba_bat` stay |
 | `pl_` (five tools) | Sejm API "Request Rejected" and unparseable JSON on search, raw HTML text, index 2015 to 2026 only | none |
-| `ch_` (two tools) | Fedlex gives `text: null` | none |
+| `ch_` (two tools) | Fedlex gives `text: null` | **back with T115 (2026-12-13)**: official article text from the Fedlex file store, version in force today; case law and article search from OpenCaseLaw (CC0) |
 | `il_` (two tools) | Knesset OData gives the reference, not the text | none |
 | `cz_` (three tools; T103, 2026-12-10) | e-Sbírka lists the fragments of the 2026-01-01 Civil Code version (89/2012 Sb.) without order, content or text, so the current version has no text; the court tool has no text search | none |
-| `nl_search_legislation`, `nl_search_caselaw` | links only; index of summaries for 2026-10-05 to 2026-10-25 | none (the rest of `nl_` left with T105) |
+| `nl_search_legislation`, `nl_search_caselaw` | links only; index of summaries for 2026-10-05 to 2026-10-25 | **back with T115 (2026-12-13)** under the same names, live: wetten.overheid.nl text search over the law valid today (phrase first), official article text from the Basiswettenbestand XML (`nl_get_provision`); the courts' own full-text search on uitspraken.rechtspraak.nl (`/api/zoek`, relevance); `nl_get_decision` back, `nl_browse_caselaw` and `nl_list_vocabulary` not |
 | `fr_search_case_law`, `fr_get_case_decision` | `configured: false` (no PISTE credentials) | listed again once the credentials exist |
 | `az_` (six tools; T105, A150, 2026-12-10) | search puts the amending laws ahead of the Labour Code; a question sentence finds nothing (full text by id works) | none |
-| `at_` (three tools; T105) | first semantic hit a section repealed in 2018; case-law hits are legal propositions (text works) | none |
+| `at_` (three tools; T105) | first semantic hit a section repealed in 2018; case-law hits are legal propositions (text works) | **back with T115 (2026-12-13)**: RIS asked for the version in force today, a search with no hit retried one word left out, official provision text; judgments instead of Rechtssätze, norm searched in the judgment text |
 | `es_` (five tools; T105) | a question sentence finds nothing; one word puts an expired 1982 decree first (text works) | none |
 | `fi_` (four tools; T105) | index 2025 to 2026 only; the Employment Contracts Act is not found (text by number works) | none |
 | `uk_` (five tools; T105) | title search; the Employment Rights Act 1996 not in the first five (section text works) | none |

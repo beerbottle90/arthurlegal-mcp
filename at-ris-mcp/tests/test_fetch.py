@@ -84,6 +84,11 @@ class FakeOpen:
 
 class FetchTest(unittest.TestCase):
 
+    def setUp(self):
+        import ris
+        from sahte_saat import hizli
+        hizli(ris)
+
     def fetch(self, **args):
         fake = FakeOpen()
         with mock.patch("urllib.request.urlopen", fake):

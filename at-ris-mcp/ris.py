@@ -18,23 +18,76 @@ Three things this wrapper exists to handle, all found by testing the live API:
    same document is served as html/xml/rtf/pdf files under ``/Dokumente/``.
    The HTML file opens with ~4,000 characters of head and CSS, so a fetch
    returns extracted text unless the raw file is asked for (2026-10-09).
+
+5. **Every word must match** (T115, 2026-12-13, live). ``Suchworte`` ANDs its
+   words: "Eigenbedarf Kündigung" finds nothing in federal law, while the words
+   the statute itself uses ("Kündigungsgrund dringend benötigt Vermieter") find
+   exactly MRG § 30 and § 31. A search that finds nothing is retried once per
+   word left out (at most ``RELAX_MAX`` requests) and says which word went.
+   ``ODER`` between words is RIS's OR; its hits are still alphabetical.
+
+6. **In force today by default.** Without ``Fassung.FassungVom`` RIS returns
+   every historical version of a provision; this client always sends a date
+   (today in Vienna unless ``as_of`` is given), so a repealed version is never
+   presented as the law.
+
+7. **Rechtssätze come first.** In the OGH corpus a keyword search returns
+   *Rechtssätze* (propositions abstracted from a line of cases), not judgments.
+   ``Dokumenttyp.SucheInEntscheidungstexten=true`` alone returns the judgments
+   (``Dokumenttyp: Text``) only; adding ``SucheInRechtssaetzen=false`` returns
+   BOTH kinds, so it is never sent, and the decision filter is applied here as
+   well. Judikatur hits come newest first.
+
+8. **Judgments carry no norm index.** ``Norm=MRG §30`` finds 594 records, but
+   among judgments only two from 1983 and 1984: RIS fills ``Normen`` on
+   Rechtssätze. For judgments the norm is searched in the text as the phrase
+   Austrian courts write ("§ 30 MRG").
+
+Every request goes through the shared source limit
+(``arthur-tr-hukuk-mcp/sinir.py``): at least 2 s between requests per host,
+a daily cap, Retry-After honoured, a stop after repeated errors.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
 import re
+import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://data.bka.gv.at/ris/api/v2.6"
 OGD = "https://ogd.ris.bka.gv.at"
-UA = "arthurlegal-at-ris-mcp/%s (+https://github.com/beerbottle90/arthurlegal-mcp)" % __version__
+API_HOST = "data.bka.gv.at"
+OGD_HOST = "ogd.ris.bka.gv.at"
+WEB = "https://www.ris.bka.gv.at"
+UA = "Arthur/1.0 (arthurlegal-mcp at-ris; +https://github.com/beerbottle90/arthurlegal-mcp)"
+
+# host -> limit for the whole server (see sinir.py). RIS publishes no limit; kept at the institution hook pace.
+SINIRLAR: Dict[str, Dict[str, Any]] = {
+    API_HOST: {"aralik_s": 2.0, "gunluk": 800,
+               "gerekce": "RIS OGD search API (CC BY 4.0): one to five requests per tool call; no published limit"},
+    OGD_HOST: {"aralik_s": 2.0, "gunluk": 800,
+               "gerekce": "RIS document files: one file per tool call; no published limit"},
+}
+# A search with no hit is retried with one word left out, at most this many times.
+RELAX_MAX = 4
+
+UYARI_DILLER = {
+    "tr": "UYARI: veri çekilemedi, teyidiniz gerekli: %s/" % WEB,
+    "az": "XƏBƏRDARLIQ: məlumat əldə edilmədi, təsdiqiniz tələb olunur: %s/" % WEB,
+    "en": "WARNING: data could not be retrieved, please verify: %s/" % WEB,
+}
 
 # RIS pages in fixed sizes. Checked 2026-10-09: its PageSize enumeration is
 # exactly these four; "Five", "Fifteen", "TwentyFive" and numerals all fail
@@ -87,13 +140,78 @@ class RisError(Exception):
     """An upstream failure worth explaining to the caller."""
 
 
+# --------------------------------------------------------------------------- #
+# Source limit: the shared class from arthur-tr-hukuk-mcp/sinir.py, our own host values
+# --------------------------------------------------------------------------- #
+def _sinir_modulu():
+    mod = sys.modules.get("sinir")
+    if mod is not None and hasattr(mod, "KaynakSiniri"):
+        return mod
+    yol = os.path.join(os.path.dirname(HERE), "arthur-tr-hukuk-mcp", "sinir.py")
+    spec = importlib.util.spec_from_file_location("sinir", yol)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["sinir"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+sinir = _sinir_modulu()
+_KAYIT: Dict[str, Any] = {}
+_KILIT = threading.Lock()
+
+
+def sinir_al(host: str, **kw: Any):
+    """The one limit object of ``host`` in this process (machine share applied)."""
+    with _KILIT:
+        s = _KAYIT.get(host)
+        if s is None:
+            v = SINIRLAR[host]
+            m = sinir.makine_sayisi()
+            s = _KAYIT[host] = sinir.KaynakSiniri(host, aralik_s=v["aralik_s"] * m,
+                                                  gunluk=max(1, int(v["gunluk"]) // m), **kw)
+        return s
+
+
+def sinir_sifirla() -> None:
+    with _KILIT:
+        _KAYIT.clear()
+
+
+def bugun() -> str:
+    """Today in Vienna (CET; the hour of summer time does not move the date for this use)."""
+    return datetime.now(timezone(timedelta(hours=1))).strftime("%Y-%m-%d")
+
+
+def _gecit(host: str, fn: Callable[[], Any]) -> Any:
+    """Run one request through the host's limit; the status and Retry-After go back to it."""
+    gate = sinir_al(host)
+    try:
+        gate.gir()
+    except sinir.SinirDoldu as exc:
+        raise RisError(sinir.mesaj(host, exc.neden, exc.bekle_s)) from None
+    status, retry_after = 0, None
+    try:
+        out = fn()
+        status = 200
+        return out
+    except urllib.error.HTTPError as exc:
+        status = exc.code
+        retry_after = exc.headers.get("Retry-After") if exc.headers else None
+        raise
+    finally:
+        gate.cik(status, retry_after)
+
+
 def _get(url: str, timeout: int = 60) -> Dict[str, Any]:
     req = urllib.request.Request(url, method="GET")
     req.add_header("User-Agent", UA)
     req.add_header("Accept", "application/json")
-    try:
+
+    def _ac() -> bytes:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+            return resp.read()
+    try:
+        return json.loads(_gecit(API_HOST, _ac).decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             raise RisError(
@@ -233,6 +351,33 @@ def _content_urls(data: Dict[str, Any]) -> Dict[str, str]:
     return out
 
 
+_SECTION = re.compile(r"^\s*(§|Art\.?|Artikel|Anl\.?|Anlage)\s*([0-9]+[a-z]?)\s*$", re.IGNORECASE)
+
+
+def _section_params(section: str) -> Dict[str, str]:
+    """'§ 30' -> Paragraph 30; 'Art. 7' -> Artikel 7; 'Anl. 1' -> Anlage 1 (RIS Abschnitt filter)."""
+    m = _SECTION.match(section or "")
+    if not m:
+        return {}
+    kind = m.group(1).lower()
+    typ = "Paragraph" if kind == "§" else ("Artikel" if kind.startswith("art") else "Anlage")
+    return {"Abschnitt.Von": m.group(2), "Abschnitt.Bis": m.group(2), "Abschnitt.Typ": typ}
+
+
+_NORM = re.compile(r"^\s*(?:(?P<act1>[A-Za-zÄÖÜäöüß][\w\-]*)\s*§\s*(?P<n1>\d+[a-z]?)"
+                   r"|§\s*(?P<n2>\d+[a-z]?)\s+(?P<act2>[A-Za-zÄÖÜäöüß][\w\-]*))\s*$")
+
+
+def _norm_phrase(norm: str) -> str:
+    """'MRG §30' or '§ 30 MRG' -> '"§ 30 MRG"', the way Austrian judgments cite; '' if not that shape."""
+    m = _NORM.match(norm or "")
+    if not m:
+        return ""
+    act = m.group("act1") or m.group("act2")
+    number = m.group("n1") or m.group("n2")
+    return '"§ %s %s"' % (number, act)
+
+
 class RisClient:
     def _search(self, app_group: str, application: str, params: Dict[str, Any],
                 page_size: int, page: int) -> Dict[str, Any]:
@@ -265,19 +410,106 @@ class RisClient:
     # -- legislation ------------------------------------------------------ #
     def search_legislation(self, terms: str = "", title: str = "",
                            application: str = "BrKons", as_of: str = "",
-                           page_size: int = 20, page: int = 1) -> Dict[str, Any]:
+                           page_size: int = 20, page: int = 1,
+                           section: str = "") -> Dict[str, Any]:
+        """Provisions in the version in force on ``as_of`` (default: today in Vienna).
+
+        RIS ANDs the words of ``terms``. When that finds nothing, each word is left
+        out once in turn (at most ``RELAX_MAX`` requests); a hit found in more of
+        those searches comes first, then the narrowest search's.
+        """
         if application not in LEGISLATION_APPS:
             raise RisError("application must be one of %s" % sorted(LEGISLATION_APPS))
+        terms, title = (terms or "").strip(), (title or "").strip()
         if not terms and not title:
             raise RisError("Provide `terms` (full text) or `title`.")
-        params: Dict[str, Any] = {"Suchworte": terms, "Titel": title}
-        if as_of:
-            # Point-in-time: what the law looked like on this date.
-            params["Fassung.FassungVom"] = as_of
+        as_of = (as_of or "").strip() or bugun()
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of):
+            raise RisError("as_of must be YYYY-MM-DD.")
+        base: Dict[str, Any] = {"Titel": title, "Fassung.FassungVom": as_of}
+        base.update(_section_params(section))
         # Provincial law has its own endpoint; Bundesrecht rejects LrKons.
         group = "Landesrecht" if application == "LrKons" else "Bundesrecht"
-        raw = self._search(group, application, params, page_size, page)
-        return {**raw, "results": [self._norm_law(r) for r in raw["refs"]]}
+        raw = self._search(group, application, dict(base, Suchworte=terms), page_size, page)
+        out = {**raw, "as_of": as_of, "results": [self._norm_law(r) for r in raw["refs"]]}
+        words = terms.split()
+        if raw["total"] or len(words) < 2 or re.search(r"\b(ODER|UND|NICHT)\b|\"", terms):
+            return out
+        attempts: List[Dict[str, Any]] = []
+        hits: Dict[str, Dict[str, Any]] = {}
+        for i, dropped in enumerate(words[:RELAX_MAX]):
+            rest = " ".join(w for j, w in enumerate(words) if j != i)
+            try_raw = self._search(group, application, dict(base, Suchworte=rest), page_size, 1)
+            attempts.append({"terms": rest, "dropped": dropped, "total": try_raw["total"]})
+            for ref in try_raw["refs"]:
+                hit = self._norm_law(ref)
+                seen = hits.get(hit["id"])
+                if seen is None:
+                    hit["dropped_term"], hit["_found"], hit["_narrowest"] = dropped, 1, try_raw["total"]
+                    hits[hit["id"]] = hit
+                else:
+                    seen["_found"] += 1
+                    if try_raw["total"] < seen["_narrowest"]:
+                        seen["_narrowest"], seen["dropped_term"] = try_raw["total"], dropped
+        # A provision found with several words left out in turn holds more of the question;
+        # among equals the narrowest search (fewest hits) is the most specific.
+        ordered = sorted(hits.values(), key=lambda h: (-h["_found"], h["_narrowest"]))
+        for h in ordered:
+            h["matched_in_attempts"] = h.pop("_found")
+            h.pop("_narrowest")
+        out["results"] = ordered
+        out["total"] = sum(a["total"] for a in attempts)
+        out["relaxed"] = {
+            "why": "RIS requires every word to match and found nothing for all of them together; "
+                   "each search below leaves one word out.",
+            "attempts": attempts,
+        }
+        return out
+
+    def get_provision(self, title: str, section: str, as_of: str = "",
+                      application: str = "BrKons", max_chars: int = 40000) -> Dict[str, Any]:
+        """The official text of one provision in the version in force on ``as_of`` (default today)."""
+        title, section = (title or "").strip(), (section or "").strip()
+        if not title or not section:
+            raise RisError("Provide `title` (act title or abbreviation, e.g. 'ABGB', 'MRG') and `section` "
+                           "(e.g. '§ 1295', '§ 30', 'Art. 7').")
+        if not _section_params(section):
+            raise RisError("section must look like '§ 30', '§ 12a', 'Art. 7' or 'Anl. 1'.")
+        found = self.search_legislation(title=title, section=section, application=application,
+                                        as_of=as_of, page_size=10)
+        hits = [h for h in found["results"] if h["section"]]
+        if not hits:
+            raise RisError("RIS has no %s %s in force on %s (Titel search). Check the act's title or "
+                           "abbreviation with search_legislation." % (title, section, found["as_of"]))
+        want = title.casefold()
+        exact = [h for h in hits if want in (h["abbreviation"].casefold(), h["title"].casefold())]
+        best = (exact or hits)[0]
+        url = best["formats"].get("html") or best["url"]
+        doc = self.fetch(url, max_chars=max_chars)
+        out: Dict[str, Any] = {
+            "title": best["title"],
+            "abbreviation": best["abbreviation"],
+            "section": best["section"],
+            "as_of": found["as_of"],
+            "valid_from": best["valid_from"],
+            "valid_to": best["valid_to"],
+            "text": doc["text"],
+            "citation": "%s %s, idF gültig am %s (RIS %s)" % (
+                best["abbreviation"] or best["title"], best["section"], found["as_of"], best["id"]),
+            "id": best["id"],
+            "url": best["url"],
+            "source": "RIS (Bundeskanzleramt), %s" % (doc.get("fetched_url") or url),
+        }
+        if doc.get("truncated"):
+            out["truncated"] = doc["truncated"]
+        # Every candidate RIS returned, the one read first.
+        out["matches"] = [{k: h[k] for k in ("id", "title", "abbreviation", "section", "valid_from", "valid_to")}
+                          for h in [best] + [h for h in hits if h is not best]]
+        others = [h for h in hits if h is not best]
+        if others:
+            out["other_matches"] = [{"title": h["title"], "section": h["section"], "id": h["id"]}
+                                    for h in others[:5]]
+        return out
 
     def _norm_law(self, ref: Dict[str, Any]) -> Dict[str, Any]:
         data = ref.get("Data") or {}
@@ -298,6 +530,7 @@ class RisClient:
         return {
             "id": tech.get("ID", ""),
             "title": short,
+            "abbreviation": (sub.get("Abkuerzung") or "").strip(),
             "section": section,
             "doc_type": doc_type,
             # Validity of this version; empty valid_to means still in force.
@@ -324,18 +557,66 @@ class RisClient:
     # -- case law --------------------------------------------------------- #
     def search_caselaw(self, terms: str = "", application: str = "Justiz",
                        date_from: str = "", date_to: str = "",
-                       page_size: int = 20, page: int = 1) -> Dict[str, Any]:
+                       page_size: int = 20, page: int = 1, norm: str = "", docket: str = "",
+                       document_type: str = "decision") -> Dict[str, Any]:
+        """Decisions newest first. ``document_type``: decision (judgments only, the default),
+        rechtssatz (legal propositions only) or all."""
         if application not in CASELAW_APPS:
             raise RisError("application must be one of %s" % sorted(CASELAW_APPS))
-        if not terms:
-            raise RisError("`terms` is required for case-law search.")
-        params: Dict[str, Any] = {"Suchworte": terms}
+        if document_type not in ("decision", "rechtssatz", "all"):
+            raise RisError("document_type must be decision, rechtssatz or all.")
+        terms, norm, docket = (terms or "").strip(), (norm or "").strip(), (docket or "").strip()
+        if not (terms or norm or docket):
+            raise RisError("Provide `terms`, `norm` (e.g. 'MRG §30') or `docket`.")
+        params: Dict[str, Any] = {"Suchworte": terms, "Norm": norm, "Geschaeftszahl": docket}
+        phrase = _norm_phrase(norm) if norm and document_type != "rechtssatz" else ""
+        if phrase:
+            # Judgments have no norm index (see 8 above): search the court's own phrase in the text.
+            params["Norm"] = ""
+            params["Suchworte"] = (terms + " " + phrase).strip()
+        if document_type != "rechtssatz":
+            # Without this RIS searches the Rechtssätze only.
+            params["Dokumenttyp.SucheInEntscheidungstexten"] = "true"
         if date_from:
             params["Entscheidungsdatum.Von"] = date_from
         if date_to:
             params["Entscheidungsdatum.Bis"] = date_to
         raw = self._search("Judikatur", application, params, page_size, page)
-        return {**raw, "results": [self._norm_case(r, application) for r in raw["refs"]]}
+        results = [self._norm_case(r, application) for r in raw["refs"]]
+        out: Dict[str, Any] = {**raw}
+        if phrase:
+            out["norm_as_text"] = phrase
+        if document_type == "decision":
+            kept = [r for r in results if r["doc_type"] != "Rechtssatz"]
+            out["rechtssaetze_on_page"] = len(results) - len(kept)
+            results = kept
+        elif document_type == "rechtssatz":
+            results = [r for r in results if r["doc_type"] == "Rechtssatz"]
+        out["results"] = results
+        return out
+
+    def get_decision(self, docket: str, application: str = "Justiz",
+                     max_chars: int = 60000) -> Dict[str, Any]:
+        """The full text of one judgment by its docket number (Geschäftszahl)."""
+        docket = (docket or "").strip()
+        if not docket:
+            raise RisError("Provide `docket`, e.g. '3Ob171/26g' or 'Ra 2026/06/0226'.")
+        found = self.search_caselaw(docket=docket, application=application, page_size=10)
+        want = re.sub(r"\s+", "", docket).casefold()
+        hits = [h for h in found["results"]
+                if want in [re.sub(r"\s+", "", d).casefold() for d in h["docket"].split(";")]]
+        if not hits:
+            raise RisError("RIS has no judgment %s in %s. Search with search_caselaw first; Rechtssätze "
+                           "are not judgments." % (docket, application))
+        best = hits[0]
+        url = best["formats"].get("html") or best["url"]
+        doc = self.fetch(url, max_chars=max_chars)
+        out = {**{k: best[k] for k in ("court", "docket", "date", "ecli", "norms", "citation", "url", "id")},
+               "text": doc["text"],
+               "source": "RIS (Bundeskanzleramt), %s" % (doc.get("fetched_url") or url)}
+        if doc.get("truncated"):
+            out["truncated"] = doc["truncated"]
+        return out
 
     def _norm_case(self, ref: Dict[str, Any], application: str) -> Dict[str, Any]:
         data = ref.get("Data") or {}
@@ -430,10 +711,14 @@ class RisClient:
         target, note = _document_file(url, raw)
         req = urllib.request.Request(target, method="GET")
         req.add_header("User-Agent", UA)
-        try:
+
+        def _ac() -> Tuple[str, str]:
             with urllib.request.urlopen(req, timeout=60) as resp:
-                body = resp.read().decode("utf-8", "replace")
-                ctype = (resp.headers.get("Content-Type") or "").lower()
+                return (resp.read().decode("utf-8", "replace"),
+                        (resp.headers.get("Content-Type") or "").lower())
+        host = urllib.parse.urlsplit(target).hostname or ""
+        try:
+            body, ctype = _gecit(OGD_HOST if host == OGD_HOST else API_HOST, _ac)
         except urllib.error.HTTPError as exc:
             if exc.code == 503 and "/Dokumente/" not in target:
                 raise RisError(

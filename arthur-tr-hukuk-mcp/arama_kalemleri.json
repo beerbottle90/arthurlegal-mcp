@@ -404,6 +404,196 @@
       "beklenen": [{"document_number": "2026-23762", "citation": "91 FR 75462", "type": "Proposed Rule"}],
       "kaynak": "T090: ABD Federal Register resmî API'si (us-federal-mcp). Tarih penceresi geçmişte ve tek gün (23.11.2026) olduğundan sonuç kümesi yeni yayınla değişmez: Privacy Act uygulama yönetmeliği taslağı (document 2026-23762, 91 FR 75462, 29 CFR Part 2400) ilk sırada olmalı. Kalem tür süzgecini (proposed_rule, API'de PRORULE) ve tarih süzgecini birlikte ölçer.",
       "olcum": "2026-12-07: GECTI, sıra 1; us-federal-mcp tek başına (/mcp) ve ağ geçidinin /mcp ve /openai/mcp uçlarında us_search_federal_register ile, canlı Federal Register API. İlk ölçümde tür 'rule' verilmişti: 0 sonuç, çünkü belge kural değil kural taslağıdır (Notice of proposed rulemaking)."
+    },
+    {
+      "id": "ch-madde-or-201-mangelruge",
+      "arka_uc": "ch",
+      "arac": "search_articles",
+      "argumanlar": {
+        "query": "Prüfung der Kaufsache Mängel sofort Anzeige",
+        "language": "de",
+        "limit": 10
+      },
+      "ilk_n": 10,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "sr_number": "220",
+          "article": "201"
+        }
+      ],
+      "kaynak": "T115: İsviçre madde metninde arama (OpenCaseLaw /laws/search). Alıcının muayene ve ayıp ihbarı külfeti OR md. 201'de; soru cümlesinin terimleriyle ilk 10'da olmalı.",
+      "olcum": "2026-12-13: GECTI, sıra 2 (ilk sıra OR md. 219a, taşınmaz satışında ihbar süresi); ch-fedlex-mcp tek başına, canlı OpenCaseLaw."
+    },
+    {
+      "id": "ch-or-201-yururlukteki-surum",
+      "arka_uc": "ch",
+      "arac": "get_article",
+      "argumanlar": {
+        "sr_number": "220",
+        "article": "201"
+      },
+      "liste": "upcoming_versions",
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "date": "2027-07-01"
+        }
+      ],
+      "yanit_icerir": {
+        "text": "Der Käufer soll, sobald es nach dem üblichen Geschäftsgange tunlich ist",
+        "version_date": "2026-10-01"
+      },
+      "kaynak": "T115: Fedlex resmî metni, bugün yürürlükteki sürüm. 13.12.2026'da Fedlex OR için 01.07.2027 tarihli ileri sürüm listeliyor; araç onu kullanmamalı (version_date 2026-10-01) ve upcoming_versions'ta göstermeli. 01.07.2027'den sonra kalem güncellenir.",
+      "olcum": "2026-12-13: GECTI; version_date 2026-10-01, upcoming_versions 2027-07-01, metin Fedlex dosya deposundan (canlı)."
+    },
+    {
+      "id": "ch-bger-mangelruge-kaufvertrag",
+      "arka_uc": "ch",
+      "arac": "search_decisions",
+      "argumanlar": {
+        "query": "Mängelrüge Kaufvertrag",
+        "court": "bger",
+        "date_from": "2019-01-01",
+        "date_to": "2019-12-31",
+        "limit": 10
+      },
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "decision_id": "bger_4A_399_2018"
+        }
+      ],
+      "kaynak": "T115: Federal Mahkeme içtihadı OpenCaseLaw üzerinden. Tarih penceresi geçmişte (2019) olduğundan sonuç kümesi yeni kararla değişmez; 4A_399/2018 (8.2.2019) ilk beşte olmalı.",
+      "olcum": "2026-12-13: GECTI, sıra 1; canlı OpenCaseLaw."
+    },
+    {
+      "id": "at-madde-mrg-30-kundigungsgrund",
+      "arka_uc": "at",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "terms": "Kündigungsgrund dringend benötigt Vermieter",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "title": "Mietrechtsgesetz",
+          "section": "§ 30"
+        }
+      ],
+      "kaynak": "T115 2. tur: Avusturya federal mevzuatı, RIS (resmî). RIS kelimelerin hepsini arar; kiraya verenin kendi ihtiyacı nedeniyle fesih (Eigenbedarf) MRG § 30 Abs 2 Z 8'de, kanunun kendi kelimeleriyle ilk 3'te olmalı. Bugün yürürlükteki sürüm (tarih her istekte gönderilir).",
+      "olcum": "2026-12-13: GECTI, sıra 1 (MRG § 30; ikinci § 31); at-ris-mcp tek başına, canlı RIS, 1 istek."
+    },
+    {
+      "id": "at-abgb-1295-yururlukteki-metin",
+      "arka_uc": "at",
+      "arac": "get_provision",
+      "argumanlar": {
+        "title": "ABGB",
+        "section": "§ 1295"
+      },
+      "liste": "matches",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "abbreviation": "ABGB",
+          "section": "§ 1295"
+        }
+      ],
+      "yanit_icerir": {
+        "text": "von dem Beschädiger den Ersatz des Schadens"
+      },
+      "kaynak": "T115 2. tur: RIS belge dosyasından ABGB § 1295'in resmî metni, bugün yürürlükteki sürüm; kısaltma tam eşleşen kanun ilk sırada.",
+      "olcum": "2026-12-13: GECTI, sıra 1; metin RIS belge dosyasından (ogd.ris.bka.gv.at), yürürlük tarihi 2026-12-13; 2 istek."
+    },
+    {
+      "id": "at-ogh-eigenbedarf-mrg-30",
+      "arka_uc": "at",
+      "arac": "search_caselaw",
+      "argumanlar": {
+        "terms": "Eigenbedarf",
+        "norm": "MRG §30",
+        "date_from": "2022-03-01",
+        "date_to": "2022-03-31",
+        "limit": 10
+      },
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "docket": "1Ob27/22k"
+        }
+      ],
+      "kaynak": "T115 2. tur: OGH kararları RIS'ten, varsayılan yalnız kararlar (Rechtssatz değil); norm karar metninde \"§ 30 MRG\" ibaresiyle aranır. Tarih penceresi geçmişte (Mart 2022), sonuç kümesi değişmez: 1 Ob 27/22k (23.3.2022) ilk beşte olmalı.",
+      "olcum": "2026-12-13: GECTI, sıra 2; yalnız kararlar, norm metinde \"§ 30 MRG\" ibaresiyle; canlı RIS, 1 istek."
+    },
+    {
+      "id": "nl-madde-bw7-274-dringend-eigen-gebruik",
+      "arka_uc": "nl",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "dringend eigen gebruik",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "title": "Burgerlijk Wetboek Boek 7",
+          "article": "274"
+        }
+      ],
+      "kaynak": "T115 2. tur: Hollanda mevzuatı, wetten.overheid.nl metin araması (resmî). Kiraya verenin kendi ihtiyacı nedeniyle konut kirasının sona erdirilmesi BW 7:274 lid 1 onder c'de; kanunun kendi ifadesi tam ifade aramasıyla ilk 3'te olmalı. Bugün yürürlükteki sürüm (tarih her istekte gönderilir).",
+      "olcum": "2026-12-13: GECTI, sıra 1 (BW 7:274; ikinci 7:296); tam ifade, 8 düzenleme; 1 istek."
+    },
+    {
+      "id": "nl-bw6-162-yururlukteki-metin",
+      "arka_uc": "nl",
+      "arac": "get_provision",
+      "argumanlar": {
+        "act": "Burgerlijk Wetboek Boek 6",
+        "article": "162"
+      },
+      "liste": "matches",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "bwb_id": "BWBR0005289",
+          "article": "162"
+        }
+      ],
+      "yanit_icerir": {
+        "text": "onrechtmatige daad pleegt"
+      },
+      "kaynak": "T115 2. tur: BW 6:162'nin resmî metni Basiswettenbestand XML'inden, bugün yürürlükteki sürüm; başlığı tam eşleşen düzenleme ilk sırada.",
+      "olcum": "2026-12-13: GECTI, sıra 1; metin repository.officiele-overheidspublicaties.nl BWB XML'inden (sürüm 2026-12-09), 2 istek."
+    },
+    {
+      "id": "nl-hr-dringend-eigen-gebruik-bedrijfsruimte",
+      "arka_uc": "nl",
+      "arac": "search_caselaw",
+      "argumanlar": {
+        "query": "dringend eigen gebruik bedrijfsruimte",
+        "court": "hr",
+        "date_from": "2020-01-01",
+        "date_to": "2023-12-31",
+        "limit": 10
+      },
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "ecli": "ECLI:NL:HR:2022:494"
+        }
+      ],
+      "kaynak": "T115 2. tur: Hoge Raad içtihadı, rechtspraak.nl tam metin araması (ilgiye göre). Tarih penceresi geçmişte olduğundan küme yeni kararla değişmez; HR 1 april 2022 (iş yeri kirasında kendi ihtiyacı) ilk beşte olmalı.",
+      "olcum": "2026-12-13: GECTI, sıra 2 (birinci ECLI:NL:HR:2020:146); canlı uitspraken.rechtspraak.nl, 1 istek."
     }
   ]
 }
