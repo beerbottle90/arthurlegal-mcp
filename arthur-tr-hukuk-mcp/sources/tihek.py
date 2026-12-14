@@ -45,11 +45,17 @@ def _kayit(r: Dict[str, Any]) -> Dict[str, Any]:
     if not no:
         m = re.search(r"\b(\d{4}/\d+)\b", baslik)
         no = m.group(1) if m else ""
-    return {"id": dosya, "baslik": baslik, "karar_no": no, "sonuc": (r.get("konu") or "").strip(),
-            "ozet": (r.get("aciklama") or "").strip(),
-            "source_url": BASE + PDF_YOLU + dosya if dosya else "",
-            # Not the heading: it says "Kurul Kararı" for Daire decisions too. The body comes with get.
-            "citation": kunye("TİHEK", no and "%s sayılı karar" % no)}
+    kayit = {"id": dosya, "baslik": baslik, "karar_no": no, "sonuc": (r.get("konu") or "").strip(),
+             "ozet": (r.get("aciklama") or "").strip(),
+             "source_url": BASE + PDF_YOLU + dosya if dosya else SAYFA,
+             # Not the heading: it says "Kurul Kararı" for Daire decisions too. The body comes with get.
+             "citation": kunye("TİHEK", no and "%s sayılı karar" % no)}
+    if not dosya:
+        # The newest decisions are listed before their PDF is put up (12.12.2026: 2026/1254 had none).
+        kayit["pdf_yok"] = True
+        kayit["uyari"] = ("Kurum bu kararın PDF'ini henüz yayımlamadı: tam metin getirilemez, yalnız listedeki "
+                          "özet var. Teyit: %s" % SAYFA)
+    return kayit
 
 
 def search(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -104,6 +110,9 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     kimlik = str(args.get("id") or "").strip()
     if kimlik.startswith(BASE + PDF_YOLU):
         kimlik = kimlik[len(BASE + PDF_YOLU):]
+    if not kimlik:
+        return gecersiz("id boş: bu kararın PDF'i kurumda henüz yayımlanmamış (aramada pdf_yok), tam metin "
+                        "getirilemez.")
     if not _DOSYA.match(kimlik):
         return gecersiz("id, kurum_karari_ara sonucundaki PDF dosya adıdır (ör. j3lyua.pdf).")
     url = BASE + PDF_YOLU + kimlik
