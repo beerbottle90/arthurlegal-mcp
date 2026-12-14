@@ -2,6 +2,16 @@
 
 ## Yayımlanmamış
 
+### Bedesten request budget (T113 step 2b)
+
+- The shared Bedesten bucket keeps a rolling window next to the 3.5 s spacing: 40 requests per 600 s by default
+  (measured limit about 40 to 45 per 10 minutes per IP, 13 and 14.12.2026), divided by the machine count on Fly;
+  `BEDESTEN_PENCERE_ISTEK`, `BEDESTEN_PENCERE_S`.
+- A full window answers at once "budget full, retry after HH:MM" in TR, AZ, EN with the UYARI line, as an unavailable
+  state (`RATE_LIMITED`, `kaynak_butcesi: "dolu"`), never an empty list. Cached decisions still answer.
+- A 429 from Bedesten closes the budget for the uncapped Retry-After (and until the window drains); no retry.
+- `bedesten_butce` (remaining budget) in `status.rate_limits`, `ictihat_ara` and `ictihat_semantik_ara`.
+
 ### Learning cache of court decisions (T113, A188)
 
 - `ictihat_getir` and `ictihat_semantik_ara` keep every decision they read (text, citation, ids, vector) in

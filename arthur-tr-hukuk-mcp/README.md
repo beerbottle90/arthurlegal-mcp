@@ -126,7 +126,7 @@ sonraki adımı söyler: Resmî Gazete, teyit için mevzuat.gov.tr bağlantısı
 KAYSİS adımı yok: kaysis.gov.tr 06.12.2026'dan beri DETSİS'e yönleniyor (ayrıntı `docs/SOURCES.md`).
 
 Her dış kaynak ana bilgisayar başına tek bir sınırdan geçer (`sinir.py`): istekler arası en az 2 sn (Bedesten
-3,5 sn), aynı anda tek istek, günlük üst sınır, 429 ve 503'te Retry-After, art arda 3 hatada 5 dk durma. Sınır
+3,5 sn ve ayrıca 10 dakikada en çok 40 istek, aşağıda "Bedesten request budget"), aynı anda tek istek, günlük üst sınır, 429 ve 503'te Retry-After, art arda 3 hatada 5 dk durma. Sınır
 dolunca araç `UPSTREAM_RATE_LIMIT` ve UYARI satırı döner. Tablo ve gerekçeler: [docs/SOURCES.md](docs/SOURCES.md).
 Zamanlanmış taramada (`ek_tarama.py`) her kaynak art arda 3 hatada durur ve UYARI satırını yazar; kaynak başına
 900 sn, bütün plan için 100 dk bütçe vardır ve her kaynağın süresi ile istek sayısı yazılır. İBK dizini T099 ile
@@ -230,9 +230,30 @@ shared 3.5 s bucket. `ictihat_onbellek.py` keeps each decision that `ictihat_get
 * embedding tokens are taken from the provider's `usage` field, logged per call on stderr
   (`ictihat_onbellek: gomme ...`), returned in `gomme` and summed in `status.ictihat_onbellek.gomme_token_toplam`.
 
-No bulk download, no new upstream, no rate limit change. `ICTIHAT_ONBELLEK_PATH` moves the file (`off` switches the
+No bulk download, no new upstream. `ICTIHAT_ONBELLEK_PATH` moves the file (`off` switches the
 cache off). The file is git ignored. On Fly the cache survives a restart or deploy only when that path is on a
 mounted volume; each machine keeps its own cache.
+
+### Bedesten request budget (T113 step 2b)
+
+Measured on 13 and 14 December 2026, Bedesten answers HTTP 429 after about 40 to 45 requests in 10 minutes from one
+IP, even at a 3.6 s gap; at a 15 s gap 706 requests had no error. The 3.5 s spacing alone keeps a burst safe but not
+a long session, so the shared Bedesten bucket (`bedesten_ictihat.BUCKET`, ictihat and mevzuat) also keeps a rolling
+window:
+
+* every request that leaves (a retry too) takes a slot; by default 40 per 600 s for the whole server, divided by the
+  machine count on Fly like every limit in `sinir.py` (two machines: 20 each). `BEDESTEN_PENCERE_ISTEK` and
+  `BEDESTEN_PENCERE_S` change it; `BEDESTEN_PENCERE_ISTEK=0` switches the window off;
+* a full window does not wait: the call returns at once with `error_code: RATE_LIMITED`, `unavailable: true`,
+  `kaynak_butcesi: "dolu"`, `yeniden_saat` (HH:MM, Istanbul time), `retry_after_s`, the message in TR, AZ and EN
+  (`hata_diller`) and the UYARI line (`uyari_diller`). Never an empty result list;
+* a 429 from Bedesten stops (A140): one request, no retry, and the budget stays closed until both the server's
+  Retry-After (uncapped) and the oldest slot of the window have passed;
+* decisions in the learning cache still answer while the budget is full (`ictihat_getir`, cached candidates of
+  `ictihat_semantik_ara`, `semantik_ara(kaynak="ictihat_onbellek")`); a refused fetch is not counted in
+  `bedesten_istek`, and the answer says why in `butce_notu`;
+* the remaining budget is in `status.rate_limits.bedesten_butce` and next to `bedesten_istek` in search answers
+  (`bedesten_butce`: `kalan`, `kullanilan`, `pencere_istek`, `pencere_s`, and when full `yeniden_saat`).
 
 ## Durum (2026-09-06)
 

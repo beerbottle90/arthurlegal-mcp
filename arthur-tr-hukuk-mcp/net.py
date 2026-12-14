@@ -326,6 +326,11 @@ class Http:
                     except ValueError:
                         ra = 30.0
                     self.bucket.penalize(max(1.0, min(ra, 60.0)) + 0.5)
+                    # T113: a bucket that keeps a rolling budget (Bedesten) also hears the uncapped Retry-After and
+                    # closes itself until then (A140: stop, honour Retry-After, no retry loop).
+                    durdur = getattr(self.bucket, "sunucu_429", None)
+                    if durdur is not None:
+                        durdur(ra)
                 # 503 ile Retry-After geldiyse sunucunun istediği bekleme beklenir: yeniden deneme yok.
                 if exc.code in (502, 503, 504) and attempt <= retries and not (exc.code == 503 and ra_):
                     time.sleep(1.5 * attempt)

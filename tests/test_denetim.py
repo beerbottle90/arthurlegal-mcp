@@ -1245,7 +1245,7 @@ class GercekArkaUcTest(_Temel):
         with mock.patch.object(ic._http, "post_json", side_effect=hata):
             k, yanit = self.calistir("tr_ictihat_getir", {"document_id": "123"})
         sonuc = json.loads(yanit["result"]["content"][0]["text"])
-        self.assertNotIn("error_code", sonuc)                    # bedesten_ictihat._http_error biçimi
+        self.assertEqual(sonuc["error_code"], "RATE_LIMITED")    # bedesten_ictihat._http_error biçimi (T113'ten beri kodlu)
         self.assertIn("hız sınırı", sonuc["error"])
         self.assertEqual(k["status"], "rate_limited")
 
