@@ -238,10 +238,11 @@ One source stands behind the `de_` prefix:
 
 - **de-eli** (pinned `de-eli-mcp==0.5.4`, a separate FastMCP process proxied over
   HTTP): NeuRIS case law (`/v1/rechtsprechung`, seven federal courts
-  since 2010, full text), the Bundestag DIP and Open
+  since 2010, full text) and Open
   Legal Data. The aggregator reranks its search results with the same embeddings as
-  every other jurisdiction, rebuilds decision citations from NeuRIS's German field
-  names and compacts DIP results.
+  every other jurisdiction and rebuilds decision citations from NeuRIS's German field
+  names. The Bundestag DIP tools (`de_dip_search`, `de_dip_get_document`) left on 15 December 2026:
+  legislative history, not statute or case law text, and outside Arthur's source claim.
 - **Out since T105 (A150, 10.12.2026):** `de-gii-mcp` (`de_norm_getir`, `de_gesetz_ara`), which found a law only by
   its name, and the two rechtsprechung-im-internet.de tools, which have no keyword search (`de_case_search` covers the
   same courts).
@@ -436,7 +437,7 @@ text must come back. Where the text came back but the search did not find the qu
 On 11 December 2026 the sources that are not in Arthur's source claim left too (decision A171); the code stays:
 
 - **Ireland (`ie_`, four tools)**: Acts from 2015 on only, as first enacted, with no amendment applied.
-- **Germany**: the six NeuRIS legislation tools (above); the case law and Bundestag DIP tools stay.
+- **Germany**: the six NeuRIS legislation tools (above); the case law tools stay (the Bundestag DIP tools left on 15.12.2026).
 - **Legal scholarship (`scholar_`, six tools)**, **resource contracts (`contracts_`, nine tools)** and **LEI
   (`gleif_`, four tools)**. `tr_sirket_ara` keeps its own GLEIF lookup for Turkish companies.
 - **Turkish institutions**: `kgk` (two subpages of the KGK decisions page were not read in the 11.12 check) and the

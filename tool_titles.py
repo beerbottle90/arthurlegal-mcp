@@ -96,8 +96,6 @@ TITLES: Dict[str, str] = {
     "de_get_decision_text": "Germany: get decision text",
     "de_oldp_case_search": "Germany: search case law at all court levels (Open Legal Data)",
     "de_oldp_get_case": "Germany: get a decision (Open Legal Data)",
-    "de_dip_search": "Germany: search Bundestag documents (DIP)",
-    "de_dip_get_document": "Germany: get a Bundestag document",
     # T088: official sources read live
     "it_search_articles": "Italy: find articles of the codes (Normattiva open data)",
     "it_search_acts": "Italy: search legislation (Normattiva)",

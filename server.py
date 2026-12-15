@@ -172,14 +172,17 @@ REMOVED_TOOLS = frozenset({
     "de_rii_case_search",      # no keyword search (court and docket filters only); de_case_search covers the courts
     "de_rii_get_case_text",
     # A171 (11.12.2026): German statute tools are not in Arthur's source claim (NeuRIS lacks the core codes). The
-    # instructions send a German statutory provision to gesetze-im-internet.de, else dejure.org. Case law and the
-    # Bundestag documents (de_dip_) stay.
+    # instructions send a German statutory provision to gesetze-im-internet.de, else dejure.org. Case law stays.
     "de_search",
     "de_get_act",
     "de_get_text",
     "de_list_publishers",
     "de_recent_changes",
     "de_coverage",
+    # 15.12.2026 (office decision): the Bundestag documents (DIP) are legislative history, not statute or case law text, and
+    # are not in Arthur's source claim; closed.
+    "de_dip_search",
+    "de_dip_get_document",
 })
 # Listed only when the backend says it can serve them: Judilibre needs the PISTE credentials (Fly secrets).
 # The condition sits here, not in fr-piste-mcp, whose tests call the tools without credentials.
@@ -439,8 +442,6 @@ _DE_RERANK = {
     "de_oldp_case_search": ("_snippets", "court_name", "decision_type"),
 }
 _DE_POOL = 50
-_DIP_KEEP = 10
-_DIP_FIELD_CHARS = 2000
 _DE_DATED = re.compile(r"\d{2}\.\d{2}\.\d{4}")
 _RII_STALE = (
     "unlike NeuRIS's `/v1/rechtsprechung`, which is a small beta slice",
@@ -463,10 +464,6 @@ def _de_call(proxy: _DeEliProxy, name: str, args: Dict[str, Any]) -> Any:
     if name in _DE_RERANK:
         return _de_reranked(proxy, name, args)
     out = proxy.call(name, args)
-    if name == "de_dip_search":
-        return _de_dip_note(_de_compact_dip(out))
-    if name == "de_dip_get_document":
-        return _de_dip_note(out)
     if name in ("de_get_decision", "de_get_decision_text"):
         return _de_decision_citation(proxy, name, args, out)
     return out
@@ -547,43 +544,6 @@ def _de_recent_changes(proxy: _DeEliProxy, args: Dict[str, Any]) -> Any:
         shaped["warning"] = ("300 acts since since_iso, which is NeuRIS's cap: newer acts beyond "
                              "them may be missing. Use a later since_iso.")
     return shaped
-
-
-# A177: de-eli's DIP note sends a statute question to de_search, which A171 took out of the gateway.
-_DIP_STALE = "(use de_search for that)"
-_DIP_CURRENT = ("(Arthur has no German statute tool: open the provision on https://www.gesetze-im-internet.de/, "
-                "else https://dejure.org/)")
-
-
-def _de_dip_note(out: Any) -> Any:
-    if isinstance(out, dict) and isinstance(out.get("note"), str):
-        out["note"] = out["note"].replace(_DIP_STALE, _DIP_CURRENT)
-    return out
-
-
-def _de_compact_dip(out: Any) -> Any:
-    """DIP has no page size: one `vorgang` search returned 48 full records (63,846 characters).
-
-    Keep the first ten whole, list the rest by id, title and date so the cursor
-    still lines up, and clip long text fields.
-    """
-    if not isinstance(out, dict):
-        return out
-    items = out.get("items") or []
-    for item in items:
-        for key, value in list(item.items()):
-            if isinstance(value, str) and len(value) > _DIP_FIELD_CHARS:
-                item[key] = value[:_DIP_FIELD_CHARS] + " …[truncated]"
-    if len(items) > _DIP_KEEP:
-        out["items"] = items[:_DIP_KEEP]
-        out["more_items"] = [
-            {k: item.get(k) for k in ("id", "titel", "datum", "dokumentnummer", "dokumentart",
-                                      "vorgangstyp") if item.get(k) is not None}
-            for item in items[_DIP_KEEP:]]
-        out["compacted"] = ("First %d records in full, the other %d by id, title and date; "
-                            "open any of them with de_dip_get_document."
-                            % (_DIP_KEEP, len(items) - _DIP_KEEP))
-    return out
 
 
 def _de_decision_citation(proxy: _DeEliProxy, name: str, args: Dict[str, Any], out: Any) -> Any:
