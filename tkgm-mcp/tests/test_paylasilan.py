@@ -82,6 +82,29 @@ class OrtakBellek(Ortam):
         yerel = parseller.oku(icerik)[0]["ref"]
         self.assertNotIn(yerel, (r1, r2))      # içerikten hesaplanan ref paylaşılan uçta işe yaramaz
 
+    def test_paylasilan_ucta_ref_kodu_kaydi_ezmez(self):
+        # ref_kodu herkese açık parselden üretilebilir; geometrisi aynı, niteliği farklı ikinci bir kod ilk
+        # kullanıcının kaydının üzerine yazmamalı, içerikten hesaplanan ref de o kayda ulaştırmamalı.
+        self.paylasilan()
+        asil = parseller.oku(ornek_geojson())[0]
+        sahte = dict(asil, oznitelik=dict(asil["oznitelik"], nitelik="Arsa", tapu_alani_m2=9999.0))
+        r1 = server._parsel({"ref": parseller.kodla(asil)})["ref"]
+        r2 = server._parsel({"ref": parseller.kodla(sahte)})["ref"]
+        self.assertNotEqual(r1, r2)
+        self.assertEqual(len(r1), 16)
+        self.assertEqual(parseller.getir(r1)["oznitelik"]["nitelik"], "Tarla")
+        self.assertIsNone(parseller.getir(asil["ref"]))
+
+    def test_paylasilan_ucta_ref_kodu_kaydi_da_suresi_dolunca_duser(self):
+        self.paylasilan()
+        eski = parseller._OMUR_SN
+        parseller._OMUR_SN = -1.0
+        try:
+            ref = server._parsel({"ref": parseller.kodla(parseller.oku(ornek_geojson())[0])})["ref"]
+            self.assertIsNone(parseller.getir(ref))
+        finally:
+            parseller._OMUR_SN = eski
+
     def test_yerel_kipte_ref_icerikten(self):
         icerik = ornek_geojson()
         r1 = json.loads(server._t_parsel_oku({"icerik": icerik}))["parseller"][0]["ref"]
