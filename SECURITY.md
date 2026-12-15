@@ -6,7 +6,8 @@ caller reach hosts or files the server should not touch, or runs code on the ser
 
 ## Reporting a vulnerability
 
-Please do **not** open a public issue. Email **ertug@datsproject.io** with:
+Please do **not** open a public issue. Email **ertug@datsproject.io** or the second contact
+**ec.esracil@gmail.com** with:
 
 - what you found and where (file, tool name or URL),
 - how to reproduce it (a request or a short script),
@@ -28,6 +29,7 @@ The threat model the maintainers work from is in [`.oss-scanner/threat_model.md`
 
 ## Güvenlik politikası (Türkçe)
 
-Bir açık bulduysanız lütfen herkese açık issue açmayın; **ertug@datsproject.io** adresine ne bulduğunuzu, nasıl
-tekrarlanacağını ve saldırganın ne elde ettiğini yazın. Aldığımızı bildirir, düzeltme sürecinde sizi bilgilendirir
-ve aksini istemezseniz sürüm notlarında adınızı anarız. Kapsam ve tehdit modeli yukarıda.
+Bir açık bulduysanız lütfen herkese açık issue açmayın; **ertug@datsproject.io** adresine ya da ikinci iletişim
+adresi **ec.esracil@gmail.com**'a ne bulduğunuzu, nasıl tekrarlanacağını ve saldırganın ne elde ettiğini yazın.
+Aldığımızı bildirir, düzeltme sürecinde sizi bilgilendirir ve aksini istemezseniz sürüm notlarında adınızı anarız.
+Kapsam ve tehdit modeli yukarıda.
