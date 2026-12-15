@@ -71,6 +71,18 @@ class Degerlendir(unittest.TestCase):
         self.assertEqual(ad.degerlendir(KALEM, {"error": "Unknown tool: ictihat_ara"})["sinif"], "HATA")
         self.assertEqual(ad.degerlendir(KALEM, {"_metin": "düz metin"})["sinif"], "HATA")
 
+    def test_ic_kaynak_erisilemezse_erisim(self):
+        # mcp #186: ATO o an cevap vermedi, oda erişilemez döndü; kalem HATA değil ERISIM olmalı.
+        kalem = {"id": "sirket-ato", "liste": "oda.sonuclar", "ilk_n": 1, "beklenen": [{"sicil_no": "31177"}]}
+        sonuc = {"kimlik": {"sonuclar": []}, "oda": {"error": "ATO kaynağına erişilemedi: timed out",
+                                                     "error_code": "UPSTREAM_UNAVAILABLE", "unavailable": True}}
+        self.assertEqual(ad.degerlendir(kalem, sonuc)["sinif"], "ERISIM")
+        # Biçim bozulması (iç kaynakta liste yok, hata da yok) yine HATA.
+        self.assertEqual(ad.degerlendir(kalem, {"oda": {"kaynak": "ATO"}})["sinif"], "HATA")
+        # Başka bir parçadaki hata (ör. kimlik) oda ölçümünü bozmaz.
+        sonuc = {"kimlik": {"error": "x", "unavailable": True}, "oda": {"sonuclar": [{"sicil_no": "31177"}]}}
+        self.assertEqual(ad.degerlendir(kalem, sonuc)["sinif"], "GECTI")
+
     def test_madde_kalemi(self):
         kalem = {"id": "m", "arac": "mevzuat_icinde_ara", "argumanlar": {}, "ilk_n": 3, "en_az": 1,
                  "beklenen": [{"madde_no": "120"}]}
