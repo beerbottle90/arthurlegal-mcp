@@ -105,14 +105,14 @@ def gom(texts: Sequence[str], tur: str) -> Tuple[List[List[float]], int, bool]:
     key = os.environ.get("EMBEDDINGS_API_KEY")
     if key:
         req.add_header("Authorization", "Bearer %s" % key)
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
+    try:                                            # retrieval's opener: a redirect is not followed with the key
+        with retrieval._OPENER.open(req, timeout=60) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code != 429:
             raise
         time.sleep(1.5)
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with retrieval._OPENER.open(req, timeout=60) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     vecs = [it["embedding"] for it in data.get("data") or []]
     if len(vecs) != len(texts):

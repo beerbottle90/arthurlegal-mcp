@@ -295,7 +295,7 @@ class GommeSayaciTest(unittest.TestCase):
 
     def test_usage_alani(self):
         govde = {"data": [{"embedding": [3.0, 4.0]}], "usage": {"total_tokens": 17}}
-        with mock.patch("urllib.request.urlopen", return_value=self._cevap(govde)):
+        with mock.patch.object(retrieval._OPENER, "open", return_value=self._cevap(govde)):
             ictihat_onbellek.sayac_sifirla()
             vecs, token, tahmini = ictihat_onbellek.gom(["işe iade"], "query")
         self.assertEqual((token, tahmini), (17, False))
@@ -304,7 +304,7 @@ class GommeSayaciTest(unittest.TestCase):
 
     def test_usage_yoksa_tahmin(self):
         govde = {"data": [{"embedding": [1.0, 0.0]}]}
-        with mock.patch("urllib.request.urlopen", return_value=self._cevap(govde)):
+        with mock.patch.object(retrieval._OPENER, "open", return_value=self._cevap(govde)):
             ictihat_onbellek.sayac_sifirla()
             _, token, tahmini = ictihat_onbellek.gom(["x" * 40], "document")
         self.assertTrue(tahmini)
@@ -316,13 +316,49 @@ class GommeSayaciTest(unittest.TestCase):
         retrieval._budget.update(day="", tokens=0)
         self.addCleanup(retrieval._budget.update, day="", tokens=0)
         with mock.patch.dict(os.environ, {"EMBEDDINGS_DAILY_TOKENS": "50"}), \
-                mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: self._cevap(govde)) as ag:
+                mock.patch.object(retrieval._OPENER, "open", side_effect=lambda *a, **k: self._cevap(govde)) as ag:
             ictihat_onbellek.gom(["işe iade"], "query")
             ictihat_onbellek.gom(["kıdem tazminatı"], "query")     # 60 of 50: today is spent
             with self.assertRaises(retrieval.EmbeddingBudgetSpent):
                 ictihat_onbellek.gom(["fazla mesai"], "query")
         self.assertEqual(ag.call_count, 2)
         self.assertEqual(retrieval._budget["tokens"], 60)
+
+    def test_yonlendirme_izlenmez_anahtar_tasinmaz(self):
+        """A redirect from the embeddings address is not followed: the key goes to the first address only."""
+        import http.server
+        import threading
+        import urllib.error
+        gelen = []
+
+        class Isleyici(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                gelen.append((self.path, self.headers.get("Authorization")))
+                if self.path == "/ilk":
+                    self.send_response(302)
+                    self.send_header("Location", "http://127.0.0.1:%d/ikinci" % self.server.server_port)
+                else:
+                    self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            do_GET = do_POST
+
+            def log_message(self, *a):
+                pass
+
+        sunucu = http.server.HTTPServer(("127.0.0.1", 0), Isleyici)
+        threading.Thread(target=sunucu.serve_forever, daemon=True).start()
+        adres = "http://127.0.0.1:%d/ilk" % sunucu.server_port
+        try:
+            with mock.patch.dict(os.environ, {"EMBEDDINGS_URL": adres, "EMBEDDINGS_API_KEY": "anahtar-abc"}):
+                with self.assertRaises(urllib.error.HTTPError) as cm:
+                    ictihat_onbellek.gom(["işe iade"], "query")
+        finally:
+            sunucu.shutdown()
+            sunucu.server_close()
+        self.assertEqual(cm.exception.code, 302)
+        self.assertEqual(gelen, [("/ilk", "Bearer anahtar-abc")])
 
 
 class AracMetniTest(unittest.TestCase):
