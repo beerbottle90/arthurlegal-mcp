@@ -5,12 +5,12 @@
 Türkiye · France · Germany (case law) · United States · Italy · Switzerland · Austria · Netherlands ·
 European Court of Human Rights · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
-73 tools on `/mcp` (72 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+86 tools on `/mcp` (85 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
-The same server also answers at `/directory/mcp` with the 47 read-only tools listed in the
+The same server also answers at `/directory/mcp` with the 60 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
 Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
@@ -18,7 +18,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 
 Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 67 tools (66 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 80 tools (79 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -102,7 +102,7 @@ The directory listing points at a narrower profile of the same server:
 
     https://arthurlegal-mcp.fly.dev/directory/mcp
 
-- **47 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
+- **60 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
   `destructiveHint: false` and `openWorldHint` (`tool_titles.py`), so Claude can run them without asking each time. Nothing on this
   endpoint writes, deletes or sends anything on your behalf.
 - **No land-registry or fee calculator tools.** The `tkgm_` and `hesap_` tools stay on `/mcp` only; the desk shows
@@ -168,7 +168,7 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 ## Tool naming
 
 Every research tool carries its jurisdiction or source as a prefix -- `tr_`
-`fr_` `it_` `echr_` `tkgm_` `hesap_` `de_`
+`fr_` `it_` `ch_` `at_` `nl_` `echr_` `tkgm_` `hesap_` `de_`
 `us_`. The prefixes
 are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
 a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
