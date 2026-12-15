@@ -60,6 +60,7 @@ choice, not something this module can detect.
 
 from __future__ import annotations
 
+import datetime
 import heapq
 import itertools
 import json
@@ -303,6 +304,15 @@ def embeddings_status(refresh: bool = True) -> Dict[str, Any]:
     """The semantic channel's state. ``refresh=False`` reports the last known
     state instead of pinging the backend, for answers that did not use it."""
     source = "env" if os.environ.get("EMBEDDINGS_URL") else "default (local Ollama)"
+    spent = budget_reason()
+    if spent:
+        return {
+            "semantic": "off",
+            "endpoint": embeddings_url(),
+            "endpoint_source": source,
+            "reason": "%s. Hybrid search degraded to lexical + fuzzy: results are keyword matches, not "
+                      "conceptual matches." % spent,
+        }
     up = _probe() if refresh or not _probe_cache["at"] else bool(_probe_cache["ok"])
     if not up:
         return {
@@ -344,12 +354,86 @@ def _supports_input_type() -> bool:
 # otherwise send megabytes to be embedded. Documents are clipped where they are built.
 QUERY_EMBED_CHARS = 2000
 
+# Daily embedding budget. The provider bills by token and a search can embed a question, the candidates of a
+# rerank or a decision read into the cache. EMBEDDINGS_DAILY_TOKENS caps the tokens this process sends per
+# Türkiye day (UTC+3); unset or 0 means no cap, which is how local installs run. Once the day's budget is spent
+# no embedding request leaves the machine: hybrid search answers from the keyword channel and `retrieval` says
+# why, until midnight. Each machine counts its own spend. A value that is not a whole number blocks embeddings
+# and says so, rather than silently lifting the cap.
+_TR_TIME = datetime.timezone(datetime.timedelta(hours=3))
+_BUDGET_LOCK = threading.Lock()
+_budget: Dict[str, Any] = {"day": "", "tokens": 0}
+
+
+class EmbeddingBudgetSpent(RuntimeError):
+    """Today's embedding budget is spent, or the budget setting is unreadable. Nothing was sent."""
+
+
+def _daily_cap() -> Optional[int]:
+    raw = (os.environ.get("EMBEDDINGS_DAILY_TOKENS") or "").strip()
+    if not raw:
+        return None
+    try:
+        cap = int(raw)
+    except ValueError:
+        cap = -1
+    if cap < 0:
+        raise EmbeddingBudgetSpent("EMBEDDINGS_DAILY_TOKENS=%r is not a whole number of tokens; embeddings stay "
+                                   "off until it is fixed" % raw)
+    return cap or None
+
+
+def _budget_today() -> None:
+    """Start a new count when the Türkiye day has turned. Call with _BUDGET_LOCK held."""
+    today = datetime.datetime.now(_TR_TIME).date().isoformat()
+    if _budget["day"] != today:
+        _budget.update(day=today, tokens=0)
+
+
+def budget_check() -> None:
+    """Raise EmbeddingBudgetSpent when today's budget is spent. Call before every embedding request."""
+    cap = _daily_cap()
+    if cap is None:
+        return
+    with _BUDGET_LOCK:
+        _budget_today()
+        if _budget["tokens"] >= cap:
+            raise EmbeddingBudgetSpent("today's embedding budget is spent (EMBEDDINGS_DAILY_TOKENS); semantic "
+                                       "search resumes at midnight, Türkiye time")
+
+
+def budget_reason() -> str:
+    """Why embeddings are off today for budget reasons, or "" when they are not."""
+    try:
+        budget_check()
+    except EmbeddingBudgetSpent as exc:
+        return str(exc)
+    return ""
+
+
+def budget_spend(tokens: int) -> None:
+    """Add the tokens of an answered embedding request to today's count."""
+    with _BUDGET_LOCK:
+        _budget_today()
+        _budget["tokens"] += max(0, int(tokens))
+
+
+def usage_tokens(data: Dict[str, Any], texts: Sequence[str]) -> int:
+    """The tokens the provider says it billed; about four characters a token when it does not say (Ollama)."""
+    usage = data.get("usage") or {}
+    token = usage.get("total_tokens") or usage.get("prompt_tokens")
+    if isinstance(token, int):
+        return token
+    return sum(len(str(t)) for t in texts) // 4 + len(texts)
+
 
 def _embed(texts: Sequence[str], timeout: int = 60,
            input_type: Optional[str] = None) -> List[List[float]]:
-    """Call an OpenAI-compatible /v1/embeddings endpoint. Raises on failure."""
+    """Call an OpenAI-compatible /v1/embeddings endpoint. Raises on failure, and with EmbeddingBudgetSpent
+    before sending anything once today's budget is spent."""
     if input_type == "query":
         texts = [str(t)[:QUERY_EMBED_CHARS] for t in texts]
+    budget_check()
     url = os.environ.get("EMBEDDINGS_URL") or _DEFAULT_URL
     payload: Dict[str, Any] = {"input": list(texts), "model": embeddings_model()}
     if input_type and _supports_input_type():
@@ -381,6 +465,7 @@ def _embed(texts: Sequence[str], timeout: int = 60,
         raise RuntimeError(
             "embeddings backend returned %d vectors for %d inputs" % (len(out), len(texts))
         )
+    budget_spend(usage_tokens(data, texts))
     return out
 
 
@@ -1030,10 +1115,12 @@ def semantic_rerank(
         return {"method": "none", "results": docs[: limit or len(docs)]}
 
     if not embeddings_available():
+        spent = budget_reason()
         return {
             "method": "lexical",
-            "note": "Ranked by BM25 over the candidates. EMBEDDINGS_URL is not "
-                    "set, so this is keyword overlap, not meaning.",
+            "note": "Ranked by BM25 over the candidates. " + (
+                spent + ", so this is keyword overlap, not meaning." if spent else
+                "EMBEDDINGS_URL is not set, so this is keyword overlap, not meaning."),
             "results": rerank(query, docs, fields=fields, limit=limit),
         }
 

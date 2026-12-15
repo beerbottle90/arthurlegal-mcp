@@ -310,6 +310,20 @@ class GommeSayaciTest(unittest.TestCase):
         self.assertTrue(tahmini)
         self.assertEqual(token, 11)
 
+    def test_gunluk_tavan_dolunca_istek_gitmez(self):
+        """EMBEDDINGS_DAILY_TOKENS covers this path too: its tokens count, and once spent nothing is sent."""
+        govde = {"data": [{"embedding": [1.0, 0.0]}], "usage": {"total_tokens": 30}}
+        retrieval._budget.update(day="", tokens=0)
+        self.addCleanup(retrieval._budget.update, day="", tokens=0)
+        with mock.patch.dict(os.environ, {"EMBEDDINGS_DAILY_TOKENS": "50"}), \
+                mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: self._cevap(govde)) as ag:
+            ictihat_onbellek.gom(["işe iade"], "query")
+            ictihat_onbellek.gom(["kıdem tazminatı"], "query")     # 60 of 50: today is spent
+            with self.assertRaises(retrieval.EmbeddingBudgetSpent):
+                ictihat_onbellek.gom(["fazla mesai"], "query")
+        self.assertEqual(ag.call_count, 2)
+        self.assertEqual(retrieval._budget["tokens"], 60)
+
 
 class AracMetniTest(unittest.TestCase):
     def test_arac_tanimlari(self):

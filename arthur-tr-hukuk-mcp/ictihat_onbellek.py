@@ -94,6 +94,7 @@ def gom(texts: Sequence[str], tur: str) -> Tuple[List[List[float]], int, bool]:
         texts = [str(t)[:retrieval.QUERY_EMBED_CHARS] for t in texts]
     else:
         texts = [str(t)[:BELGE_KARAKTER] for t in texts]
+    retrieval.budget_check()        # the daily embedding budget covers this path too; raises before sending
     payload: Dict[str, Any] = {"input": list(texts), "model": retrieval.embeddings_model()}
     if retrieval._supports_input_type():
         payload["input_type"] = tur
@@ -122,6 +123,7 @@ def gom(texts: Sequence[str], tur: str) -> Tuple[List[List[float]], int, bool]:
     if tahmini:                                     # Ollama answers no usage: about 4 characters a token
         token = sum(len(t) for t in texts) // 4 + len(texts)
     _say(token, tahmini)
+    retrieval.budget_spend(token)
     sys.stderr.write("ictihat_onbellek: gomme tur=%s metin=%d token=%d%s model=%s\n"
                      % (tur, len(texts), token, " (tahmini)" if tahmini else "", retrieval.embeddings_model()))
     return [retrieval._normalise(v) for v in vecs], int(token), tahmini
@@ -417,9 +419,11 @@ def sirala(on: Onbellek, query: str, docs: List[Dict[str, Any]], limit: int) -> 
     if not docs:
         return {"method": "none", "results": []}
     if not retrieval.embeddings_available():
+        harcandi = retrieval.budget_reason()
         return {"method": "lexical",
-                "note": "Ranked by BM25 over the candidates. EMBEDDINGS_URL is not set or not answering, so this "
-                        "is keyword overlap, not meaning.",
+                "note": "Ranked by BM25 over the candidates. " + (
+                    harcandi + ", so this is keyword overlap, not meaning." if harcandi else
+                    "EMBEDDINGS_URL is not set or not answering, so this is keyword overlap, not meaning."),
                 "results": retrieval.rerank(query, docs, fields=("title", "body"), limit=limit)}
     try:
         qv = on.gom([query], "query")[0]
