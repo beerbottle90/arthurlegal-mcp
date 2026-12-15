@@ -114,6 +114,17 @@ def _uyar(ne: str, exc: BaseException) -> None:
         pass
 
 
+class _Yonlendirmesiz(urllib.request.HTTPRedirectHandler):
+    """Yönlendirme izlenmez, HTTPError 3xx olarak döner: urllib aksi halde Authorization başlığını (anahtarı)
+    yönlendirmenin gösterdiği adrese de gönderirdi."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401 (urllib imzası)
+        return None
+
+
+_ACICI = urllib.request.build_opener(_Yonlendirmesiz())
+
+
 class Sayac:
     """Bellekte gün başına toplamlar ve onları gönderen iş parçacığı."""
 
@@ -169,7 +180,7 @@ class Sayac:
             "Content-Type": "application/json", "Authorization": "Bearer " + self._anahtar,
             "User-Agent": UA})
         try:
-            with urllib.request.urlopen(istek, timeout=sinir) as yanit:
+            with _ACICI.open(istek, timeout=sinir) as yanit:
                 return yanit.status
         except urllib.error.HTTPError as exc:
             exc.close()

@@ -177,7 +177,9 @@ class QueryEmbeddingSizeTest(unittest.TestCase):
                 sent.append(payload["input"])
                 return _Answer(len(payload["input"]))
 
-            with mock.patch.object(mod.urllib.request, "urlopen", urlopen):
+            # The canonical copy sends through an opener that does not follow redirects; eqanun's copy uses urlopen.
+            target = (mod._OPENER, "open") if hasattr(mod, "_OPENER") else (mod.urllib.request, "urlopen")
+            with mock.patch.object(*target, urlopen):
                 mod._embed(["ç" * 50000], input_type="query")
                 mod._embed(["d" * 5000], input_type="document")
             self.assertEqual(len(sent[0][0]), mod.QUERY_EMBED_CHARS, rel)

@@ -204,6 +204,45 @@ class Judilibre(unittest.TestCase):
             self.assertNotIn(word, json.dumps(schema).lower())
 
 
+def _redirecting_server():
+    """127.0.0.1 server: /first answers 302 to /second; every request (method, path, Authorization) is kept."""
+    import http.server
+    import threading
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def _answer(self):
+            seen.append((self.command, self.path, self.headers.get("Authorization")))
+            if self.path == "/first":
+                self.send_response(302)
+                self.send_header("Location", "http://127.0.0.1:%d/second" % self.server.server_port)
+            else:
+                self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_POST = _answer
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, "http://127.0.0.1:%d/first" % srv.server_port, seen
+
+
+class Transport(unittest.TestCase):
+    def test_a_redirect_is_not_followed_and_the_token_stays(self):
+        srv, url, seen = _redirecting_server()
+        try:
+            status, _, _ = piste._urllib_transport("GET", url, {"Authorization": "Bearer tok-abc"}, None)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertEqual(status, 302)
+        self.assertEqual(seen, [("GET", "/first", "Bearer tok-abc")])
+
+
 class Gateway(unittest.TestCase):
     def test_secrets_never_leave(self):
         fake = use({"/search": (500, {}, ("oops id-123-secretish s3cr3t-value-xyz key-789 tok-abc").encode())})

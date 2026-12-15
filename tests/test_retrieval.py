@@ -262,6 +262,48 @@ class ProbeTests(Corpus):
         self.assertEqual(len(self.embed_calls), 1)
 
 
+def _redirecting_server():
+    """127.0.0.1 server: /first answers 302 to /second; every request (method, path, Authorization) is kept."""
+    import http.server
+    import threading
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def _answer(self):
+            seen.append((self.command, self.path, self.headers.get("Authorization")))
+            if self.path == "/first":
+                self.send_response(302)
+                self.send_header("Location", "http://127.0.0.1:%d/second" % self.server.server_port)
+            else:
+                self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_POST = _answer
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, "http://127.0.0.1:%d/first" % srv.server_port, seen
+
+
+class RedirectTests(unittest.TestCase):
+    def test_a_redirect_is_not_followed_and_the_key_stays(self):
+        import urllib.error
+        srv, url, seen = _redirecting_server()
+        try:
+            with mock.patch.dict(os.environ, {"EMBEDDINGS_URL": url, "EMBEDDINGS_API_KEY": "key-abc"}):
+                with self.assertRaises(urllib.error.HTTPError) as cm:
+                    R._embed(["kira"])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertEqual(cm.exception.code, 302)
+        self.assertEqual(seen, [("POST", "/first", "Bearer key-abc")])
+
+
 class CopyTests(unittest.TestCase):
     def test_every_backend_vendors_the_same_retrieval_module(self):
         def text(path):
