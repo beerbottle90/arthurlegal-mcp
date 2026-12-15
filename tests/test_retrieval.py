@@ -9,6 +9,7 @@ to the semantic channel.
 """
 
 import importlib.util
+import json
 import math
 import operator
 import os
@@ -302,6 +303,110 @@ class RedirectTests(unittest.TestCase):
             srv.server_close()
         self.assertEqual(cm.exception.code, 302)
         self.assertEqual(seen, [("POST", "/first", "Bearer key-abc")])
+
+
+class _Backend:
+    """Stands in for the embeddings endpoint: answers every request with vectors and a usage count."""
+
+    def __init__(self, tokens=60):
+        self.tokens, self.sent = tokens, []
+
+    def open(self, req, timeout=None):
+        import io
+        payload = json.loads(req.data.decode("utf-8"))
+        self.sent.append(payload["input"])
+        body = {"data": [{"embedding": [1.0, 0.0]}] * len(payload["input"])}
+        if self.tokens is not None:
+            body["usage"] = {"total_tokens": self.tokens}
+
+        class _Answer(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+        return _Answer(json.dumps(body).encode("utf-8"))
+
+
+class BudgetTests(unittest.TestCase):
+    """EMBEDDINGS_DAILY_TOKENS: once today's tokens reach the cap, no embedding request leaves the process."""
+
+    def setUp(self):
+        R._budget.update(day="", tokens=0)
+        R._probe_cache.update(at=0.0, ok=False, error="")
+        self.backend = _Backend()
+        patcher = mock.patch.object(R._OPENER, "open", self.backend.open)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(R._budget.update, day="", tokens=0)
+        self.addCleanup(R._probe_cache.update, at=0.0, ok=False, error="")
+
+    def env(self, value):
+        values = {"EMBEDDINGS_URL": "http://127.0.0.1:9/v1/embeddings"}
+        if value is not None:
+            values["EMBEDDINGS_DAILY_TOKENS"] = value
+        patcher = mock.patch.dict(os.environ, values)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        if value is None:
+            os.environ.pop("EMBEDDINGS_DAILY_TOKENS", None)
+
+    def test_the_request_after_the_cap_is_not_sent(self):
+        self.env("100")
+        R._embed(["kira"], input_type="query")                  # 60 of 100
+        R._embed(["aday"] * 3, input_type="document")           # 120: the request that crosses is answered
+        with self.assertRaises(R.EmbeddingBudgetSpent):
+            R._embed(["kira artışı"], input_type="query")
+        with self.assertRaises(R.EmbeddingBudgetSpent):
+            R._embed(["ping"])
+        self.assertEqual(len(self.backend.sent), 2, "nothing is sent once the budget is spent")
+
+    def test_without_a_cap_nothing_is_refused(self):
+        for value in (None, "", "0"):
+            with self.subTest(value=value):
+                self.env(value)
+                for _ in range(5):
+                    R._embed(["kira"], input_type="query")
+        self.assertEqual(len(self.backend.sent), 15)
+
+    def test_an_unreadable_cap_keeps_embeddings_off_and_says_why(self):
+        for value in ("100k", "-5", "1e6"):
+            with self.subTest(value=value):
+                self.env(value)
+                with self.assertRaisesRegex(R.EmbeddingBudgetSpent, "not a whole number"):
+                    R._embed(["kira"], input_type="query")
+                status = R.embeddings_status()
+                self.assertEqual(status["semantic"], "off")
+                self.assertIn("not a whole number", status["reason"])
+        self.assertEqual(self.backend.sent, [])
+
+    def test_a_spent_day_degrades_search_and_says_so(self):
+        self.env("50")
+        self.assertIsNotNone(R._query_vector("kira"))            # 60 tokens: today is spent
+        self.assertIsNone(R._query_vector("kira artışı"), "the query falls back to keywords")
+        status = R.embeddings_status()
+        self.assertEqual(status["semantic"], "off")
+        self.assertIn("budget is spent", status["reason"])
+        self.assertIn("keyword matches", status["reason"])
+        out = R.semantic_rerank("kira", [{"title": "Kira tespiti"}, {"title": "İşe iade"}], fields=("title",))
+        self.assertEqual(out["method"], "lexical")
+        self.assertIn("budget is spent", out["note"])
+        self.assertEqual(len(self.backend.sent), 1)
+
+    def test_the_count_starts_again_on_a_new_turkiye_day(self):
+        self.env("50")
+        R._embed(["kira"], input_type="query")
+        with self.assertRaises(R.EmbeddingBudgetSpent):
+            R._embed(["kira"], input_type="query")
+        R._budget["day"] = "2000-01-01"                           # the day turned since the last request
+        R._embed(["kira"], input_type="query")
+        self.assertEqual(len(self.backend.sent), 2)
+
+    def test_a_provider_without_usage_is_counted_by_length(self):
+        self.backend.tokens = None
+        self.env("1000")
+        R._embed(["x" * 40, "y" * 40], input_type="document")
+        self.assertEqual(R._budget["tokens"], 80 // 4 + 2)
 
 
 class CopyTests(unittest.TestCase):

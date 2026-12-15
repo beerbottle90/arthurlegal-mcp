@@ -654,6 +654,7 @@ These went live after 17.11.2026 while the number stayed 1.12.1; 1.13.0 names th
 | `EMBEDDINGS_API_KEY` | secret | Voyage AI key. Required for semantic search. |
 | `EMBEDDINGS_URL` | env | `https://api.voyageai.com/v1/embeddings` |
 | `EMBEDDINGS_MODEL` | env | `voyage-4-lite` -- multilingual, 1024-dim |
+| `EMBEDDINGS_DAILY_TOKENS` | env | daily embedding budget in tokens, per machine, Türkiye day (UTC+3): questions, rerank candidates and decisions read into the cache all count. Once spent, no embedding request is sent until midnight; searches answer from the keyword channel and `retrieval` says why. Unset or `0`: no cap (local installs). A value that is not a whole number keeps embeddings off and says so. Set by a lead from the Voyage bill; with two machines the day's total is twice the value |
 | `DE_ELI_URL` | env | German backend; `off` to disable |
 | `PISTE_CLIENT_ID`, `PISTE_CLIENT_SECRET` | secret | France: the Arthur PISTE application (Légifrance, Judilibre). Set by a lead only. Without it the codes and Conseil constitutionnel answer from the DILA open data index |
 | `PISTE_KEY_ID` | secret | France: optional API key of the same application (Judilibre `KeyId` header) |
