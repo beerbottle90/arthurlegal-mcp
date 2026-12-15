@@ -67,6 +67,22 @@ def _liste(sonuc: Dict[str, Any], yol: Optional[str] = None) -> Optional[List[Di
     return None
 
 
+def _hata_yeri(sonuc: Dict[str, Any], yol: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Hata taşıyan yanıt parçası: üst düzey ya da ``liste`` yolundaki iç kaynak (ör. ``oda``). 15.12.2026 (mcp #186):
+    tr_sirket_ara'da ATO o an cevap vermeyince ``oda`` erişilemez döndü; değerlendirme yalnız üst düzeye baktığı
+    için kalem ERISIM yerine HATA oldu ve dağıtım kapısı kapandı."""
+    adaylar: List[Any] = [sonuc]
+    if yol:
+        deger: Any = sonuc
+        for parca in yol.split(".")[:-1]:
+            deger = deger.get(parca) if isinstance(deger, dict) else None
+            adaylar.append(deger)
+    for parca in adaylar:
+        if isinstance(parca, dict) and (parca.get("error") or parca.get("unavailable")):
+            return parca
+    return None
+
+
 def eslesir(satir: Dict[str, Any], beklenen: Dict[str, Any]) -> bool:
     return all(_norm(satir.get(alan)) == _norm(deger) for alan, deger in beklenen.items())
 
@@ -74,10 +90,11 @@ def eslesir(satir: Dict[str, Any], beklenen: Dict[str, Any]) -> bool:
 def degerlendir(kalem: Dict[str, Any], sonuc: Dict[str, Any]) -> Dict[str, Any]:
     """Bir araç yanıtını kalemin beklentisiyle karşılaştırır (ağsız; testler bunu çağırır)."""
     satir: Dict[str, Any] = {"id": kalem["id"]}
-    if sonuc.get("error") or sonuc.get("unavailable"):
-        hata = str(sonuc.get("error") or sonuc.get("unavailable"))
+    hata_yeri = _hata_yeri(sonuc, kalem.get("liste"))
+    if hata_yeri is not None:
+        hata = str(hata_yeri.get("error") or hata_yeri.get("unavailable"))
         sinif = _sinif(hata)
-        if sonuc.get("unavailable") or sonuc.get("error_code") in ("unavailable", "upstream_blocked"):
+        if hata_yeri.get("unavailable") or hata_yeri.get("error_code") in ("unavailable", "upstream_blocked"):
             sinif = "ERISIM"
         satir.update(sinif=sinif, ayrinti=hata[:300])
         return satir
