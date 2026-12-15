@@ -158,7 +158,7 @@ def _parsel(args: Dict[str, Any], anahtar: str = "ref") -> Dict[str, Any]:
             p = parseller.koddan(ref)
         except parseller.ParselHatasi as exc:
             raise McpError(str(exc)) from exc
-        parseller.sakla(p)
+        parseller.sakla(p, paylasilan=kaynak.paylasilan_mi())
         return p
     p = parseller.getir(ref)
     if p is None:
