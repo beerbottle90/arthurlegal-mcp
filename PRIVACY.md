@@ -98,10 +98,12 @@ service.
 
 The official sources are: for Türkiye, the Ministry of Justice's court-decision and legislation
 services, the Constitutional Court, the Court of Jurisdictional Disputes, the Official Gazette and
-eight regulators (Competition Authority, EPDK, SPK, BDDK, KVKK, BTK, GİB, Insurance Arbitration
-Commission); NeuRIS, Open Legal Data
-and the Bundestag DIP (Germany); DILA open data and Légifrance (France); the Federal Register and
-govinfo (United States); Normattiva (Italy); HUDOC (European Court of Human
+26 regulators and public bodies (among them the Competition Authority, EPDK, SPK, BDDK, KVKK, BTK,
+GİB and the Insurance Arbitration Commission; `tr_kurum_listesi` lists them all); NeuRIS and Open Legal Data
+(Germany); DILA open data and Légifrance (France); the Federal Register and
+govinfo (United States); Normattiva (Italy); Fedlex, and OpenCaseLaw, an open case law database
+that is not an official publication (Switzerland); RIS, the Federal Chancellery's legal information
+system (Austria); wetten.overheid.nl and rechtspraak.nl (Netherlands); HUDOC (European Court of Human
 Rights); and GLEIF (legal entity identifiers, for the Turkish company lookup).
 
 Only on `/mcp`, not on `/directory/mcp`: the land-registry (`tkgm_`) tools send parcel

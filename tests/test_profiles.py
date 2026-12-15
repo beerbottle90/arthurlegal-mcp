@@ -618,14 +618,14 @@ class T099Kaldirma(unittest.TestCase):
 
     def test_a171_almanya_icin_resmi_kaynak_ve_kalan_araclar(self):
         """A171: Alman kanun maddesi için araç yok; talimat gesetze-im-internet.de, bağlanmazsa dejure.org gösterir.
-        Almanya içtihadı ve Bundestag DIP araçları kalır (de-eli canlıdaysa)."""
+        Almanya içtihadı araçları kalır (de-eli canlıdaysa); Bundestag DIP araçları 15.12.2026'da kapandı."""
         for metin in (MAIN_TEXT, OPENAI_TEXT, DIRECTORY_TEXT):
             self.assertIn("https://www.gesetze-im-internet.de/", metin)
             self.assertIn("https://dejure.org/", metin)
         self.assertTrue({"de_search", "de_get_act", "de_get_text", "de_list_publishers", "de_recent_changes",
-                         "de_coverage"} <= server.REMOVED_TOOLS)
+                         "de_coverage", "de_dip_search", "de_dip_get_document"} <= server.REMOVED_TOOLS)
         for kalan in ("de_case_search", "de_get_decision", "de_get_decision_text", "de_oldp_case_search",
-                      "de_oldp_get_case", "de_dip_search", "de_dip_get_document"):
+                      "de_oldp_get_case"):
             self.assertNotIn(kalan, server.REMOVED_TOOLS)
         for onek in ("ie", "gleif", "scholar", "contracts"):
             self.assertIn(onek, server.REMOVED_BACKENDS)

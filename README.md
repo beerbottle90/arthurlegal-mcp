@@ -5,12 +5,12 @@
 Türkiye · France · Germany (case law) · United States · Italy · Switzerland · Austria · Netherlands ·
 European Court of Human Rights · Turkish land registry (TKGM) · Turkish fee calculator cards.
 
-73 tools on `/mcp` (72 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
+86 tools on `/mcp` (85 the model sees, plus `al_dosya`, which only the desk can call), one hosted endpoint,
 no authentication:
 
     https://arthurlegal-mcp.fly.dev/mcp
 
-The same server also answers at `/directory/mcp` with the 47 read-only tools listed in the
+The same server also answers at `/directory/mcp` with the 60 read-only tools listed in the
 Claude connector directory: everything except the land-registry `tkgm_` and fee calculator `hesap_` tools, the
 Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-over tools `al_masada_basla` /
 `al_masaya_yaz` and the desk's file builder `al_dosya`. See
@@ -18,7 +18,7 @@ Official Gazette annex page reader `tr_resmi_gazete_ek_sayfa`, the desk hand-ove
 
 Arthur's installer (v3.4.0 and later) connects the ChatGPT desktop app through the local `arthurlegal-yerel`
 server, which bridges `/mcp`. A third profile for the OpenAI (ChatGPT) plugin directory, for ChatGPT on the web and on
-a phone, answers at `/openai/mcp` (not listed in the directory yet), with 67 tools (66 the model sees, plus
+a phone, answers at `/openai/mcp` (not listed in the directory yet), with 80 tools (79 the model sees, plus
 `al_dosya`): the tools of `/mcp` except those that take a precise location (`tkgm_konumdan_parsel`, `tkgm_yer_bul`,
 `tkgm_koordinat_donustur`, `tkgm_koridor_kesisim`, `tkgm_parsel_oku`; the free-text and coordinate inputs of
 `tkgm_parsel_sorgula`, `tkgm_parsel_raporu` and `tkgm_baglanti` are dropped) and the annex page reader. Parcels are
@@ -102,7 +102,7 @@ The directory listing points at a narrower profile of the same server:
 
     https://arthurlegal-mcp.fly.dev/directory/mcp
 
-- **47 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
+- **60 tools, all read-only.** Every tool carries a `title` and explicit `readOnlyHint: true`,
   `destructiveHint: false` and `openWorldHint` (`tool_titles.py`), so Claude can run them without asking each time. Nothing on this
   endpoint writes, deletes or sends anything on your behalf.
 - **No land-registry or fee calculator tools.** The `tkgm_` and `hesap_` tools stay on `/mcp` only; the desk shows
@@ -168,7 +168,7 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 ## Tool naming
 
 Every research tool carries its jurisdiction or source as a prefix -- `tr_`
-`fr_` `it_` `echr_` `tkgm_` `hesap_` `de_`
+`fr_` `it_` `ch_` `at_` `nl_` `echr_` `tkgm_` `hesap_` `de_`
 `us_`. The prefixes
 are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
 a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
@@ -238,10 +238,11 @@ One source stands behind the `de_` prefix:
 
 - **de-eli** (pinned `de-eli-mcp==0.5.4`, a separate FastMCP process proxied over
   HTTP): NeuRIS case law (`/v1/rechtsprechung`, seven federal courts
-  since 2010, full text), the Bundestag DIP and Open
+  since 2010, full text) and Open
   Legal Data. The aggregator reranks its search results with the same embeddings as
-  every other jurisdiction, rebuilds decision citations from NeuRIS's German field
-  names and compacts DIP results.
+  every other jurisdiction and rebuilds decision citations from NeuRIS's German field
+  names. The Bundestag DIP tools (`de_dip_search`, `de_dip_get_document`) left on 15 December 2026:
+  legislative history, not statute or case law text, and outside Arthur's source claim.
 - **Out since T105 (A150, 10.12.2026):** `de-gii-mcp` (`de_norm_getir`, `de_gesetz_ara`), which found a law only by
   its name, and the two rechtsprechung-im-internet.de tools, which have no keyword search (`de_case_search` covers the
   same courts).
@@ -436,7 +437,7 @@ text must come back. Where the text came back but the search did not find the qu
 On 11 December 2026 the sources that are not in Arthur's source claim left too (decision A171); the code stays:
 
 - **Ireland (`ie_`, four tools)**: Acts from 2015 on only, as first enacted, with no amendment applied.
-- **Germany**: the six NeuRIS legislation tools (above); the case law and Bundestag DIP tools stay.
+- **Germany**: the six NeuRIS legislation tools (above); the case law tools stay (the Bundestag DIP tools left on 15.12.2026).
 - **Legal scholarship (`scholar_`, six tools)**, **resource contracts (`contracts_`, nine tools)** and **LEI
   (`gleif_`, four tools)**. `tr_sirket_ara` keeps its own GLEIF lookup for Turkish companies.
 - **Turkish institutions**: `kgk` (two subpages of the KGK decisions page were not read in the 11.12 check) and the

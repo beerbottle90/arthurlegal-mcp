@@ -172,14 +172,17 @@ REMOVED_TOOLS = frozenset({
     "de_rii_case_search",      # no keyword search (court and docket filters only); de_case_search covers the courts
     "de_rii_get_case_text",
     # A171 (11.12.2026): German statute tools are not in Arthur's source claim (NeuRIS lacks the core codes). The
-    # instructions send a German statutory provision to gesetze-im-internet.de, else dejure.org. Case law and the
-    # Bundestag documents (de_dip_) stay.
+    # instructions send a German statutory provision to gesetze-im-internet.de, else dejure.org. Case law stays.
     "de_search",
     "de_get_act",
     "de_get_text",
     "de_list_publishers",
     "de_recent_changes",
     "de_coverage",
+    # 15.12.2026 (office decision): the Bundestag documents (DIP) are legislative history, not statute or case law text, and
+    # are not in Arthur's source claim; closed.
+    "de_dip_search",
+    "de_dip_get_document",
 })
 # Listed only when the backend says it can serve them: Judilibre needs the PISTE credentials (Fly secrets).
 # The condition sits here, not in fr-piste-mcp, whose tests call the tools without credentials.
@@ -439,8 +442,6 @@ _DE_RERANK = {
     "de_oldp_case_search": ("_snippets", "court_name", "decision_type"),
 }
 _DE_POOL = 50
-_DIP_KEEP = 10
-_DIP_FIELD_CHARS = 2000
 _DE_DATED = re.compile(r"\d{2}\.\d{2}\.\d{4}")
 _RII_STALE = (
     "unlike NeuRIS's `/v1/rechtsprechung`, which is a small beta slice",
@@ -463,10 +464,6 @@ def _de_call(proxy: _DeEliProxy, name: str, args: Dict[str, Any]) -> Any:
     if name in _DE_RERANK:
         return _de_reranked(proxy, name, args)
     out = proxy.call(name, args)
-    if name == "de_dip_search":
-        return _de_dip_note(_de_compact_dip(out))
-    if name == "de_dip_get_document":
-        return _de_dip_note(out)
     if name in ("de_get_decision", "de_get_decision_text"):
         return _de_decision_citation(proxy, name, args, out)
     return out
@@ -549,43 +546,6 @@ def _de_recent_changes(proxy: _DeEliProxy, args: Dict[str, Any]) -> Any:
     return shaped
 
 
-# A177: de-eli's DIP note sends a statute question to de_search, which A171 took out of the gateway.
-_DIP_STALE = "(use de_search for that)"
-_DIP_CURRENT = ("(Arthur has no German statute tool: open the provision on https://www.gesetze-im-internet.de/, "
-                "else https://dejure.org/)")
-
-
-def _de_dip_note(out: Any) -> Any:
-    if isinstance(out, dict) and isinstance(out.get("note"), str):
-        out["note"] = out["note"].replace(_DIP_STALE, _DIP_CURRENT)
-    return out
-
-
-def _de_compact_dip(out: Any) -> Any:
-    """DIP has no page size: one `vorgang` search returned 48 full records (63,846 characters).
-
-    Keep the first ten whole, list the rest by id, title and date so the cursor
-    still lines up, and clip long text fields.
-    """
-    if not isinstance(out, dict):
-        return out
-    items = out.get("items") or []
-    for item in items:
-        for key, value in list(item.items()):
-            if isinstance(value, str) and len(value) > _DIP_FIELD_CHARS:
-                item[key] = value[:_DIP_FIELD_CHARS] + " …[truncated]"
-    if len(items) > _DIP_KEEP:
-        out["items"] = items[:_DIP_KEEP]
-        out["more_items"] = [
-            {k: item.get(k) for k in ("id", "titel", "datum", "dokumentnummer", "dokumentart",
-                                      "vorgangstyp") if item.get(k) is not None}
-            for item in items[_DIP_KEEP:]]
-        out["compacted"] = ("First %d records in full, the other %d by id, title and date; "
-                            "open any of them with de_dip_get_document."
-                            % (_DIP_KEEP, len(items) - _DIP_KEEP))
-    return out
-
-
 def _de_decision_citation(proxy: _DeEliProxy, name: str, args: Dict[str, Any], out: Any) -> Any:
     """Rebuild the citation that NeuRIS's renamed fields broke.
 
@@ -632,7 +592,7 @@ _de_proxy: Optional[_DeEliProxy] = None
 
 def _load_de_eli(url: str) -> None:
     global _de_proxy
-    label = "🇩🇪 Almanya: içtihat ve Bundestag belgeleri"
+    label = "🇩🇪 Almanya: içtihat"
     proxy = _DeEliProxy(url)
     try:
         proxy.connect()
@@ -1040,7 +1000,7 @@ Bilgi Edinme Değerlendirme Kurulu, TİTCK ilaç ve kozmetik listeleri, ÇSGB to
 TBMM teklif ve komisyon raporları, Resmî Gazete (içtihadı birleştirme kararları dahil: `tr_resmi_gazete_tara(tur="ibk")`),
 semantik arşiv; KİK, TÜRKPATENT, İSTAÇ ve Kamu Denetçiliği YOK, resmî uçları buradan cevap vermiyor; KGK kararları
 ve TİTCK genelgeleri de YOK) ·
-`fr_` Fransa · `de_` Almanya (yalnız içtihat ve Bundestag belgeleri; kanun metni aracı yok: Alman kanun maddesi
+`fr_` Fransa · `de_` Almanya (yalnız içtihat; kanun metni aracı yok: Alman kanun maddesi
 resmî metinden, https://www.gesetze-im-internet.de/, bağlanmazsa https://dejure.org/; ezberden yazılmaz) ·
 `us_` ABD (Federal Register ve United States Code: kaynağın kendi terimleriyle arama, en ilgili iki üç sonucun tam metni, metin tarihiyle; içtihat denetlenmez) ·
 `it_` İtalya ·
@@ -1090,7 +1050,7 @@ if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
 DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across eight jurisdictions (Türkiye, France, Germany, the United States, Italy, Switzerland, Austria, the Netherlands) and the European Court of Human Rights, behind one endpoint.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law and Bundestag documents only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `it_` Italy · `ch_` Switzerland (Fedlex official article text, OpenCaseLaw case law) · `at_` Austria (RIS: official provision text in force today; OGH, VwGH, VfGH judgments) · `nl_` Netherlands (wetten.overheid.nl text search in the statute's own Dutch words, official article text in force today; rechtspraak.nl decisions by relevance) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `it_` Italy · `ch_` Switzerland (Fedlex official article text, OpenCaseLaw case law) · `at_` Austria (RIS: official provision text in force today; OGH, VwGH, VfGH judgments) · `nl_` Netherlands (wetten.overheid.nl text search in the statute's own Dutch words, official article text in force today; rechtspraak.nl decisions by relevance) · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 CITATIONS. Results carry a `citation` field built from the official record, and a `source_url` where the source provides one; both are meant to be quoted as returned. For a Turkish statutory article, `tr_mevzuat_madde_getir` returns the article text, its heading and a ready citation in one call.
@@ -1173,7 +1133,7 @@ OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, 
 DESK. <ILK_ARAC> Then research and deliver the full answer with al_masaya_yaz; then write a two or three sentence summary in the chat and say the full answer is on the desk (if al_masaya_yaz fails, write the full answer in the chat). The desk checks the article citations of the answer against the official text itself. If the user asks for a file (Word, Excel, CSV), put its content in the dosyalar field of al_masaya_yaz: the desk offers it for download; do not also build it with code execution.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law and Bundestag documents only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `ch_` Switzerland (Fedlex official article text, OpenCaseLaw case law) · `at_` Austria (RIS: official provision text in force today; OGH, VwGH, VfGH judgments) · `nl_` Netherlands (wetten.overheid.nl text search in the statute's own Dutch words, official article text in force today; rechtspraak.nl decisions by relevance) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `ch_` Switzerland (Fedlex official article text, OpenCaseLaw case law) · `at_` Austria (RIS: official provision text in force today; OGH, VwGH, VfGH judgments) · `nl_` Netherlands (wetten.overheid.nl text search in the statute's own Dutch words, official article text in force today; rechtspraak.nl decisions by relevance) · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 UNAVAILABLE SOURCES. An error (`error`, `error_code`) or a result marked `unavailable` / `upstream_blocked` means the answer is missing, not that no such law or decision exists. `status` shows which jurisdictions are loaded.
