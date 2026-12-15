@@ -60,7 +60,7 @@ from net import Http, HttpError, decode
 from textx import (count_hits, excerpt, fold_same_len, html_to_text, paginate, pdf_to_text,
                    tr_fold, tr_lower)
 from sources import Source
-from sources.bedesten_ictihat import BUCKET, HEADERS
+from sources.bedesten_ictihat import BUCKET, HEADERS, ButceDoldu, butce_cevabi
 
 try:                                    # Konu süzgeci isteğe bağlıdır.
     import triyaj as _triyaj
@@ -377,6 +377,8 @@ def _hata(exc: BaseException, ne: str = "kayıt") -> Dict[str, Any]:
         return {"error": "Bedesten %s için BOŞ içerik döndürdü (%s). Bu bir erişim sorunudur; "
                          "hüküm boş demek değildir." % (ne, exc),
                 "error_code": "EMPTY_CONTENT", "retry": True, "retry_after_s": 30}
+    if isinstance(exc, ButceDoldu):           # T113: rolling budget full or closed by a 429; nothing was sent
+        return butce_cevabi(exc)
     msg = str(exc)
     if isinstance(exc, HttpError):
         if exc.status == 429:

@@ -21,6 +21,7 @@ python crawl.py --source kvkk,bddk --embed        # build data/index.db
 - `retrieval.py` — FTS5 + trigram + vector index (RRF). This is the canonical copy: the ten backends listed in
   arthurlegal-mcp's `tests/test_retrieval.py` carry it byte for byte (that test checks), so edit it here first.
 - `mcpcore.py` — vendored JSON-RPC MCP core. Do not edit; upstream is arthurlegal-mcp.
+- `ictihat_onbellek.py`: learning cache of decisions read through Bedesten (T113): text, citation, vector; never re-fetched.
 - `crawl.py` — builds the local index; stamps `subject = <kurum key>` so `semantik_ara` can filter.
 
 ## Rules that are not style
@@ -29,8 +30,10 @@ python crawl.py --source kvkk,bddk --embed        # build data/index.db
   fields, never from inference. Do not "improve" a citation by guessing a missing number.
 - **Unavailable ≠ empty.** A failed upstream returns `error` (usually with `error_code`) / `unavailable`. Never
   convert that into an empty `results` list.
-- **Bedesten rate limit is real** (10 req / 30 s per IP). `bedesten_ictihat.BUCKET` is shared with mevzuat.
-  Don't add parallel fan-out over Bedesten.
+- **Bedesten rate limit is real**: measured about 40 to 45 requests per 10 minutes per IP (13 and 14.12.2026, T113),
+  besides the old 10 req / 30 s. `bedesten_ictihat.BUCKET` is shared with mevzuat: 3.5 s spacing plus a rolling
+  window (default 40 / 600 s, divided by machine count) that refuses at once with "budget full, retry after HH:MM";
+  a 429 closes it for the Retry-After, never retried. Don't add parallel fan-out over Bedesten.
 - **No paid keys, no half-working sources.** KVKK/BDDK/Sigorta Tahkim are parsed directly. A source whose
   official endpoint does not answer reliably is REMOVED, not shipped with a stub (see below).
 - **Windows console is cp1254.** Run tests with `PYTHONIOENCODING=utf-8`.

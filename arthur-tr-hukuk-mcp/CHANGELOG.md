@@ -2,6 +2,27 @@
 
 ## Yayımlanmamış
 
+### Bedesten request budget (T113 step 2b)
+
+- The shared Bedesten bucket keeps a rolling window next to the 3.5 s spacing: 40 requests per 600 s by default
+  (measured limit about 40 to 45 per 10 minutes per IP, 13 and 14.12.2026), divided by the machine count on Fly;
+  `BEDESTEN_PENCERE_ISTEK`, `BEDESTEN_PENCERE_S`.
+- A full window answers at once "budget full, retry after HH:MM" in TR, AZ, EN with the UYARI line, as an unavailable
+  state (`RATE_LIMITED`, `kaynak_butcesi: "dolu"`), never an empty list. Cached decisions still answer.
+- A 429 from Bedesten closes the budget for the uncapped Retry-After (and until the window drains); no retry.
+- `bedesten_butce` (remaining budget) in `status.rate_limits`, `ictihat_ara` and `ictihat_semantik_ara`.
+
+### Learning cache of court decisions (T113, A188)
+
+- `ictihat_getir` and `ictihat_semantik_ara` keep every decision they read (text, citation, ids, vector) in
+  `ictihat_onbellek.db` next to the index; a cached decision is never fetched from Bedesten again.
+- `semantik_ara(kaynak="ictihat_onbellek")` searches the decisions read so far (hybrid); every answer says, in TR, AZ
+  and EN, that these are only decisions read before.
+- `ictihat_semantik_ara` takes up to three phrasings (`ifadeler`), searched sequentially in the Bedesten bucket;
+  `initial_keyword` is no longer required when `ifadeler` is given; a repeated question fetches no decision; answers report `bedesten_istek`, `onbellekten`
+  and the embedding tokens used (`gomme`). `ictihat_ara` marks rows whose text is cached (`onbellekte`).
+- `status.ictihat_onbellek`: decisions, vectors, citation rows, embedding token total. README "Learning cache".
+
 ### Metin getirmeyen kaynaklar listeden çıktı (T099, A137)
 
 - 09.12.2026 canlı yoklamasında karar metni getirmeyen 13 kurum anahtarı `sources.MODULES`'tan çıktı: `epdk_sicil`,

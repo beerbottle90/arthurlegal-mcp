@@ -6,9 +6,14 @@ Upstream: ``https://bedesten.adalet.gov.tr/emsal-karar`` — the JSON backend of
     POST /searchDocuments      {"data": {...}, "applicationName": "UyapMevzuat", "paging": true}
     POST /getDocumentContent   {"data": {"documentId": ...}, "applicationName": "UyapMevzuat"}
 
-The document comes back base64-encoded as HTML or PDF. Measured rate limit
-(2026-05, per source IP): 10 requests / 30 s. One request every 3.5 s keeps
-clear of it; a 429 pauses the bucket for the server's Retry-After.
+The document comes back base64-encoded as HTML or PDF. Rate limit: the short
+one (2026-05, per source IP) is 10 requests / 30 s, kept by one request every
+3.5 s. The binding one, measured 2026-12-13 and 14 (T113), is a rolling window
+of about 40 to 45 requests / 10 min per IP: two 429s at a 3.6 s gap after 46
+and 42 requests in the 10 minutes before, none in 706 requests at a 15 s gap.
+``BUCKET`` keeps both: the spacing waits, the window does not (a full window
+answers "budget full, retry at HH:MM" at once, never an empty list). A 429
+closes the budget for the server's Retry-After; nothing retries it.
 
 Search syntax accepted by ``phrase``: bare words (OR -- measured, see
 ``_ladder``), ``"tam cümle"``, ``+zorunlu``, ``-hariç``, ``AND``/``OR``/``NOT``.
@@ -33,10 +38,16 @@ from __future__ import annotations
 import base64
 import os
 import re
+import threading
+import time
 import unicodedata
-from typing import Any, Dict, List, Optional, Tuple
+from collections import deque
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import sinir
 from net import Http, HttpError, TokenBucket
+from sources import uc_dil
 from textx import html_to_text, paginate, pdf_to_text, HAS_PYPDF
 from sources import Source
 
@@ -48,13 +59,165 @@ HEADERS = {
     "Referer": "https://mevzuat.adalet.gov.tr/",
 }
 
+_TR = timezone(timedelta(hours=3))
+KAYNAK_ADRESI = "https://mevzuat.adalet.gov.tr/"
+
+# T113: the measured window (see the module note). 40 per 600 s is the server total; on Fly each machine takes
+# its share (sinir.makine_sayisi, the same tightening every source gets in sinir.py). 0 turns the window off.
+PENCERE_ISTEK = int(os.environ.get("BEDESTEN_PENCERE_ISTEK", "40"))
+PENCERE_S = float(os.environ.get("BEDESTEN_PENCERE_S", "600"))
+RETRY_AFTER_VARSAYILAN_S = 30.0   # a 429 without Retry-After (net.Http uses the same figure)
+
+BUTCE_DOLU = {
+    "tr": ("Bedesten istek bütçesi dolu (son {dk} dakikada {n} istek; kaynağın ölçülen sınırı IP başına yaklaşık "
+           "40 istek / 10 dk). Arthur bu süre içinde Bedesten'e yeni istek göndermez; saat {saat} (TSİ) sonrasında "
+           "yeniden deneyin. Daha önce okunmuş kararlar önbellekten okunabilir: ictihat_getir ve "
+           "semantik_ara(kaynak=\"ictihat_onbellek\")."),
+    "az": ("Bedesten sorğu büdcəsi doludur (son {dk} dəqiqədə {n} sorğu; mənbənin ölçülmüş həddi IP başına təxminən "
+           "40 sorğu / 10 dəq). Arthur bu müddətdə Bedesten'ə yeni sorğu göndərmir; saat {saat} (TSİ) sonra yenidən "
+           "cəhd edin. Əvvəllər oxunmuş qərarlar yaddaşdan oxuna bilər: ictihat_getir və "
+           "semantik_ara(kaynak=\"ictihat_onbellek\")."),
+    "en": ("Bedesten request budget is full ({n} requests in the last {dk} minutes; the source's measured limit is "
+           "about 40 requests / 10 min per IP). Arthur sends no new request to Bedesten until then; retry after "
+           "{saat} (Istanbul time). Decisions read before can still be read from the cache: ictihat_getir and "
+           "semantik_ara(kaynak=\"ictihat_onbellek\")."),
+}
+SUNUCU_429 = {
+    "tr": ("Bedesten hız sınırı: kaynak HTTP 429 döndürdü. Arthur durdu ve yeniden denemiyor (A140); saat {saat} "
+           "(TSİ) sonrasında yeniden deneyin. Daha önce okunmuş kararlar önbellekten okunabilir."),
+    "az": ("Bedesten sürət həddi: mənbə HTTP 429 qaytardı. Arthur dayandı və yenidən cəhd etmir (A140); saat "
+           "{saat} (TSİ) sonra yenidən cəhd edin. Əvvəllər oxunmuş qərarlar yaddaşdan oxuna bilər."),
+    "en": ("Bedesten rate limit: the source answered HTTP 429. Arthur stopped and does not retry (A140); retry "
+           "after {saat} (Istanbul time). Decisions read before can still be read from the cache."),
+}
+
+
+class ButceDoldu(HttpError):
+    """The rolling Bedesten budget is full, or a 429 closed it. Raised before any request is sent."""
+
+    def __init__(self, bekle_s: float, saat: str, neden: str, kullanilan: int, pencere_s: float):
+        self.bekle_s, self.saat, self.neden = max(0.0, bekle_s), saat, neden
+        self.kullanilan, self.pencere_s = kullanilan, pencere_s
+        super().__init__(429, BASE, ("BEDESTEN_BUDGET_FULL (%s): retry in %.0f s, at %s"
+                                     % (neden, self.bekle_s, saat)).encode("utf-8"),
+                         {"Retry-After": "%.0f" % self.bekle_s})
+
+
+class BedestenKovasi(TokenBucket):
+    """``TokenBucket`` (short spacing, waits) plus a rolling window (does not wait).
+
+    Every request that leaves (a retry too) takes a slot; the slot is stamped when the spacing wait ends, so the
+    count is the count Bedesten sees. A full window raises :class:`ButceDoldu` at once. ``sunucu_429`` (called by
+    ``net.Http`` with the uncapped Retry-After) closes the budget until both the Retry-After and the oldest slot
+    have passed: after a real 429 nothing leaves before then.
+    """
+
+    def __init__(self, capacity: int = 1, refill_s: float = 3.5, max_wait: float = 20.0,
+                 pencere_istek: int = 40, pencere_s: float = 600.0,
+                 zaman: Callable[[], float] = time.monotonic, duvar: Callable[[], float] = time.time):
+        super().__init__(capacity=capacity, refill_s=refill_s, max_wait=max_wait)
+        self.pencere_istek = max(0, int(pencere_istek))
+        self.pencere_s = float(pencere_s)
+        self._zaman, self._duvar = zaman, duvar
+        self._istekler: deque = deque()
+        self._ayrilan = 0
+        self._kapali_kadar = 0.0
+        self._pencere_kilit = threading.Lock()
+
+    def _temizle(self, simdi: float) -> None:
+        while self._istekler and self._istekler[0] <= simdi - self.pencere_s:
+            self._istekler.popleft()
+
+    def _saat(self, bekle_s: float) -> str:
+        return datetime.fromtimestamp(self._duvar() + bekle_s + 59, _TR).strftime("%H:%M")   # rounded up
+
+    def _bosalma(self, simdi: float) -> float:
+        return max(0.0, self._istekler[0] + self.pencere_s - simdi) if self._istekler else 0.0
+
+    def acquire(self) -> None:
+        if self.pencere_istek:
+            with self._pencere_kilit:
+                simdi = self._zaman()
+                self._temizle(simdi)
+                if simdi < self._kapali_kadar:
+                    bekle = self._kapali_kadar - simdi
+                    raise ButceDoldu(bekle, self._saat(bekle), "sunucu_429", len(self._istekler), self.pencere_s)
+                if len(self._istekler) + self._ayrilan >= self.pencere_istek:
+                    bekle = self._bosalma(simdi)
+                    raise ButceDoldu(bekle, self._saat(bekle), "pencere", len(self._istekler), self.pencere_s)
+                self._ayrilan += 1
+            try:
+                super().acquire()
+            finally:
+                with self._pencere_kilit:
+                    self._ayrilan -= 1
+            with self._pencere_kilit:
+                self._istekler.append(self._zaman())
+            return
+        super().acquire()
+
+    def sunucu_429(self, retry_after_s: Optional[float] = None) -> None:
+        try:
+            ra = float(retry_after_s) if retry_after_s is not None else RETRY_AFTER_VARSAYILAN_S
+        except (TypeError, ValueError):
+            ra = RETRY_AFTER_VARSAYILAN_S
+        with self._pencere_kilit:
+            simdi = self._zaman()
+            self._temizle(simdi)
+            self._kapali_kadar = max(self._kapali_kadar, simdi + max(1.0, ra), simdi + self._bosalma(simdi))
+
+    def durum(self) -> Dict[str, Any]:
+        """Remaining budget, for ``status`` and search answers. Reads only; sends nothing."""
+        if not self.pencere_istek:
+            return {"pencere": "kapalı"}
+        with self._pencere_kilit:
+            simdi = self._zaman()
+            self._temizle(simdi)
+            kullanilan = len(self._istekler)
+            kapali = max(0.0, self._kapali_kadar - simdi)
+            kalan = 0 if kapali else max(0, self.pencere_istek - kullanilan - self._ayrilan)
+            out: Dict[str, Any] = {"kalan": kalan, "kullanilan": kullanilan, "pencere_istek": self.pencere_istek,
+                                   "pencere_s": int(self.pencere_s)}
+            if kapali or kalan == 0:
+                bekle = kapali or self._bosalma(simdi)
+                out.update({"dolu": True, "yeniden_s": int(round(bekle)), "yeniden_saat": self._saat(bekle),
+                            "neden": "sunucu_429" if kapali else "pencere"})
+            return out
+
+
+def _makine_payi(n: int) -> int:
+    return max(1, n // sinir.makine_sayisi()) if n > 0 else 0
+
+
 # One shared bucket for BOTH Bedesten services (ictihat + mevzuat): the limit
 # is per source IP, not per path.
-BUCKET = TokenBucket(
+BUCKET = BedestenKovasi(
     capacity=int(os.environ.get("BEDESTEN_RATE_CAPACITY", "1")),
     refill_s=float(os.environ.get("BEDESTEN_RATE_REFILL_S", "3.5")),
     max_wait=float(os.environ.get("BEDESTEN_RATE_MAX_WAIT_S", "20")),
+    pencere_istek=_makine_payi(PENCERE_ISTEK),
+    pencere_s=PENCERE_S,
 )
+
+
+def butce_durumu() -> Dict[str, Any]:
+    return BUCKET.durum()
+
+
+def butce_cevabi(exc: "ButceDoldu") -> Dict[str, Any]:
+    """The answer for a full or closed budget: an unavailable state, never an empty list (TR, AZ, EN + UYARI)."""
+    tablo = SUNUCU_429 if exc.neden == "sunucu_429" else BUTCE_DOLU
+    dk = int(round(exc.pencere_s / 60.0))
+    diller = {d: tablo[d].format(saat=exc.saat, n=exc.kullanilan, dk=dk) for d in uc_dil.DILLER}
+    uyari = {d: uc_dil.VERI_CEKILEMEDI[d].format(KAYNAK_ADRESI) for d in uc_dil.DILLER}
+    return {"error": diller["tr"], "error_code": "RATE_LIMITED", "unavailable": True, "kaynak_butcesi": "dolu",
+            "retry": True, "retry_after_s": int(round(exc.bekle_s)), "yeniden_saat": exc.saat,
+            "hata_diller": diller, "uyari": uyari["tr"], "uyari_diller": uyari,
+            "bedesten_butce": BUCKET.durum()}
+
+
+def butce_dolu_mu(res: Any) -> bool:
+    return isinstance(res, dict) and res.get("kaynak_butcesi") == "dolu"
 _http = Http(BASE, HEADERS, bucket=BUCKET)
 
 COURT_TYPES = {
@@ -384,9 +547,16 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _http_error(exc: HttpError) -> Dict[str, Any]:
+    if isinstance(exc, ButceDoldu):
+        return butce_cevabi(exc)
     if exc.status == 429:
-        return {"error": "Bedesten hız sınırı (10 istek / 30 sn). Birkaç saniye sonra tekrar deneyin.",
-                "retry": True}
+        # A 429 from Bedesten itself already closed the budget (BUCKET.sunucu_429); the answer says until when.
+        d = BUCKET.durum()
+        if d.get("dolu"):
+            return butce_cevabi(ButceDoldu(d["yeniden_s"], d["yeniden_saat"], d["neden"], d["kullanilan"],
+                                           BUCKET.pencere_s))
+        return {"error": "Bedesten hız sınırı (HTTP 429). Arthur yeniden denemiyor; bir süre sonra tekrar deneyin.",
+                "error_code": "RATE_LIMITED", "retry": True, "retry_after_s": RETRY_AFTER_VARSAYILAN_S}
     return {"error": str(exc)}
 
 
@@ -429,7 +599,7 @@ SOURCE = Source(
         "Bedesten (mevzuat.adalet.gov.tr/ictihat) 5 mahkeme türünü tek uçta verir. Karar "
         "listesi METİN içermez; yorum yapmadan önce ictihat_getir ile metni okuyun. "
         "Sonuçlar ilgiye göre sıralanır (sort='ilgi'); en yeni karar için sort='yeni'. "
-        "Hız sınırı: 10 istek/30 sn — art arda 5'ten fazla arama yapmayın. Alıntı: "
+        "Hız sınırı: IP başına yaklaşık 40 istek / 10 dk (kalan: bedesten_butce) ve 10 istek/30 sn — art arda 5'ten fazla arama yapmayın. Alıntı: "
         "'Yargıtay 9. HD, E. 2023/1234, K. 2024/567, 12.03.2024' — citation alanı verbatim."
     ),
     search=search, get=get, search_schema=SEARCH_SCHEMA, get_schema=GET_SCHEMA,

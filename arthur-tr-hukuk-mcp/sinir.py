@@ -43,7 +43,8 @@ _KURUM = ("kurum karar sitesi: canlı arama ve getir, haftada iki kurum taramas�
           "kurum başına 100'den az istek), tazele.sh yalnız yenileri alır")
 SINIRLAR: Dict[str, Dict[str, Any]] = {
     "adalet.gov.tr": {"aralik_s": 3.5, "gunluk": 6000,
-                      "gerekce": "Bedesten (mevzuat ve içtihat ortak): kaynak 10 istek / 30 sn; mevcut kova 3,5 sn. "
+                      "gerekce": "Bedesten (mevzuat ve içtihat ortak): kaynak 10 istek / 30 sn ve ölçülen yaklaşık 40 istek / 10 dk "
+                                 "(T113; bedesten_ictihat.BUCKET penceresi); mevcut kova 3,5 sn. "
                                  "AL'nin ana kaynağı; günde 6000 istek bir tam günün yaklaşık üçte biri."},
     "resmigazete.gov.tr": {"aralik_s": 2.0, "gunluk": 1500,
                            "gerekce": "RG fihristi, belge ve ek sayfaları; güncellik denetimi gün başına 2 istek "

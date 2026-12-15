@@ -54,6 +54,7 @@ from sources import sirket  # noqa: E402
 from sources import mevzuat_guncellik  # noqa: E402
 from sources import uc_dil  # noqa: E402
 from sources import titck  # noqa: E402  (A171: the circular page for the removed answer)
+import ictihat_onbellek  # noqa: E402  (T113: learning cache of decisions read through Bedesten)
 from textx import HAS_PYPDF  # noqa: E402
 
 __version__ = "0.10.0"
@@ -473,6 +474,8 @@ def t_semantik_ara(args: Dict[str, Any]) -> Any:
     q = (args.get("query") or "").strip()
     if not q:
         raise McpError("query gerekli.")
+    if (args.get("kaynak") or "indeks").strip().lower() == ictihat_onbellek.KONU:
+        return _onbellekte_ara(q, args)
     idx = index()
     if idx.count() == 0:
         return {"query": q, "total": 0, "results": [],
@@ -499,6 +502,38 @@ def t_semantik_ara(args: Dict[str, Any]) -> Any:
     return out
 
 
+def _onbellek_uyarisi(out: Dict[str, Any]) -> Dict[str, Any]:
+    """T113: every cache answer says it covers only decisions read before, in the three languages."""
+    out["kapsam_uyarisi"] = ictihat_onbellek.KAPSAM_UYARISI["tr"]
+    out["uyari_diller"] = dict(ictihat_onbellek.KAPSAM_UYARISI)
+    return out
+
+
+def _onbellekte_ara(q: str, args: Dict[str, Any]) -> Any:
+    """semantik_ara(kaynak="ictihat_onbellek"): hybrid search over the decisions Arthur has read from Bedesten.
+    No Bedesten request; embedding tokens only for the query and for decisions still without a vector."""
+    sayac = ictihat_onbellek.sayac_sifirla()
+    on = ictihat_onbellek.ac()
+    if on is None:
+        return _onbellek_uyarisi({"query": q, "kaynak": ictihat_onbellek.KONU, "total": 0, "results": [],
+                                  "error": "İçtihat önbelleği bu sunucuda kapalı. İçtihat için tr_ictihat_ara."})
+    mode = args.get("mode") or "hybrid"
+    if mode not in ("hybrid", "lexical", "semantic", "fuzzy"):
+        mode = "hybrid"
+    limit = max(1, min(int(args.get("limit") or 10), 50))
+    out = on.ara(q, mode=mode, limit=limit, date_from=args.get("date_from") or "", date_to=args.get("date_to") or "",
+                 snippet_chars=int(args.get("snippet_chars") or 400))
+    out["kaynak"] = ictihat_onbellek.KONU
+    out["onbellek"] = on.ozet()
+    out["gomme"] = dict(sayac)
+    out["note"] = ("Önbellekteki kararlar: Arthur'un daha önce Bedesten'den okuduğu kararlar. Tam metin "
+                   "ictihat_getir(document_id) ile (önbellekten, Bedesten'e gitmeden). citation alanı verbatim alıntılanır.")
+    if not out.get("results"):
+        out["sonuc_notu"] = ("Önbellekte bu soruya uyan karar yok. Bu, konuda karar olmadığını göstermez: "
+                             "tr_ictihat_ara ile mahkemenin diliyle arayın.")
+    return _onbellek_uyarisi(out)
+
+
 def _kapali_ref(ref: str, subject: str = "") -> bool:
     """A177: an index row of a closed source (TİTCK circulars since A171, a key in KALDIRILAN_KURUMLAR)."""
     anahtar = subject or ref.split(":", 1)[0]
@@ -522,8 +557,108 @@ def t_belge_getir(args: Dict[str, Any]) -> Any:
     return out
 
 
+def _bedesten_istek(res: Dict[str, Any]) -> int:
+    """Requests one bedesten_ictihat.search made: one per step of its phrase ladder, at least one; none when the
+    rolling budget refused it before sending (T113)."""
+    if bedesten_ictihat.butce_dolu_mu(res):
+        return 0
+    return len(res.get("denenenler") or []) or 1
+
+
+def t_ictihat_ara(args: Dict[str, Any]) -> Any:
+    """ictihat_ara, plus (T113) the result rows' citation fields kept for the learning cache and a mark on rows
+    whose text is already cached (reading them costs no Bedesten request)."""
+    res = bedesten_ictihat.search(args)
+    if isinstance(res, dict) and not res.get("error"):
+        res["bedesten_butce"] = bedesten_ictihat.butce_durumu()
+    on = ictihat_onbellek.ac()
+    if on is not None and res.get("results"):
+        try:
+            on.kunye_kaydet(res["results"])
+            var = on.onbellekte(r.get("document_id") for r in res["results"])
+            for r in res["results"]:
+                if str(r.get("document_id")) in var:
+                    r["onbellekte"] = True
+        except Exception as exc:  # noqa: BLE001: the cache never breaks a search
+            sys.stderr.write("ictihat_onbellek: kunye yazilamadi: %s\n" % exc)
+    return res
+
+
+def _onbellege_yaz(on, document_id: str, g: Dict[str, Any], satir: Optional[Dict[str, Any]] = None) -> Optional[int]:
+    try:
+        return on.kaydet(document_id, g.get("text") or "", g.get("mime_type") or "", satir)
+    except Exception as exc:  # noqa: BLE001
+        sys.stderr.write("ictihat_onbellek: yazilamadi (%s): %s\n" % (document_id, exc))
+        return None
+
+
+def t_ictihat_getir(args: Dict[str, Any]) -> Any:
+    """ictihat_getir through the learning cache (T113): a decision read once is served from the cache and never
+    fetched again; a new one is read whole in one Bedesten request, kept with its vector, then paginated."""
+    on = ictihat_onbellek.ac()
+    doc_id = str(args.get("document_id") or "").strip()
+    if on is None or not doc_id:
+        return bedesten_ictihat.get(args)
+    from textx import paginate
+    page, page_chars = args.get("page") or 1, int(args.get("page_chars") or 6000)
+    k = on.karar(doc_id)
+    if k is not None:
+        out = paginate(k["text"], page, page_chars)
+        out.update({"document_id": doc_id, "mime_type": k["meta"].get("mime_type", ""), "source_url": k["source_url"]})
+        if k["citation"]:
+            out["citation"] = k["citation"]
+        out["onbellek"] = True
+        out["onbellek_notu"] = ("Bu metin daha önce Bedesten'den okunup Arthur'un yerel önbelleğine alındı; "
+                                "Bedesten'e yeniden gidilmedi.")
+        return out
+    g = bedesten_ictihat.get({"document_id": doc_id, "page": 1, "page_chars": ictihat_onbellek.TAM_METIN})
+    if g.get("error"):
+        return g
+    yeni = _onbellege_yaz(on, doc_id, g)
+    if yeni and retrieval.embeddings_available():
+        try:
+            on.vektorler([yeni])
+        except Exception as exc:  # noqa: BLE001: the vector is filled by the next cache search
+            sys.stderr.write("ictihat_onbellek: vektor yazilamadi (%s): %s\n" % (doc_id, exc))
+    out = paginate(g.get("text") or "", page, page_chars)
+    out.update({"document_id": doc_id, "mime_type": g.get("mime_type") or "",
+                "source_url": g.get("source_url") or "https://mevzuat.adalet.gov.tr/ictihat/%s" % doc_id})
+    citation = on.kunye(doc_id).get("citation")
+    if citation:
+        out["citation"] = citation
+    return out
+
+
+ICTIHAT_IFADE_SINIRI = 3
+
+
+def _ifadeler(args: Dict[str, Any]) -> List[str]:
+    out: List[str] = []
+    ham = args.get("ifadeler") or []
+    if isinstance(ham, str):
+        ham = [ham]
+    for ifade in [args.get("initial_keyword")] + list(ham):
+        ifade = str(ifade or "").strip()
+        if ifade and ifade not in out:
+            out.append(ifade)
+    return out
+
+
+def _harmanla(listeler: List[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+    """Union of the phrasings' first pages, rank by rank (first of each, then second of each ...), no repeats."""
+    out, gorulen = [], set()
+    for sira in range(max((len(x) for x in listeler), default=0)):
+        for liste in listeler:
+            if sira < len(liste):
+                did = str(liste[sira].get("document_id") or "")
+                if did and did not in gorulen:
+                    gorulen.add(did)
+                    out.append(liste[sira])
+    return out
+
+
 def t_ictihat_semantik(args: Dict[str, Any]) -> Any:
-    """Keyword-recall from Bedesten, then meaning-rank the fetched texts.
+    """Keyword-recall from Bedesten, then meaning-rank the read texts.
 
     Bedesten allows ~1 request / 3.5 s, and result rows carry no text, so each
     candidate costs a fetch. ``max_docs`` therefore defaults to 5 (≈20 s) and
@@ -531,38 +666,112 @@ def t_ictihat_semantik(args: Dict[str, Any]) -> Any:
     and the answer says so whenever candidates were left unread: a caller that
     sees ranked decisions and a similarity score otherwise takes "nothing
     relevant here" for "no such decision".
+
+    T113: up to three court language phrasings (``initial_keyword`` and ``ifadeler``) are searched one after
+    another inside the shared Bedesten bucket, never in parallel. A candidate already in the learning cache is
+    read from it at no Bedesten request and no embedding token. New fetches stop once ``max_docs`` decisions are
+    read (cached ones count); cached candidates further down are still ranked, free.
     """
     q = (args.get("query") or "").strip()
-    kw = (args.get("initial_keyword") or "").strip()
-    if not q or not kw:
-        raise McpError("query (doğal dil) ve initial_keyword (Bedesten anahtar kelimesi) gerekli.")
+    ifadeler = _ifadeler(args)
+    if not q or not ifadeler:
+        raise McpError("query (doğal dil) ve initial_keyword ya da ifadeler (mahkemenin diliyle en çok 3 ifade) gerekli.")
+    kesilen = ifadeler[ICTIHAT_IFADE_SINIRI:]
+    ifadeler = ifadeler[:ICTIHAT_IFADE_SINIRI]
     max_docs = max(1, min(int(args.get("max_docs") or 5), 10))
-    res = bedesten_ictihat.search({"query": kw, "courts": args.get("courts"), "chamber": args.get("chamber"),
-                                   "date_from": args.get("date_from"), "date_to": args.get("date_to"),
-                                   "page_size": 10})
-    if res.get("error"):
-        return res
-    docs = []
-    for row in (res.get("results") or [])[:max_docs]:
-        g = bedesten_ictihat.get({"document_id": row["document_id"], "page_chars": 12000})
-        docs.append({**row, "title": row.get("citation", ""), "body": g.get("text") or ""})
-    ranked = retrieval.semantic_rerank(q, docs, fields=("title", "body"), limit=max_docs)
+    sayac = ictihat_onbellek.sayac_sifirla()
+    on = ictihat_onbellek.ac()
+    istek, aramalar, listeler, ilk_hata, toplam = 0, [], [], None, 0
+    for ifade in ifadeler:                       # sequential: one shared bucket, no fan out
+        res = bedesten_ictihat.search({"query": ifade, "courts": args.get("courts"), "chamber": args.get("chamber"),
+                                       "date_from": args.get("date_from"), "date_to": args.get("date_to"),
+                                       "page_size": 10})
+        istek += _bedesten_istek(res)
+        if res.get("error"):
+            ilk_hata = ilk_hata or res
+            aramalar.append({"ifade": ifade, "error": res["error"]})
+            continue
+        satirlar = res.get("results") or []
+        aramalar.append({"ifade": ifade, "uygulanan_sorgu": res.get("uygulanan_sorgu") or res.get("query") or ifade,
+                         "total": res.get("total") or 0, "ilk_sayfa": len(satirlar)})
+        toplam += res.get("total") or 0
+        listeler.append(satirlar)
+        if on is not None and satirlar:
+            try:
+                on.kunye_kaydet(satirlar)
+            except Exception as exc:  # noqa: BLE001
+                sys.stderr.write("ictihat_onbellek: kunye yazilamadi: %s\n" % exc)
+    if not listeler:                              # unavailable is not empty: the upstream error goes back
+        if len(ifadeler) == 1:
+            return ilk_hata
+        return {**ilk_hata, "aramalar": aramalar, "bedesten_istek": istek}
+    adaylar = _harmanla(listeler)
+    docs, fetched, onbellekten, okunamayan, butce_hatasi = [], 0, 0, [], None
+    for row in adaylar:
+        did = str(row.get("document_id"))
+        k = on.karar(did) if on is not None else None
+        if k is not None:
+            docs.append({**row, "title": row.get("citation", ""), "body": k["text"], "_onbellek_id": k["id"],
+                         "onbellekten": True})
+            onbellekten += 1
+            continue
+        if len(docs) >= max_docs or butce_hatasi:  # a repeated question reads its cached head and fetches nothing
+            continue
+        g = bedesten_ictihat.get({"document_id": did, "page_chars": ictihat_onbellek.TAM_METIN if on is not None
+                                  else 12000})
+        if bedesten_ictihat.butce_dolu_mu(g):  # T113: budget full; nothing was sent, cached candidates still rank
+            butce_hatasi = g
+            continue
+        istek += 1
+        fetched += 1
+        if g.get("error"):
+            okunamayan.append({"document_id": did, "error": g["error"]})
+            continue
+        yeni = _onbellege_yaz(on, did, g, row) if on is not None else None
+        docs.append({**row, "title": row.get("citation", ""), "body": g.get("text") or "", "_onbellek_id": yeni})
+    limit = min(max(max_docs, onbellekten + fetched), 10)
+    if on is not None:
+        ranked = ictihat_onbellek.sirala(on, q, docs, limit)
+    else:
+        ranked = retrieval.semantic_rerank(q, docs, fields=("title", "body"), limit=limit)
     results = ranked.get("results") if isinstance(ranked, dict) else ranked
     for r in results or []:
         body = r.pop("body", "")
+        r.pop("_onbellek_id", None)
         r["snippet"] = body[:500]
     method = ranked.get("method") if isinstance(ranked, dict) else "none"
-    out = {"query": q, "initial_keyword": kw, "candidates_total": res.get("total"),
-           "fetched": len(docs), "results": results,
+    out = {"query": q, "initial_keyword": ifadeler[0], "ifadeler": ifadeler, "candidates_total": toplam,
+           "fetched": fetched, "onbellekten": onbellekten, "bedesten_istek": istek,
+           "bedesten_butce": bedesten_ictihat.butce_durumu(), "results": results,
            "retrieval": {"method": method,
                          "semantic": "on" if method == "semantic" else "off",
                          **{k: v for k, v in (ranked.items() if isinstance(ranked, dict) else []) if k not in ("results", "method")}},
-           "note": "Adaylar Bedesten anahtar kelime aramasının ilgiye göre ilk sayfasından; anlamsal sıralama yalnız çekilen metinler üzerinde."}
-    toplam = res.get("total") or 0
-    if toplam > len(docs):
-        out["uyari"] = ("%d adaydan yalnız ilk %d karar okundu. Bu araç külliyatın tamamını aramaz: burada çıkmaması "
-                        "karar olmadığını göstermez. Keşif için ictihat_ara'yı farklı ifadelerle kullanın."
-                        % (toplam, len(docs)))
+           "gomme": dict(sayac),
+           "note": "Adaylar Bedesten anahtar kelime aramasının ilgiye göre ilk sayfasından; anlamsal sıralama yalnız "
+                   "okunan metinler üzerinde. Daha önce okunmuş kararlar önbellekten gelir (Bedesten isteği yok)."}
+    if len(ifadeler) > 1:
+        out["aramalar"] = aramalar
+    if kesilen:
+        out["ifade_notu"] = "En çok %d ifade aranır; aranmayanlar: %s" % (ICTIHAT_IFADE_SINIRI, "; ".join(kesilen))
+    if okunamayan:
+        out["okunamayan"] = okunamayan
+    if butce_hatasi:
+        out["butce_notu"] = butce_hatasi["error"]
+        out["butce_notu_diller"] = butce_hatasi["hata_diller"]
+        out["yeniden_saat"] = butce_hatasi["yeniden_saat"]
+    if ilk_hata:
+        out["arama_hatasi"] = ("Bazı ifadeler Bedesten'den cevap almadı (aramalar alanı); sonuç yalnız cevap alan "
+                               "ifadelerden.")
+    okunan = len(docs)
+    if toplam > okunan:
+        if len(ifadeler) == 1:
+            out["uyari"] = ("%d adaydan yalnız ilk %d karar okundu. Bu araç külliyatın tamamını aramaz: burada çıkmaması "
+                            "karar olmadığını göstermez. Keşif için ictihat_ara'yı farklı ifadelerle kullanın."
+                            % (toplam, okunan))
+        else:
+            out["uyari"] = ("%d ifadenin toplam %d adayından (iki ifadede çıkan karar iki kez sayılır) yalnız %d karar "
+                            "okundu. Bu araç külliyatın tamamını aramaz: burada çıkmaması karar olmadığını göstermez. "
+                            "Keşif için ictihat_ara'yı farklı ifadelerle kullanın." % (len(ifadeler), toplam, okunan))
     return out
 
 
@@ -594,6 +803,16 @@ def _ek_durumu(idx) -> Optional[Dict[str, Any]]:
     return deger if isinstance(deger, dict) else None
 
 
+def _onbellek_durumu() -> Dict[str, Any]:
+    on = ictihat_onbellek.ac()
+    if on is None:
+        return {"acik": False}
+    try:
+        return {**ictihat_onbellek.konum(), **on.ozet()}
+    except Exception as exc:  # noqa: BLE001
+        return {"acik": True, "error": str(exc)}
+
+
 def t_status(args: Dict[str, Any]) -> Any:
     idx = index()
     by_kurum = {}
@@ -613,7 +832,10 @@ def t_status(args: Dict[str, Any]) -> Any:
                         "by_kurum": by_kurum, "last_crawl": idx.get_state("last_crawl", "")},
         "semantic": retrieval.embeddings_status(),
         "triyaj": _triyaj_durum(),
-        "rate_limits": {"bedesten": "10 istek / 30 sn (yerel kova: %s sn/istek)" % os.environ.get("BEDESTEN_RATE_REFILL_S", "3.5")},
+        "ictihat_onbellek": _onbellek_durumu(),
+        "rate_limits": {"bedesten": "IP başına yaklaşık 40 istek / 10 dk (ölçüm 2026-12-14) ve 10 istek / 30 sn "
+                                    "(yerel kova: %s sn/istek)" % os.environ.get("BEDESTEN_RATE_REFILL_S", "3.5"),
+                        "bedesten_butce": bedesten_ictihat.butce_durumu()},
         "note": "Yüklenememiş kaynak = ERİŞİLEMEZ, boş değil. status'u sonuçlar ince göründüğünde çağırın.",
     }
     ek = _ek_durumu(idx)
@@ -651,8 +873,11 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
    Yargıtay/Danıştay/BAM/yerel/KYB: ictihat_ara(query, courts, chamber, date_from) → ictihat_getir(document_id)
    AYM: aym_ara(query, kind="norm"|"bireysel") → aym_getir
    Görev uyuşmazlığı: uyusmazlik_ara
-   Kısa listeyi soruya göre yeniden sıralama: ictihat_semantik_ara(query, initial_keyword). Keşif aracı DEĞİLDİR:
-     yalnız ilk 5-10 adayı okur, külliyatı aramaz.
+   Kısa listeyi soruya göre yeniden sıralama: ictihat_semantik_ara(query, initial_keyword, ifadeler=[...]).
+     Keşif aracı DEĞİLDİR: mahkemenin diliyle en çok 3 ifadenin ilk sayfalarını sırayla okur, külliyatı aramaz.
+   Daha önce okunmuş kararlarda anlamla arama: semantik_ara(query, kaynak="ictihat_onbellek"). Yalnız daha önce
+     okunmuş kararlardır (kapsam_uyarisi); burada çıkmaması karar olmadığını göstermez. Okunmuş karar ictihat_getir
+     ile önbellekten gelir, Bedesten'e yeniden gidilmez.
    ARAMA YÖNTEMİ (bir hukuki soruya içtihatla cevap verirken):
      a) ictihat_ara ilgiye göre sıralar (sort="ilgi"). Güncel uygulama için aynı sorguyu sort="yeni" ile de çalıştırın.
      b) Soruyu mahkemenin kendi diliyle kurun, en az üç farklı ifadeyle arayın. Kullanıcı "haciz takası engeller mi"
@@ -731,7 +956,7 @@ ALINTI DİSİPLİNİ
    Madde atfı: yazılan her kanun maddesi (sözleşme ve dilekçe gövdesi dâhil) tr_mevzuat_madde_getir ile çekilir;
    başlık ve metin, maddeye yüklenen içerikle karşılaştırılır. Çekilemeyen madde ezberden yazılmaz; yerine
    "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/" yazılır.
-   Bedesten hız sınırı: 10 istek / 30 sn; aynı turda 5'ten fazla çağrı göndermeyin, bu bir tempo kuralıdır, doğrulanacak madde sayısına sınır değildir; 429 alınca birkaç saniye bekleyin.
+   Bedesten hız sınırı: IP başına yaklaşık 40 istek / 10 dk (bütçe dolunca yanıt 'yeniden_saat' verir) ve 10 istek / 30 sn; aynı turda 5'ten fazla çağrı göndermeyin, bu bir tempo kuralıdır, doğrulanacak madde sayısına sınır değildir; 429 alınca birkaç saniye bekleyin.
 """
 
 
@@ -793,18 +1018,29 @@ def build_tools() -> List[Tool]:
         Tool("ictihat_ara", "Yargıtay, Danıştay, BAM (istinaf), yerel hukuk mahkemesi ve KYB kararlarını Bedesten'de arar; "
              "sonuçlar ilgiye göre sıralanır (en yeni için sort='yeni'). Soruyu mahkemenin kendi diliyle ve birkaç farklı "
              "ifadeyle arayın; aksi yöndeki kararı da arayın. İlk sayfada çıkmaması karar olmadığını göstermez. "
-             "Liste metin içermez; ictihat_getir ile okuyun. Hız sınırı 10 istek/30 sn.", ic.SEARCH_SCHEMA, _wrap(ic.search)),
-        Tool("ictihat_getir", "Bedesten karar metnini getirir (sayfalı). document_id ictihat_ara'dan.", ic.GET_SCHEMA, _wrap(ic.get)),
-        Tool("ictihat_semantik_ara", "KEŞİF ARACI DEĞİLDİR: külliyatı aramaz. initial_keyword ile ilgiye göre gelen ilk kararları "
-             "(≤10) okuyup doğal dil sorusuna göre yeniden sıralar. Burada sonuç çıkmaması karar olmadığını göstermez; "
-             "keşif için ictihat_ara. Yavaştır (~4 sn/karar).",
+             "Liste metin içermez; ictihat_getir ile okuyun (onbellekte=true satırın metni önbellekte, Bedesten'e "
+             "gidilmez). Hız sınırı yaklaşık 40 istek / 10 dk; kalan bütçe bedesten_butce alanında.", ic.SEARCH_SCHEMA, _wrap(t_ictihat_ara)),
+        Tool("ictihat_getir", "Bedesten karar metnini getirir (sayfalı). document_id ictihat_ara'dan. Daha önce okunmuş "
+             "karar yerel önbellekten gelir (onbellek=true), Bedesten'e yeniden gidilmez.", ic.GET_SCHEMA,
+             _wrap(t_ictihat_getir)),
+        Tool("ictihat_semantik_ara", "KEŞİF ARACI DEĞİLDİR: külliyatı aramaz. Her ifadenin ilgiye göre ilk sayfasındaki "
+             "kararları okuyup doğal dil sorusuna göre yeniden sıralar. Soruyu mahkemenin kendi diliyle en çok 3 farklı "
+             "ifadeyle gönderin (initial_keyword ve ifadeler; ör. 'işe iade', '\"geçerli neden\" fesih', "
+             "'\"son çare\" ilkesi'): ifadeler sırayla aranır. Daha önce okunmuş kararlar önbellekten gelir (Bedesten "
+             "isteği yok; aynı soru ikinci kez sorulunca yalnız aramalar Bedesten'e gider). Burada sonuç çıkmaması karar olmadığını "
+             "göstermez; keşif için ictihat_ara. Yavaştır (~4 sn/yeni karar).",
              {"type": "object", "properties": {
                  "query": {"type": "string", "description": "Doğal dil soru"},
-                 "initial_keyword": {"type": "string", "description": "Bedesten'e gidecek anahtar kelime(ler)"},
+                 "initial_keyword": {"type": "string", "description": "Bedesten'e gidecek ilk ifade (mahkemenin diliyle)"},
+                 "ifadeler": {"type": "array", "items": {"type": "string"}, "maxItems": 3,
+                              "description": "Mahkemenin diliyle başka ifadeler; initial_keyword ile birlikte en çok 3. "
+                                             "Sırayla aranır, ilk sayfaların birleşimi okunur."},
                  "courts": {"type": "array", "items": {"type": "string", "enum": list(ic.COURT_TYPES)}},
                  "chamber": {"type": "string"}, "date_from": {"type": "string"}, "date_to": {"type": "string"},
-                 "max_docs": {"type": "integer", "default": 5, "maximum": 10}},
-              "required": ["query", "initial_keyword"]}, _wrap(t_ictihat_semantik)),
+                 "max_docs": {"type": "integer", "default": 5, "maximum": 10,
+                              "description": "Okunacak karar sayısı; önbellektekiler de sayılır ama Bedesten isteği "
+                                             "harcamaz. Listede daha aşağıdaki önbellek kararları ayrıca, ücretsiz sıralanır."}},
+              "required": ["query"]}, _wrap(t_ictihat_semantik)),
         Tool("aym_ara", "Anayasa Mahkemesi norm denetimi (kind=norm) veya bireysel başvuru (kind=bireysel) kararlarını arar.",
              ay.SEARCH_SCHEMA, _wrap(ay.search)),
         Tool("aym_getir", "AYM karar tam metni (sayfalı).", ay.GET_SCHEMA, _wrap(ay.get)),
@@ -879,9 +1115,14 @@ def build_tools() -> List[Tool]:
         Tool("spk_bulten_icinde_ara", "Bir SPK haftalık bülteni içinde arar (bölüm bazında). bulten='2026/27'.",
              spk.WITHIN_SCHEMA, _wrap(spk.search_within)),
         Tool("semantik_ara", "Yerel indekste hibrit arama (BM25 + trigram + vektör). Kurum kararları, SPK bültenleri, "
-             "Sigorta Tahkim dergileri — crawl edilmiş kadarıyla (status).",
+             "Sigorta Tahkim dergileri — crawl edilmiş kadarıyla (status). kaynak='ictihat_onbellek': Arthur'un daha "
+             "önce Bedesten'den okuduğu Yargıtay, Danıştay ve öteki mahkeme kararlarında anlamla arar; yalnız daha önce "
+             "okunmuş kararlardır, külliyat değildir (içtihat araması için ictihat_ara).",
              {"type": "object", "properties": {
                  "query": {"type": "string"},
+                 "kaynak": {"type": "string", "enum": ["indeks", "ictihat_onbellek"], "default": "indeks",
+                            "description": "indeks: kurum kararları indeksi; ictihat_onbellek: yalnız daha önce okunmuş "
+                                           "mahkeme kararları"},
                  "kurum": {"type": "string", "enum": KURUM_KEYS, "description": "Tek kuruma daralt"},
                  "mode": {"type": "string", "enum": ["hybrid", "lexical", "semantic", "fuzzy"], "default": "hybrid"},
                  "limit": {"type": "integer", "default": 10, "maximum": 50},
@@ -968,7 +1209,8 @@ içermez: yorum yapmadan önce `*_getir` ile metni okuyun.
 İÇTİHAT ARAMASI. `ictihat_ara` ilgiye göre sıralar; güncel uygulama için aynı sorguyu sort="yeni" ile de çalıştırın.
 Soruyu mahkemenin kendi diliyle kurun ve en az üç farklı ifadeyle arayın; bulduğunuz ilgili kararın kalıp cümlesini
 tırnak içinde yeniden aratın. İstenen sonucu destekleyen kararla yetinmeyin, aksi yöndeki kararı da arayın ve yazın.
-`ictihat_semantik_ara` keşif aracı değildir, yalnız ilk ≤10 adayı okur. "Karar bulunamadı" derken kaç sorgu, hangi
+`ictihat_semantik_ara` keşif aracı değildir; mahkemenin diliyle en çok 3 ifade alır, her birinin ilk sayfasını sırayla okur.
+`semantik_ara(kaynak="ictihat_onbellek")` yalnız daha önce okunmuş kararlarda arar; `kapsam_uyarisi` satırını kullanıcının dilinde aktarın. "Karar bulunamadı" derken kaç sorgu, hangi
 ifadeler ve kaç adaydan kaçının okunduğunu yazın: bulunamaması kararın olmadığını göstermez. Kıyasla ya da genel
 hükümden varılan sonucu yerleşik içtihat gibi sunmayın. Ayrıntı: `hukuk_arastirma_rehberi`.
 
@@ -986,8 +1228,10 @@ sayfasını kendi girişiyle açar, yerel köprü (`tr_ticaret_sicili_*`, arthur
 resmî sorgu bağlantısı verilir. LEI ve oda kaydı devlet sicil kaydı değildir; `etiket` alanı aynen aktarılır. Teyit:
 TTSG https://www.ticaretsicil.gov.tr/ · MERSİS https://mersis.ticaret.gov.tr/ · GLEIF https://search.gleif.org/.
 
-HIZ. Bedesten (içtihat + mevzuat) 10 istek / 30 sn; aynı turda 5'ten fazla çağrı göndermeyin, bu bir tempo kuralıdır, doğrulanacak madde sayısına sınır değildir; `retry: true`
-gelirse birkaç saniye bekleyip yineleyin. ictihat_semantik_ara karar başına ~4 sn sürer.
+HIZ. Bedesten (içtihat + mevzuat) IP başına yaklaşık 40 istek / 10 dk ve 10 istek / 30 sn; aynı turda 5'ten fazla çağrı göndermeyin, bu bir tempo kuralıdır, doğrulanacak madde sayısına sınır değildir; `retry: true`
+gelirse birkaç saniye bekleyip yineleyin. `kaynak_butcesi: "dolu"` gelirse yeniden denemeyin: `hata_diller` metnini kullanıcının dilinde
+ve `yeniden_saat` ile aktarın, UYARI satırını yazın; daha önce okunmuş kararlar (ictihat_getir, semantik_ara(kaynak="ictihat_onbellek"))
+bu sürede de okunur. Kalan bütçe `bedesten_butce` alanında (status, ictihat_ara, ictihat_semantik_ara). ictihat_semantik_ara yeni okunan karar başına ~4 sn sürer; önbellekteki karar beklemez.
 
 SEMANTİK. `semantik_ara` yalnız yerel indekse (crawl edilmiş kurum kararları, SPK bültenleri, Sigorta Tahkim
 dergileri, Reklam Kurulu bültenleri) bakar ve `retrieval.semantic` alanıyla vektör kanalının açık olup olmadığını söyler;
