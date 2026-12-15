@@ -14,7 +14,8 @@ sayısından kurala göre üretilir. Her sonuç "tahmini" etiketi taşır.
 Ağ sınırı: yalnız iki adres. `stac.overturemaps.org/catalog.json` güncel sürüm
 adını verir. Sürümler ~60 gün tutulur, sonra eski adres 404 döner. Bina
 karoları Overture'ın resmî PMTiles arşivinden HTTP Range ile alınır: parsel
-başına ~1 karo, ~300 KB.
+başına ~1 karo, ~300 KB. Yönlendirme izlenmez: adres denetimi yalnız istenen adrese
+bakar, her 3xx bir hata olur ve ikinci istek gitmez (canli_kaynak.py ile aynı kural).
 
 Saklama: dizinler ve karolar yalnız bellekte tutulur. Bina verisi diske yazılmaz
 ve parsel kayıtlarına bağlanıp saklanmaz. 3B sayfa kaynak atfını taşır.
@@ -96,6 +97,18 @@ def _izinli(url: str) -> bool:
     return url == KATALOG or url.startswith(ARSIV_KOKU)
 
 
+class _Yonlendirme(urllib.request.HTTPRedirectHandler):
+    """Yönlendirme izlenmez: her 3xx bir BinaHatasi olur, ikinci istek gitmez. İki adres de bugün doğrudan
+    yanıt veriyor (katalog 200, arşiv 206)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401 (urllib imzası)
+        raise BinaHatasi("Overture sunucusu yönlendirme döndürdü (HTTP %d); izlenmedi. 3B sahne binasız üretilir."
+                         % code)
+
+
+_ACICI = urllib.request.build_opener(_Yonlendirme())
+
+
 def _http(url: str, bas: int, uzunluk: Optional[int]) -> bytes:
     if not _izinli(url):
         raise BinaHatasi("İzin verilmeyen adres: bu modül yalnız Overture kataloğuna ve bina arşivine bağlanır.")
@@ -109,8 +122,7 @@ def _http(url: str, bas: int, uzunluk: Optional[int]) -> bytes:
     if uzunluk is not None:
         basliklar["Range"] = "bytes=%d-%d" % (bas, bas + uzunluk - 1)
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=basliklar),
-                                    timeout=ZAMAN_ASIMI) as yanit:
+        with _ACICI.open(urllib.request.Request(url, headers=basliklar), timeout=ZAMAN_ASIMI) as yanit:
             durum, govde = yanit.status, yanit.read()
     except urllib.error.HTTPError as exc:
         if exc.code in (403, 404):     # S3 silinmiş nesnede 403 de döndürebilir
