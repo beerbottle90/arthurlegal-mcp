@@ -83,6 +83,13 @@ class Degerlendir(unittest.TestCase):
         sonuc = {"kimlik": {"error": "x", "unavailable": True}, "oda": {"sonuclar": [{"sicil_no": "31177"}]}}
         self.assertEqual(ad.degerlendir(kalem, sonuc)["sinif"], "GECTI")
 
+    def test_bicim_degisti_hata_kalir(self):
+        # Sayfa yapısı değişti (yapi_degisti, UPSTREAM_FORMAT): unavailable taşısa da kalem HATA, kapı kapanır.
+        bicim = {"error": "ATO sayfası beklenen biçimde değil", "error_code": "UPSTREAM_FORMAT", "unavailable": True}
+        kalem = {"id": "sirket-ato", "liste": "oda.sonuclar", "ilk_n": 1, "beklenen": [{"sicil_no": "31177"}]}
+        self.assertEqual(ad.degerlendir(kalem, {"oda": dict(bicim)})["sinif"], "HATA")
+        self.assertEqual(ad.degerlendir(KALEM, dict(bicim))["sinif"], "HATA")
+
     def test_madde_kalemi(self):
         kalem = {"id": "m", "arac": "mevzuat_icinde_ara", "argumanlar": {}, "ilk_n": 3, "en_az": 1,
                  "beklenen": [{"madde_no": "120"}]}
