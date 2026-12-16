@@ -71,6 +71,13 @@ class Degerlendir(unittest.TestCase):
         self.assertEqual(ad.degerlendir(KALEM, {"error": "Unknown tool: ictihat_ara"})["sinif"], "HATA")
         self.assertEqual(ad.degerlendir(KALEM, {"_metin": "düz metin"})["sinif"], "HATA")
 
+    def test_hiz_siniri_erisim(self):
+        # 16.12.2026: Bedesten 429'u (Retry-After yolundaki yedek cevap) unavailable taşımıyordu; kalem HATA oluyordu.
+        yedek = {"error": "Bedesten hız sınırı (HTTP 429). Arthur yeniden denemiyor; bir süre sonra tekrar deneyin.",
+                 "error_code": "RATE_LIMITED", "retry": True}
+        self.assertEqual(ad.degerlendir(KALEM, yedek)["sinif"], "ERISIM")
+        self.assertEqual(ad.degerlendir(KALEM, {"error": "Bedesten hız sınırı (HTTP 429)."})["sinif"], "ERISIM")
+
     def test_ic_kaynak_erisilemezse_erisim(self):
         # mcp #186: iç kaynak o an cevap vermedi, parça erişilemez döndü; kalem HATA değil ERISIM olmalı.
         kalem = {"id": "ic-kaynak", "liste": "oda.sonuclar", "ilk_n": 1, "beklenen": [{"sicil_no": "31177"}]}
