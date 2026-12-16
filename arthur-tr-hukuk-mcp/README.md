@@ -50,7 +50,7 @@ HTTP (claude.ai connector, Copilot Studio): `python server.py --transport http -
 | İçtihat | `ictihat_ara` `ictihat_getir` `ictihat_semantik_ara` | Bedesten (5 mahkeme türü, 79 daire kodu) |
 | AYM | `aym_ara` `aym_getir` | Kararlar Bilgi Bankası (norm + bireysel) |
 | Uyuşmazlık | `uyusmazlik_ara` `uyusmazlik_getir` | kararlar.uyusmazlik.gov.tr |
-| Şirket | `sirket_ara` | GLEIF (LEI, MERSİS no), ATO üye sorgusu; TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları |
+| Şirket | `sirket_ara` | GLEIF (LEI, MERSİS no); TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları |
 | Mevzuat | `mevzuat_ara` `mevzuat_getir` `mevzuat_icindekiler` `mevzuat_madde_getir` `mevzuat_gerekce` `mevzuat_icinde_ara` `mevzuat_guncellik` | Bedesten mevzuat (güncellikte RG ve AYM de) |
 | Resmî Gazete | `resmi_gazete_fihrist` `resmi_gazete_getir` `resmi_gazete_ek_sayfa` `resmi_gazete_tara` | resmigazete.gov.tr |
 | Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 26 kurum, tek arayüz, hepsi karar getirir (Reklam Kurulu ve BEDK seçkisi yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı; içtihadı birleştirme kararları `resmi_gazete_tara(tur="ibk")` ile Resmî Gazete'den. EPDK lisans sicili, KİK ve yalnız bağlantı veren 10 spor kurumu T099 ile kalktı (`docs/SOURCES.md`, "Kaldırılanlar 2026-12") |
@@ -160,7 +160,7 @@ kapatılmadı: sınav kümesine bakarak kural yazmak sınavı anlamsızlaştır�
 
 Sayfa başı en çok 20 kayıt gelir (Bedesten sınırı; 20'den büyüğü HTTP 400 döndürür).
 
-### Şirket kimliği ve oda kaydı (`sirket_ara`, T089)
+### Şirket kimliği (`sirket_ara`, T089)
 
 ```
 sirket_ara(unvan="aselsan elektronik", il="Ankara")
@@ -174,19 +174,14 @@ Bankası reCAPTCHA ister; bu araç bunların hiçbirini aşmaz ve açmaz. Açık
 - **Kimlik (GLEIF).** `api.gleif.org` LEI kaydı: tam unvan, LEI, sicil otoritesi MERSİS (`RA000560`) ise MERSİS
   numarası, yasal ve merkez adresi, şirket ve LEI durumu, son güncelleme. Unvan Türkçe büyük harfle aranır; sonuç
   yoksa Türkçe harfsiz bir kez daha. LEI kaydı devlet sicil kaydı değildir; `etiket` alanı bunu üç dilde söyler.
-- **Oda kaydı (ATO).** `atonet.org.tr/uye-sorgulama` herkese açık üye sorgusu, yalnız sorulan şirket için tek istek
-  (ilk sayfa, dizin ya da sayfa sayfa tarama yok). Yalnız Ankara: il başkaysa ya da GLEIF'in kesin kaydı Ankara
-  dışındaysa sorulmaz. Gerçek kişi olabilecek kayıt (şahıs işletmesi) yalnız adı tam yazılınca ya da sicil
-  numarasıyla gösterilir, öteki durumda yalnız sayısı söylenir. Sorulan kayıt ve GLEIF'in tam unvanıyla eşleşen kayıt
-  öne alınır. Oda kaydı da devlet sicil kaydı değildir.
 - **Resmî sorgu bağlantıları.** TTSG İlan Görüntüleme ve Unvan Sorgulama, MERSİS, MERSİS belge doğrulama, İTO Bilgi
-  Bankası, İZTO ve ATO üye sorgusu; her biri giriş ya da CAPTCHA gerekip gerekmediğini söyler. `sayfaya_yazilacak`
+  Bankası ve İZTO üye sorgusu; her biri giriş ya da CAPTCHA gerekip gerekmediğini söyler. `sayfaya_yazilacak`
   avukatın o sayfalara yazacağı unvanı ve MERSİS numarasını verir.
 - **Yerel köprü.** Giriş arkasındaki sayfayı avukat kendi açar; arthur-uyap'taki `tr_ticaret_sicili_sayfa_oku` ve
   `tr_ticaret_sicili_pdf_oku` yalnız onun açtığını okur (`yerel_kopru`).
 
-Yetkili ve ortak adı getirilmez (iki kaynak da taşımaz). İstekler `sinir.py`'den geçer: `gleif.org` ve
-`atonet.org.tr` için 2 sn aralık, günde 1000 ve 300. Kaynak erişilemezse boş liste değil `unavailable` ve UYARI
+Yetkili ve ortak adı getirilmez (GLEIF taşımaz). İstekler `sinir.py`'den geçer: `gleif.org` için 2 sn
+aralık, günde 1000. Ankara Ticaret Odası üye sorgusu 16.12.2026'da kaldırıldı. Kaynak erişilemezse boş liste değil `unavailable` ve UYARI
 satırı döner.
 
 ## Yerel indeks ve semantik arama

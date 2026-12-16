@@ -234,17 +234,6 @@
       "olcum": "2026-12-07: GECTI, sıra 1 (1 sonuç; yerel arka uç, canlı GLEIF, tek istek)."
     },
     {
-      "id": "sirket-ato-sorulan-once",
-      "arac": "sirket_ara",
-      "argumanlar": {"unvan": "aselsan", "il": "Ankara"},
-      "liste": "oda.sonuclar",
-      "ilk_n": 1,
-      "en_az": 1,
-      "beklenen": [{"sicil_no": "31177"}],
-      "kaynak": "T089: ATO üye sorgusu 'ASELSAN' için önce bir iştiraki listeler; araç GLEIF'in tam unvanıyla eşleşen kaydı (sorulan şirket, sicil 31177) öne alır, limit onu kesmesin diye. Sicil numarası ATO'nun kendi kaydıdır.",
-      "olcum": "2026-12-07: GECTI, sıra 1 (26 kayıttan 5'i döndü; düzeltmeden önce sıra 2). Yerel arka uç, canlı GLEIF ve ATO, sorgu başına iki istek."
-    },
-    {
       "id": "kurum-aihm-basvuru-no",
       "arac": "kurum_karari_ara",
       "argumanlar": {"kurum": "aihm_ceviri", "query": "Yaramuş", "limit": 10},

@@ -17,7 +17,7 @@ time; "Local" = crawled into `data/index.db` for `semantik_ara`.
 | `kvkk` | KVK Kurulu karar özetleri | `/Icerik/5406/kurul-karar-ozetleri?page=N` (36 pages) → `/Icerik/<id>/<yyyy>-<no>` | HTML | ✅ (recent pages) | ✅ | `KVK Kurulu, 08/08/2024 tarih ve 2024/1361 sayılı karar özeti` |
 | `btk` | BTK Kurul kararları | `btk.tr/api/content/board-decisions` | JSON GET + PDF | ✅ | ✅ | `BTK, 03.08.2026 tarih ve 2026/İK-THD/186 sayılı Kurul Kararı` |
 | `gib` | GİB özelgeleri | `gib.gov.tr/api/gibportal/mevzuat/ozelge/list` | JSON POST (HTML inline) | ✅ | — | `GİB, 31.12.2025 tarih ve 62030549-125[6-2024]-1742807 sayılı özelge` |
-| `sirket` | Company identity (GLEIF LEI, MERSİS number) and Ankara Chamber of Commerce membership | `api.gleif.org/api/v1/lei-records`, `www.atonet.org.tr/uye-sorgulama/?q=` | JSON:API GET + HTML GET | ✅ | no | `GLEIF LEI kaydı, 7890008XT4M710MU8714, son güncelleme 2026-01-07`; `Ankara Ticaret Odası üye kaydı, sicil no 31177` |
+| `sirket` | Company identity (GLEIF LEI, MERSİS number) | `api.gleif.org/api/v1/lei-records` | JSON:API GET | ✅ | no | `GLEIF LEI kaydı, 7890008XT4M710MU8714, son güncelleme 2026-01-07`; `Ankara Ticaret Odası üye kaydı, sicil no 31177` |
 | `sigorta_tahkim` | Sigorta Tahkim Komisyonu | `sigortatahkim.org/content/CmsFiles/karardrgs<N>.pdf` (1–66) | PDF, regex split | ✅ (per issue) | ✅ | `Sigorta Tahkim Komisyonu, 15.06.2026 Tarih ve K-2026/343230 Sayılı Hakem Kararı (Hakem Karar Dergisi S. 66)` |
 | `tihek` | TİHEK Kurul ve Daire kararları | `tihek.gov.tr/dinamik/ajax_kararlar.php?lang=0` → `/public/images/kararlar/<file>.pdf` | DataTables POST (JSON) + PDF | ✅ | — | `TİHEK, 1. Daire Kararı, 2026/1128 sayılı karar, toplantı 08.10.2026/74` |
 | `tbb_disiplin` | TBB Disiplin Kurulu | `barobirlik.org.tr/disiplin-kararlari?yil=&arama=&page=` → `/disiplin-kararlari/<id>` | HTML | ✅ | — | `TBB Disiplin Kurulu, 12 Eylül 2026 tarihli, E. 2026/549, K. 2026/773 sayılı karar` |
@@ -197,7 +197,6 @@ used less than 20 percent of any daily cap).
 | `sigorta_tahkim` | sigortatahkim.org | none | not limited | none | none | none | no | same | 1000 |
 | `gib` | gib.gov.tr | none | not limited | none | none | none | no | same | 500 |
 | `sirket` (new, GLEIF) | api.gleif.org | | | | | | | 2 s, one at a time, cap, Retry-After, stop after 3, shared | 1000 |
-| `sirket` (new, ATO) | www.atonet.org.tr | | | | | | | 2 s, one at a time, cap, Retry-After, stop after 3, shared | 300 |
 | `reklam_kurulu` | ticaret.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | same | 500 |
 | `rtuk` | rtuk.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
 | `sayistay` | sayistay.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes | same | 500 |
@@ -278,12 +277,9 @@ a DevExpress callback and was not probed (link only). The hosted server reaches 
   City filters use `entity.addresses.city` (the field GLEIF lets you filter on); GLEIF matches Latin case but tells
   İ from I, so a Turkish city goes in Turkish upper case (2026-12-07: `İSTANBUL` 6,782 Turkish records,
   `ISTANBUL` 760). The same fix is in `gleif-mcp` (`gleif_search_entities`, which returned HTTP 400 with a city).
-- ATO member search (`www.atonet.org.tr/uye-sorgulama/?q=`, public, no CAPTCHA, robots allow): one GET per question,
-  first page only, no paging and no index. Asked only for Ankara (the city given, or a certain GLEIF record in
-  Ankara). A hit whose title looks like a natural person (sole trader) is hidden unless named exactly or asked by
-  registry number; only the count is reported. Results carry the label "chamber record, not a state registry
-  record" in three languages.
-- Officer and partner names are not returned: neither source carries them.
+- ATO member search removed on 16.12.2026: it answered GitHub's machines abroad with a different page and kept
+  closing the deploy gate. Do not re-add it.
+- Officer and partner names are not returned: GLEIF does not carry them.
 - Behind a login: the lawyer opens the page in the browser Arthur opens for UYAP, signs in and solves the CAPTCHA,
   and the local bridge in arthur-uyap (`tr_ticaret_sicili_sayfa_oku`, `tr_ticaret_sicili_pdf_oku`) reads only that
   page or the PDF the lawyer saved. It sends no request to the site (a 2026-12-07 run on the TTSG home page kept the
