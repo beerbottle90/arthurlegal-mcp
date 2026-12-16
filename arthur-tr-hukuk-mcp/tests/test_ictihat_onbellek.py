@@ -324,6 +324,21 @@ class GommeSayaciTest(unittest.TestCase):
         self.assertEqual(ag.call_count, 2)
         self.assertEqual(retrieval._budget["tokens"], 60)
 
+    def test_sorgu_maskeli_gider_belge_maskesiz(self):
+        """Sorgu bu yoldan da kişisel tanımlayıcıları maskeli gider; karar metni (belge) olduğu gibi."""
+        import json
+        govde = {"data": [{"embedding": [1.0, 0.0]}], "usage": {"total_tokens": 5}}
+        giden = []
+
+        def ag(req, *a, **k):
+            giden.append(json.loads(req.data.decode("utf-8"))["input"][0])
+            return self._cevap(govde)
+        with mock.patch.dict(os.environ), mock.patch.object(retrieval._OPENER, "open", side_effect=ag):
+            os.environ.pop("EMBEDDINGS_DAILY_TOKENS", None)
+            ictihat_onbellek.gom(["12345678950 kimlik nolu işçinin işe iade davası"], "query")
+            ictihat_onbellek.gom(["Davacı 12345678950"], "document")
+        self.assertEqual(giden, ["[MASKE] kimlik nolu işçinin işe iade davası", "Davacı 12345678950"])
+
     def test_yonlendirme_izlenmez_anahtar_tasinmaz(self):
         """A redirect from the embeddings address is not followed: the key goes to the first address only."""
         import http.server

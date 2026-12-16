@@ -354,6 +354,30 @@ def _supports_input_type() -> bool:
 # otherwise send megabytes to be embedded. Documents are clipped where they are built.
 QUERY_EMBED_CHARS = 2000
 
+# Personal identifiers in a query leave the machine masked. A query is embedded by an outside provider
+# (Voyage on the shared server) and a lawyer may paste a client's details into a search. A Turkish ID
+# number, a phone number, an e-mail address or an IBAN adds nothing to what a legal question means, so
+# each is replaced by QUERY_MASK before the query is sent; the keyword channel, which runs on this
+# machine, still sees the query as written. Names are not caught: a name cannot be told from a word.
+# Documents (decisions, legislation) are public text and are not masked.
+QUERY_MASK = "[MASKE]"
+_QUERY_SCAN_CHARS = 20000          # masked before the cut, so a number is never left half-masked at the end
+# A number that runs on after a dot, comma or slash is an amount, a date or a file number, not an identifier.
+_PII = re.compile(
+    r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"                      # e-mail
+    r"|\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,4})?\b"   # IBAN (TR: 26 characters)
+    r"|(?<![\d/])(?<!\d[.,])[1-9]\d{10}(?![\d/]|[.,]\d)"                   # Turkish ID number: 11 digits
+    r"|(?<![\d/])(?<!\d[.,])(?:\+?90[ .-]?)?\(?0?[2-5]\d{2}\)?[ .-]?\d{3}[ .-]?\d{2}[ .-]?\d{2}"
+    r"(?![\d/]|[.,]\d)"                                                     # Turkish phone
+    r"|\+\d[\d ().-]{7,18}\d"                                              # other international number
+)
+
+
+def query_text(text: Any) -> str:
+    """A query as it is sent to the embeddings provider: personal identifiers masked, cut to
+    QUERY_EMBED_CHARS."""
+    return _PII.sub(QUERY_MASK, str(text)[:_QUERY_SCAN_CHARS])[:QUERY_EMBED_CHARS]
+
 # Daily embedding budget. The provider bills by token and a search can embed a question, the candidates of a
 # rerank or a decision read into the cache. EMBEDDINGS_DAILY_TOKENS caps the tokens this process sends per
 # Türkiye day (UTC+3); unset or 0 means no cap, which is how local installs run. Once the day's budget is spent
@@ -432,7 +456,7 @@ def _embed(texts: Sequence[str], timeout: int = 60,
     """Call an OpenAI-compatible /v1/embeddings endpoint. Raises on failure, and with EmbeddingBudgetSpent
     before sending anything once today's budget is spent."""
     if input_type == "query":
-        texts = [str(t)[:QUERY_EMBED_CHARS] for t in texts]
+        texts = [query_text(t) for t in texts]
     budget_check()
     url = os.environ.get("EMBEDDINGS_URL") or _DEFAULT_URL
     payload: Dict[str, Any] = {"input": list(texts), "model": embeddings_model()}
