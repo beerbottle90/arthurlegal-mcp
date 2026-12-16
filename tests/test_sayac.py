@@ -245,12 +245,12 @@ class SaymaTest(_Temel):
 
     def test_bozuk_mesajda_davranis_ayni(self):
         s = _sayac()
+        # İstek nesnesi olmayan mesaja düz Dispatcher -32600 döner; sayaçlı olan aynısını döner ve saymaz.
         for m in ([], 5, "x"):
             with self.subTest(m=m):
-                with self.assertRaises(Exception) as a:
-                    Dispatcher(_araclar(), "a", "1").handle(m)
-                with self.assertRaises(type(a.exception)):
-                    self._disp(s).handle(m)
+                beklenen = Dispatcher(_araclar(), "a", "1").handle(m)
+                self.assertEqual(beklenen["error"]["code"], -32600)
+                self.assertEqual(self._disp(s).handle(m), beklenen)
         self.assertEqual(s.anlik(), {})
 
     def test_satir_siniri_tasma(self):
