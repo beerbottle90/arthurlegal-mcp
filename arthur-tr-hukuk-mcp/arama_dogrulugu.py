@@ -96,6 +96,9 @@ def degerlendir(kalem: Dict[str, Any], sonuc: Dict[str, Any]) -> Dict[str, Any]:
         sinif = _sinif(hata)
         if hata_yeri.get("unavailable") or hata_yeri.get("error_code") in ("unavailable", "upstream_blocked"):
             sinif = "ERISIM"
+        if hata_yeri.get("error_code") == "UPSTREAM_FORMAT":
+            # Kaynak cevap verdi ama sayfa yapısı değişti: ölçülemedi değil, araç bozuk. Kapıyı kapatır.
+            sinif = "HATA"
         satir.update(sinif=sinif, ayrinti=hata[:300])
         return satir
     liste = _liste(sonuc, kalem.get("liste"))
