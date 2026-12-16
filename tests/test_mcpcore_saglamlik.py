@@ -45,7 +45,9 @@ def _yanki(args):
 
 
 def _dagitici() -> mcpcore.Dispatcher:
-    arac = mcpcore.Tool("yankı", "Girdiyi geri verir.", {"type": "object", "properties": {}}, _yanki)
+    # metin geniş: hata metninin kırpılmasını sınamak için 1 MB girdi işleyiciye ulaşmalı (girdi sınırı ayrı testte).
+    arac = mcpcore.Tool("yankı", "Girdiyi geri verir.",
+                        {"type": "object", "properties": {"metin": {"type": "string", "maxLength": 2_000_000}}}, _yanki)
     return mcpcore.Dispatcher([arac], name="test", version="0")
 
 

@@ -47,6 +47,19 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcpcore import Dispatcher, McpError, Resource, Tool, run  # noqa: E402
+import mcpcore  # noqa: E402
+
+# The desk tools' schemas come from arayuz/ (a copy of arthurlegal-app4all), which sets no maxLength on its free-text
+# fields. mcpcore bounds every unbounded string at 4,000 characters; these carry a whole answer, file or question and
+# get room for it. The request body cap (4 MB) still applies on top.
+mcpcore.GENIS_ALANLAR.update({
+    ("al_masaya_yaz", "cevap"): 500_000,
+    ("al_masaya_yaz", "soru"): 20_000,
+    ("al_masaya_yaz", "adimlar[].metin"): 20_000,
+    ("al_masaya_yaz", "dosyalar[].icerik"): 1_000_000,
+    ("al_masada_basla", "soru"): 20_000,
+    ("al_dosya", "icerik"): 1_000_000,
+})
 from tool_titles import annotate  # noqa: E402
 
 __version__ = "1.15.0"
