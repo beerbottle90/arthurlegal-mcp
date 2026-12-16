@@ -139,6 +139,7 @@ def _sinif(hata: str) -> str:
     if "http_max_bytes" in kucuk:
         return "HATA"
     if any(s in kucuk for s in ("timed out", "zaman aşımı", "http 0 ", "http 500", "http 502", "http 503", "http 504",
+                                "http 429", "rate limit", "hız sınırı", "budget_full",
                                 "connection", "temporarily")):
         return "ERISIM"
     return "HATA"
