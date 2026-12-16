@@ -237,6 +237,17 @@ def _ok(msg_id: Any, result: Any) -> Dict[str, Any]:
     return {"jsonrpc": "2.0", "id": msg_id, "result": result}
 
 
+# A tool's error text goes back to the client and the model. Some errors quote the input; a megabyte of input
+# must not come back as a megabyte (or several) of error text.
+_MAX_ERROR_CHARS = 2000
+
+
+def _kirp(text: str) -> str:
+    if len(text) <= _MAX_ERROR_CHARS:
+        return text
+    return "%s … (truncated, %d chars)" % (text[:_MAX_ERROR_CHARS], len(text))
+
+
 def _err(msg_id: Any, code: int, message: str) -> Dict[str, Any]:
     return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": code, "message": message}}
 
@@ -268,9 +279,15 @@ class Dispatcher:
 
     def handle(self, msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Return a response dict, or None for notifications (no reply)."""
+        if not isinstance(msg, dict):
+            # A JSON value that is not a request object (number, string, nested list) must not reach .get()
+            # and end the stdio session.
+            return _err(None, -32600, "Invalid Request")
         method = msg.get("method")
         msg_id = msg.get("id")
         params = msg.get("params") or {}
+        if not isinstance(params, dict):
+            return _err(msg_id, -32602, "Invalid params: params must be an object")
         _baglam.request_id = msg_id
 
         # Notifications carry no id and get no response.
@@ -326,6 +343,9 @@ class Dispatcher:
     def _call(self, msg_id: Any, params: Dict[str, Any]) -> Dict[str, Any]:
         name = params.get("name")
         args = params.get("arguments") or {}
+        if not isinstance(args, dict):
+            # Handlers read arguments with .get(); a list, string or number would crash them one by one.
+            return _err(msg_id, -32602, "Invalid params: arguments must be an object")
         tool = self.by_name.get(name)
         if tool is None:
             return _err(msg_id, -32602, "Unknown tool: %s" % name)
@@ -351,10 +371,10 @@ class Dispatcher:
             # can recover (try another query, another tool) instead of stalling.
             return _ok(
                 msg_id,
-                {"content": [{"type": "text", "text": "ERROR: %s" % exc}], "isError": True},
+                {"content": [{"type": "text", "text": "ERROR: %s" % _kirp(str(exc))}], "isError": True},
             )
         except Exception as exc:  # noqa: BLE001 - a tool crash must not kill the session
-            detail = "%s: %s" % (type(exc).__name__, exc)
+            detail = _kirp("%s: %s" % (type(exc).__name__, exc))
             if os.environ.get("MCP_DEBUG"):
                 detail += "\n" + traceback.format_exc()
             return _ok(
@@ -415,7 +435,7 @@ def run_stdio(dispatcher: Dispatcher) -> None:
             continue
         try:
             msg = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):  # RecursionError: nesting deeper than the interpreter's limit
             stdout.write(json.dumps(_err(None, -32700, "Parse error")) + "\n")
             stdout.flush()
             continue
@@ -574,7 +594,7 @@ def _make_handler(dispatcher: Dispatcher, routes: Optional[Dict[str, Dispatcher]
             raw = self.rfile.read(length)
             try:
                 msg = json.loads(raw.decode("utf-8"))
-            except (ValueError, UnicodeDecodeError):
+            except (ValueError, UnicodeDecodeError, RecursionError):
                 body = json.dumps(_err(None, -32700, "Parse error")).encode("utf-8")
                 self._send(400, body)
                 return
@@ -587,7 +607,7 @@ def _make_handler(dispatcher: Dispatcher, routes: Optional[Dict[str, Dispatcher]
                     self._send(400, body)
                     return
                 out = [r for r in (target.handle(m) for m in msg) if r is not None]
-                body = json.dumps(out, ensure_ascii=False, default=str).encode("utf-8")
+                body = json.dumps(out, ensure_ascii=False, default=str).encode("utf-8", errors="replace")
                 self._send(200, body, extra_headers=oturum_basligi)
                 return
 
@@ -598,7 +618,9 @@ def _make_handler(dispatcher: Dispatcher, routes: Optional[Dict[str, Dispatcher]
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
-            body = json.dumps(response, ensure_ascii=False, default=str).encode("utf-8")
+            # errors="replace": a lone surrogate ("\ud800" is valid JSON) echoed back by a tool cannot be
+            # encoded as UTF-8; it becomes "?", as on stdio, instead of dropping the response.
+            body = json.dumps(response, ensure_ascii=False, default=str).encode("utf-8", errors="replace")
             self._send(200, body, extra_headers=oturum_basligi)
 
     return Handler
