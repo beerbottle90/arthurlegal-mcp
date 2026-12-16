@@ -72,21 +72,21 @@ class Degerlendir(unittest.TestCase):
         self.assertEqual(ad.degerlendir(KALEM, {"_metin": "düz metin"})["sinif"], "HATA")
 
     def test_ic_kaynak_erisilemezse_erisim(self):
-        # mcp #186: ATO o an cevap vermedi, oda erişilemez döndü; kalem HATA değil ERISIM olmalı.
-        kalem = {"id": "sirket-ato", "liste": "oda.sonuclar", "ilk_n": 1, "beklenen": [{"sicil_no": "31177"}]}
-        sonuc = {"kimlik": {"sonuclar": []}, "oda": {"error": "ATO kaynağına erişilemedi: timed out",
+        # mcp #186: iç kaynak o an cevap vermedi, parça erişilemez döndü; kalem HATA değil ERISIM olmalı.
+        kalem = {"id": "ic-kaynak", "liste": "oda.sonuclar", "ilk_n": 1, "beklenen": [{"sicil_no": "31177"}]}
+        sonuc = {"kimlik": {"sonuclar": []}, "oda": {"error": "Kaynak erişilemedi: timed out",
                                                      "error_code": "UPSTREAM_UNAVAILABLE", "unavailable": True}}
         self.assertEqual(ad.degerlendir(kalem, sonuc)["sinif"], "ERISIM")
         # Biçim bozulması (iç kaynakta liste yok, hata da yok) yine HATA.
-        self.assertEqual(ad.degerlendir(kalem, {"oda": {"kaynak": "ATO"}})["sinif"], "HATA")
+        self.assertEqual(ad.degerlendir(kalem, {"oda": {"kaynak": "ornek"}})["sinif"], "HATA")
         # Başka bir parçadaki hata (ör. kimlik) oda ölçümünü bozmaz.
         sonuc = {"kimlik": {"error": "x", "unavailable": True}, "oda": {"sonuclar": [{"sicil_no": "31177"}]}}
         self.assertEqual(ad.degerlendir(kalem, sonuc)["sinif"], "GECTI")
 
     def test_bicim_degisti_hata_kalir(self):
         # Sayfa yapısı değişti (yapi_degisti, UPSTREAM_FORMAT): unavailable taşısa da kalem HATA, kapı kapanır.
-        bicim = {"error": "ATO sayfası beklenen biçimde değil", "error_code": "UPSTREAM_FORMAT", "unavailable": True}
-        kalem = {"id": "sirket-ato", "liste": "oda.sonuclar", "ilk_n": 1, "beklenen": [{"sicil_no": "31177"}]}
+        bicim = {"error": "Sayfa beklenen biçimde değil", "error_code": "UPSTREAM_FORMAT", "unavailable": True}
+        kalem = {"id": "ic-kaynak", "liste": "oda.sonuclar", "ilk_n": 1, "beklenen": [{"sicil_no": "31177"}]}
         self.assertEqual(ad.degerlendir(kalem, {"oda": dict(bicim)})["sinif"], "HATA")
         self.assertEqual(ad.degerlendir(KALEM, dict(bicim))["sinif"], "HATA")
 

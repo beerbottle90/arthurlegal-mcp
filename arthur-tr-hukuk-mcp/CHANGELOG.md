@@ -2,6 +2,13 @@
 
 ## Yayımlanmamış
 
+### Ankara Chamber of Commerce (ATO) removed from `sirket_ara`
+
+- The ATO member search, its official search link, the `vergi_no` and `sicil_no` arguments (ATO only), its rate
+  limit entry and the accuracy case `sirket-ato-sorulan-once` are gone. ATO answered GitHub's machines abroad with a
+  different page and kept closing the deploy gate. `sirket_ara` now returns the GLEIF identity and the official
+  search links (TTSG, MERSİS, İTO, İZTO).
+
 ### Bedesten request budget (T113 step 2b)
 
 - The shared Bedesten bucket keeps a rolling window next to the 3.5 s spacing: 40 requests per 600 s by default

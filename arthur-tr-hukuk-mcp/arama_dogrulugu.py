@@ -69,7 +69,7 @@ def _liste(sonuc: Dict[str, Any], yol: Optional[str] = None) -> Optional[List[Di
 
 def _hata_yeri(sonuc: Dict[str, Any], yol: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """Hata taşıyan yanıt parçası: üst düzey ya da ``liste`` yolundaki iç kaynak (ör. ``oda``). 15.12.2026 (mcp #186):
-    tr_sirket_ara'da ATO o an cevap vermeyince ``oda`` erişilemez döndü; değerlendirme yalnız üst düzeye baktığı
+    bir aracın iç kaynağı o an cevap vermeyince parça erişilemez döndü; değerlendirme yalnız üst düzeye baktığı
     için kalem ERISIM yerine HATA oldu ve dağıtım kapısı kapandı."""
     adaylar: List[Any] = [sonuc]
     if yol:
