@@ -127,6 +127,12 @@ _PAYLASILAN_AZAMI_PARSEL = 50
 _PAYLASILAN_AZAMI_REF = 64
 _PAYLASILAN_AZAMI_KOSE = 200_000
 _PAYLASILAN_AZAMI_HAT_NOKTASI = 10_000
+# Şemadaki üst sınırlar (mcpcore varsayılanı metinde 4.000 karakter, listede 1.000 öğe; bunlar daha geniş olanlar).
+# Dosya metni gövde sınırına (4 MB) kadar gelebilir; yerel kipte uzun güzergâh ve nokta listesi meşrudur.
+_DOSYA_METNI_AZAMI = 3_000_000
+_TAPU_METNI_AZAMI = 200_000
+_ARAYUZ_METNI_AZAMI = 500_000
+_NOKTA_AZAMI = 100_000
 
 
 def _refler(liste: Any, alan: str, haric: str = "") -> List[str]:
@@ -1055,7 +1061,8 @@ TUM_ARACLAR = [
          "rejim uyarıları (5403, 6831, 3621…) döner. Sonraki bütün araçlar ref ile çalışır.",
          {"type": "object", "properties": {
              "dosya": {"type": "string", "description": "yerel yol (.geojson/.json/.kml); yalnız yerel kipte"},
-             "icerik": {"type": "string", "description": "dosyanın metni; paylaşılan sunucuda tek yol"},
+             "icerik": {"type": "string", "maxLength": _DOSYA_METNI_AZAMI,
+                        "description": "dosyanın metni; paylaşılan sunucuda tek yol"},
              "dom": {"type": "integer", "description": "yalnız dosya projeksiyon koordinatlıysa: 27…45"},
              "sistem": {"type": "string", "enum": ["tm3", "utm6"], "default": "tm3"}}},
          _t_parsel_oku),
@@ -1096,6 +1103,7 @@ TUM_ARACLAR = [
          {"type": "object", "properties": {
              "yon": {"type": "string", "enum": ["cografi_tm", "tm_cografi"]},
              "noktalar": {"type": "array", "items": {"type": "array", "items": {"type": "number"}},
+                          "maxItems": _NOKTA_AZAMI,
                           "description": "cografi_tm: [[enlem, boylam]…]; tm_cografi: [[Y sağa, X yukarı]…]"},
              "dom": {"type": "integer", "description": "dilim orta meridyeni; tm_cografi'de zorunlu"},
              "sistem": {"type": "string", "enum": ["tm3", "utm6"], "default": "tm3"}},
@@ -1118,8 +1126,9 @@ TUM_ARACLAR = [
          {"type": "object", "properties": {
              "refs": {"type": "array", "items": {"type": "string"}, "description": "parsel ref'leri"},
              "hat": {"type": "array", "items": {"type": "array", "items": {"type": "number"}},
-                     "description": "[[enlem, boylam]…] — eksen köşe noktaları"},
-             "hat_icerik": {"type": "string", "description": "GeoJSON LineString ya da KML metni"},
+                     "maxItems": _NOKTA_AZAMI, "description": "[[enlem, boylam]…] — eksen köşe noktaları"},
+             "hat_icerik": {"type": "string", "maxLength": _DOSYA_METNI_AZAMI,
+                            "description": "GeoJSON LineString ya da KML metni"},
              "hat_dosya": {"type": "string", "description": "yerel .geojson/.kml; yalnız yerel kipte"},
              "genislik_m": {"type": "number", "description": "koridor TOPLAM genişliği (m)"}},
           "required": ["refs", "genislik_m"]},
@@ -1190,7 +1199,7 @@ TUM_ARACLAR = [
          "döndürülmez, hiçbir şey saklanmaz. Yalnız yerel kipte; sunucu hiçbir oturuma girmez, PDF'i siz okuyup "
          "metnini verin.",
          {"type": "object", "properties": {
-             "metin": {"type": "string"}, "ref": _REF,
+             "metin": {"type": "string", "maxLength": _TAPU_METNI_AZAMI}, "ref": _REF,
              "tc_maskele": {"type": "boolean", "default": True,
                             "description": "kimlik no / IBAN / telefon / e-posta maskesi"},
              "ad_maskele": {"type": "boolean", "default": True,
@@ -1207,7 +1216,8 @@ TUM_ARACLAR = [
          "yerel kipte; metin düz metin olarak gösterilir.",
          {"type": "object", "properties": {
              "baslik": {"type": "string", "description": "kısa başlık, örn. sorunun özeti"},
-             "metin": {"type": "string", "description": "cevabın tamamı (düz metin/markdown)"},
+             "metin": {"type": "string", "maxLength": _ARAYUZ_METNI_AZAMI,
+                       "description": "cevabın tamamı (düz metin/markdown)"},
              "ref": _REF},
           "required": ["metin"]},
          _t_arayuze_yaz),

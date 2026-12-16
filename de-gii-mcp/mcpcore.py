@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -90,6 +91,101 @@ SESSION_IDS = False
 # on a call; ``notifications/cancelled`` arrives here or nowhere. A failing hook
 # costs one stderr line, never the session.
 BILDIRIM_KANCASI: Optional[Callable[[Dict[str, Any]], Any]] = None
+
+# --------------------------------------------------------------------------- #
+# Argument bounds and the per-tool switch                                      #
+# --------------------------------------------------------------------------- #
+# Every string and list a tool accepts carries a bound the caller can read in tools/list. A schema that sets none
+# gets these when the Tool is built; a longer value is refused before the handler runs, so a megabyte argument
+# never reaches an upstream URL or comes back as megabytes of output.
+VARSAYILAN_METIN_SINIRI = 4_000
+VARSAYILAN_LISTE_SINIRI = 1_000
+
+# Wider bounds for free-text fields that carry a whole answer, file or document, keyed by (tool name, path).
+# The path names properties with dots and list items with "[]": "cevap", "dosyalar[].icerik". An embedding
+# server fills this before it builds its tools when the tool's own schema comes from elsewhere; a schema that
+# sets maxLength or maxItems itself keeps its own value.
+GENIS_ALANLAR: Dict[Tuple[str, str], int] = {}
+
+# Comma-separated tool names the operator has switched off, read on every call so a redeploy is not needed when
+# the platform restarts the process with new settings. A name ending in "*" switches off every tool with that
+# prefix ("tkgm_*"); "*" alone switches off all of them. A switched-off tool stays in tools/list and answers each
+# call with a short error, so the model can tell the user instead of retrying.
+KAPALI_ARACLAR_ORTAMI = "MCP_KAPALI_ARACLAR"
+
+
+def _turler(sema: Dict[str, Any]) -> set:
+    tur = sema.get("type")
+    if isinstance(tur, list):
+        return set(tur)
+    return {tur} if isinstance(tur, str) else set()
+
+
+def sinir_ekle(sema: Any, arac: str = "", yol: str = "") -> Any:
+    """A copy of a JSON Schema fragment in which every string and array has a bound (see GENIS_ALANLAR)."""
+    if not isinstance(sema, dict):
+        return sema
+    out = dict(sema)
+    turler = _turler(out)
+    genis = GENIS_ALANLAR.get((arac, yol)) if yol else None
+    if "string" in turler and "maxLength" not in out and not ("enum" in out or "const" in out):
+        out["maxLength"] = genis or VARSAYILAN_METIN_SINIRI
+    if "array" in turler and "maxItems" not in out:
+        out["maxItems"] = genis or VARSAYILAN_LISTE_SINIRI
+    if isinstance(out.get("properties"), dict):
+        out["properties"] = {ad: sinir_ekle(alt, arac, (yol + "." if yol else "") + ad)
+                             for ad, alt in out["properties"].items()}
+    if isinstance(out.get("items"), dict):
+        out["items"] = sinir_ekle(out["items"], arac, yol + "[]")
+    for anahtar in ("anyOf", "oneOf", "allOf"):
+        if isinstance(out.get(anahtar), list):
+            out[anahtar] = [sinir_ekle(alt, arac, yol) for alt in out[anahtar]]
+    return out
+
+
+def girdi_hatasi(sema: Any, deger: Any, yol: str = "arguments") -> Optional[str]:
+    """Why ``deger`` breaks the bounds of ``sema``, or None. Checks length, list size, NaN/Infinity, NUL and a
+    list or object where a string is declared; leaves every other type question to the handler."""
+    sema = sema if isinstance(sema, dict) else {}
+    turler = _turler(sema)
+    if isinstance(deger, float) and not math.isfinite(deger):
+        return "%s must be a finite number" % yol
+    if isinstance(deger, str):
+        sinir = sema.get("maxLength")
+        sinir = sinir if isinstance(sinir, int) and not isinstance(sinir, bool) else VARSAYILAN_METIN_SINIRI
+        if len(deger) > sinir:
+            return "%s is longer than %d characters (%d); shorten it" % (yol, sinir, len(deger))
+        if "\x00" in deger:
+            return "%s contains a NUL character" % yol
+        return None
+    if isinstance(deger, (list, dict)) and turler and turler <= {"string", "null"}:
+        return "%s must be a string" % yol
+    if isinstance(deger, list):
+        sinir = sema.get("maxItems")
+        sinir = sinir if isinstance(sinir, int) and not isinstance(sinir, bool) else VARSAYILAN_LISTE_SINIRI
+        if len(deger) > sinir:
+            return "%s has more than %d items (%d)" % (yol, sinir, len(deger))
+        for i, oge in enumerate(deger):
+            hata = girdi_hatasi(sema.get("items"), oge, "%s[%d]" % (yol, i))
+            if hata:
+                return hata
+        return None
+    if isinstance(deger, dict):
+        ozellikler = sema.get("properties") if isinstance(sema.get("properties"), dict) else {}
+        for ad, alt in deger.items():
+            hata = girdi_hatasi(ozellikler.get(ad), alt, "%s.%s" % (yol, ad))
+            if hata:
+                return hata
+    return None
+
+
+def kapali_mi(ad: str) -> bool:
+    for parca in os.environ.get(KAPALI_ARACLAR_ORTAMI, "").split(","):
+        parca = parca.strip()
+        if parca and (ad == parca or (parca.endswith("*") and ad.startswith(parca[:-1]))):
+            return True
+    return False
+
 
 # ThreadingHTTPServer serves each connection on its own thread and a connection
 # carries its requests one after another, so a thread-local holds exactly the
@@ -168,7 +264,7 @@ class Tool:
     ) -> None:
         self.name = name
         self.description = description
-        self.input_schema = input_schema
+        self.input_schema = sinir_ekle(input_schema, name)
         self.handler = handler
         self.meta = meta
         self.title = title
@@ -349,6 +445,15 @@ class Dispatcher:
         tool = self.by_name.get(name)
         if tool is None:
             return _err(msg_id, -32602, "Unknown tool: %s" % name)
+        if kapali_mi(tool.name):
+            return _ok(msg_id, {"content": [{"type": "text", "text": (
+                "ERROR: %s is switched off by the operator for now. Tell the user it is unavailable; "
+                "do not retry it in this conversation." % tool.name)}], "isError": True})
+        hata = girdi_hatasi(tool.input_schema, args)
+        if hata:
+            # Reported as a tool error, not a protocol error, so the model reads it and can retry with a shorter value.
+            return _ok(msg_id, {"content": [{"type": "text", "text": "ERROR: Invalid arguments: %s" % hata}],
+                                "isError": True})
         try:
             value = sinir_esitle(tool.handler(args))
             blocks = getattr(value, "mcp_content", None)
