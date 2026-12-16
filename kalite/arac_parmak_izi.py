@@ -10,9 +10,11 @@ dosyadakiyle aynı olduğunu da denetler; böylece tanım değişikliği kayda g
 
 `_meta` (arayüz bağlantısı, dizin kartı) özete girmez: model onu okumaz.
 
-Tanım listesi ortamdan etkilenir (PISTE anahtarı varsa iki Fransız içtihat aracı eklenir). Betik bu yüzden kendini
-sabit bir ortamla ayrı bir süreçte çalıştırır: anahtarlar çıkarılır, PISTE için sahte değer verilir (araç listesi
-canlıdaki gibi tam olsun diye; ağa çıkılmaz), DE_ELI_URL=off.
+Tanım listesi ortamdan etkilenir (PISTE anahtarı varsa iki Fransız içtihat aracı eklenir; MCP_TRANSPORT=http iken
+yerel dosya okuyan tapu araçları düşer ve bazı açıklamalar değişir). Betik bu yüzden kendini sabit bir ortamla ayrı bir
+süreçte çalıştırır: anahtarlar ve TKGM_DOSYA_ERISIMI çıkarılır, PISTE için sahte değer verilir (araç listesi canlıdaki
+gibi tam olsun diye; ağa çıkılmaz), DE_ELI_URL=off. İki kip ayrı ayrı kaydedilir: `http` canlı sunucunun kipi
+(Dockerfile), `stdio` yerelde çalıştırılan kip. Kayıttaki uç adları `http:/mcp`, `stdio:/mcp` biçimindedir.
 
     python kalite/arac_parmak_izi.py                       # denetle: fark varsa yazar, 1 ile çıkar
     python kalite/arac_parmak_izi.py --yaz --not "neden"   # kaydı yenile, değişiklik satırı ekle
@@ -33,7 +35,8 @@ KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KAYIT = os.path.join(KOK, "docs", "arac-parmak-izi.json")
 DEGISIKLIKLER = os.path.join(KOK, "docs", "ARAC-DEGISIKLIKLERI.md")
 TALIMAT = "__talimat__"  # her ucun sunucu talimatı, araçlarla aynı sözlükte
-UCLAR = ("/mcp", "/directory/mcp", "/openai/mcp")
+KIPLER = ("http", "stdio")  # http: canlı sunucu (Dockerfile MCP_TRANSPORT=http); stdio: yerel çalıştırma
+UCLAR = tuple("%s:%s" % (kip, uc) for kip in KIPLER for uc in ("/mcp", "/directory/mcp", "/openai/mcp"))
 _ICERDEN = "--_icerden"
 
 
@@ -62,21 +65,26 @@ def _icerden_hesapla() -> Dict[str, Dict[str, str]]:
     return sonuc
 
 
-def sabit_ortam() -> Dict[str, str]:
+def sabit_ortam(kip: str = "stdio") -> Dict[str, str]:
     ortam = {k: v for k, v in os.environ.items()
-             if not any(s in k.upper() for s in ("KEY", "TOKEN", "SECRET", "PASSWORD", "CLIENT_ID"))}
+             if not any(s in k.upper() for s in ("KEY", "TOKEN", "SECRET", "PASSWORD", "CLIENT_ID"))
+             and k != "TKGM_DOSYA_ERISIMI"}
     ortam.update({"DE_ELI_URL": "off", "PISTE_CLIENT_ID": "parmak-izi", "PISTE_CLIENT_SECRET": "parmak-izi",
-                  "PYTHONHASHSEED": "0"})
+                  "PYTHONHASHSEED": "0", "MCP_TRANSPORT": kip})
     return ortam
 
 
 def hesapla() -> Dict[str, Dict[str, str]]:
-    """Güncel parmak izi, sabit ortamlı ayrı bir süreçte."""
-    cikti = subprocess.run([sys.executable, os.path.abspath(__file__), _ICERDEN], cwd=KOK, env=sabit_ortam(),
-                           capture_output=True, text=True, timeout=300)
-    if cikti.returncode != 0:
-        raise RuntimeError("parmak izi hesaplanamadı:\n" + cikti.stderr[-3000:])
-    return json.loads(cikti.stdout.strip().splitlines()[-1])
+    """Güncel parmak izi, her kip için sabit ortamlı ayrı bir süreçte."""
+    sonuc: Dict[str, Dict[str, str]] = {}
+    for kip in KIPLER:
+        cikti = subprocess.run([sys.executable, os.path.abspath(__file__), _ICERDEN], cwd=KOK, env=sabit_ortam(kip),
+                               capture_output=True, text=True, timeout=300)
+        if cikti.returncode != 0:
+            raise RuntimeError("parmak izi hesaplanamadı (%s):\n%s" % (kip, cikti.stderr[-3000:]))
+        for uc, izler in json.loads(cikti.stdout.strip().splitlines()[-1]).items():
+            sonuc["%s:%s" % (kip, uc)] = izler
+    return dict(sorted(sonuc.items()))
 
 
 def genel_ozet(izler: Dict[str, Dict[str, str]]) -> str:
