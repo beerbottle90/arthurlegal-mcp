@@ -91,7 +91,7 @@ def gom(texts: Sequence[str], tur: str) -> Tuple[List[List[float]], int, bool]:
     """Embed ``texts`` (tur: query or document) and return unit vectors, tokens used and whether the count is
     an estimate. Same request as ``retrieval._embed``, which drops the provider's ``usage`` field."""
     if tur == "query":
-        texts = [str(t)[:retrieval.QUERY_EMBED_CHARS] for t in texts]
+        texts = [retrieval.query_text(t) for t in texts]   # kişisel tanımlayıcılar maskeli, kırpılmış
     else:
         texts = [str(t)[:BELGE_KARAKTER] for t in texts]
     retrieval.budget_check()        # the daily embedding budget covers this path too; raises before sending

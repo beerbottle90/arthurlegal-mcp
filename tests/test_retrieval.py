@@ -409,6 +409,48 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(R._budget["tokens"], 80 // 4 + 2)
 
 
+class QueryMaskTests(unittest.TestCase):
+    """A query leaves the machine with personal identifiers masked; documents and legal references are untouched."""
+
+    KISISEL = ("Müvekkil 12345678950 numaralı, tel 0532 123 45 67, e-posta ali.veli@ornek.com.tr, "
+               "IBAN TR33 0006 1005 1978 6457 8413 26: kira artışı davası")
+
+    def setUp(self):
+        R._budget.update(day="", tokens=0)
+        R._probe_cache.update(at=0.0, ok=False, error="")
+        self.backend = _Backend()
+        for patcher in (mock.patch.object(R._OPENER, "open", self.backend.open),
+                        mock.patch.dict(os.environ, {"EMBEDDINGS_URL": "http://127.0.0.1:9/v1/embeddings"})):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        os.environ.pop("EMBEDDINGS_DAILY_TOKENS", None)
+        self.addCleanup(R._budget.update, day="", tokens=0)
+        self.addCleanup(R._probe_cache.update, at=0.0, ok=False, error="")
+
+    def test_a_query_is_sent_with_identifiers_masked(self):
+        R._query_vector(self.KISISEL)
+        (gonderilen,), = self.backend.sent
+        for iz in ("12345678950", "0532", "45 67", "ali.veli", "ornek.com", "TR33", "8413"):
+            self.assertNotIn(iz, gonderilen)
+        self.assertEqual(gonderilen.count(R.QUERY_MASK), 4)
+        self.assertTrue(gonderilen.endswith(": kira artışı davası"), "the legal question itself is sent as written")
+
+    def test_documents_are_not_masked(self):
+        R._embed([self.KISISEL], input_type="document")
+        self.assertEqual(self.backend.sent, [[self.KISISEL]])
+
+    def test_legal_references_are_not_masked(self):
+        for metin in ("Yargıtay 9. HD 2023/12345 E., 2024/6789 K.", "6098 sayılı TBK m. 344", "RG 31.12.2024 sayı 32769",
+                      "1.250.000 TL alacak", "12.345.678,90 TL", "karar tarihi 01.02.2024", "AYM 2019/12345 başvuru",
+                      "4857 sayılı İş Kanunu 17. madde", "2024 yılında 123 dosya", "Danıştay 10. Daire E: 2016/1234"):
+            self.assertEqual(R.query_text(metin), metin)
+
+    def test_identifiers_are_masked_before_the_cut(self):
+        gonderilen = R.query_text("a" * (R.QUERY_EMBED_CHARS - 5) + " 12345678950")
+        self.assertEqual(len(gonderilen), R.QUERY_EMBED_CHARS)
+        self.assertNotIn("1234", gonderilen, "a number at the cut is not left half-sent")
+
+
 class CopyTests(unittest.TestCase):
     def test_every_backend_vendors_the_same_retrieval_module(self):
         def text(path):
