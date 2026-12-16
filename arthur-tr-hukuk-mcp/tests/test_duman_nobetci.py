@@ -114,9 +114,6 @@ class Kontroller(unittest.TestCase):
         self.assertLessEqual(int(arg["params"]["max_categories"]), 5)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class _SahteIstemci:
     """Arama bir sonuç, getir verilen cevabı döndürür; ağ yok."""
@@ -185,3 +182,44 @@ class TaranmisSinifi(unittest.TestCase):
         self.assertEqual(kos(["TARANMIS", "TARANMIS"]), 0)
         self.assertEqual(kos(["TARANMIS", "ERISIM"]), 2)
         self.assertEqual(kos(["TARANMIS", "TARANMIS", "TARANMIS"]), 1)
+
+
+class _AramaIstemcisi:
+    """Arama verilen cevabı döndürür, getir başarılıdır; ağ yok."""
+
+    def __init__(self, arama_cevabi):
+        self.arama_cevabi = arama_cevabi
+        self.getirilen = None
+
+    def cagir(self, ad, argumanlar):
+        if ad.endswith("_ara"):
+            return self.arama_cevabi
+        self.getirilen = argumanlar
+        return {"text": "karar metni"}
+
+
+class AramaSekli(unittest.TestCase):
+    """16.12.2026: #179 (PDF'i yayımlanmamış karar) ve #172 (canlı kaynak yok, yerel indeks cevabı)."""
+
+    def test_pdf_yok_atlanir(self):
+        ist = _AramaIstemcisi({"results": [{"id": "", "pdf_yok": True}, {"id": "a.pdf"}]})
+        satir = duman_testi.kontrol_et(ist, _kontrol("tihek"))
+        self.assertEqual((satir["sinif"], ist.getirilen["id"]), ("TAMAM", "a.pdf"))
+
+    def test_hepsi_pdf_yok_tamam(self):
+        satir = duman_testi.kontrol_et(_AramaIstemcisi({"results": [{"id": "", "pdf_yok": True}]}), _kontrol("tihek"))
+        self.assertEqual(satir["sinif"], "TAMAM")
+
+    def test_canli_hata_erisim(self):
+        cevap = {"canli_hata": "erişilemedi: HTTP 0 from https://www.etik.gov.tr/x: <urlopen error timed out>",
+                 "results": [{"ref": "etik_kurulu:ihlal:2022/72"}]}
+        self.assertEqual(duman_testi.kontrol_et(_AramaIstemcisi(cevap), _kontrol("etik_kurulu"))["sinif"], "ERISIM")
+
+    def test_ref_ile_getir(self):
+        ist = _AramaIstemcisi({"results": [{"ref": "etik_kurulu:ihlal:2022/72"}]})
+        self.assertEqual(duman_testi.kontrol_et(ist, _kontrol("etik_kurulu"))["sinif"], "TAMAM")
+        self.assertEqual(ist.getirilen["id"], "etik_kurulu:ihlal:2022/72")
+
+
+if __name__ == "__main__":
+    unittest.main()

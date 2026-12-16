@@ -99,8 +99,9 @@ KONTROLLER: List[Kontrol] = [
     ("resmi_gazete", "resmi_gazete_fihrist", lambda: {"date": _son_is_gunu()},
      "resmi_gazete_getir", lambda a, i: {"url": i["url"]}),
 ] + [
-    (k, "kurum_karari_ara", (lambda k=k, q=q: dict({"kurum": k, "limit": 1}, **q)),
-     "kurum_karari_getir", (lambda a, i, k=k, alan=alan: {"kurum": k, "id": a.get(alan) if alan == "issue" else i[alan]}))
+    (k, "kurum_karari_ara", (lambda k=k, q=q: dict({"kurum": k, "limit": 3}, **q)),
+     "kurum_karari_getir", (lambda a, i, k=k, alan=alan: {"kurum": k, "id": a.get(alan) if alan == "issue"
+                                                                    else i.get(alan) or i["ref"]}))
     for k, q, alan in (
         ("rekabet", {"query": "birleşme"}, "karar_id"),
         # EPDK: tek piyasa, üç kategori. Piyasa verilmezse soğuk önbellekte beş piyasa sayfası ve ~126 liste
@@ -154,6 +155,12 @@ def kontrol_et(istemci: Istemci, k: Kontrol) -> Dict[str, Any]:
         if sonuc.get("error"):
             satir.update(sinif=_sinif(str(sonuc["error"])), adim="arama", ayrinti=str(sonuc["error"])[:300])
             return satir
+        if sonuc.get("canli_hata"):
+            # 16.12.2026 (#172): canlı kaynak cevap vermedi, sonuç yerel indeksten geldi. Kaynak o an ölçülemedi.
+            satir.update(sinif=_sinif(str(sonuc["canli_hata"])), adim="arama", ayrinti=str(sonuc["canli_hata"])[:300])
+            if satir["sinif"] == "HATA":
+                satir["sinif"] = "ERISIM"
+            return satir
         if not getir:
             dolu = bool(sonuc.get("items") or sonuc.get("results"))
             satir.update(sinif="TAMAM" if dolu else "BOS", adim="arama")
@@ -161,6 +168,10 @@ def kontrol_et(istemci: Istemci, k: Kontrol) -> Dict[str, Any]:
         ilk = _ilk(sonuc)
         if ilk is None and getir_arg is not None and ad != "sigorta_tahkim":
             satir.update(sinif="BOS", adim="arama")
+            return satir
+        if ilk is not None and ilk.get("pdf_yok"):
+            # 16.12.2026 (#179): listedeki kararların hiçbirinin PDF'i henüz yayımlanmamış; arama çalışıyor.
+            satir.update(sinif="TAMAM", adim="arama", ayrinti="ilk sonuçların PDF'i henüz yayımlanmamış")
             return satir
         metin = istemci.cagir(getir, getir_arg(sonuc, ilk or {}))
         if metin.get("error_code") == "SCANNED_PDF":
