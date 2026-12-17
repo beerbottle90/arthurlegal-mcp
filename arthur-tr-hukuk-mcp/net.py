@@ -113,6 +113,12 @@ class TokenBucket:
             self._tokens = 0.0
             self._last = time.monotonic()
 
+    def refund(self) -> None:
+        """Give back the token of a request that never left (the local source limit refused it); never above
+        ``capacity``."""
+        with self._lock:
+            self._tokens = min(self.capacity, self._tokens + 1.0)
+
 
 _CHARSET = re.compile(r'charset=["\']?([\w\-]+)', re.I)
 
@@ -291,6 +297,10 @@ class Http:
         attempt = 0
         while True:
             attempt += 1
+            # Request kovadan ve kaynak sınırından önce kurulur: kurulamayan istek (ValueError) ne kovadan hak alır ne
+            # sınıra girer. http.client'ın adres ve başlık denetimi açılışta çalışır; açılış yönlendirmeyi de izlediği
+            # için orada ilk istek gitmiş olabilir, o hata sayılır (finally sınırı bırakır).
+            req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
             if self.bucket:
                 self.bucket.acquire()
             # T063: ana bilgisayar başına, işlem genelinde kaynak sınırı (sinir.py). Her deneme ayrı istek sayılır.
@@ -299,13 +309,18 @@ class Http:
                 try:
                     sinir_.gir()
                 except sinir.SinirDoldu as exc:
+                    # İstek gitmedi: kovanın hakkı (Bedesten'de pencere yeri de) geri verilir; Bedesten kovası reddi
+                    # kaydeder ve sayar (bedesten_ictihat.BedestenKovasi.yerel_sinir).
+                    if self.bucket:
+                        self.bucket.refund()
+                        bildir = getattr(self.bucket, "yerel_sinir", None)
+                        if bildir is not None:
+                            bildir(exc.bekle_s)
                     raise HttpError(429, url, sinir.mesaj(urllib.parse.urlsplit(url).hostname or exc.host,
                                                           exc.neden, exc.bekle_s).encode("utf-8"),
                                     {"X-Kaynak-Siniri": "1", "Retry-After": "%.0f" % exc.bekle_s}) from None
             durum_, ra_ = 0, None
             try:
-                # Request kurulumu da try içinde: geçersiz adres ya da başlık ValueError verirse finally sınırı bırakır.
-                req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
                 with self.opener.open(req, timeout=timeout or self.timeout) as resp:
                     durum_ = resp.status
                     raw = resp.read(MAX_BYTES + 1)

@@ -19,6 +19,8 @@ daraltabilir (genişletme yok sayılır).
 Tablodaki değerler bütün sunucunun toplamıdır. Sayaç işlem başına olduğu için birden çok makinede (Fly'da iki makine)
 her işlem payını alır: aralık makine sayısıyla çarpılır, günlük sınır bölünür; iki makinenin toplamı kurala sığar
 (``makine_sayisi``; ``eqanun/_gate.py`` ve ``TKGM_MAKINE_SAYISI`` ile aynı desen). Bu bir sıkılaştırmadır, gevşetme değil.
+Kaynak IP başına sayıyorsa ve her makine kendi çıkış IP'sinden çıkıyorsa satırın ``aralik_makine_basina`` işareti
+aralığı çarpmaz (Bedesten: ``bedesten_ictihat`` penceresi de makine başınadır); günlük sınır yine bölünür.
 """
 
 from __future__ import annotations
@@ -42,10 +44,21 @@ _TR = timezone(timedelta(hours=3))
 _KURUM = ("kurum karar sitesi: canlı arama ve getir, haftada iki kurum taraması (kurum-taramasi.yml, koşu başına "
           "kurum başına 100'den az istek), tazele.sh yalnız yenileri alır")
 SINIRLAR: Dict[str, Dict[str, Any]] = {
-    "adalet.gov.tr": {"aralik_s": 3.5, "gunluk": 6000,
-                      "gerekce": "Bedesten (mevzuat ve içtihat ortak): kaynak 10 istek / 30 sn ve ölçülen yaklaşık 40 istek / 10 dk "
-                                 "(T113; bedesten_ictihat.BUCKET penceresi); mevcut kova 3,5 sn. "
-                                 "AL'nin ana kaynağı; günde 6000 istek bir tam günün yaklaşık üçte biri."},
+    # aralik_makine_basina: Bedesten IP başına sayar ve her Fly makinesi kendi çıkış IP'sinden çıkar (bedesten_ictihat
+    # modül notu); aralık, kova ve pencere gibi makine başınadır. Günlük sınır yine makine sayısına bölünür.
+    "bedesten.adalet.gov.tr": {"aralik_s": 3.5, "gunluk": 6000, "aralik_makine_basina": True,
+                               "gerekce": "Bedesten (mevzuat ve içtihat ortak): kaynak 10 istek / 30 sn ve ölçülen "
+                                          "yaklaşık 40 istek / 10 dk (T113; bedesten_ictihat.BUCKET penceresi); mevcut "
+                                          "kova 3,5 sn. AL'nin ana kaynağı; günde 6000 istek bir tam günün yaklaşık "
+                                          "üçte biri."},
+    # Bakanlığın öteki siteleri kendi satırında: Bedesten'in sırasını, aralığını ve günlük sayacını paylaşmaz.
+    "bedk.adalet.gov.tr": {"aralik_s": 2.0, "gunluk": 100,
+                           "gerekce": "BEDK kitabı (T070): canlı arama ve getir yok, yalnız tarama; koşu başına kararlar "
+                                      "sayfası ve kitap değiştiyse PDF, en çok iki istek (kurum_ortak.istemci 2 sn)."},
+    "inhak.adalet.gov.tr": {"aralik_s": 2.0, "gunluk": 500,
+                            "gerekce": "AİHM karar çevirileri (T062); canlı, düşük hacim: liste saatte bir, sonuç başına "
+                                       "en çok iki istek, tarama koşu başına en çok 100 karar, yaklaşık 200 istek "
+                                       "(kurum_ortak.istemci 2 sn)."},
     "resmigazete.gov.tr": {"aralik_s": 2.0, "gunluk": 1500,
                            "gerekce": "RG fihristi, belge ve ek sayfaları; güncellik denetimi gün başına 2 istek "
                                       "(asıl ve mükerrer), tarama 60 güne kadar."},
@@ -68,8 +81,8 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
     "rtuk.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "RTÜK kararları; canlı, düşük hacim."},
     "sayistay.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Sayıştay kararları; canlı, düşük hacim."},
     "barobirlik.org.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "TBB disiplin kararları; canlı, düşük hacim."},
-    # T070, üçüncü dalga. BEDK (bedk.adalet.gov.tr) adalet.gov.tr satırında, EPDK sicili (apigateway.epdk.gov.tr)
-    # epdk.gov.tr satırında kalır: ikisi de zaten eşleştikleri daha sıkı satırı korur.
+    # T070, üçüncü dalga. EPDK sicili (apigateway.epdk.gov.tr) epdk.gov.tr satırında kalır: zaten eşleştiği daha sıkı
+    # satırı korur. BEDK (bedk.adalet.gov.tr) kendi satırında (yukarıda).
     "titck.gov.tr": {"aralik_s": 2.0, "gunluk": 500,
                      "gerekce": "TİTCK listeleri ve genelgeleri; liste altı saatte bir okunur, tarama koşu başına "
                                 "en çok 30 genelge."},
@@ -134,7 +147,8 @@ def ayar(host: str) -> Dict[str, Any]:
         deger["gunluk"] = min(int(deger["gunluk"]), int(ortam))     # yalnız daraltır
     m = makine_sayisi()
     deger["makine"] = m
-    deger["aralik_s"] = deger["aralik_s"] * m                         # toplam hız tablodakini aşmaz
+    if not deger.get("aralik_makine_basina"):
+        deger["aralik_s"] = deger["aralik_s"] * m                     # toplam hız tablodakini aşmaz
     deger["gunluk"] = max(1, int(deger["gunluk"]) // m)               # toplam günlük tablodakini aşmaz
     deger["alan"] = eslesen[0] if eslesen else a
     return deger
