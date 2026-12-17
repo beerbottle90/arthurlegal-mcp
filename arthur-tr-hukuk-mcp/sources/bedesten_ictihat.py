@@ -11,9 +11,21 @@ one (2026-05, per source IP) is 10 requests / 30 s, kept by one request every
 3.5 s. The binding one, measured 2026-12-13 and 14 (T113), is a rolling window
 of about 40 to 45 requests / 10 min per IP: two 429s at a 3.6 s gap after 46
 and 42 requests in the 10 minutes before, none in 706 requests at a 15 s gap.
-``BUCKET`` keeps both: the spacing waits, the window does not (a full window
-answers "budget full, retry at HH:MM" at once, never an empty list). A 429
-closes the budget for the server's Retry-After; nothing retries it.
+``BUCKET`` keeps both: the spacing waits, the window waits only when a slot opens
+within ``KISA_BEKLEME_S`` (otherwise "budget full, retry at HH:MM" at once, never
+an empty list). A 429 closes the budget for the server's Retry-After; nothing
+retries it.
+
+Sharing the window (2026-12-17): each Fly machine leaves from its own IP
+(measured: two machines, two egress addresses), so each process keeps its own
+window of ``PENCERE_ISTEK`` (35, under the measured 40). Every Arthur install
+reaches Bedesten through these machines (the desk proxies research to Fly), so
+one window serves every lawyer: a session past ``OTURUM_ISTEK`` requests goes on
+only while ``ORTAK_PAY`` slots stay free for the others. Search answers are kept
+in memory under a salted one-way key (``ARAMA_ONBELLEGI``): the same search is
+not sent again for 24 hours (1 hour when sorted newest first), and when the
+budget is full an older answer to the same search (up to 7 days) is given with
+its age and a warning instead of nothing. The search text itself is not kept.
 
 Search syntax accepted by ``phrase``: bare words (OR -- measured, see
 ``_ladder``), ``"tam cümle"``, ``+zorunlu``, ``-hariç``, ``AND``/``OR``/``NOT``.
@@ -36,16 +48,17 @@ rate-limit figures are his; the transport is rewritten on the standard library.
 from __future__ import annotations
 
 import base64
+import copy
+import hashlib
 import os
 import re
 import threading
 import time
 import unicodedata
-from collections import deque
+from collections import OrderedDict, deque
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-import sinir
 from net import Http, HttpError, TokenBucket
 from sources import uc_dil
 from textx import html_to_text, paginate, pdf_to_text, HAS_PYPDF
@@ -62,10 +75,16 @@ HEADERS = {
 _TR = timezone(timedelta(hours=3))
 KAYNAK_ADRESI = "https://mevzuat.adalet.gov.tr/"
 
-# T113: the measured window (see the module note). 40 per 600 s is the server total; on Fly each machine takes
-# its share (sinir.makine_sayisi, the same tightening every source gets in sinir.py). 0 turns the window off.
-PENCERE_ISTEK = int(os.environ.get("BEDESTEN_PENCERE_ISTEK", "40"))
+# T113: the measured window (see the module note). Bedesten counts per IP and each Fly machine has its own egress
+# IP (measured 2026-12-17), so this is one process's window, kept under the measured 40. 0 turns the window off.
+PENCERE_ISTEK = int(os.environ.get("BEDESTEN_PENCERE_ISTEK", "35"))
 PENCERE_S = float(os.environ.get("BEDESTEN_PENCERE_S", "600"))
+# A session's share of the window; past it the session goes on only while ORTAK_PAY slots stay free for the others
+# (a lone lawyer is not held to the share on a quiet machine). 0 turns the share off.
+OTURUM_ISTEK = int(os.environ.get("BEDESTEN_OTURUM_ISTEK", "15"))
+ORTAK_PAY = int(os.environ.get("BEDESTEN_ORTAK_PAY", "10"))
+# A full window that frees a slot within this many seconds is waited for, once per call, instead of refused.
+KISA_BEKLEME_S = float(os.environ.get("BEDESTEN_KISA_BEKLEME_S", "45"))
 RETRY_AFTER_VARSAYILAN_S = 30.0   # a 429 without Retry-After (net.Http uses the same figure)
 
 BUTCE_DOLU = {
@@ -81,6 +100,20 @@ BUTCE_DOLU = {
            "about 40 requests / 10 min per IP). Arthur sends no new request to Bedesten until then; retry after "
            "{saat} (Istanbul time). Decisions read before can still be read from the cache: ictihat_getir and "
            "semantik_ara(kaynak=\"ictihat_onbellek\")."),
+}
+OTURUM_DOLU = {
+    "tr": ("Bu sohbetin Bedesten payı dolu (son {dk} dakikada {n} istek). Bedesten IP başına yaklaşık 40 istek / "
+           "10 dk kabul eder ve Arthur bu sınırı bütün kullanıcılar arasında paylaştırır; sunucu şu an yoğun. "
+           "Saat {saat} (TSİ) sonrasında yeniden deneyin. Daha önce okunmuş kararlar önbellekten okunabilir: "
+           "ictihat_getir ve semantik_ara(kaynak=\"ictihat_onbellek\")."),
+    "az": ("Bu söhbətin Bedesten payı doludur (son {dk} dəqiqədə {n} sorğu). Bedesten IP başına təxminən 40 sorğu / "
+           "10 dəq qəbul edir və Arthur bu həddi bütün istifadəçilər arasında bölüşdürür; server hazırda yüklüdür. "
+           "Saat {saat} (TSİ) sonra yenidən cəhd edin. Əvvəllər oxunmuş qərarlar yaddaşdan oxuna bilər: "
+           "ictihat_getir və semantik_ara(kaynak=\"ictihat_onbellek\")."),
+    "en": ("This conversation's Bedesten share is used up ({n} requests in the last {dk} minutes). Bedesten accepts "
+           "about 40 requests / 10 min per IP and Arthur shares that limit among all users; the server is busy now. "
+           "Retry after {saat} (Istanbul time). Decisions read before can still be read from the cache: "
+           "ictihat_getir and semantik_ara(kaynak=\"ictihat_onbellek\")."),
 }
 SUNUCU_429 = {
     "tr": ("Bedesten hız sınırı: kaynak HTTP 429 döndürdü. Arthur durdu ve yeniden denemiyor (A140); saat {saat} "
@@ -103,30 +136,59 @@ class ButceDoldu(HttpError):
                          {"Retry-After": "%.0f" % self.bekle_s})
 
 
+def _istek_oturumu() -> Optional[str]:
+    """The MCP session of the request being handled (``Mcp-Session-Id``), or None (stdio, or a client without one).
+    The aggregator and its backends share one ``mcpcore`` module, so this is the gateway's request."""
+    try:
+        import mcpcore
+        return (mcpcore.istek_baglami() or {}).get("session_id")
+    except Exception:  # noqa: BLE001: no session is a lone caller, never an error
+        return None
+
+
 class BedestenKovasi(TokenBucket):
-    """``TokenBucket`` (short spacing, waits) plus a rolling window (does not wait).
+    """``TokenBucket`` (short spacing, waits) plus a rolling window shared fairly among sessions.
 
     Every request that leaves (a retry too) takes a slot; the slot is stamped when the spacing wait ends, so the
-    count is the count Bedesten sees. A full window raises :class:`ButceDoldu` at once. ``sunucu_429`` (called by
+    count is the count Bedesten sees. A full window raises :class:`ButceDoldu`, unless a slot opens within
+    ``kisa_bekleme`` seconds: then the call waits once (a thread that waited in the last ``2 * kisa_bekleme``
+    seconds does not wait again, so one tool call cannot pile waits up). A session past ``oturum_istek`` slots
+    goes on only while more than ``ortak_pay`` slots are free (cause ``oturum``). ``sunucu_429`` (called by
     ``net.Http`` with the uncapped Retry-After) closes the budget until both the Retry-After and the oldest slot
     have passed: after a real 429 nothing leaves before then.
     """
 
     def __init__(self, capacity: int = 1, refill_s: float = 3.5, max_wait: float = 20.0,
-                 pencere_istek: int = 40, pencere_s: float = 600.0,
-                 zaman: Callable[[], float] = time.monotonic, duvar: Callable[[], float] = time.time):
+                 pencere_istek: int = 35, pencere_s: float = 600.0,
+                 zaman: Callable[[], float] = time.monotonic, duvar: Callable[[], float] = time.time,
+                 oturum_istek: int = 0, ortak_pay: int = 0, kisa_bekleme: float = 0.0,
+                 oturum: Optional[Callable[[], Optional[str]]] = None,
+                 uyku: Callable[[float], Any] = time.sleep):
         super().__init__(capacity=capacity, refill_s=refill_s, max_wait=max_wait)
         self.pencere_istek = max(0, int(pencere_istek))
         self.pencere_s = float(pencere_s)
-        self._zaman, self._duvar = zaman, duvar
+        self.oturum_istek = max(0, int(oturum_istek))
+        self.ortak_pay = max(0, int(ortak_pay))
+        self.kisa_bekleme = max(0.0, float(kisa_bekleme))
+        self._zaman, self._duvar, self._uyku = zaman, duvar, uyku
+        self._oturum = oturum or (lambda: None)
         self._istekler: deque = deque()
+        self._oturumlar: Dict[str, deque] = {}
         self._ayrilan = 0
         self._kapali_kadar = 0.0
         self._pencere_kilit = threading.Lock()
+        self._bekleyen = threading.local()
 
     def _temizle(self, simdi: float) -> None:
-        while self._istekler and self._istekler[0] <= simdi - self.pencere_s:
+        sinir_ = simdi - self.pencere_s
+        while self._istekler and self._istekler[0] <= sinir_:
             self._istekler.popleft()
+        for sid in list(self._oturumlar):
+            d = self._oturumlar[sid]
+            while d and d[0] <= sinir_:
+                d.popleft()
+            if not d:
+                del self._oturumlar[sid]
 
     def _saat(self, bekle_s: float) -> str:
         return datetime.fromtimestamp(self._duvar() + bekle_s + 59, _TR).strftime("%H:%M")   # rounded up
@@ -134,27 +196,51 @@ class BedestenKovasi(TokenBucket):
     def _bosalma(self, simdi: float) -> float:
         return max(0.0, self._istekler[0] + self.pencere_s - simdi) if self._istekler else 0.0
 
+    def _engel(self, sid: Optional[str], simdi: float) -> Optional[Tuple[str, float, int]]:
+        """Why a request cannot leave now: (cause, seconds until it could, slots counted), or None."""
+        dolu = len(self._istekler) + self._ayrilan
+        if dolu >= self.pencere_istek:
+            return "pencere", self._bosalma(simdi), len(self._istekler)
+        if sid and self.oturum_istek:
+            kendi = self._oturumlar.get(sid) or ()
+            if len(kendi) >= self.oturum_istek and self.pencere_istek - dolu <= self.ortak_pay:
+                bekle = min(kendi[0] + self.pencere_s - simdi, self._bosalma(simdi))
+                return "oturum", max(0.0, bekle), len(kendi)
+        return None
+
     def acquire(self) -> None:
-        if self.pencere_istek:
+        if not self.pencere_istek:
+            super().acquire()
+            return
+        sid = self._oturum()
+        while True:
             with self._pencere_kilit:
                 simdi = self._zaman()
                 self._temizle(simdi)
                 if simdi < self._kapali_kadar:
                     bekle = self._kapali_kadar - simdi
                     raise ButceDoldu(bekle, self._saat(bekle), "sunucu_429", len(self._istekler), self.pencere_s)
-                if len(self._istekler) + self._ayrilan >= self.pencere_istek:
-                    bekle = self._bosalma(simdi)
-                    raise ButceDoldu(bekle, self._saat(bekle), "pencere", len(self._istekler), self.pencere_s)
-                self._ayrilan += 1
-            try:
-                super().acquire()
-            finally:
-                with self._pencere_kilit:
-                    self._ayrilan -= 1
+                engel = self._engel(sid, simdi)
+                if engel is None:
+                    self._ayrilan += 1
+                    break
+                neden, bekle, sayi = engel
+                son = getattr(self._bekleyen, "son", None)
+                tekrar = son is not None and simdi - son < 2 * self.kisa_bekleme
+                if not self.kisa_bekleme or bekle > self.kisa_bekleme or tekrar:
+                    raise ButceDoldu(bekle, self._saat(bekle), neden, sayi, self.pencere_s)
+                self._bekleyen.son = simdi
+            self._uyku(bekle + 0.05)
+        try:
+            super().acquire()
+        finally:
             with self._pencere_kilit:
-                self._istekler.append(self._zaman())
-            return
-        super().acquire()
+                self._ayrilan -= 1
+        with self._pencere_kilit:
+            an = self._zaman()
+            self._istekler.append(an)
+            if sid:
+                self._oturumlar.setdefault(sid, deque()).append(an)
 
     def sunucu_429(self, retry_after_s: Optional[float] = None) -> None:
         try:
@@ -170,6 +256,7 @@ class BedestenKovasi(TokenBucket):
         """Remaining budget, for ``status`` and search answers. Reads only; sends nothing."""
         if not self.pencere_istek:
             return {"pencere": "kapalı"}
+        sid = self._oturum()
         with self._pencere_kilit:
             simdi = self._zaman()
             self._temizle(simdi)
@@ -178,15 +265,17 @@ class BedestenKovasi(TokenBucket):
             kalan = 0 if kapali else max(0, self.pencere_istek - kullanilan - self._ayrilan)
             out: Dict[str, Any] = {"kalan": kalan, "kullanilan": kullanilan, "pencere_istek": self.pencere_istek,
                                    "pencere_s": int(self.pencere_s)}
+            makine = (os.environ.get("FLY_MACHINE_ID") or "")[:6]
+            if makine:
+                out["makine"] = makine
+            if sid and self.oturum_istek:
+                out.update({"oturum_kullanilan": len(self._oturumlar.get(sid) or ()),
+                            "oturum_istek": self.oturum_istek, "ortak_pay": self.ortak_pay})
             if kapali or kalan == 0:
                 bekle = kapali or self._bosalma(simdi)
                 out.update({"dolu": True, "yeniden_s": int(round(bekle)), "yeniden_saat": self._saat(bekle),
                             "neden": "sunucu_429" if kapali else "pencere"})
             return out
-
-
-def _makine_payi(n: int) -> int:
-    return max(1, n // sinir.makine_sayisi()) if n > 0 else 0
 
 
 # One shared bucket for BOTH Bedesten services (ictihat + mevzuat): the limit
@@ -195,8 +284,12 @@ BUCKET = BedestenKovasi(
     capacity=int(os.environ.get("BEDESTEN_RATE_CAPACITY", "1")),
     refill_s=float(os.environ.get("BEDESTEN_RATE_REFILL_S", "3.5")),
     max_wait=float(os.environ.get("BEDESTEN_RATE_MAX_WAIT_S", "20")),
-    pencere_istek=_makine_payi(PENCERE_ISTEK),
+    pencere_istek=PENCERE_ISTEK,
     pencere_s=PENCERE_S,
+    oturum_istek=OTURUM_ISTEK,
+    ortak_pay=ORTAK_PAY,
+    kisa_bekleme=KISA_BEKLEME_S,
+    oturum=_istek_oturumu,
 )
 
 
@@ -206,7 +299,7 @@ def butce_durumu() -> Dict[str, Any]:
 
 def butce_cevabi(exc: "ButceDoldu") -> Dict[str, Any]:
     """The answer for a full or closed budget: an unavailable state, never an empty list (TR, AZ, EN + UYARI)."""
-    tablo = SUNUCU_429 if exc.neden == "sunucu_429" else BUTCE_DOLU
+    tablo = {"sunucu_429": SUNUCU_429, "oturum": OTURUM_DOLU}.get(exc.neden, BUTCE_DOLU)
     dk = int(round(exc.pencere_s / 60.0))
     diller = {d: tablo[d].format(saat=exc.saat, n=exc.kullanilan, dk=dk) for d in uc_dil.DILLER}
     uyari = {d: uc_dil.VERI_CEKILEMEDI[d].format(KAYNAK_ADRESI) for d in uc_dil.DILLER}
@@ -375,7 +468,7 @@ def _veya_onerisi(phrase: str) -> str:
     return " ".join((isaret or "+") + t for isaret, t in terimler)
 
 
-def search(args: Dict[str, Any]) -> Dict[str, Any]:
+def _search_canli(args: Dict[str, Any]) -> Dict[str, Any]:
     phrase = (args.get("query") or "").strip()
     if not phrase:
         return {"error": "query gerekli. Örnek: 'lisans iptali \"hizmet kusuru\" -tazminat'"}
@@ -496,6 +589,125 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
                 "BİRİNİ içeren kararlardır ve toplam, konuyla ilgili karar sayısı değildir. Her kelime şart "
                 "olsun diye kelime_modu='hepsi' (sonuç yoksa 0 döner).")
     return out
+
+
+class AramaOnbellegi:
+    """Search answers kept in memory under a salted one-way key: the search text is never stored.
+
+    ``taze`` answers within ``taze_s`` (``taze_yeni_s`` for newest first ordering) are given instead of a new
+    request; older ones (up to ``bayat_s``) only when the Bedesten budget is full, with their age and a warning.
+    The salt is drawn when the process starts and never leaves memory, so a key cannot be matched to a text later.
+    """
+
+    def __init__(self, taze_s: float = 86400.0, taze_yeni_s: float = 3600.0, bayat_s: float = 7 * 86400.0,
+                 en_cok: int = 2000, duvar: Callable[[], float] = time.time):
+        self.taze_s, self.taze_yeni_s, self.bayat_s, self.en_cok = taze_s, taze_yeni_s, bayat_s, en_cok
+        self._duvar = duvar
+        self._tuz = os.urandom(16)
+        self._kayit: "OrderedDict[str, Tuple[float, bool, Dict[str, Any]]]" = OrderedDict()
+        self._kilit = threading.Lock()
+        self.acik = True          # tests of the live search path turn it off
+
+    def anahtar(self, args: Dict[str, Any]) -> str:
+        def duz(v: Any) -> str:
+            return str(v if v is not None else "").strip()
+        courts = args.get("courts") or ["YARGITAYKARARI", "DANISTAYKARAR"]
+        if isinstance(courts, str):
+            courts = courts.split(",")
+        parca = [duz(args.get("query")), duz(args.get("sort") or "ilgi").lower(),
+                 duz(args.get("kelime_modu") or "ifade").lower(), ",".join(sorted(duz(c) for c in courts)),
+                 duz(args.get("chamber")).upper(), duz(args.get("date_from")), duz(args.get("date_to")),
+                 duz(args.get("page") or 1), duz(args.get("page_size") or 10)]
+        return hashlib.sha256(self._tuz + "\x1f".join(parca).encode("utf-8")).hexdigest()
+
+    def koy(self, anahtar: str, yeni_sirali: bool, cevap: Dict[str, Any]) -> None:
+        with self._kilit:
+            self._kayit[anahtar] = (self._duvar(), yeni_sirali, copy.deepcopy(cevap))
+            self._kayit.move_to_end(anahtar)
+            while len(self._kayit) > self.en_cok:
+                self._kayit.popitem(last=False)
+
+    def al(self, anahtar: str, bayat_da: bool = False) -> Optional[Tuple[float, Dict[str, Any]]]:
+        """(age in seconds, a copy of the answer), or None. Fresh only, unless ``bayat_da``."""
+        with self._kilit:
+            k = self._kayit.get(anahtar)
+            if k is None:
+                return None
+            an, yeni_sirali, cevap = k
+            yas = max(0.0, self._duvar() - an)
+            if yas > self.bayat_s:
+                del self._kayit[anahtar]
+                return None
+            if not bayat_da and yas > (self.taze_yeni_s if yeni_sirali else self.taze_s):
+                return None
+            return yas, copy.deepcopy(cevap)
+
+    def temizle(self) -> None:
+        with self._kilit:
+            self._kayit.clear()
+
+    def boyut(self) -> int:
+        with self._kilit:
+            return len(self._kayit)
+
+
+ARAMA_ONBELLEGI = AramaOnbellegi()
+
+BAYAT_UYARI = {
+    "tr": ("Bedesten bütçesi şu an dolu; bu sonuç {yas} önce yapılmış aynı aramadan (Arthur'un belleğinde). O "
+           "zamandan beri yayımlanan kararlar listede olmayabilir. Güncel liste için saat {saat} (TSİ) sonrasında "
+           "yeniden arayın."),
+    "az": ("Bedesten büdcəsi hazırda doludur; bu nəticə {yas} əvvəl edilmiş eyni axtarışdandır (Arthur'un "
+           "yaddaşında). O vaxtdan sonra dərc olunan qərarlar siyahıda olmaya bilər. Güncəl siyahı üçün saat {saat} "
+           "(TSİ) sonra yenidən axtarın."),
+    "en": ("The Bedesten budget is full now; this answer comes from the same search made {yas} ago (in Arthur's "
+           "memory). Decisions published since then may be missing. Search again after {saat} (Istanbul time) "
+           "for a current list."),
+}
+
+
+def _yas_metni(yas_s: float, dil: str) -> str:
+    """Coarse age (hours or days, never minutes): it may be another lawyer's search."""
+    sa = max(1, int(yas_s // 3600))
+    if sa < 48:
+        return {"tr": "%d saat", "az": "%d saat", "en": "%d hours"}[dil] % sa
+    return {"tr": "%d gün", "az": "%d gün", "en": "%d days"}[dil] % (sa // 24)
+
+
+def search(args: Dict[str, Any]) -> Dict[str, Any]:
+    """``_search_canli`` behind the search cache: a fresh answer to the same search sends nothing; when the
+    budget is full, an older answer (with its age and a warning) is better than none."""
+    on = ARAMA_ONBELLEGI
+    if not on.acik:
+        return _search_canli(args)
+    anahtar = on.anahtar(args)
+    yeni_sirali = str(args.get("sort") or "").strip().lower() == "yeni"
+    taze = on.al(anahtar)
+    if taze is not None:
+        yas, cevap = taze
+        cevap.pop("denenenler", None)
+        # No age here: the same search may have come from another lawyer, and when is nobody else's business.
+        cevap["onbellek_arama"] = {"bedesten_istegi": 0}
+        cevap["onbellek_notu"] = ("Sonuç Arthur'un belleğinden (aynı arama en çok 24 saat, en yeni sıralıda 1 saat "
+                                  "saklanır); Bedesten'e yeniden gidilmedi.")
+        return cevap
+    res = _search_canli(args)
+    if butce_dolu_mu(res):
+        eski = on.al(anahtar, bayat_da=True)
+        if eski is None:
+            return res
+        yas, cevap = eski
+        cevap.pop("denenenler", None)
+        saat = res.get("yeniden_saat") or ""
+        diller = {d: BAYAT_UYARI[d].format(yas=_yas_metni(yas, d), saat=saat) for d in uc_dil.DILLER}
+        cevap.update({"onbellek_arama": {"yas_saat": int(yas // 3600), "bedesten_istegi": 0, "bayat": True},
+                      "bayat_uyari": diller["tr"], "bayat_uyari_diller": diller,
+                      "retry_after_s": res.get("retry_after_s"), "yeniden_saat": saat,
+                      "bedesten_butce": res.get("bedesten_butce")})
+        return cevap
+    if isinstance(res, dict) and not res.get("error") and "results" in res:
+        on.koy(anahtar, yeni_sirali, res)
+    return res
 
 
 _SHORT = {"Yargıtay Kararı": "Yargıtay", "Danıştay Kararı": "Danıştay",

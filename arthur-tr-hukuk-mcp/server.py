@@ -560,8 +560,8 @@ def t_belge_getir(args: Dict[str, Any]) -> Any:
 def _bedesten_istek(res: Dict[str, Any]) -> int:
     """Requests one bedesten_ictihat.search made: one per step of its phrase ladder, at least one; none when the
     rolling budget refused it before sending (T113)."""
-    if bedesten_ictihat.butce_dolu_mu(res):
-        return 0
+    if bedesten_ictihat.butce_dolu_mu(res) or res.get("onbellek_arama"):
+        return 0          # refused before sending, or answered from the search cache
     return len(res.get("denenenler") or []) or 1
 
 
@@ -834,7 +834,12 @@ def t_status(args: Dict[str, Any]) -> Any:
         "triyaj": _triyaj_durum(),
         "ictihat_onbellek": _onbellek_durumu(),
         "rate_limits": {"bedesten": "IP başına yaklaşık 40 istek / 10 dk (ölçüm 2026-12-14) ve 10 istek / 30 sn "
-                                    "(yerel kova: %s sn/istek)" % os.environ.get("BEDESTEN_RATE_REFILL_S", "3.5"),
+                                    "(yerel kova: %s sn/istek). Bu süreç kendi IP adresinden en çok %d istek / 10 dk "
+                                    "gönderir; bir oturum %d isteği aşınca yalnız %d yer başkalarına boş kaldıkça "
+                                    "sürer; aynı arama 24 saat (en yeni sıralıda 1 saat) bellekten cevaplanır."
+                                    % (os.environ.get("BEDESTEN_RATE_REFILL_S", "3.5"), bedesten_ictihat.PENCERE_ISTEK,
+                                       bedesten_ictihat.OTURUM_ISTEK, bedesten_ictihat.ORTAK_PAY),
+                        "bedesten_arama_onbellegi": bedesten_ictihat.ARAMA_ONBELLEGI.boyut(),
                         "bedesten_butce": bedesten_ictihat.butce_durumu()},
         "note": "Yüklenememiş kaynak = ERİŞİLEMEZ, boş değil. status'u sonuçlar ince göründüğünde çağırın.",
     }

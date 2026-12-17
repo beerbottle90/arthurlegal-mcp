@@ -30,6 +30,16 @@ def _row(n: int):
             "kararTarihiStr": "19.02.2015"}
 
 
+
+def setUpModule():  # noqa: N802: these tests watch every search reach Bedesten; the search cache has its own tests
+    from sources import bedesten_ictihat as _bic
+    _bic.ARAMA_ONBELLEGI.acik = False
+
+
+def tearDownModule():  # noqa: N802
+    from sources import bedesten_ictihat as _bic
+    _bic.ARAMA_ONBELLEGI.acik = True
+
 class FakeBedesten:
     """Keeps every request body; answers ``total`` hits and ``rows`` rows."""
 

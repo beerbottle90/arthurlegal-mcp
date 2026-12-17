@@ -236,10 +236,20 @@ IP, even at a 3.6 s gap; at a 15 s gap 706 requests had no error. The 3.5 s spac
 a long session, so the shared Bedesten bucket (`bedesten_ictihat.BUCKET`, ictihat and mevzuat) also keeps a rolling
 window:
 
-* every request that leaves (a retry too) takes a slot; by default 40 per 600 s for the whole server, divided by the
-  machine count on Fly like every limit in `sinir.py` (two machines: 20 each). `BEDESTEN_PENCERE_ISTEK` and
-  `BEDESTEN_PENCERE_S` change it; `BEDESTEN_PENCERE_ISTEK=0` switches the window off;
-* a full window does not wait: the call returns at once with `error_code: RATE_LIMITED`, `unavailable: true`,
+* every request that leaves (a retry too) takes a slot; by default 35 per 600 s per process. Bedesten counts per IP
+  and each Fly machine leaves from its own egress IP (measured 17.12.2026), so each machine keeps its own window under
+  the measured 40. `BEDESTEN_PENCERE_ISTEK` and `BEDESTEN_PENCERE_S` change it; `BEDESTEN_PENCERE_ISTEK=0` switches the
+  window off;
+* the window is shared among sessions (the gateway gives every client a random `Mcp-Session-Id`, kept in memory
+  only): a session past `BEDESTEN_OTURUM_ISTEK` (15) requests goes on only while more than `BEDESTEN_ORTAK_PAY` (10)
+  slots are free for the others, so a lone lawyer on a quiet machine is not held to 15 and a busy one cannot take
+  every slot. A client without a session id is not held to the share;
+* the same search is answered from memory (`ARAMA_ONBELLEGI`) for 24 hours (1 hour when sorted newest first),
+  under a key salted with a secret drawn at start, so the search text is never stored. When the budget is full an
+  older answer to the same search (up to 7 days) is given with its coarse age and a warning in TR, AZ and EN
+  (`bayat_uyari_diller`) instead of nothing;
+* a full window whose next slot opens within `BEDESTEN_KISA_BEKLEME_S` (45 s) is waited for, once per call;
+  otherwise the call returns at once with `error_code: RATE_LIMITED`, `unavailable: true`,
   `kaynak_butcesi: "dolu"`, `yeniden_saat` (HH:MM, Istanbul time), `retry_after_s`, the message in TR, AZ and EN
   (`hata_diller`) and the UYARI line (`uyari_diller`). Never an empty result list;
 * a 429 from Bedesten stops (A140): one request, no retry, and the budget stays closed until both the server's

@@ -49,6 +49,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcpcore import Dispatcher, McpError, Resource, Tool, run  # noqa: E402
 import mcpcore  # noqa: E402
 
+# Session ids (2026-12-17): Bedesten's per IP window is shared among sessions (arthur-tr-hukuk-mcp
+# sources/bedesten_ictihat.py, OTURUM_ISTEK), so every client gets a random id on initialize. The id is a label
+# kept in memory only for that 10 minute window: never logged, never counted per id (PRIVACY.md). A client that
+# sends none is treated as a lone caller.
+mcpcore.SESSION_IDS = True
+
 # The desk tools' schemas come from arayuz/ (a copy of arthurlegal-app4all), which sets no maxLength on its free-text
 # fields. mcpcore bounds every unbounded string at 4,000 characters; these carry a whole answer, file or question and
 # get room for it. The request body cap (4 MB) still applies on top.
@@ -1268,7 +1274,7 @@ if __name__ == "__main__":
         instructions=openai_text, resources=openai_views)
     routes = {DIRECTORY_PATH: directory, OPENAI_PATH: openai}
     # Denetim logu yalnız ayrı test uygulamasında açılır (README: "Denetim logu"). AUDIT_LOG=1
-    # değilken bu blok hiç çalışmaz: araçlar sarılmaz, oturum kimliği verilmez, yanıtlar aynı
+    # değilken bu blok hiç çalışmaz: araçlar sarılmaz, yanıtlar aynı
     # kalır. Canlı uygulamada AUDIT_LOG=1 yok sayılır. Açıkken dizin yolu sunulmaz: oradaki
     # araçlar sarılmaz, çağrıları kayda girmezdi.
     if os.environ.get("AUDIT_LOG") == "1":

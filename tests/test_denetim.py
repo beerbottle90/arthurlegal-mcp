@@ -218,6 +218,7 @@ class _Temel(unittest.TestCase):
 
     def setUp(self):
         self._eski = (mcpcore.SESSION_IDS, mcpcore.BILDIRIM_KANCASI, denetim._AYAR)
+        mcpcore.SESSION_IDS = False   # the gateway turns ids on at import (Bedesten share); the gate is tested alone
         mcpcore._baglam.__dict__.clear()
 
     def tearDown(self):
