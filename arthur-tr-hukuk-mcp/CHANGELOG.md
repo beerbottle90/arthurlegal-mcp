@@ -2,6 +2,17 @@
 
 ## Yayımlanmamış
 
+### Bedesten window shared fairly (17.12.2026)
+
+- Each Fly machine keeps its own window of 35 requests / 10 min (each leaves from its own IP; the measured limit is
+  about 40 per IP), instead of 20 each. `BEDESTEN_PENCERE_ISTEK`.
+- A session past 15 requests goes on only while more than 10 slots stay free for others (`BEDESTEN_OTURUM_ISTEK`,
+  `BEDESTEN_ORTAK_PAY`); a session's own budget full answers in TR, AZ, EN (`neden: oturum`).
+- Search answers are kept in memory for 24 hours (1 hour newest first) under a salted key; a full budget gives an
+  older answer (up to 7 days) with its age and a warning instead of nothing.
+- A full window whose next slot opens within 45 s waits once instead of refusing (`BEDESTEN_KISA_BEKLEME_S`).
+- `bedesten_butce` shows the machine (`makine`) and the session's use (`oturum_kullanilan`).
+
 ### Ankara Chamber of Commerce (ATO) removed from `sirket_ara`
 
 - The ATO member search, its official search link, the `vergi_no` and `sicil_no` arguments (ATO only), its rate

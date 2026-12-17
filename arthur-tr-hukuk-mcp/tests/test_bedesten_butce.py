@@ -71,19 +71,210 @@ class PencereTest(unittest.TestCase):
             k.acquire()
         self.assertEqual(k.durum(), {"pencere": "kapalı"})
 
-    def test_varsayilan_kova_olculen_degerde_ve_makine_payi(self):
-        self.assertEqual(bic.PENCERE_ISTEK, int(os.environ.get("BEDESTEN_PENCERE_ISTEK", "40")))
-        with mock.patch.object(bic.sinir, "makine_sayisi", lambda: 2):
-            self.assertEqual(bic._makine_payi(40), 20)
-        with mock.patch.object(bic.sinir, "makine_sayisi", lambda: 1):
-            self.assertEqual(bic._makine_payi(40), 40)
-        self.assertEqual(bic._makine_payi(0), 0)
+    def test_varsayilan_kova_ip_basina_olculen_degerin_altinda(self):
+        # 2026-12-17: each Fly machine has its own egress IP, so each process keeps its own window under 40.
+        self.assertEqual(bic.PENCERE_ISTEK, int(os.environ.get("BEDESTEN_PENCERE_ISTEK", "35")))
+        self.assertLess(bic.PENCERE_ISTEK, 40)
+        self.assertEqual(bic.BUCKET.pencere_istek, bic.PENCERE_ISTEK)
+        self.assertEqual((bic.BUCKET.oturum_istek, bic.BUCKET.ortak_pay), (bic.OTURUM_ISTEK, bic.ORTAK_PAY))
+        self.assertEqual(bic.BUCKET.kisa_bekleme, bic.KISA_BEKLEME_S)
         self.assertIsInstance(bic.BUCKET, bic.BedestenKovasi)
         self.assertIs(bedesten_mevzuat.BUCKET, bic.BUCKET)       # one budget for ictihat and mevzuat
 
 
+class Oturum:
+    def __init__(self):
+        self.sid = None
+
+    def __call__(self):
+        return self.sid
+
+
+def paylasimli(n=10, oturum_istek=3, ortak=4, bekleme=0.0, saat=None, oturum=None, uyku=None):
+    return bic.BedestenKovasi(capacity=1000, refill_s=0.001, max_wait=1.0, pencere_istek=n, pencere_s=600.0,
+                              zaman=saat or Saat(), duvar=lambda: DUVAR, oturum_istek=oturum_istek,
+                              ortak_pay=ortak, kisa_bekleme=bekleme, oturum=oturum or Oturum(),
+                              uyku=uyku or (lambda s: None))
+
+
+class PaylasimTest(unittest.TestCase):
+    """One window for every lawyer: a session past its share goes on only while the common slots stay free."""
+
+    def test_yalniz_kullanici_payini_asar_ama_ortak_paya_dokunmaz(self):
+        o = Oturum()
+        o.sid = "a"
+        k = paylasimli(10, 3, 4, oturum=o)
+        for _ in range(6):                     # 3 of its share, then 3 more while more than 4 stay free
+            k.acquire()
+        with self.assertRaises(bic.ButceDoldu) as cm:
+            k.acquire()
+        self.assertEqual(cm.exception.neden, "oturum")
+        self.assertEqual(cm.exception.kullanilan, 6)
+        self.assertEqual(k.durum()["kalan"], 4)
+
+    def test_ortak_pay_baskalarina_kalir(self):
+        o = Oturum()
+        k = paylasimli(10, 3, 4, oturum=o)
+        o.sid = "a"
+        for _ in range(6):
+            k.acquire()
+        o.sid = "b"                            # the next lawyer still gets the common slots
+        for _ in range(3):
+            k.acquire()
+        o.sid = "c"
+        k.acquire()
+        with self.assertRaises(bic.ButceDoldu) as cm:
+            k.acquire()
+        self.assertEqual(cm.exception.neden, "pencere")
+
+    def test_oturumsuz_cagiran_payla_sinirlanmaz(self):
+        k = paylasimli(10, 3, 4)               # stdio, or a client that sends no session id
+        for _ in range(10):
+            k.acquire()
+        with self.assertRaises(bic.ButceDoldu) as cm:
+            k.acquire()
+        self.assertEqual(cm.exception.neden, "pencere")
+
+    def test_oturum_cevabi_uc_dilde_ve_onbellegi_soyler(self):
+        out = bic.butce_cevabi(bic.ButceDoldu(120.0, "21:40", "oturum", 15, 600.0))
+        self.assertEqual(out["kaynak_butcesi"], "dolu")
+        self.assertIn("Bu sohbetin Bedesten payı dolu", out["hata_diller"]["tr"])
+        self.assertIn("söhbətin Bedesten payı", out["hata_diller"]["az"])
+        self.assertIn("share is used up", out["hata_diller"]["en"])
+        for metin in out["hata_diller"].values():
+            self.assertIn("21:40", metin)
+            self.assertIn("ictihat_onbellek", metin)
+            self.assertNotIn("—", metin)
+
+    def test_durum_oturumun_kullanimini_gosterir(self):
+        o = Oturum()
+        o.sid = "a"
+        k = paylasimli(10, 3, 4, oturum=o)
+        k.acquire()
+        d = k.durum()
+        self.assertEqual((d["oturum_kullanilan"], d["oturum_istek"], d["ortak_pay"]), (1, 3, 4))
+        with mock.patch.dict(os.environ, {"FLY_MACHINE_ID": "d89631ec365648"}):
+            self.assertEqual(k.durum()["makine"], "d89631")
+
+
+class KisaBeklemeTest(unittest.TestCase):
+    def test_yer_yakinda_acilacaksa_bir_kez_bekler(self):
+        saat = Saat()
+        uykular = []
+
+        def uyu(s):
+            uykular.append(s)
+            saat.t += s
+
+        k = paylasimli(2, 0, 0, bekleme=45.0, saat=saat, uyku=uyu)
+        k.acquire()
+        saat.t += 570                          # the oldest slot ages out in 30 s
+        k.acquire()
+        k.acquire()                            # waits about 30 s instead of refusing
+        self.assertEqual(len(uykular), 1)
+        self.assertAlmostEqual(uykular[0], 30.05, places=2)
+        with self.assertRaises(bic.ButceDoldu):  # the next slot is far: refused, no wait
+            k.acquire()
+
+    def test_uzak_yer_icin_beklemez(self):
+        uykular = []
+        k = paylasimli(1, 0, 0, bekleme=45.0, uyku=uykular.append)
+        k.acquire()
+        with self.assertRaises(bic.ButceDoldu) as cm:
+            k.acquire()
+        self.assertAlmostEqual(cm.exception.bekle_s, 600.0)
+        self.assertEqual(uykular, [])
+
+    def test_429_kapanisinda_beklemez(self):
+        uykular = []
+        k = paylasimli(10, 0, 0, bekleme=45.0, uyku=uykular.append)
+        k.sunucu_429(5)
+        with self.assertRaises(bic.ButceDoldu) as cm:
+            k.acquire()
+        self.assertEqual(cm.exception.neden, "sunucu_429")
+        self.assertEqual(uykular, [])
+
+
+class AramaOnbellegiTest(unittest.TestCase):
+    """The same search is not sent twice within its freshness; the search text itself is never kept."""
+
+    def setUp(self):
+        self.saat = [DUVAR]
+        self.on = bic.AramaOnbellegi(duvar=lambda: self.saat[0])
+        self.cagri = []
+
+        def canli(args):
+            self.cagri.append(args.get("query"))
+            return {"query": args.get("query"), "total": 1, "results": [{"document_id": "7"}],
+                    "denenenler": [{"sorgu": "x"}, {"sorgu": "y"}]}
+
+        self.yamalar = [mock.patch.object(bic, "ARAMA_ONBELLEGI", self.on),
+                        mock.patch.object(bic, "_search_canli", canli)]
+        for y in self.yamalar:
+            y.start()
+
+    def tearDown(self):
+        for y in self.yamalar:
+            y.stop()
+
+    def test_ayni_arama_bir_kez_gider(self):
+        ilk = bic.search({"query": "işe iade"})
+        self.assertNotIn("onbellek_arama", ilk)
+        ikinci = bic.search({"query": "işe iade", "courts": ["DANISTAYKARAR", "YARGITAYKARARI"]})
+        self.assertEqual(self.cagri, ["işe iade"])
+        self.assertEqual(ikinci["onbellek_arama"]["bedesten_istegi"], 0)
+        self.assertNotIn("denenenler", ikinci)
+        self.assertEqual(server._bedesten_istek(ikinci), 0)
+        self.assertEqual(server._bedesten_istek(ilk), 2)
+        bic.search({"query": "işe iade", "page": 2})            # another page is another search
+        self.assertEqual(len(self.cagri), 2)
+
+    def test_tazelik_suresi_ve_yeni_sirali_bir_saat(self):
+        bic.search({"query": "kira"})
+        bic.search({"query": "kira", "sort": "yeni"})
+        self.saat[0] += 3601
+        bic.search({"query": "kira"})                              # within 24 h: from memory
+        bic.search({"query": "kira", "sort": "yeni"})              # newest first: 1 h, sent again
+        self.assertEqual(self.cagri, ["kira", "kira", "kira"])
+        self.saat[0] += 86400
+        bic.search({"query": "kira"})
+        self.assertEqual(len(self.cagri), 4)
+
+    def test_butce_doluyken_eski_cevap_yasi_ve_uyarisiyla(self):
+        bic.search({"query": "takas"})
+        self.saat[0] += 2 * 86400
+        dolu = bic.butce_cevabi(bic.ButceDoldu(300.0, "22:15", "pencere", 35, 600.0))
+        with mock.patch.object(bic, "_search_canli", lambda a: dolu):
+            out = bic.search({"query": "takas"})
+        self.assertEqual(out["results"], [{"document_id": "7"}])
+        self.assertTrue(out["onbellek_arama"]["bayat"])
+        self.assertEqual(out["yeniden_saat"], "22:15")
+        self.assertEqual(set(out["bayat_uyari_diller"]), {"tr", "az", "en"})
+        self.assertIn("2 gün önce", out["bayat_uyari"])
+        self.assertNotIn("error", out)
+        self.assertEqual(server._bedesten_istek(out), 0)
+        self.saat[0] += 6 * 86400                                   # past 7 days: nothing to give
+        with mock.patch.object(bic, "_search_canli", lambda a: dolu):
+            self.assertEqual(bic.search({"query": "takas"})["kaynak_butcesi"], "dolu")
+
+    def test_hata_saklanmaz(self):
+        with mock.patch.object(bic, "_search_canli", lambda a: {"error": "Bedesten: x"}):
+            bic.search({"query": "haciz"})
+        bic.search({"query": "haciz"})
+        self.assertEqual(self.cagri, ["haciz"])
+
+    def test_arama_metni_saklanmaz_anahtar_tuzlu(self):
+        bic.search({"query": "gizli müvekkil konusu"})
+        icerik = repr(list(self.on._kayit.keys()))
+        self.assertNotIn("gizli", icerik)
+        baska = bic.AramaOnbellegi()
+        self.assertNotEqual(self.on.anahtar({"query": "a"}), baska.anahtar({"query": "a"}))
+        self.assertEqual(len(self.on.anahtar({"query": "a"})), 64)
+
+
 class DoluCevapTest(unittest.TestCase):
     def setUp(self):
+        bic.ARAMA_ONBELLEGI.temizle()
         self.k = kova(1)
         self.k.acquire()
         self.yamalar = [mock.patch.object(bic, "BUCKET", self.k), mock.patch.object(bic._http, "bucket", self.k),

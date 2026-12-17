@@ -20,7 +20,11 @@ The service is operated by DATS Web3 Solutions, Inc. Contact details are at the 
   German tools described below, it writes no request logs and does not store your
   search text after answering. To avoid repeating requests to official sources, it keeps recently
   fetched public documents in memory under their official identifiers (such as a law and article
-  number) until they expire or the server restarts.
+  number) until they expire or the server restarts. Case law search answers (lists of public decisions) are kept in
+  memory for up to seven days under a one way key made with a secret that changes at every restart, so the search
+  text itself is not kept; another user who makes the same search may get the same list without its age. Each
+  connection gets a random session label when it starts; the label is kept in memory for ten minutes only to share
+  the Bedesten request limit fairly among users, and is never recorded.
 - **Usage counts.** The service counts, per day, how many sessions start on each endpoint, with a
   coarse client family (Claude, ChatGPT, an Arthur install, other), and how many times each tool is
   called and fails. Only these totals are kept, in ArthurLegal's database at Cloudflare. No IP

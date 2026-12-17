@@ -43,6 +43,16 @@ def _satir(did: str):
             "kararTarihiStr": "12.03.2024"}
 
 
+
+def setUpModule():  # noqa: N802: these tests watch every search reach Bedesten; the search cache has its own tests
+    from sources import bedesten_ictihat as _bic
+    _bic.ARAMA_ONBELLEGI.acik = False
+
+
+def tearDownModule():  # noqa: N802
+    from sources import bedesten_ictihat as _bic
+    _bic.ARAMA_ONBELLEGI.acik = True
+
 class SahteBedesten:
     """Counts requests by path. A search answers the ids listed for its phrase, ``getDocumentContent`` the text."""
 
