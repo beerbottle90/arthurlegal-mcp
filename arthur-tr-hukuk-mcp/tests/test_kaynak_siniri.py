@@ -105,9 +105,9 @@ class Gunluk(unittest.TestCase):
         s.gir(); s.cik(200)
 
     def test_ortam_degiskeni_yalniz_daraltir(self):
-        with mock.patch.dict(os.environ, {"KAYNAK_GUNLUK_ADALET_GOV_TR": "10", **_TEK}):
+        with mock.patch.dict(os.environ, {"KAYNAK_GUNLUK_BEDESTEN_ADALET_GOV_TR": "10", **_TEK}):
             self.assertEqual(sinir.ayar("bedesten.adalet.gov.tr")["gunluk"], 10)
-        with mock.patch.dict(os.environ, {"KAYNAK_GUNLUK_ADALET_GOV_TR": "999999", **_TEK}):
+        with mock.patch.dict(os.environ, {"KAYNAK_GUNLUK_BEDESTEN_ADALET_GOV_TR": "999999", **_TEK}):
             self.assertEqual(sinir.ayar("bedesten.adalet.gov.tr")["gunluk"], 6000)
 
 
@@ -189,7 +189,44 @@ class HttpBaglantisi(unittest.TestCase):
 
     def test_ayni_alan_tek_sinir(self):
         sinir.sifirla()
-        self.assertIs(sinir.al("https://bedesten.adalet.gov.tr/a"), sinir.al("https://www.adalet.gov.tr/b"))
+        # İçtihat ve mevzuat aynı Bedesten ana bilgisayarında: tek sınır. Bir satırın alt alanları da tek sınırı paylaşır.
+        self.assertIs(sinir.al("https://bedesten.adalet.gov.tr/emsal-karar/a"),
+                      sinir.al("https://bedesten.adalet.gov.tr/mevzuat/b"))
+        self.assertIs(sinir.al("https://about.fiba.basketball/a"), sinir.al("https://assets.fiba.basketball/b"))
+        self.assertIs(sinir.al("https://www.resmigazete.gov.tr/a"), sinir.al("https://resmigazete.gov.tr/b"))
+
+    def test_bakanlik_siteleri_ayri_sinirda(self):
+        """BEDK ve AİHM çevirileri Bedesten'in sınırını ve günlük sayacını paylaşmaz; her biri kendi satırında."""
+        sinir.sifirla()
+        bedesten = sinir.al("https://bedesten.adalet.gov.tr/emsal-karar/a")
+        bedk = sinir.al("https://bedk.adalet.gov.tr/SayfaDetay/x")
+        inhak = sinir.al("https://inhak.adalet.gov.tr/Home/TumHaberler/3")
+        self.assertEqual(len({id(bedesten), id(bedk), id(inhak)}), 3)
+        with mock.patch.dict(os.environ, _TEK):
+            self.assertEqual(sinir.ayar("bedesten.adalet.gov.tr")["alan"], "bedesten.adalet.gov.tr")
+            for host, alan, gunluk in (("bedk.adalet.gov.tr", "bedk.adalet.gov.tr", 100),
+                                       ("inhak.adalet.gov.tr", "inhak.adalet.gov.tr", 500)):
+                a = sinir.ayar(host)
+                self.assertEqual((a["alan"], a["aralik_s"], a["gunluk"]), (alan, 2.0, gunluk), host)
+                self.assertTrue(a["gerekce"].strip(), host)
+            # Bedesten satırı yalnız Bedesten'i kapsar: başka bir Bakanlık sitesi varsayılana düşer.
+            a = sinir.ayar("www.adalet.gov.tr")
+            self.assertEqual((a["alan"], a["aralik_s"], a["gunluk"]), ("adalet.gov.tr", 2.0, sinir.VARSAYILAN_GUNLUK))
+        self.assertNotIn("adalet.gov.tr", sinir.SINIRLAR)
+
+    def test_en_uzun_eslesme_kazanir(self):
+        ust = {"aralik_s": 5.0, "gunluk": 50, "gerekce": "üst"}
+        alt = {"aralik_s": 3.0, "gunluk": 70, "gerekce": "alt"}
+        with mock.patch.dict(sinir.SINIRLAR, {"ornek.gov.tr": ust, "alt.ornek.gov.tr": alt}), \
+                mock.patch.dict(os.environ, _TEK):
+            self.assertEqual(sinir.ayar("alt.ornek.gov.tr")["gerekce"], "alt")
+            self.assertEqual(sinir.ayar("x.alt.ornek.gov.tr")["alan"], "alt.ornek.gov.tr")
+            self.assertEqual(sinir.ayar("www.alt.ornek.gov.tr")["alan"], "alt.ornek.gov.tr")
+            self.assertEqual(sinir.ayar("baska.ornek.gov.tr")["alan"], "ornek.gov.tr")
+        with mock.patch.dict(os.environ, _TEK):
+            # Eşleşme nokta sınırında: adın sonu benzeyen başka bir ana bilgisayar Bedesten satırına girmez.
+            for host in ("sahtebedesten.adalet.gov.tr", "bedesten.adalet.gov.tr.ornek.com"):
+                self.assertTrue(sinir.ayar(host)["gerekce"].startswith("varsayılan"), host)
 
     def test_gunluk_sinir_429_ve_uyari(self):
         with mock.patch.object(self.h.opener, "open", lambda req, timeout=None: _Yanit(b"ok")):
@@ -246,9 +283,33 @@ class MakineSayisi(unittest.TestCase):
         with self._ortam(TKGM_MAKINE_SAYISI="2"):
             a = sinir.ayar("bedesten.adalet.gov.tr")
             b = sinir.ayar("bilinmeyen.gov.tr")
-        self.assertEqual((a["aralik_s"], a["gunluk"]), (7.0, 3000))
+            c = sinir.ayar("www.resmigazete.gov.tr")
+            d = sinir.ayar("bedk.adalet.gov.tr")
+            e = sinir.ayar("inhak.adalet.gov.tr")
         self.assertEqual((b["aralik_s"], b["gunluk"]), (4.0, 500))
+        self.assertEqual((c["aralik_s"], c["gunluk"]), (4.0, 750))
+        self.assertEqual((d["aralik_s"], d["gunluk"]), (4.0, 50))
+        self.assertEqual((e["aralik_s"], e["gunluk"]), (4.0, 250))
         self.assertEqual(a["gunluk"] * 2, 6000)                 # iki makinenin toplamı tablodaki sınır
+
+    def test_bedesten_araligi_makine_basina(self):
+        """Bedesten IP başına sayar, her Fly makinesi kendi çıkış IP'sinden çıkar: aralık makine sayısıyla çarpılmaz
+        (bedesten_ictihat penceresi gibi makine başına), günlük sınır yine bölünür. Başka satırda bu işaret yok."""
+        with self._ortam(TKGM_MAKINE_SAYISI="2"):
+            a = sinir.ayar("bedesten.adalet.gov.tr")
+        self.assertEqual((a["aralik_s"], a["gunluk"], a["makine"]), (3.5, 3000, 2))
+        with self._ortam(KAYNAK_MAKINE_SAYISI="3"):
+            a = sinir.ayar("bedesten.adalet.gov.tr")
+        self.assertEqual((a["aralik_s"], a["gunluk"]), (3.5, 2000))
+        self.assertEqual([d for d, v in sinir.SINIRLAR.items() if v.get("aralik_makine_basina")],
+                         ["bedesten.adalet.gov.tr"])
+        sinir.sifirla()
+        try:
+            with self._ortam(TKGM_MAKINE_SAYISI="2"):
+                s = sinir.al("https://bedesten.adalet.gov.tr/emsal-karar/searchDocuments")
+            self.assertEqual((s.aralik_s, s.gunluk), (3.5, 3000))
+        finally:
+            sinir.sifirla()
 
     def test_fly_adi_varsa_degisken_yoksa_iki(self):
         with self._ortam(FLY_APP_NAME="arthurlegal-mcp"):
@@ -262,7 +323,7 @@ class MakineSayisi(unittest.TestCase):
                 self.assertEqual(sinir.makine_sayisi(), 2)
 
     def test_ortam_daraltmasi_toplama_uygulanir_sonra_bolunur(self):
-        with self._ortam(TKGM_MAKINE_SAYISI="2", KAYNAK_GUNLUK_ADALET_GOV_TR="10"):
+        with self._ortam(TKGM_MAKINE_SAYISI="2", KAYNAK_GUNLUK_BEDESTEN_ADALET_GOV_TR="10"):
             self.assertEqual(sinir.ayar("bedesten.adalet.gov.tr")["gunluk"], 5)
 
     def test_al_yeni_sinira_makine_payini_verir(self):
@@ -296,6 +357,73 @@ class RequestKurulumu(unittest.TestCase):
                 self.h.request("GET", "/a")
         with mock.patch.object(self.h.opener, "open", lambda req, timeout=None: _Yanit(b"ok")):
             self.assertEqual(self.h.request("GET", "/b")[0], 200)   # "önceki istek sürüyor" değil
+
+
+class _Reddeden:
+    """Sahte kaynak sınırı: ilk ``n`` girişi reddeder, sonra geçirir."""
+
+    def __init__(self, n=1):
+        self.n, self.cikis = n, []
+
+    def gir(self):
+        if self.n:
+            self.n -= 1
+            raise sinir.SinirDoldu("ornek.gov.tr", "aynı kaynağa önceki istek sürüyor", 30.0)
+
+    def cik(self, status=200, retry_after=None):
+        self.cikis.append(status)
+
+
+class GitmeyenIstekHakki(unittest.TestCase):
+    """Gitmeyen istek kovadan hak harcamaz: kaynak sınırı reddederse hak geri verilir, kurulamayan istek hiç almaz.
+    Kova saatte bir hak verir; harcanan hak ikinci isteği 'local rate limiter' ile düşürürdü."""
+
+    def setUp(self):
+        sinir.sifirla()
+        self.saat = _Saat()
+        sinir._KAYIT["ornek.gov.tr"] = sinir.KaynakSiniri("ornek.gov.tr", saat=self.saat, uyku=self.saat.uyu)
+        self.kova = net.TokenBucket(capacity=1, refill_s=3600.0, max_wait=0.01)
+        self.h = net.Http("https://ornek.gov.tr", allowed_domains=["ornek.gov.tr"], bucket=self.kova)
+
+    def tearDown(self):
+        sinir.sifirla()
+
+    def test_sinir_reddinde_hak_geri_verilir(self):
+        reddeden = _Reddeden(1)
+        acilan = []
+
+        def ac(req, timeout=None):
+            acilan.append(req.full_url)
+            return _Yanit(b"ok")
+
+        with mock.patch.object(net.sinir, "al", lambda url: reddeden), mock.patch.object(self.h.opener, "open", ac):
+            with self.assertRaises(net.HttpError) as c:
+                self.h.request("GET", "/a")
+            self.assertEqual(c.exception.status, 429)
+            self.assertEqual(c.exception.headers.get("X-Kaynak-Siniri"), "1")
+            self.assertEqual(acilan, [])                              # istek gitmedi
+            self.assertEqual(self.h.request("GET", "/b")[0], 200)      # hak geri verildi
+        self.assertEqual(acilan, ["https://ornek.gov.tr/b"])
+        self.assertEqual(reddeden.cikis, [200])                       # reddedilen giriş çıkış çağırmaz
+
+    def test_kurulamayan_istek_hak_ve_sinir_harcamaz(self):
+        def kotu(*a, **kw):
+            raise ValueError("geçersiz başlık")
+
+        with mock.patch.object(net.urllib.request, "Request", kotu):
+            with self.assertRaises(ValueError):
+                self.h.request("GET", "/a")
+        with mock.patch.object(self.h.opener, "open", lambda req, timeout=None: _Yanit(b"ok")):
+            self.assertEqual(self.h.request("GET", "/b")[0], 200)
+        d = sinir._KAYIT["ornek.gov.tr"].durum()
+        self.assertEqual((d["bugun"], d["ardisik_hata"]), (1, 0))   # yalnız giden istek sayıldı, hata sayılmadı
+
+    def test_iade_kapasiteyi_asmaz(self):
+        self.kova.refund()
+        self.kova.refund()
+        self.kova.acquire()
+        with self.assertRaises(net.HttpError):                       # tek hak vardı
+            self.kova.acquire()
 
 
 class McpEsitleme(unittest.TestCase):

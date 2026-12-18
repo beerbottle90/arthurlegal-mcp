@@ -840,7 +840,9 @@ def t_status(args: Dict[str, Any]) -> Any:
                                     % (os.environ.get("BEDESTEN_RATE_REFILL_S", "3.5"), bedesten_ictihat.PENCERE_ISTEK,
                                        bedesten_ictihat.OTURUM_ISTEK, bedesten_ictihat.ORTAK_PAY),
                         "bedesten_arama_onbellegi": bedesten_ictihat.ARAMA_ONBELLEGI.boyut(),
-                        "bedesten_butce": bedesten_ictihat.butce_durumu()},
+                        # geri_cevrilen: refusals since this process started, by event (bedesten_ictihat).
+                        "bedesten_butce": {**bedesten_ictihat.butce_durumu(),
+                                           "geri_cevrilen": bedesten_ictihat.geri_cevrilenler()}},
         "note": "Yüklenememiş kaynak = ERİŞİLEMEZ, boş değil. status'u sonuçlar ince göründüğünde çağırın.",
     }
     ek = _ek_durumu(idx)
