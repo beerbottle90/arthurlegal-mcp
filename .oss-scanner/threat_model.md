@@ -67,5 +67,10 @@ locations, `EMBEDDINGS_API_KEY` (Voyage), the PISTE credentials of the `fr_` too
 - TLS is verified for every upstream. `HTTP_TLS_FALLBACK=1` (unset in deployment) lets an operator fall back to
   unverified TLS for a source's own domain while its certificate is broken; report only paths that disable it
   without that setting.
+- Search text sent to Voyage for embedding has identifiers masked (`retrieval.query_text`: Turkish ID numbers,
+  phone numbers, e-mail addresses, IBANs). Personal names are not masked: a name cannot be told apart from an
+  ordinary word reliably. The semantic search tools (`tr_ictihat_semantik_ara`, `tr_semantik_ara`) ask the model
+  to leave client names and file details out of the query. This is a known limit; report only paths that send
+  one of the masked identifiers unmasked.
 - SQL in `retrieval.py` and `_where` inserts fixed column names, not input; XML from government sites parsed with
   ElementTree is expected.
