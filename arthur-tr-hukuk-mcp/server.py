@@ -1033,7 +1033,7 @@ def build_tools() -> List[Tool]:
              "ifadeyle gönderin (initial_keyword ve ifadeler; ör. 'işe iade', '\"geçerli neden\" fesih', "
              "'\"son çare\" ilkesi'): ifadeler sırayla aranır. Daha önce okunmuş kararlar önbellekten gelir (Bedesten "
              "isteği yok; aynı soru ikinci kez sorulunca yalnız aramalar Bedesten'e gider). Burada sonuç çıkmaması karar olmadığını "
-             "göstermez; keşif için ictihat_ara. Yavaştır (~4 sn/yeni karar).",
+             "göstermez; keşif için ictihat_ara. Yavaştır (~4 sn/yeni karar). Sorguyu müvekkil adı ve dosya bilgisi olmadan, hukuki sorunun genel hâliyle yazmanız yeterli.",
              {"type": "object", "properties": {
                  "query": {"type": "string", "description": "Doğal dil soru"},
                  "initial_keyword": {"type": "string", "description": "Bedesten'e gidecek ilk ifade (mahkemenin diliyle)"},
@@ -1122,7 +1122,7 @@ def build_tools() -> List[Tool]:
         Tool("semantik_ara", "Yerel indekste hibrit arama (BM25 + trigram + vektör). Kurum kararları, SPK bültenleri, "
              "Sigorta Tahkim dergileri — crawl edilmiş kadarıyla (status). kaynak='ictihat_onbellek': Arthur'un daha "
              "önce Bedesten'den okuduğu Yargıtay, Danıştay ve öteki mahkeme kararlarında anlamla arar; yalnız daha önce "
-             "okunmuş kararlardır, külliyat değildir (içtihat araması için ictihat_ara).",
+             "okunmuş kararlardır, külliyat değildir (içtihat araması için ictihat_ara). Sorguyu müvekkil adı ve dosya bilgisi olmadan, hukuki sorunun genel hâliyle yazmanız yeterli.",
              {"type": "object", "properties": {
                  "query": {"type": "string"},
                  "kaynak": {"type": "string", "enum": ["indeks", "ictihat_onbellek"], "default": "indeks",

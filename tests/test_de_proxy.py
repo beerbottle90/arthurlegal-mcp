@@ -35,6 +35,7 @@ class FakeMcp:
         self.sessions = set()
         self.handlers = dict(handlers or {})
         self.handlers.setdefault("de_echo", lambda args: {"echo": args})
+        self.tool_list = [{"name": "de_echo", "description": "echo", "inputSchema": {"type": "object"}}]
         self.calls = []
         outer = self
 
@@ -63,8 +64,8 @@ class FakeMcp:
                     self.end_headers()
                     return
                 if method == "tools/list":
-                    return self._reply({"jsonrpc": "2.0", "id": body.get("id"), "result": {"tools": [
-                        {"name": "de_echo", "description": "echo", "inputSchema": {"type": "object"}}]}})
+                    return self._reply({"jsonrpc": "2.0", "id": body.get("id"), "result": {
+                        "tools": outer.tool_list}})
                 if method == "tools/call":
                     name, args = body["params"]["name"], body["params"]["arguments"]
                     outer.calls.append((name, args))
@@ -266,6 +267,26 @@ class ShapingTest(unittest.TestCase):
         fixed = stale.replace(server._OLDP_STALE, server._OLDP_CURRENT)
         self.assertNotIn("the only one with full-text search", fixed)
         self.assertIn("de_case_search", fixed)
+
+
+class QueryNoteTest(unittest.TestCase):
+    """German searches reranked by meaning send the query to the embeddings service (ofis#29, item 1)."""
+
+    def test_reranked_searches_carry_the_query_note(self) -> None:
+        fake = FakeMcp()
+        fake.tool_list = [{"name": n, "description": "Search %s." % n, "inputSchema": {"type": "object"}}
+                          for n in ("de_case_search", "de_oldp_case_search", "de_get_decision")]
+        saved = (list(server._tools), list(server._loaded), list(server._failed), server._de_proxy)
+        try:
+            server._load_de_eli(fake.url)
+            desc = {t.name: t.description for t in server._tools[len(saved[0]):]}
+        finally:
+            server._tools[:], server._loaded[:], server._failed[:] = saved[0], saved[1], saved[2]
+            server._de_proxy = saved[3]
+            fake.stop()
+        self.assertTrue(desc["de_case_search"].endswith(server._SORGU_NOTU))
+        self.assertTrue(desc["de_oldp_case_search"].endswith(server._SORGU_NOTU))
+        self.assertNotIn(server._SORGU_NOTU, desc["de_get_decision"])
 
 
 class WarmResidentTest(unittest.TestCase):
