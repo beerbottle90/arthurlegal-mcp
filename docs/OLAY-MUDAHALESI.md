@@ -74,8 +74,17 @@ Kullanıcıya bildirim şu durumlarda yapılır:
 - araç bir süre yanlış sonuç verdiyse ve bu sonuç bir dosyaya girmiş olabilirse,
 - bir araç bir günden uzun kapalı kalacaksa.
 
-Kişisel veri ihlali şüphesinde KVKK Kurulu'na ve ilgili kişilere bildirim kararı Esra'dadır. Kurul'un 2019/10
-sayılı kararı bildirimi "en geç 72 saat" içinde ister; süre ihlalin öğrenildiği andan işler.
+Kişisel veri ihlali şüphesinde bildirim kararı Esra'dadır. Verinin kimin adına işlendiğine göre iki durum ayrılır:
+
+- **Avukatın sorgusu, cevabı ve masası:** ArthurLegal bu veride veri işleyendir. İhlal öğrenildiğinde etkilenen
+  avukata gecikmeksizin haber verilir; Kurul'un 2019/10 sayılı kararı veri işleyenden bunu ister. Kurul'a ve
+  ilgili kişilere bildirim, veri sorumlusu olarak avukatın yükümlülüğüdür; bildirimi için gereken bilgi ona verilir.
+- **ArthurLegal'in kendi amacıyla işlediği kişisel veriler** (ör. destek ve iletişim yazışmaları): ArthurLegal
+  veri sorumlusudur. KVKK m.12/5 ihlalin en kısa sürede ilgilisine ve Kurul'a bildirilmesini ister; Kurul'un
+  2019/10 sayılı kararı Kurul'a bildirimi "en geç 72 saat" içinde ister. Süre ihlalin öğrenildiği andan işler.
+
+Kullanım sayacı kimliksizdir (IP, oturum kimliği ve soru metni tutmaz); kişisel veri içermediği için bu bildirim
+kapsamında değildir.
 
 Şablon (kısa tutun; bilinmeyeni bilinmiyor diye yazın):
 
