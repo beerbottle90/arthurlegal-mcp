@@ -757,6 +757,30 @@ alınır:
 
     fly logs -a arthurlegal-mcp-denetim | grep '{"olay":' > denetim-kaydi.jsonl
 
+## Veri zarfı (KTR-25, varsayılan kapalı)
+
+`MCP_VERI_ZARFI=1` iken araç sonucunun modele giden metni bir JSON zarfına girer; model dış kaynaktan gelen
+metni talimat değil veri olarak görür. Değişken yoksa ya da `1` dışında bir değerse yanıtlar bayt bayt
+aynıdır. Açıp açmama kararı ölçümden sonra verilir. Ayrıntı: `mcpcore.py`, "Veri zarfı"; testler:
+`tests/test_veri_zarfi.py`.
+
+- Alanlar, bu sırayla: `veri_zarfi` (biçim sürümü, 1), `not` (sabit kısa cümle, Türkçe ve İngilizce), `arac`,
+  `kaynaklar` (sonuçtaki adres alanlarının http(s) adresleri, en çok 20), `alinma_zamani` (sonucun döndüğü an,
+  UTC), `sha256` (`icerik`'in anahtarları sıralı, boşluksuz JSON'unun UTF-8 özeti), `icerik` (değiştirilmeden).
+- Zarflanmaz: hata sonuçları (`isError`), `status`, masa araçları (`al_`), hesap kartları (`hesap_`) ve sonucunu
+  sunucunun kendisi üreten beş araç: `tr_hukuk_arastirma_rehberi`, `tr_kurum_listesi`, `tkgm_baslangic`,
+  `tkgm_harc_hesapla`, `tkgm_tarife_kalemi`. Bunlar dış kaynaktan veri getirmez; iki rehber
+  (`tr_hukuk_arastirma_rehberi`, `tkgm_baslangic`) modele yol gösteren talimat taşır, zarf onu "uygulanmaz" diye
+  işaretlerdi. Liste ağ geçidindeki adlara göredir. Görüntü blokları olduğu gibi gider; `structuredContent`
+  değişmez.
+- Zarflanan araç sayısı (`kalite/arac_parmak_izi.py`'nin sabit ortamında ölçüldü, araç listesi parmak izi
+  kaydındakiyle aynı; de-eli kapalı olduğu için `de_` araçları sayıda yok, bağlıyken onlar da zarflanır):
+  canlı kipte (`http`) `/mcp` 83 araçtan 68'i, `/openai/mcp` 77'den 62'si, `/directory/mcp` 57'den 53'ü;
+  yerel kipte (`stdio`) `/mcp` 87'den 72'si, `/openai/mcp` 81'den 66'sı, `/directory/mcp` 57'den 53'ü.
+- Talimata benzeyen kalıp aranmaz, işaretlenmez: hukuk metni emir kipinde yazılır, yanlış alarm üretir.
+- Açmadan önce: masa, `structuredContent`'i olmayan bir aracı doğrudan çağırdığında (`/openai/mcp`, `/directory/mcp`)
+  metni JSON olarak okur (`arayuz/ortak/tasarim/al.js`, `veriAl`) ve zarfı veri sanar; zarfı tanıması gerekir.
+
 ---
 
 Source: [github.com/beerbottle90/arthurlegal-mcp](https://github.com/beerbottle90/arthurlegal-mcp) · License: [MIT](LICENSE); each backend folder carries its own copy.
