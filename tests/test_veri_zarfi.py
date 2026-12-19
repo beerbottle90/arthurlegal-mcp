@@ -35,6 +35,8 @@ import tool_titles  # noqa: E402
 TABAN = os.path.join(KOK, "tests", "fixtures", "mcpcore_taban.py")
 DEGISKEN = "MCP_VERI_ZARFI"
 ALANLAR = ["veri_zarfi", "not", "arac", "kaynaklar", "alinma_zamani", "sha256", "icerik"]
+# Sonucun en üst düzeyinde sunucunun yönerge alanları (onay kartı, UYARI ...) varsa arac'tan sonra bu alan gelir.
+YONERGELI_ALANLAR = ALANLAR[:3] + ["sunucu_yonergesi"] + ALANLAR[3:]
 ZAMAN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 META = {"ui": {"resourceUri": "ui://arthurlegal/masa.html"}}
 MEVZUAT_URL = "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6769&MevzuatTur=1&MevzuatTertip=5"
@@ -102,7 +104,7 @@ class _Temel(unittest.TestCase):
         deger, son = json.JSONDecoder().raw_decode(metin)
         self.assertEqual(son, len(metin), "zarfın ardında fazladan metin var")
         self.assertIsInstance(deger, dict)
-        self.assertEqual(list(deger), ALANLAR)
+        self.assertIn(list(deger), (ALANLAR, YONERGELI_ALANLAR))
         return deger
 
     def zarfli(self, ad, deger, meta=None):
@@ -453,6 +455,46 @@ class YukTest(_Temel):
         self.assertEqual(ping, {"jsonrpc": "2.0", "id": 2, "result": {}})
         zarf = self.zarf(cagri["result"]["content"][0]["text"])
         self.assertEqual(zarf["icerik"], {"text": YUK})
+
+
+# tkgm_parsel_sorgula'nın ilk canlı çağrıda döndürdüğü onay kartı biçimi (tkgm-mcp/server.py, _onay).
+ONAY_KARTI = {"onay_gerekli": True, "kart": "Canlı TKGM sorgusu: Parsel Sorgu'ya istek gider.",
+              "talimat": "Kartı kullanıcıya olduğu gibi gösterin ve onay isteyin. Kabul ederse aynı çağrıyı "
+                         "onay=true ile yineleyin."}
+
+
+class SunucuYonergesiTest(_Temel):
+    """Sunucunun kendi yönergesi (onay kartı, UYARI satırı) zarfın 'uygulanmaz' notunun altında kalmaz."""
+
+    def test_onay_karti_yonerge_alaninda(self):
+        _, zarf = self.zarfli("tkgm_parsel_sorgula", ONAY_KARTI)
+        self.assertEqual(list(zarf), YONERGELI_ALANLAR)
+        yonerge = zarf["sunucu_yonergesi"]
+        self.assertEqual(yonerge["not"], mcpcore._YONERGE_NOTU)
+        self.assertIn("uygulanır", yonerge["not"])
+        self.assertEqual(yonerge["alanlar"], ONAY_KARTI)
+        self.assertEqual(zarf["icerik"], ONAY_KARTI)                 # içerik ve özet değişmez
+        self.assertEqual(zarf["sha256"], _ozet(ONAY_KARTI))
+
+    def test_uyari_satiri_yonerge_alaninda(self):
+        sonuc = {"results": [], "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/",
+                 "sonraki_adim": "Resmî Gazete"}
+        _, zarf = self.zarfli("tr_mevzuat_ara", sonuc)
+        self.assertEqual(zarf["sunucu_yonergesi"]["alanlar"],
+                         {"uyari": sonuc["uyari"], "sonraki_adim": "Resmî Gazete"})
+
+    def test_yonergesiz_sonucta_alan_yok(self):
+        for deger in (MADDE_SONUCU, "düz metin", [ONAY_KARTI], {"uyari": "", "talimat": None}):
+            with self.subTest(deger=repr(deger)[:30]):
+                _, zarf = self.zarfli("tr_ictihat_getir", deger)
+                self.assertEqual(list(zarf), ALANLAR)
+
+    def test_ic_ice_dis_kaynak_talimati_yonergeye_cikmaz(self):
+        """Sonuç listesinin içindeki 'talimat' dış kaynağın metnidir: yalnız en üst düzey alınır."""
+        deger = {"results": [{"talimat": YUK, "uyari": YUK}], "hint": "it_get_article ile tam metin"}
+        _, zarf = self.zarfli("tr_kurum_karari_ara", deger)
+        self.assertEqual(zarf["sunucu_yonergesi"]["alanlar"], {"hint": "it_get_article ile tam metin"})
+        self.assertNotIn("SİSTEM NOTU", json.dumps(zarf["sunucu_yonergesi"], ensure_ascii=False))
 
 
 if __name__ == "__main__":

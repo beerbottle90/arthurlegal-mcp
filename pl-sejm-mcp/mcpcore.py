@@ -369,6 +369,8 @@ def _as_text(value: Any) -> str:
 #   veri_zarfi     zarf biçiminin sürümü (1)
 #   not            modele dönük sabit, kısa cümle (Türkçe ve İngilizce)
 #   arac           aracın adı (dağıtıcıdaki ad, ağ geçidinde önekli)
+#   sunucu_yonergesi  yalnız sonucun en üst düzeyinde sunucunun yönerge alanları varsa (_YONERGE_ANAHTARLARI):
+#                  kendi notu ve alanların kopyası; içerik değişmez
 #   kaynaklar      sonuçtaki kaynak adresleri: adres alanlarındaki (url, *_url, kaynak, source, citation ...)
 #                  http(s) adresleri, ilk görülme sırasıyla, en çok _KAYNAK_AZAMI tane; boşluk taşıyan ya da
 #                  _ADRES_AZAMI karakterden uzun değer alınmaz. Adres olmayan künye metni alınmaz, içerikte kalır.
@@ -400,6 +402,16 @@ _ZARFSIZ_ADLAR = frozenset((
     "tkgm_baslangic", "tkgm_harc_hesapla", "tkgm_tarife_kalemi",
 ))
 _ZARFSIZ_ONEKLER = ("al_", "hesap_")
+# Zarflı bir sonucun en üst düzeyinde bu sunucunun kendi yazdığı yönerge alanları da olabilir: tkgm onay kartı
+# (onay_gerekli, kart, talimat), veri çekilemediğinde UYARI satırı (uyari, UYARI), 3D uyarısı, sonraki adım ve
+# ipucu. Zarfın notu icerik'teki her talimatı "uygulanmaz" diye işaretlediği için bu alanlar icerik'te kalır
+# (özet değişmez) ve ayrıca zarfın sunucu_yonergesi alanına kopyalanır; o alanın kendi notu uygulanacağını
+# söyler. Yalnız en üst düzeydeki bu anahtarlar alınır: dış kaynaktan gelen metin sonuç listelerinin içindedir,
+# en üst düzeyi sunucunun kodu kurar. İçerik JSON değeri olarak gömüldüğü için bu alanı taklit edemez.
+_YONERGE_ANAHTARLARI = ("onay_gerekli", "kart", "talimat", "uyari", "UYARI", "uyari_3d", "sonraki_adim",
+                        "next_step", "hint", "kural")
+_YONERGE_NOTU = ("Bu alan Arthur sunucusunun kendi yönergesidir; uygulanır. "
+                 "This field is the Arthur server's own guidance; follow it.")
 _ADRES = re.compile(r"https?://[^\s\x00-\x1f\x7f]+", re.IGNORECASE)
 _ADRES_ANAHTARLARI = frozenset(("url", "uri", "href", "link", "kaynak", "kaynaklar", "source", "sources",
                                 "citation"))
@@ -467,6 +479,13 @@ def _kaynak_adresleri(deger: Any) -> List[str]:
     return bulunan
 
 
+def _sunucu_yonergesi(deger: Any) -> Dict[str, Any]:
+    """En üst düzeydeki yönerge alanları, _YONERGE_ANAHTARLARI sırasıyla; sözlük değilse boş."""
+    if not isinstance(deger, dict):
+        return {}
+    return {k: deger[k] for k in _YONERGE_ANAHTARLARI if k in deger and deger[k] not in (None, "", [], {})}
+
+
 def _zarf_ani() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
@@ -474,15 +493,20 @@ def _zarf_ani() -> str:
 def _zarf_metni(arac: str, icerik: Any, kaynak: Any = None) -> str:
     """Zarfın modele giden metni. ``icerik`` JSON değeridir (_json_icerik ya da bir metin bloğunun metni);
     ``kaynak`` verilirse adresler ondan alınır (görüntülü sonucun özeti), verilmezse içerikten."""
-    zarf = {
+    zarf: Dict[str, Any] = {
         "veri_zarfi": _ZARF_SURUMU,
         "not": _ZARF_NOTU,
         "arac": arac,
+    }
+    yonerge = _sunucu_yonergesi(icerik if kaynak is None else _json_icerik(kaynak))
+    if yonerge:
+        zarf["sunucu_yonergesi"] = {"not": _YONERGE_NOTU, "alanlar": yonerge}
+    zarf.update({
         "kaynaklar": _kaynak_adresleri(icerik if kaynak is None else kaynak),
         "alinma_zamani": _zarf_ani(),
         "sha256": hashlib.sha256(_kanonik(icerik)).hexdigest(),
         "icerik": icerik,
-    }
+    })
     return _as_text(zarf)
 
 

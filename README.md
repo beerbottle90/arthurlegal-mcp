@@ -767,6 +767,10 @@ aynıdır. Açıp açmama kararı ölçümden sonra verilir. Ayrıntı: `mcpcore
 - Alanlar, bu sırayla: `veri_zarfi` (biçim sürümü, 1), `not` (sabit kısa cümle, Türkçe ve İngilizce), `arac`,
   `kaynaklar` (sonuçtaki adres alanlarının http(s) adresleri, en çok 20), `alinma_zamani` (sonucun döndüğü an,
   UTC), `sha256` (`icerik`'in anahtarları sıralı, boşluksuz JSON'unun UTF-8 özeti), `icerik` (değiştirilmeden).
+- Sunucunun kendi yönergesi: sonucun en üst düzeyinde `onay_gerekli`, `kart`, `talimat`, `uyari`, `UYARI`,
+  `uyari_3d`, `sonraki_adim`, `next_step`, `hint` ya da `kural` varsa (tkgm onay kartı, UYARI satırı) bunlar
+  `arac`'tan sonra `sunucu_yonergesi` alanına kopyalanır; alanın kendi notu uygulanacağını söyler, `icerik` ve
+  `sha256` değişmez. Sonuç listelerinin içindeki alanlar dış kaynağındır, alınmaz.
 - Zarflanmaz: hata sonuçları (`isError`), `status`, masa araçları (`al_`), hesap kartları (`hesap_`) ve sonucunu
   sunucunun kendisi üreten beş araç: `tr_hukuk_arastirma_rehberi`, `tr_kurum_listesi`, `tkgm_baslangic`,
   `tkgm_harc_hesapla`, `tkgm_tarife_kalemi`. Bunlar dış kaynaktan veri getirmez; iki rehber
