@@ -18,6 +18,8 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KALEMLER = os.path.join(ROOT, "kalite", "yabanci_arama_kalemleri.json")
 AKIS = os.path.join(ROOT, ".github", "workflows", "yabanci-dogruluk.yml")
+# .dockerignore keeps .github out of the image, so the OSS Scanner image run skips the workflow checks.
+AKIS_YOK = "is akisi dosyasi yok (imajda .github yok)"
 ARKA_UCLAR = {"it": "it-normattiva-mcp", "echr": "echr-hudoc-mcp", "us": "us-federal-mcp"}  # kz_ T105 (A151) ile kalktı
 
 sys.path.insert(0, os.path.join(ROOT, "arthur-tr-hukuk-mcp"))
@@ -106,6 +108,9 @@ class ItalyaDizinKalemleriTest(unittest.TestCase):
                 self.assertTrue(k.get("beklenen"), "%s: beklenen" % k["id"])
         olumsuz = [k["id"] for k in kalemler if k.get("en_az") == 0]
         self.assertGreaterEqual(len(olumsuz), 1)
+
+    @unittest.skipUnless(os.path.exists(AKIS), AKIS_YOK)
+    def test_kalemler_is_akisinda_yerel_indeksle_olculur(self) -> None:
         with open(AKIS, encoding="utf-8") as fh:
             akis = fh.read()
         self.assertIn("--kalemler ../it-normattiva-mcp/arama_kalemleri.json", akis)
@@ -128,6 +133,7 @@ class KayitliYanitlaTest(unittest.TestCase):
                 self.assertEqual(satir["sinif"], "GECTI", satir)
 
 
+@unittest.skipUnless(os.path.exists(AKIS), AKIS_YOK)
 class IsAkisiTest(unittest.TestCase):
     def test_ayri_gunluk_is_dagitim_kapisinda_degil(self) -> None:
         with open(AKIS, encoding="utf-8") as fh:
