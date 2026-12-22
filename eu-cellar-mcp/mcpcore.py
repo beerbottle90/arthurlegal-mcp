@@ -463,7 +463,10 @@ _NOT_ALANLARI: Dict[str, Tuple[str, ...]] = {
         "tr_resmi_gazete_fihrist", "fr_search_codes", "fr_get_article", "fr_search_constit",
         "fr_get_constit_decision", "fr_search_case_law", "us_search_federal_register",
         "us_get_federal_register_document", "us_search_uscode", "us_get_uscode_section", "ch_search_laws",
-        "ch_get_law", "ch_get_article", "ch_search_articles", "at_search_caselaw", "at_get_decision")},
+        "ch_get_law", "ch_get_article", "at_search_caselaw", "at_get_decision")},
+    "ch_search_articles": ("note", "text_note"),
+    "ch_search_decisions": ("kaynak_notu",),
+    "ch_get_decision": ("kaynak_notu",),
     **{"tkgm_" + ad: ("not", "sonraki", "ref_notu") for ad in (
         "parsel_sorgula", "konumdan_parsel", "yer_bul", "parsel_raporu", "baglanti", "parsel_oku", "geometri",
         "kroki", "koordinat_donustur", "koridor_kesisim", "harita", "arayuze_yaz")},
@@ -587,7 +590,7 @@ def _koken(adres: str) -> str:
 
 def _dis_parcalar(argumanlar: Any, sonuc: Any) -> List[str]:
     """Sunucunun cümlesine karışmış olabilecek dış metinler, uzundan kısaya: araca verilen adresler ve uzun ya da
-    çok kelimeli metinler; sonuçtaki boşluk taşıyan adresler (boşluksuz olanı _METINDE_ADRES zaten bulur)."""
+    çok kelimeli metinler, harf taşıyan kimlikler (``*_id``: kaynakların kimliği rakamdır); sonuçtaki boşluk taşıyan adresler (boşluksuz olanı _METINDE_ADRES zaten bulur)."""
     bulunan = set()
 
     def gez(d: Any, arguman: bool, derinlik: int) -> None:
@@ -602,7 +605,11 @@ def _dis_parcalar(argumanlar: Any, sonuc: Any) -> List[str]:
             elif bosluklu and s[:8].lower().startswith(("http://", "https://")):
                 bulunan.add(s)
         elif isinstance(d, dict):
-            for alt in d.values():
+            for ad, alt in d.items():
+                if arguman and isinstance(alt, str) and str(ad).endswith("_id"):
+                    kimlik = alt.strip()
+                    if len(kimlik) >= 4 and any(c.isalpha() for c in kimlik):
+                        bulunan.add(kimlik)
                 gez(alt, arguman, derinlik + 1)
         elif isinstance(d, (list, tuple)):
             for alt in d:
@@ -647,20 +654,28 @@ def _sunucu_yonergesi(deger: Any, arac: str, argumanlar: Any = None) -> Dict[str
 
 def _istisna_yonergesi(exc: BaseException) -> Dict[str, Any]:
     """Fırlatılan hatanın yönerge alanları, nedenleri zincirinden: McpError.yonerge ya da kaynak sınırının
-    (sinir.SinirDoldu) kendi alanları. Hata metni okunmaz."""
+    (sinir.SinirDoldu) kendi alanları. İlk McpError.yonerge hata kodu taşımıyorsa (at ve nl arka uçları) kod ve
+    bekleme süresi zincirdeki SinirDoldu'dan eklenir. Hata metni okunmaz."""
+    ilk: Dict[str, Any] = {}
     e: Optional[BaseException] = exc
     for _ in range(8):
         if e is None:
             break
         alanlar = getattr(e, "yonerge", None)
-        if isinstance(alanlar, dict):
-            return alanlar
-        if type(e).__name__ == "SinirDoldu" and isinstance(getattr(e, "bekle_s", None), (int, float)):
+        if not ilk and isinstance(alanlar, dict):
+            ilk = alanlar
+            if ilk.get("error_code"):
+                return ilk
+        bekle = getattr(e, "bekle_s", None)
+        if type(e).__name__ == "SinirDoldu" and isinstance(bekle, (int, float)):
             adres = "https://%s/" % getattr(e, "host", "")
-            return {"uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % adres, "source_url": adres,
-                    "error_code": "UPSTREAM_RATE_LIMIT", "retry": True, "retry_after_s": round(e.bekle_s)}
+            sinir = {"uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % adres, "source_url": adres,
+                     "error_code": "UPSTREAM_RATE_LIMIT", "retry": True}
+            if math.isfinite(bekle):
+                sinir["retry_after_s"] = round(bekle)
+            return dict(sinir, **ilk)
         e = e.__cause__ or e.__context__
-    return {}
+    return ilk
 
 
 def _hata_alani(anahtar: str, deger: Any) -> bool:

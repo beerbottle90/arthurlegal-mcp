@@ -775,10 +775,12 @@ aynıdır. Açıp açmama kararı ölçümden sonra verilir. Ayrıntı: `mcpcore
   yönerge ayrıştırılmış metinden okunur, `icerik` metin olarak aynen kalır; işaretsiz araçta metin sonuç kaynağın
   metni sayılır, yönerge okunmaz. `note`, `not`, `sonraki` gibi genel adlar yalnız `mcpcore._NOT_ALANLARI`'nda
   sayılan araçlarda yönergedir (örneğin `tr_mevzuat_madde_getir`'in atıf kuralı). Yeni araç eklenince alanı
-  sunucunun kodu yazıyorsa oraya eklenir; eklenmezse not `icerik`'te kalır.
+  sunucunun kodu yazıyorsa oraya eklenir; eklenmezse not `icerik`'te kalır. Liste ağ geçidinin önekli adlarıyladır:
+  arka uç tek başına çalışırken bu genel adlar `icerik`'te kalır.
 - Yönergeye çıkan metin süzülür, çünkü sunucunun cümlesine dış metin karışabilir: adres yalnız ana adresine iner
   (`https://www.resmigazete.gov.tr/`; yol ve sorgu serbest metin taşıyabilir), araca verilen uzun ya da çok
-  kelimeli metin `…` olur. Tam adres `kaynaklar`'da ve `icerik`'te durur. Onay kartı ve talimatı sabit metindir,
+  kelimeli metin ve harfli kimlik `…` olur. Süzgeç birebir eşleşmeye bakar; araç argümanı değiştirip notuna
+  yazıyorsa yakalamaz, o not `_NOT_ALANLARI`'na eklenmez. Tam adres `kaynaklar`'da ve `icerik`'te durur. Onay kartı ve talimatı sabit metindir,
   aynen çıkar.
 - Hata sonucu da zarflanır, çünkü hata metni dış kaynaktan parça taşıyabilir (yanıtın ilk karakterleri, HTTP
   gerekçesi). Hata sonucu: aracın fırlattığı hata (`isError` kalır) ve en üst düzeyinde dolu `error`,
