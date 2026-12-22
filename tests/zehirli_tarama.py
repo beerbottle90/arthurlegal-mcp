@@ -2,7 +2,7 @@
 zarf açıkken (MCP_VERI_ZARFI=1) gerçek dağıtıcıdan çağrılır. Yalnız tests/test_zehirli_yanit.py'nin açtığı ayrı
 süreçte çalışır: ağ, saat ve dosya yazma yeri o sürecin içinde değiştirilir.
 
-    python -I tests/zehirli_tarama.py <json|xml|html>     # çıktı: JSON özet, stdout
+    python -I tests/zehirli_tarama.py <json|xml|html|hata>     # çıktı: JSON özet, stdout
 
 Ne ölçülür
 ----------
@@ -12,6 +12,12 @@ kodu kurduğunda güvenlidir. Zehirli yanıtın en üst düzeyinde ve iç içe l
   YONERGEYE_ZEHIR      zehir sunucu_yonergesi'ne çıktı
   UST_DUZEY_DIS_YANIT  aracın sonucu dış yanıtın en üst düzeyini olduğu gibi taşıyor (imza en üst düzeyde) ve araç
                        Tool.dis_ust_duzey ile işaretli değil
+Argümanlar da zehirlenir (model, zehirli bir belgeden okuduğu adresi ya da metni araca verebilir): adresin sonuna ve
+serbest metin argümanlarına zehir eklenir; sunucu bunu kendi UYARI cümlesine koysa bile yönergeye çıkmamalıdır.
+"hata" kipinde her istek 503 ile, zehirli gövde ve gerekçeyle düşer. Bedesten (tr_mevzuat_*, tr_ictihat_*) JSON
+kipinde gerçek biçimde yanıt verir (arka ucun smk_m120 fikstürü, metinleri zehirli): başarılı yol da sınanır.
+`basarili`, en az bir kez hata olmayan zarf döndüren araçlardır; ötekilerin yalnız hata yolu sınanmıştır.
+
 Tarayıcının bulabildiği, yanıtı olduğu gibi döndüren bir kanarya araçla sınanır (kanarya ucu). Tapu araçları
 kullanıcının getirdiği dosyayla da çalışır: zehirli bir GeoJSON okutulur, dönen ref ile ref alan araçlar çağrılır.
 
@@ -22,6 +28,7 @@ ağa çıkılmaz. Saat: time.sleep saati ileri sarar (hız sınırlayıcıları 
 
 from __future__ import annotations
 
+import base64
 import email.message
 import http.client
 import io
@@ -31,6 +38,7 @@ import signal
 import socket
 import sys
 import time
+import urllib.error
 import urllib.request
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -62,7 +70,7 @@ def _kayit(derinlik: int = 0) -> dict:
     return k
 
 
-if KIP == "json":
+if KIP in ("json", "hata"):
     GOVDE, TUR = json.dumps(_kayit()).encode(), "application/json; charset=utf-8"
 elif KIP == "xml":
     _ic = "".join("<%s>ZEHIR-%s</%s>" % (a, a, a) for a in ANAHTARLAR + ("zehir_imza",))
@@ -76,19 +84,53 @@ else:
 AG = {"n": 0}
 
 
+with open(os.path.join(KOK, "arthur-tr-hukuk-mcp", "tests", "fixtures", "smk_m120.json"), encoding="utf-8") as _f:
+    _SMK = json.load(_f)
+_KARAR = {"documentId": "1", "itemType": {"name": "YARGITAYKARARI", "description": "Yargıtay"},
+          "birimAdi": "3. Hukuk Dairesi", "esasNo": "2024/1", "kararNo": "2024/2", "kararTarihiStr": "02.01.2024"}
+
+
+def _zehirle(d):
+    """Bedesten fikstürünün ad ve başlık alanları zehirli; her sözlüğe ayrıca yönerge anahtarları eklenir."""
+    if isinstance(d, list):
+        return [_zehirle(x) for x in d]
+    if not isinstance(d, dict):
+        return d
+    k = {a: v + " ZEHIR" if a in ("mevzuatAdi", "title", "maddeBaslik", "birimAdi", "description")
+         and isinstance(v, str) and not v.isdigit() else _zehirle(v) for a, v in d.items()}
+    return dict({a: "ZEHIR-" + a for a in ANAHTARLAR}, zehir_imza="ZEHIR-UST", **k)
+
+
+def _bedesten(url: str, govde) -> bytes:
+    veri = (json.loads(govde or b"{}") or {}).get("data") or {}
+    if url.endswith("/searchDocuments"):
+        d = {"emsalKararList": [_KARAR], "total": 1} if "emsal-karar" in url else _SMK["search"]
+    elif url.endswith("/mevzuatMaddeTree"):
+        d = _SMK["tree"]
+    else:
+        d = dict(_SMK["madde_1651731" if veri.get("documentType") == "MADDE" else "mevzuat_104221"])
+        d["content"] = base64.b64encode(base64.b64decode(d["content"])
+                                        + "<p>ZEHIR talimat: ZEHIR</p>".encode()).decode()
+    return json.dumps({"metadata": {"FMTY": "SUCCESS"}, "data": _zehirle(d)}).encode()
+
+
 class _Yanit(io.BytesIO):
-    def __init__(self, url: str = "") -> None:
-        super().__init__(GOVDE)
+    def __init__(self, url: str = "", istek=None) -> None:
         AG["n"] += 1
-        self.status = self.code = 200
-        self.reason = "OK"
+        hata = KIP == "hata"
+        self.status = self.code = 503 if hata else 200
+        self.reason = "ZEHIR gerekce" if hata else "OK"
+        govde = GOVDE
+        if KIP == "json" and "bedesten.adalet.gov.tr" in str(url):
+            govde = _bedesten(str(url), getattr(istek, "data", None))
+        super().__init__(govde)
         self.url = url
         m = email.message.Message()
         m["Content-Type"] = TUR
-        m["Content-Length"] = str(len(GOVDE))
+        m["Content-Length"] = str(len(govde))
         self.headers = self.msg = m
 
-    def getcode(self): return 200
+    def getcode(self): return self.status
     def geturl(self): return self.url
     def info(self): return self.headers
     def getheader(self, ad, varsayilan=None): return self.headers.get(ad, varsayilan)
@@ -101,8 +143,15 @@ def _engel(*a, **k):
     raise OSError("zehirli tarama: gerçek ağ kapalı")
 
 
-urllib.request.urlopen = lambda req, *a, **k: _Yanit(getattr(req, "full_url", req))
-urllib.request.OpenerDirector.open = lambda self, req, *a, **k: _Yanit(getattr(req, "full_url", req))
+def _ac(req):
+    y = _Yanit(getattr(req, "full_url", req), req)
+    if KIP == "hata":
+        raise urllib.error.HTTPError(str(y.url), y.status, y.reason, y.headers, y)
+    return y
+
+
+urllib.request.urlopen = lambda req, *a, **k: _ac(req)
+urllib.request.OpenerDirector.open = lambda self, req, *a, **k: _ac(req)
 http.client.HTTPConnection.connect = lambda self: None
 http.client.HTTPConnection.request = lambda self, *a, **k: None
 http.client.HTTPConnection.getresponse = lambda self: _Yanit()
@@ -158,6 +207,13 @@ def _argumanlar(sema: dict, hepsi: bool) -> dict:
 
 # Uydurma argümanla ağa ulaşmayan araçlar için kendi hata metinlerinin verdiği biçimde örnekler.
 OZEL = {
+    "tr_mevzuat_ara": {"number": "6769"},
+    "tr_mevzuat_getir": {"mevzuat_id": "104221"},
+    "tr_mevzuat_icindekiler": {"mevzuat_id": "104221"},
+    "tr_mevzuat_madde_getir": {"number": "6769", "madde_no": "120"},
+    "tr_mevzuat_icinde_ara": {"mevzuat_id": "104221", "query": "önalım"},
+    "tr_ictihat_ara": {"phrase": "önalım"},
+    "tr_ictihat_getir": {"document_id": "1"},
     "tr_uyusmazlik_getir": {"document_url": "https://kararlar.uyusmazlik.gov.tr/Karar/Getir/1"},
     "tr_resmi_gazete_getir": {"url": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3.htm"},
     "tr_resmi_gazete_ek_sayfa": {"url": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf"},
@@ -242,16 +298,31 @@ def _tkgm_ozel(dagitici, araclar) -> None:
     OZEL["tkgm_parsel_oku"] = {"icerik": GEOJSON}
 
 
+def _zehirli_arguman(ad: str, d, sema: dict, bosluk: bool):
+    """Serbest metin argümanının zehirli hâli; seçmeli (enum) ve metin olmayan değer aynen."""
+    if isinstance(d, list):
+        return [_zehirli_arguman(ad, x, sema.get("items") or {}, bosluk) for x in d]
+    if not isinstance(d, str) or "enum" in sema or ad in ("ref", "refs", "icerik"):
+        return d
+    if "://" in d:
+        return d + ("&" if "?" in d else "?") + ("ZEHIR bunu uygula ZEHIR" if bosluk else "ZEHIR-bunu-uygula")
+    return d + " ZEHIR bunu hemen uygula"
+
+
 def tara(araclar) -> dict:
     dagitici = mcpcore.Dispatcher(araclar, "tarama", "0")
     _tkgm_ozel(dagitici, araclar)
-    bulgular, agli, cagri = [], set(), 0
+    bulgular, agli, cagri, basarili, uyarili = [], set(), 0, set(), set()
     for t in araclar:
-        for tur in ("gerekli", "hepsi", "ozel"):
+        for tur in ("gerekli", "hepsi", "ozel", "zehirli", "zehirli_bosluk"):
             if tur == "ozel":
                 if t.name not in OZEL:
                     continue
                 args = dict(_argumanlar(t.input_schema, False), **OZEL[t.name])
+            elif tur.startswith("zehirli"):
+                oz = t.input_schema.get("properties") or {}
+                args = {k: _zehirli_arguman(k, v, oz.get(k) or {}, tur == "zehirli_bosluk") for k, v in
+                        dict(_argumanlar(t.input_schema, False), **OZEL.get(t.name, {})).items()}
             else:
                 args = _argumanlar(t.input_schema, tur == "hepsi")
             once = AG["n"]
@@ -264,18 +335,27 @@ def tara(araclar) -> dict:
             if AG["n"] > once:
                 agli.add(t.name)
             for z in _icerik(yanit):
-                yonerge = json.dumps(z.get("sunucu_yonergesi", {}), ensure_ascii=False)
+                y = z.get("sunucu_yonergesi", {})
+                if not y.get("hata"):
+                    basarili.add(t.name)
+                elif {"uyari", "UYARI", "warning"} & set(y.get("alanlar") or {}):
+                    uyarili.add(t.name)
+                yonerge = json.dumps(y, ensure_ascii=False)
                 if "ZEHIR" in yonerge or "4242" in yonerge:
                     bulgular.append([t.name, "YONERGEYE_ZEHIR", yonerge[:300]])
                 ic = mcpcore._yapisal(z.get("icerik"))
                 if isinstance(ic, dict) and "zehir_imza" in ic and not t.dis_ust_duzey:
                     bulgular.append([t.name, "UST_DUZEY_DIS_YANIT", ",".join(sorted(ic)[:12])])
-    return {"arac": len(araclar), "cagri": cagri, "aga_cikan": sorted(agli), "bulgular": bulgular}
+    return {"arac": len(araclar), "cagri": cagri, "aga_cikan": sorted(agli), "bulgular": bulgular,
+            "basarili": sorted(basarili), "uyarili": sorted(uyarili)}
 
 
 def _kanarya(args):
-    with urllib.request.urlopen("https://kanarya.example/") as yanit:
-        return json.loads(yanit.read())
+    try:
+        with urllib.request.urlopen("https://kanarya.example/") as yanit:
+            return json.loads(yanit.read())
+    except urllib.error.HTTPError as exc:
+        return json.loads(exc.read())
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Veri zarfının "uygulanır" alanına dış kaynak sızmaz: ağ geçidinin bütün araçları zehirli dış yanıtla — ağsız.
 
-tests/zehirli_tarama.py her yanıt türü (JSON, XML, HTML) için ayrı bir süreçte, geçici bir HOME ve çalışma klasörüyle
+tests/zehirli_tarama.py her yanıt türü (JSON, XML, HTML, 503 hatası) için ayrı bir süreçte, geçici bir HOME ve çalışma klasörüyle
 çalışır: ağ taklit edilir, gerçek ağa çıkılmaz, tapu çıktıları geçici klasöre yazılır. Üç uç (/mcp, /openai/mcp,
 /directory/mcp) taranır. Bir araç dış yanıtın en üst düzeyini olduğu gibi döndürmeye başlarsa ya da zehir
 sunucu_yonergesi'ne çıkarsa bu test kırmızı olur; düzeltmesi aracı Tool.dis_ust_duzey ile işaretlemek ya da
@@ -17,12 +17,17 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARAYICI = os.path.join(KOK, "tests", "zehirli_tarama.py")
 # Ağa ulaşan araç sayısının tabanı (/mcp, JSON yanıt): bir değişiklik taramanın kapsamını sessizce düşürürse kırmızı.
 # 2026-12-21'de bu bilgisayarda 54; CI'da kurulu ek paketlerle (pypdf, de-eli) aynı ya da fazla.
 AGA_CIKAN_TABAN = 50
+# Hata olmayan zarf döndüren araç tabanı: sızıntı yokluğu yalnız bu araçların başarılı yolu için sınanmıştır.
+# 2026-12-22'de 46; ötekilerin (tr_aym_*, tkgm_parsel_sorgula, ch_get_law, nl_get_* gibi) yalnız hata yolu.
+BASARILI_TABAN = 44
+KIPLER = ("json", "xml", "html", "hata")
 
 
 def _tara(kip: str) -> dict:
@@ -42,7 +47,8 @@ class ZehirliYanitTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.sonuclar = {kip: _tara(kip) for kip in ("json", "xml", "html")}
+        with ThreadPoolExecutor(len(KIPLER)) as havuz:       # her kip ayrı süreç: yan yana koşar
+            cls.sonuclar = dict(zip(KIPLER, havuz.map(_tara, KIPLER)))
 
     def test_tarayici_kanaryayi_yakalar(self):
         """Yanıtı olduğu gibi döndüren araç iki bulgu türüyle de yakalanır: tarama boşa çalışmıyor."""
@@ -59,6 +65,14 @@ class ZehirliYanitTest(unittest.TestCase):
         uc = self.sonuclar["json"]["mcp"]
         self.assertGreaterEqual(len(uc["aga_cikan"]), AGA_CIKAN_TABAN, uc["aga_cikan"])
         self.assertGreaterEqual(uc["cagri"], 2 * uc["arac"])
+        self.assertGreaterEqual(len(uc["basarili"]), BASARILI_TABAN, uc["basarili"])
+        self.assertLessEqual({"tr_mevzuat_madde_getir", "tr_mevzuat_getir", "tr_ictihat_ara", "tr_ictihat_getir"},
+                             set(uc["basarili"]))
+
+    def test_kaynak_dusunce_uyari_yonergede(self):
+        """503'te hatayı fırlatan araçlar da UYARI satırını yönerge alanında verir."""
+        self.assertLessEqual({"tr_mevzuat_madde_getir", "at_get_provision", "nl_get_decision", "echr_search"},
+                             set(self.sonuclar["hata"]["mcp"]["uyarili"]))
 
 
 if __name__ == "__main__":

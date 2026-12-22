@@ -266,6 +266,7 @@ def _load_stdlib(prefix: str, directory: str, modname: str, label: str) -> None:
                 "[%s] %s" % (label, tool.description),
                 tool.input_schema,
                 tool.handler,
+                json_metin=getattr(tool, "json_metin", False),
             ))
             count += 1
         text = getattr(module, "INSTRUCTIONS", "")
@@ -1112,7 +1113,7 @@ def build_directory() -> Tuple[List[Tool], str, List[Resource]]:
     kart = getattr(al_arayuz, "kart_meta", None) if al_arayuz is not None else None
     tools = [Tool(t.name, t.description, t.input_schema, _directory_handler(t.name, t.handler),
                   meta=kart(t.name) if kart else t.meta, title=t.title, annotations=t.annotations,
-                  dis_ust_duzey=t.dis_ust_duzey)
+                  dis_ust_duzey=t.dis_ust_duzey, json_metin=t.json_metin)
              for t in _tools
              if t.name not in ("status", "al_masasi", "al_masaya_yaz", "al_masada_basla", "al_dosya")
              and not _directory_excluded(t.name)]
@@ -1195,7 +1196,7 @@ def build_openai() -> Tuple[List[Tool], str, List[Resource]]:
     # which hides it from the model and leaves it to the desk (ChatGPT reads _meta.ui.visibility).
     tools = [Tool(t.name, t.description, _openai_schema(t.name, t.input_schema), _openai_handler(t.name, t.handler),
                   meta=t.meta if t.name == "al_dosya" else None, title=t.title, annotations=t.annotations,
-                  dis_ust_duzey=t.dis_ust_duzey)
+                  dis_ust_duzey=t.dis_ust_duzey, json_metin=t.json_metin)
              for t in _tools
              if t.name not in ("status", "al_masasi", "al_masaya_yaz", "al_masada_basla")
              and t.name not in OPENAI_EXCLUDED_TOOLS]

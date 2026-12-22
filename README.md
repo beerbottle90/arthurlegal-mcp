@@ -768,11 +768,18 @@ aynıdır. Açıp açmama kararı ölçümden sonra verilir. Ayrıntı: `mcpcore
   `kaynaklar` (sonuçtaki adres alanlarının http(s) adresleri, en çok 20), `alinma_zamani` (sonucun döndüğü an,
   UTC), `sha256` (`icerik`'in anahtarları sıralı, boşluksuz JSON'unun UTF-8 özeti), `icerik` (değiştirilmeden).
 - Sunucunun kendi yönergesi: sonucun en üst düzeyinde `onay_gerekli`, `kart`, `talimat`, `uyari`, `UYARI`,
-  `uyari_3d`, `warning`, `sonraki_adim`, `next_step`, `hint` ya da `kural` varsa (tkgm onay kartı, UYARI satırı;
+  `uyari_diller`, `uyari_3d`, `warning`, `sonraki_adim`, `next_step`, `hint` ya da `kural` varsa (tkgm onay kartı, UYARI satırı;
   Fransa, Almanya ve İspanya UYARI'yı `warning`'de verir) bunlar `arac`'tan sonra `sunucu_yonergesi` alanına
   kopyalanır; alanın kendi notu uygulanacağını söyler, `icerik` ve `sha256` değişmez. Sonuç listelerinin
-  içindeki alanlar dış kaynağındır, alınmaz. Sonucunu JSON metni olarak döndüren araçta (tkgm) yönerge ve
-  `kaynaklar` ayrıştırılmış metinden okunur; `icerik` metin olarak aynen kalır.
+  içindeki alanlar dış kaynağındır, alınmaz. Sonucunu JSON metni olarak döndüren araçta (tkgm; `Tool.json_metin`)
+  yönerge ayrıştırılmış metinden okunur, `icerik` metin olarak aynen kalır; işaretsiz araçta metin sonuç kaynağın
+  metni sayılır, yönerge okunmaz. `note`, `not`, `sonraki` gibi genel adlar yalnız `mcpcore._NOT_ALANLARI`'nda
+  sayılan araçlarda yönergedir (örneğin `tr_mevzuat_madde_getir`'in atıf kuralı). Yeni araç eklenince alanı
+  sunucunun kodu yazıyorsa oraya eklenir; eklenmezse not `icerik`'te kalır.
+- Yönergeye çıkan metin süzülür, çünkü sunucunun cümlesine dış metin karışabilir: adres yalnız ana adresine iner
+  (`https://www.resmigazete.gov.tr/`; yol ve sorgu serbest metin taşıyabilir), araca verilen uzun ya da çok
+  kelimeli metin `…` olur. Tam adres `kaynaklar`'da ve `icerik`'te durur. Onay kartı ve talimatı sabit metindir,
+  aynen çıkar.
 - Hata sonucu da zarflanır, çünkü hata metni dış kaynaktan parça taşıyabilir (yanıtın ilk karakterleri, HTTP
   gerekçesi). Hata sonucu: aracın fırlattığı hata (`isError` kalır) ve en üst düzeyinde dolu `error`,
   `unavailable` ya da `upstream_blocked` taşıyan sonuç. Zarfın `not`'u bunun bir hata yanıtı olduğunu, hata
@@ -780,15 +787,18 @@ aynıdır. Açıp açmama kararı ölçümden sonra verilir. Ayrıntı: `mcpcore
   söyler. `sunucu_yonergesi` her zaman vardır: `"hata": true`, UYARI satırı ve sunucunun denetim alanları
   (`error_code`, `retry`, `retry_after_s`, `unavailable`, `upstream_blocked`, `found`; yalnız biçimine uyan
   değer: doğru/yanlış, 0 ile 86400 arası saniye, harf-rakam kodu). `error` metni yönergeye çıkmaz, yalnız
-  `icerik`'te kalır; `source_url` de çıkmaz, `kaynaklar`'da durur. Araç çalışmadan dönen argüman hatası ve kapalı
+  `icerik`'te kalır; `source_url` de çıkmaz, `kaynaklar`'da durur. Fırlatılan hatada bu alanlar hata metninden
+  ayıklanmaz: hatayı fırlatan kod `McpError(..., yonerge={...})` ile verir, kaynak sınırına takılan çağrıda
+  `SinirDoldu`'nun kendi alanlarından gelir. Araç çalışmadan dönen argüman hatası ve kapalı
   araç yanıtı zarflanmaz.
 - Sonucunun en üst düzeyini dışarıdaki bir süreç kuran araçta (`Tool.dis_ust_duzey`; ağ geçidinde de-eli
   vekilinin `de_` araçları) en üst düzeyden yönergeye hiçbir alan çıkmaz ve sözlük sonuç hata zarfına girmez: o
   düzeyi kaynağın kendisi yazar. `kaynaklar` yine listelenir.
 - Bu ayrım `tests/test_zehirli_yanit.py` ile sınanır: üç uçtaki (`/mcp`, `/openai/mcp`, `/directory/mcp`) her araç,
-  ağı taklit eden zehirli bir JSON, XML ve HTML yanıtla çağrılır (gerçek ağa çıkılmaz; tapu araçları zehirli bir
-  GeoJSON dosyasıyla da). Zehir `sunucu_yonergesi`'ne çıkarsa ya da işaretsiz bir araç dış yanıtın en üst düzeyini
-  olduğu gibi döndürürse test kırmızıdır. Kapsam dışı: yerel indeksten okuyan araçlar (indeks testte boştur) ve
+  ağı taklit eden zehirli bir JSON, XML ve HTML yanıtla ve 503 hatasıyla çağrılır (gerçek ağa çıkılmaz; tapu
+  araçları zehirli bir GeoJSON dosyasıyla, bütün araçlar zehirli argümanlarla da). Zehir `sunucu_yonergesi`'ne çıkarsa ya da işaretsiz bir araç dış yanıtın en üst düzeyini
+  olduğu gibi döndürürse test kırmızıdır. `/mcp`'de 46 araç taklit yanıttan hatasız sonuç üretir; ötekilerin
+  (`tr_aym_*`, `tkgm_parsel_sorgula`, `ch_get_law`, `nl_get_*` gibi) yalnız hata yolu sınanır. Kapsam dışı: yerel indeksten okuyan araçlar (indeks testte boştur) ve
   ağa çıkmayan, sonucunu kendisi üreten araçlar.
 - Zarflanmaz: `status`, masa araçları (`al_`), hesap kartları (`hesap_`) ve sonucunu
   sunucunun kendisi üreten beş araç: `tr_hukuk_arastirma_rehberi`, `tr_kurum_listesi`, `tkgm_baslangic`,
@@ -801,6 +811,8 @@ aynıdır. Açıp açmama kararı ölçümden sonra verilir. Ayrıntı: `mcpcore
   kaydındakiyle aynı; de-eli kapalı olduğu için `de_` araçları sayıda yok, bağlıyken onlar da zarflanır):
   canlı kipte (`http`) `/mcp` 83 araçtan 68'i, `/openai/mcp` 77'den 62'si, `/directory/mcp` 57'den 53'ü;
   yerel kipte (`stdio`) `/mcp` 87'den 72'si, `/openai/mcp` 81'den 66'sı, `/directory/mcp` 57'den 53'ü.
+- Denetim kaydı açıkken (`AUDIT_LOG=1`) `returned.sha256` zarflanmadan önceki metnin özetidir;
+  `returned.zarf_sha256` modelin gördüğü zarfların `sha256` alanlarını taşır.
 - Talimata benzeyen kalıp aranmaz, işaretlenmez: hukuk metni emir kipinde yazılır, yanlış alarm üretir.
 - Açmadan önce: masa, `structuredContent`'i olmayan bir aracı doğrudan çağırdığında (`/openai/mcp`, `/directory/mcp`)
   metni JSON olarak okur (`arayuz/ortak/tasarim/al.js`, `veriAl`). Zarfı tanıyan `veriAl`

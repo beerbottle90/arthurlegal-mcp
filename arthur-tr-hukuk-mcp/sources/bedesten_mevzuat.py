@@ -2575,6 +2575,15 @@ def _eski_madde(aid: str) -> Dict[str, Any]:
     return out
 
 
+def _yonerge(kod: Any, retry: Any, retry_after_s: Any = None) -> Dict[str, Any]:
+    """Fırlatılan hatanın veri zarfındaki yönerge alanları (mcpcore.McpError.yonerge); hata metninden bağımsız."""
+    out: Dict[str, Any] = {"uyari": BULUNAMADI_UYARI, "error_code": kod, "retry": bool(retry),
+                           "source_url": BULUNAMADI_TEYIT}
+    if retry_after_s:
+        out["retry_after_s"] = retry_after_s
+    return out
+
+
 def article(args: Dict[str, Any]) -> Dict[str, Any]:
     """tr_mevzuat_madde_getir: tek çağrıda madde metni + başlık + atıf (ya da eski madde_id)."""
     istenen = args.get("madde_no")
@@ -2597,7 +2606,7 @@ def article(args: Dict[str, Any]) -> Dict[str, Any]:
             raise _KanunHatasi("BAD_REQUEST", "madde_no anlaşılamadı: %s. Biçim: %s."
                                % (", ".join(repr(k["requested"]) for k in kalemler), _SOZ_ORNEK))
     except _KanunHatasi as e:
-        raise McpError(e.metin()) from None
+        raise McpError(e.metin(), yonerge=_yonerge(e.kod, False)) from None
     azami = _azami_karakter(args.get("max_chars_per_article"))
     with _ButceBaglami(SURE_S) as butce:
         try:
@@ -2609,13 +2618,13 @@ def article(args: Dict[str, Any]) -> Dict[str, Any]:
             rec = _kanun_bul(number, mid, types, args.get("tertip"))
             agac = _agac(str(rec.get("mevzuatId")))
         except _KanunHatasi as e:
-            raise McpError(e.metin()) from None
+            raise McpError(e.metin(), yonerge=_yonerge(e.kod, False)) from None
         except (HttpError, _SureDoldu, _BosIcerik) as exc:
             h = _hata(exc, "kanun künyesi / madde ağacı")
             raise McpError("%s: %s (retry=%s%s). %s" % (
                 h.get("error_code"), h["error"], h.get("retry"),
                 ", retry_after_s=%s" % h["retry_after_s"] if h.get("retry_after_s") else "",
-                DOGRULANMADI)) from None
+                DOGRULANMADI), yonerge=_yonerge(h.get("error_code"), h.get("retry"), h.get("retry_after_s"))) from None
         items = _kalemleri_coz(rec, agac, kalemler, azami)
         tamam = all(x.get("ok") for x in items)
         # Son işlenen değişiklik yalnız tam metin bu çağrıda (ya da önbellekte) varsa; ek istek yok.

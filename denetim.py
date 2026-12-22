@@ -256,6 +256,8 @@ def _cagri_yaz(on: Dict[str, Any], bas: float, surum: Optional[str],
         mulga = _mulga_ozeti(resolved) if arac == MADDE_ARACI else None
         status = _durum_sinifla(deger)
         returned = _donen(deger)
+        if mcpcore._zarf_acik() and not mcpcore._zarfsiz(arac):
+            returned["zarf_sha256"] = _zarf_ozetleri(deger)
         kimlikler = _kimlikler(deger)
     else:
         resolved = pages = mulga = returned = kimlikler = None
@@ -539,7 +541,8 @@ def _madde_araligi(metin: Any) -> Optional[str]:
 # Dönen metin                                                                  #
 # --------------------------------------------------------------------------- #
 def _donen(deger: Any) -> Dict[str, Any]:
-    """Modele giden metnin kendisi mcpcore._as_text(value): özet onun üzerinden alınır.
+    """Modele giden metnin kendisi mcpcore._as_text(value): özet onun üzerinden alınır (veri zarfı açıkken
+    zarflanmadan önceki metin; zarfın özeti ``zarf_sha256``'da, _zarf_ozetleri).
 
     ContentResult (metin + görüntü bloğu) için modele giden metin bloklarıdır; görüntü baytı kayda girmez."""
     bloklar = getattr(deger, "mcp_content", None)
@@ -549,6 +552,18 @@ def _donen(deger: Any) -> Dict[str, Any]:
         metin = mcpcore._as_text(deger)
     return {"sha256": hashlib.sha256(metin.encode("utf-8", "surrogatepass")).hexdigest(),
             "ilk": metin[:ILK_KARAKTER]}
+
+
+def _zarf_ozetleri(deger: Any) -> List[str]:
+    """Veri zarfı açıkken modele giden metin zarftır: ``sha256`` zarflanmadan önceki metnin özetidir, bu liste ise
+    modelin gördüğü zarfların kendi ``sha256`` alanları (metin bloğu başına bir), kayıt onunla eşleştirilir."""
+    bloklar = getattr(deger, "mcp_content", None)
+    if isinstance(bloklar, list):
+        icerikler = [b["text"] for b in bloklar
+                     if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str)]
+    else:
+        icerikler = [mcpcore.sinir_esitle(mcpcore._json_icerik(deger))]
+    return [mcpcore._icerik_ozeti(i) for i in icerikler]
 
 
 # --------------------------------------------------------------------------- #

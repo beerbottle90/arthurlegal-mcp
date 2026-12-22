@@ -220,7 +220,16 @@ def istek_ua() -> Optional[str]:
 
 
 class McpError(Exception):
-    """A tool failure that should reach the model as readable text, not a crash."""
+    """A tool failure that should reach the model as readable text, not a crash.
+
+    ``yonerge``: hatayı fırlatan kodun kendi yönerge alanları (``uyari``, ``error_code``, ``retry``,
+    ``retry_after_s``, ``source_url``). Yalnız veri zarfı okur; hata metni ve zarfsız yanıt bundan etkilenmez.
+    Metinden ayıklanmaz: metin dış kaynaktan parça taşıyabilir.
+    """
+
+    def __init__(self, *args: Any, yonerge: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(*args)
+        self.yonerge = yonerge
 
 
 class ContentResult:
@@ -257,10 +266,12 @@ class Tool:
 
     ``dis_ust_duzey``: sonucun en üst düzeyini bu sunucunun kodu değil dışarıdaki bir süreç kurar (ağ geçidinin
     de-eli vekili gibi). Veri zarfı böyle bir araçta en üst düzeyden hiçbir alanı sunucu_yonergesi'ne çıkarmaz.
+    ``json_metin``: araç, bu sunucunun kurduğu sözlüğü JSON metni olarak döndürür (tkgm arka ucu). Veri zarfı metin
+    sonuçtan yalnız böyle bir araçta yönerge okur; öteki metin sonuç kaynağın metni sayılır.
     """
 
     __slots__ = ("name", "description", "input_schema", "handler", "meta", "title", "annotations",
-                 "dis_ust_duzey")
+                 "dis_ust_duzey", "json_metin")
 
     def __init__(
         self,
@@ -272,6 +283,7 @@ class Tool:
         title: Optional[str] = None,
         annotations: Optional[Dict[str, Any]] = None,
         dis_ust_duzey: bool = False,
+        json_metin: bool = False,
     ) -> None:
         self.name = name
         self.description = description
@@ -281,6 +293,7 @@ class Tool:
         self.title = title
         self.annotations = annotations
         self.dis_ust_duzey = dis_ust_duzey
+        self.json_metin = json_metin
 
     def public(self) -> Dict[str, Any]:
         out = {
@@ -392,7 +405,9 @@ def _as_text(value: Any) -> str:
 # ayrıştırıcının mesajı). Hata sonucu: aracın fırlattığı hata (isError) ve en üst düzeyinde dolu `error`,
 # `unavailable` ya da `upstream_blocked` taşıyan sonuç. Zarfın notu _HATA_NOTU olur; sunucunun denetim alanları
 # (_HATA_ANAHTARLARI: kod, yeniden deneme, süre, kaynak adresi) ve UYARI satırı sunucu_yonergesi'ne çıkar, oradaki
-# "hata": true işareti sonucun veri olmadığını söyler. Hata metninin kendisi yalnız icerik'te kalır. Sonucunun
+# "hata": true işareti sonucun veri olmadığını söyler. Hata metninin kendisi yalnız icerik'te kalır. Fırlatılan
+# hatada bu alanlar metinden ayıklanmaz: hatayı fırlatan kod McpError(yonerge=...) ile, kaynak sınırı (sinir.py)
+# SinirDoldu'nun kendi alanlarıyla verir (_istisna_yonergesi). Sonucunun
 # en üst düzeyini dışarıdaki bir süreç kuran araçta (Tool.dis_ust_duzey: de-eli vekili) en üst düzeyden yönergeye
 # hiçbir alan çıkmaz ve sözlük sonuç hata zarfına girmez: o düzeyi kaynağın kendisi yazar. Aracın
 # kapalı olduğu ve argümanların geçersiz olduğu yanıtlar araç çalışmadan sunucunun kendi metnidir: zarflanmaz.
@@ -430,8 +445,29 @@ _ZARFSIZ_ONEKLER = ("al_", "hesap_")
 # her talimatı "uygulanmaz" diye işaretlediği için bu alanlar icerik'te kalır (özet değişmez) ve ayrıca zarfın
 # sunucu_yonergesi alanına kopyalanır; o alanın kendi notu uygulanacağını söyler. Yalnız en üst düzeydeki bu anahtarlar alınır: dış kaynaktan gelen metin sonuç listelerinin içindedir,
 # en üst düzeyi sunucunun kodu kurar. İçerik JSON değeri olarak gömüldüğü için bu alanı taklit edemez.
-_YONERGE_ANAHTARLARI = ("onay_gerekli", "kart", "talimat", "uyari", "UYARI", "uyari_3d", "warning",
+# Sunucunun kurduğu cümlenin içine de dış metin girebilir: araca verilen adres ya da sorgu, sayfadan okunan
+# bağlantı. Bu yüzden yönergeye çıkan metin süzülür (_yonerge_degeri): adres yalnız ana adresine iner (yol ve
+# sorgu serbest metin taşıyabilir; tam adres kaynaklar'da ve icerik'te durur), araca verilen uzun ya da çok
+# kelimeli metin "…" olur. Onay kartı ve talimatı (_SABIT_YONERGE) sunucunun sabit metnidir, aynen çıkar.
+_YONERGE_ANAHTARLARI = ("onay_gerekli", "kart", "talimat", "uyari", "UYARI", "uyari_diller", "uyari_3d", "warning",
                         "sonraki_adim", "next_step", "hint", "kural")
+_SABIT_YONERGE = ("onay_gerekli", "kart", "talimat")
+# `note` / `not` gibi genel adlar yalnız burada sayılan araçlarda yönergedir: bu araçların en üst düzeyinde alanı
+# sunucunun kodu yazar (tek tek okundu). Listede olmayan araçta alan yalnız icerik'te kalır. Adlar ağ geçidindeki
+# önekli adlardır.
+_NOT_ALANLARI: Dict[str, Tuple[str, ...]] = {
+    "tr_mevzuat_madde_getir": ("note", "incomplete_note", "citation_note"),
+    **{ad: ("note",) for ad in (
+        "tr_mevzuat_ara", "tr_mevzuat_icindekiler", "tr_mevzuat_icinde_ara", "tr_ictihat_ara",
+        "tr_ictihat_semantik_ara", "tr_semantik_ara", "tr_aym_ara", "tr_uyusmazlik_ara", "tr_kurum_karari_ara",
+        "tr_resmi_gazete_fihrist", "fr_search_codes", "fr_get_article", "fr_search_constit",
+        "fr_get_constit_decision", "fr_search_case_law", "us_search_federal_register",
+        "us_get_federal_register_document", "us_search_uscode", "us_get_uscode_section", "ch_search_laws",
+        "ch_get_law", "ch_get_article", "ch_search_articles", "at_search_caselaw", "at_get_decision")},
+    **{"tkgm_" + ad: ("not", "sonraki", "ref_notu") for ad in (
+        "parsel_sorgula", "konumdan_parsel", "yer_bul", "parsel_raporu", "baglanti", "parsel_oku", "geometri",
+        "kroki", "koordinat_donustur", "koridor_kesisim", "harita", "arayuze_yaz")},
+}
 # Hata sonucunda en üst düzeyden ayrıca bu denetim alanları sunucu_yonergesi'ne çıkar. Hepsini sunucunun kodu
 # kurar ve hepsi kısa değerdir; yine de yalnız biçimine uyan değer alınır (_hata_alani): doğru/yanlış, 0 ile
 # _BEKLEME_AZAMI arası saniye ya da harf-rakam kodu. Hata metni (`error`) alınmaz: dış kaynaktan parça taşıyabilir.
@@ -480,7 +516,7 @@ def _yapisal(deger: Any) -> Any:
     if isinstance(deger, str) and deger.lstrip()[:1] in ("{", "["):
         try:
             ayrik = json.loads(deger)
-        except ValueError:
+        except (ValueError, RecursionError):  # RecursionError: yorumlayıcının sınırından derin iç içe metin
             return deger
         if isinstance(ayrik, (dict, list)):
             return ayrik
@@ -535,11 +571,96 @@ def _kaynak_adresleri(deger: Any) -> List[str]:
     return bulunan
 
 
-def _sunucu_yonergesi(deger: Any) -> Dict[str, Any]:
-    """En üst düzeydeki yönerge alanları, _YONERGE_ANAHTARLARI sırasıyla; sözlük değilse boş."""
+_KOKEN = re.compile(r"(https?://[A-Za-z0-9.-]{1,100}(?::\d{1,5})?)(?=[/?#\s]|$)", re.IGNORECASE)
+_METINDE_ADRES = re.compile(r"https?://\S+", re.IGNORECASE)
+_ADRES_SONU = ".,;:)]}\"'»"
+_CIKARILDI = "…"
+
+
+def _koken(adres: str) -> str:
+    """Adresin yalnız ana adresi (https://ana.bilgisayar/); biçimi başka ise _CIKARILDI."""
+    m = _KOKEN.match(adres)
+    if not m:
+        return _CIKARILDI
+    return adres if m.end() == len(adres) else m.group(1) + "/"
+
+
+def _dis_parcalar(argumanlar: Any, sonuc: Any) -> List[str]:
+    """Sunucunun cümlesine karışmış olabilecek dış metinler, uzundan kısaya: araca verilen adresler ve uzun ya da
+    çok kelimeli metinler; sonuçtaki boşluk taşıyan adresler (boşluksuz olanı _METINDE_ADRES zaten bulur)."""
+    bulunan = set()
+
+    def gez(d: Any, arguman: bool, derinlik: int) -> None:
+        if derinlik > _KAYNAK_DERINLIK:
+            return
+        if isinstance(d, str):
+            s = d.strip()
+            bosluklu = any(c.isspace() for c in s)
+            if arguman:
+                if "://" in s or len(s) > 40 or (bosluklu and len(s) >= 16):
+                    bulunan.add(s)
+            elif bosluklu and s[:8].lower().startswith(("http://", "https://")):
+                bulunan.add(s)
+        elif isinstance(d, dict):
+            for alt in d.values():
+                gez(alt, arguman, derinlik + 1)
+        elif isinstance(d, (list, tuple)):
+            for alt in d:
+                gez(alt, arguman, derinlik + 1)
+
+    gez(argumanlar, True, 0)
+    gez(sonuc, False, 0)
+    return sorted(bulunan, key=len, reverse=True)
+
+
+def _yonerge_degeri(deger: Any, dis: List[str]) -> Any:
+    """Yönergeye çıkacak değer: metinlerindeki dış parça çıkarılmış, adresleri ana adrese indirilmiş kopya."""
+    if isinstance(deger, dict):
+        return {k: _yonerge_degeri(v, dis) for k, v in deger.items()}
+    if isinstance(deger, list):
+        return [_yonerge_degeri(v, dis) for v in deger]
+    if not isinstance(deger, str):
+        return deger
+    for parca in dis:
+        if parca in deger:
+            deger = deger.replace(parca, _koken(parca))
+
+    def indir(m: "re.Match[str]") -> str:
+        adres = m.group(0).rstrip(_ADRES_SONU)
+        return _koken(adres) + m.group(0)[len(adres):]
+
+    return _METINDE_ADRES.sub(indir, deger)
+
+
+def _sunucu_yonergesi(deger: Any, arac: str, argumanlar: Any = None) -> Dict[str, Any]:
+    """En üst düzeydeki yönerge alanları, _YONERGE_ANAHTARLARI sırasıyla, sonra aracın not alanları
+    (_NOT_ALANLARI); sözlük değilse boş."""
     if not isinstance(deger, dict):
         return {}
-    return {k: deger[k] for k in _YONERGE_ANAHTARLARI if k in deger and deger[k] not in (None, "", [], {})}
+    bulunan = {k: deger[k] for k in _YONERGE_ANAHTARLARI + _NOT_ALANLARI.get(arac, ())
+               if k in deger and deger[k] not in (None, "", [], {})}
+    if not bulunan:
+        return {}
+    dis = _dis_parcalar(argumanlar, deger)
+    return {k: v if k in _SABIT_YONERGE else _yonerge_degeri(v, dis) for k, v in bulunan.items()}
+
+
+def _istisna_yonergesi(exc: BaseException) -> Dict[str, Any]:
+    """Fırlatılan hatanın yönerge alanları, nedenleri zincirinden: McpError.yonerge ya da kaynak sınırının
+    (sinir.SinirDoldu) kendi alanları. Hata metni okunmaz."""
+    e: Optional[BaseException] = exc
+    for _ in range(8):
+        if e is None:
+            break
+        alanlar = getattr(e, "yonerge", None)
+        if isinstance(alanlar, dict):
+            return alanlar
+        if type(e).__name__ == "SinirDoldu" and isinstance(getattr(e, "bekle_s", None), (int, float)):
+            adres = "https://%s/" % getattr(e, "host", "")
+            return {"uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % adres, "source_url": adres,
+                    "error_code": "UPSTREAM_RATE_LIMIT", "retry": True, "retry_after_s": round(e.bekle_s)}
+        e = e.__cause__ or e.__context__
+    return {}
 
 
 def _hata_alani(anahtar: str, deger: Any) -> bool:
@@ -564,21 +685,32 @@ def _zarf_ani() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
-def _zarf_metni(arac: str, icerik: Any, kaynak: Any = None, hata: bool = False,
-                dis_ust_duzey: bool = False) -> str:
+def _icerik_ozeti(icerik: Any) -> str:
+    """Zarfın sha256 alanı; denetim kaydı (denetim.py) aynı özeti buradan alır."""
+    return hashlib.sha256(_kanonik(icerik)).hexdigest()
+
+
+def _zarf_metni(arac: str, icerik: Any, kaynak: Any = None, hata: bool = False, dis_ust_duzey: bool = False,
+                json_metin: bool = False, argumanlar: Any = None, istisna: Optional[BaseException] = None) -> str:
     """Zarfın modele giden metni. ``icerik`` JSON değeridir (_json_icerik ya da bir metin bloğunun metni);
     ``kaynak`` verilirse adresler ondan alınır (görüntülü sonucun özeti), verilmezse içerikten. ``hata``:
     aracın fırlattığı hata; sözlük sonucun hata olduğu _hata_sonucu ile ayrıca anlaşılır. ``dis_ust_duzey``:
-    en üst düzeyi dışarıdaki süreç kurar (Tool.dis_ust_duzey): yönergeye alan çıkmaz, sözlük hata sayılmaz."""
-    yapi = _yapisal(icerik if kaynak is None else _json_icerik(kaynak))
-    ust = None if dis_ust_duzey else yapi    # yönerge ve hata okunan en üst düzey; kaynaklar her durumda yapi'dan
+    en üst düzeyi dışarıdaki süreç kurar (Tool.dis_ust_duzey): yönergeye alan çıkmaz, sözlük hata sayılmaz.
+    ``json_metin``: metin sonucun JSON'unu bu sunucu yazdı (Tool.json_metin); değilse metinden yönerge okunmaz.
+    ``argumanlar``: çağrının argümanları, yönergeden süzülür. ``istisna``: fırlatılan hatanın kendisi."""
+    ham = icerik if kaynak is None else _json_icerik(kaynak)
+    yapi = _yapisal(ham)
+    # Yönerge ve hata okunan en üst düzey; kaynaklar her durumda yapi'dan.
+    ust = None if dis_ust_duzey or (isinstance(ham, str) and not json_metin) else yapi
+    if istisna is not None:
+        ust = yapi = _istisna_yonergesi(istisna)
     hata = hata or _hata_sonucu(ust)
     zarf: Dict[str, Any] = {
         "veri_zarfi": _ZARF_SURUMU,
         "not": _HATA_NOTU if hata else _ZARF_NOTU,
         "arac": arac,
     }
-    yonerge = _sunucu_yonergesi(ust)
+    yonerge = _sunucu_yonergesi(ust, arac, argumanlar)
     if hata:
         yonerge.update(_hata_yonergesi(ust))
         zarf["sunucu_yonergesi"] = {"not": _YONERGE_NOTU, "hata": True}
@@ -589,17 +721,18 @@ def _zarf_metni(arac: str, icerik: Any, kaynak: Any = None, hata: bool = False,
     zarf.update({
         "kaynaklar": _kaynak_adresleri(yapi),
         "alinma_zamani": _zarf_ani(),
-        "sha256": hashlib.sha256(_kanonik(icerik)).hexdigest(),
+        "sha256": _icerik_ozeti(icerik),
         "icerik": icerik,
     })
     return _as_text(zarf)
 
 
-def _zarfli_blok(arac: str, blok: Any, kaynak: Any, dis_ust_duzey: bool = False) -> Any:
+def _zarfli_blok(arac: str, blok: Any, kaynak: Any, dis_ust_duzey: bool = False, argumanlar: Any = None) -> Any:
     """Bir içerik bloğu: metin bloğunun metni zarflanır (öteki anahtarları kalır), görüntü ve öteki bloklar
     aynı nesne olarak döner."""
     if isinstance(blok, dict) and blok.get("type") == "text" and isinstance(blok.get("text"), str):
-        return dict(blok, text=_zarf_metni(arac, blok["text"], kaynak, dis_ust_duzey=dis_ust_duzey))
+        return dict(blok, text=_zarf_metni(arac, blok["text"], kaynak, dis_ust_duzey=dis_ust_duzey,
+                                           argumanlar=argumanlar))
     return blok
 
 
@@ -715,12 +848,13 @@ class Dispatcher:
                 data = getattr(value, "data", None)
                 if zarfla:
                     # Metin blokları zarflanır, görüntü blokları olduğu gibi gider; adresler özetten.
-                    own["content"] = [_zarfli_blok(tool.name, b, data, tool.dis_ust_duzey) for b in blocks]
+                    own["content"] = [_zarfli_blok(tool.name, b, data, tool.dis_ust_duzey, args) for b in blocks]
                 if tool.meta and isinstance(data, dict):
                     own["structuredContent"] = data
                 return _ok(msg_id, own)
             if zarfla:
-                text = _zarf_metni(tool.name, _json_icerik(value), dis_ust_duzey=tool.dis_ust_duzey)
+                text = _zarf_metni(tool.name, _json_icerik(value), dis_ust_duzey=tool.dis_ust_duzey,
+                                   json_metin=tool.json_metin, argumanlar=args)
             else:
                 text = _as_text(value)
             result: Dict[str, Any] = {"content": [{"type": "text", "text": text}]}
@@ -734,7 +868,7 @@ class Dispatcher:
             # can recover (try another query, another tool) instead of stalling.
             text = "ERROR: %s" % _kirp(str(exc))
             if zarfla:
-                text = _zarf_metni(tool.name, text, hata=True)
+                text = _zarf_metni(tool.name, text, hata=True, argumanlar=args, istisna=exc)
             return _ok(msg_id, {"content": [{"type": "text", "text": text}], "isError": True})
         except Exception as exc:  # noqa: BLE001 - a tool crash must not kill the session
             detail = _kirp("%s: %s" % (type(exc).__name__, exc))
@@ -742,7 +876,7 @@ class Dispatcher:
                 detail += "\n" + traceback.format_exc()
             text = "ERROR: %s" % detail
             if zarfla:
-                text = _zarf_metni(tool.name, text, hata=True)
+                text = _zarf_metni(tool.name, text, hata=True, argumanlar=args, istisna=exc)
             return _ok(msg_id, {"content": [{"type": "text", "text": text}], "isError": True})
 
 
