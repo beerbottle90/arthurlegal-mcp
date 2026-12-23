@@ -365,6 +365,25 @@ class Tazelik(unittest.TestCase):
         v = json.loads(server._t_vekalet({"islem": "maktu", "kalem": "2.2.10"}))
         self.assertEqual(v["tazelik"]["durum"], "guncel")
 
+    def test_2026_aralik_tebligi_2026_hesabini_degistirmez(self):
+        """RG 17.12.2026, S. 33463 bilinen yayımdır: kart kilitlenmez, 2026 oranı 31.12.2025'e bağlı kalır (3095 m. 2/2).
+        2027 yine kapalıdır: 31.12.2026 oranı işlenmedi."""
+        g = date(2026, 12, 17)
+        fihrist = {tazelik.gun_url(g): (200, sayfa(g, [
+            ("TEBLİĞLER", "Reeskont ve Avans İşlemlerinde Uygulanacak Faiz Oranlarının Tespiti", "20261217-4.pdf")]))}
+        girdi = {"faiz_turu": "ticari", "anapara": 100000, "baslangic": "2026-12-01", "bitis": "2026-12-23"}
+        n, _ = kur(SahteRG(fihrist), an=datetime(2026, 12, 23, 10, 0, tzinfo=tazelik.TR))
+        tazelik.kur(n)
+        f = json.loads(server._t_faiz(girdi))
+        self.assertEqual(f["tazelik"]["durum"], "guncel")
+        self.assertEqual([k["oran"] for k in f["kalemler"]], [39.75])
+        self.assertEqual(f["toplam_tl"], 2395.89)       # 100.000 × %39,75 × 22 / 365
+        with self.assertRaises(McpError):
+            server._t_faiz(dict(girdi, bitis="2027-01-15"))
+        n, _ = kur(SahteRG(fihrist), an=datetime(2027, 1, 1, 10, 0, tzinfo=tazelik.TR))
+        tazelik.kur(n)
+        self.assertIsNone(json.loads(server._t_faiz(girdi))["toplam_tl"])
+
     def test_gecerlilik_sonrasi_kilit(self):
         n, saat = kur(SahteRG(), an=datetime(2027, 1, 2, 10, 0, tzinfo=tazelik.TR))
         tazelik.kur(n)
