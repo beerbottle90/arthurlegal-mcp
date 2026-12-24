@@ -96,10 +96,46 @@ class Ictihat(Temel):
 
     def test_tam_metin_tarafsiz_atifla(self) -> None:
         s.kur([(("search.json",), "uk_govuk_eat19.json"), (("api/content",), "uk_eat19.json")])
-        r = self.arac("get_decision", case="[2024] EAT 19", find="Rolls Building")
+        with mock.patch.object(ukcases, "_pdf_metni", lambda url, izinli: ""):   # fikstürün metni kısaltılmış
+            r = self.arac("get_decision", case="[2024] EAT 19", find="Rolls Building")
         self.assertTrue(r["found"])
         self.assertIn("EMPLOYMENT APPEAL TRIBUNAL", r["text"])
         self.assertTrue(r["passages"])
+
+    def test_tek_haneli_kunye_uzun_numaralarin_arasinda_bulunur(self) -> None:
+        """Site künyenin başını eşler: "[2021] UKSC 5" 50 ile 58'i de getirir ve bir sayfa 15 satırdır."""
+        def satir(no: int) -> dict:
+            return {"caseId": "UKSC/2020/%04d" % no, "neutralCitationListing": "[2021]  UKSC %d" % no, "caseName": "X"}
+        sayfalar = {1: [satir(n) for n in range(50, 59)], 2: [satir(54), satir(5)]}
+        istenen = []
+
+        def istek(sorgu, bas, son, sira, sayfa=1):
+            istenen.append(sayfa)
+            return 11, sayfalar.get(sayfa, [])
+
+        with mock.patch.object(ukcases, "_uksc_istek", istek):
+            self.assertEqual([c["case_id"] for c in ukcases._uksc_atifla("[2021] UKSC 5")], ["UKSC/2020/0005"])
+            self.assertEqual(istenen, [1, 2])
+            self.assertEqual(ukcases._uksc_atifla("[2021] UKSC 9"), [])
+            satirlar, nasil, _ = ukcases.uksc_ara("Uber v Aslam [2021] UKSC 5")
+            self.assertEqual((satirlar[0]["case_id"], nasil), ("UKSC/2020/0005", "citation"))
+
+    def test_kisa_sayfa_metni_kararin_dosyasiyla_tamamlanir(self) -> None:
+        """[2024] UKUT 60 (AAC): sayfada yalnız kararın başı vardı (1.520 karakter), gerekçe dosyadaydı."""
+        yol = "administrative-appeals-tribunal-decisions/x-2024-ukut-60-aac"
+        veri = {"base_path": "/" + yol, "document_type": "utaac_decision", "title": "JA v DBS: [2024] UKUT 60 (AAC)",
+                "details": {"metadata": {"hidden_indexable_content": "bas " * 300},
+                            "attachments": [{"url": "https://assets.publishing.service.gov.uk/media/1/x.pdf"}]}}
+        tam = "bas " * 300 + "gerekce " * 900
+        with mock.patch.object(ukcases.ck, "json_al", lambda *a, **k: veri):
+            with mock.patch.object(ukcases, "_pdf_metni", lambda url, izinli: tam):
+                r = ukcases.karar(yol)
+                self.assertIn("gerekce", r["text"])
+                self.assertTrue(r["text_from"].endswith("x.pdf"))
+            with mock.patch.object(ukcases, "_pdf_metni", side_effect=ukcases.UkError("UPSTREAM_ERROR", "x", "u")):
+                r = ukcases.karar(yol)
+                self.assertTrue(r["found"])
+                self.assertIn("only a part", r["note"])
 
     def test_pdf_sayfa_metni_iki_okuyucuyla(self) -> None:
         """PDFium varsa o okur (uzun karar saniyeler sürmesin), yoksa pypdf; ikisi de sayfanın metnini verir."""
