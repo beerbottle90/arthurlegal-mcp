@@ -583,6 +583,243 @@
       ],
       "kaynak": "T115 2. tur: Hoge Raad içtihadı, rechtspraak.nl tam metin araması (ilgiye göre). Tarih penceresi geçmişte olduğundan küme yeni kararla değişmez; HR 1 april 2022 (iş yeri kirasında kendi ihtiyacı) ilk beşte olmalı.",
       "olcum": "2026-12-13: GECTI, sıra 2 (birinci ECLI:NL:HR:2020:146); canlı uitspraken.rechtspraak.nl, 1 istek."
+    },
+    {
+      "id": "uk-era-s94-unfair-dismissal",
+      "arka_uc": "uk",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "right not to be unfairly dismissed",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "legislation_id": "ukpga/1996/18",
+          "provision": "section/94"
+        }
+      ],
+      "kaynak": "T112, UK kabul seti: T105'te ilk beşte olmayan Employment Rights Act 1996; haksız feshe karşı hak s 94'te.",
+      "olcum": "2026-12-24: GECTI, sıra 2; canlı, 7,4 sn."
+    },
+    {
+      "id": "uk-ca-s172-directors-duty",
+      "arka_uc": "uk",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "promote the success of the company",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "legislation_id": "ukpga/2006/46",
+          "provision": "section/172"
+        }
+      ],
+      "kaynak": "T112, UK kabul seti: yönetim kurulu üyesinin şirketin başarısını gözetme görevi, Companies Act 2006 s 172.",
+      "olcum": "2026-12-24: GECTI, sıra 1; canlı, 19,2 sn."
+    },
+    {
+      "id": "uk-aa-s9-stay",
+      "arka_uc": "uk",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "stay of legal proceedings arbitration agreement",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "legislation_id": "ukpga/1996/23",
+          "provision": "section/9"
+        }
+      ],
+      "kaynak": "T112, UK kabul seti: tahkim şartı nedeniyle davanın durdurulması, Arbitration Act 1996 s 9.",
+      "olcum": "2026-12-24: GECTI, sıra 1; canlı, 15,9 sn."
+    },
+    {
+      "id": "uk-ucta-s2-negligence",
+      "arka_uc": "uk",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "exclude or restrict liability negligence",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "legislation_id": "ukpga/1977/50",
+          "provision": "section/2"
+        }
+      ],
+      "kaynak": "T112, UK kabul seti: sorumsuzluk kaydı, Unfair Contract Terms Act 1977 s 2.",
+      "olcum": "2026-12-24: GECTI, sıra 1; canlı, 16,8 sn."
+    },
+    {
+      "id": "uk-sga-s14-satisfactory-quality",
+      "arka_uc": "uk",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "satisfactory quality",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "legislation_id": "ukpga/1979/54",
+          "provision": "section/14"
+        }
+      ],
+      "kaynak": "T112, UK kabul seti: satılanın tatmin edici kalitede olması, Sale of Goods Act 1979 s 14.",
+      "olcum": "2026-12-24: GECTI, sıra 1; canlı, 9,1 sn."
+    },
+    {
+      "id": "uk-la-s5-simple-contract",
+      "arka_uc": "uk",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "actions founded on simple contract",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "legislation_id": "ukpga/1980/58",
+          "provision": "section/5"
+        }
+      ],
+      "kaynak": "T112, UK kabul seti: sözleşme davalarında süre, Limitation Act 1980 s 5.",
+      "olcum": "2026-12-24: GECTI, sıra 1; canlı, 9,4 sn."
+    },
+    {
+      "id": "uk-ma-s2-misrepresentation",
+      "arka_uc": "uk",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "damages for misrepresentation",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "legislation_id": "ukpga/1967/7",
+          "provision": "section/2"
+        }
+      ],
+      "kaynak": "T112, UK kabul seti: yanıltıcı beyan tazminatı, Misrepresentation Act 1967 s 2.",
+      "olcum": "2026-12-24: GECTI, sıra 1; canlı, 13,4 sn."
+    },
+    {
+      "id": "uk-gdpr-art6-lawfulness",
+      "arka_uc": "uk",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "lawfulness of processing",
+        "act": "UK GDPR",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "legislation_id": "eur/2016/679",
+          "provision": "article/6"
+        }
+      ],
+      "kaynak": "T112, UK kabul seti: kanun adı `act` ile verilince arama o metnin içinde kalır; UK GDPR art 6.",
+      "olcum": "2026-12-24: GECTI, sıra 1; canlı, 2,3 sn."
+    },
+    {
+      "id": "uk-wtr-reg4-weekly-time",
+      "arka_uc": "uk",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "query": "maximum weekly working time",
+        "type": "secondary",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "legislation_id": "uksi/1998/1833",
+          "provision": "regulation/4"
+        }
+      ],
+      "kaynak": "T112, UK kabul seti: yönetmelik araması; Working Time Regulations 1998 reg 4. Yalnız ilk hâli yayımlanan bir düzenleme (307) aramayı düşürmemeli.",
+      "olcum": "2026-12-24: GECTI, sıra 2; canlı, 11,3 sn."
+    },
+    {
+      "id": "uk-era-s108-resmi-metin",
+      "arka_uc": "uk",
+      "arac": "get_provision",
+      "argumanlar": {
+        "act": "Employment Rights Act 1996",
+        "provision": "s 108"
+      },
+      "liste": ".",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "legislation_id": "ukpga/1996/18",
+          "provision": "section/108"
+        }
+      ],
+      "yanit_icerir": {
+        "text": "continuously employed"
+      },
+      "kaynak": "T112, UK kabul seti: resmî madde metni, legislation.gov.uk XML'inden; haksız fesih için aranan kıdem süresi.",
+      "olcum": "2026-12-24: GECTI, sıra 1; canlı, 4,6 sn."
+    },
+    {
+      "id": "uk-uksc-taraf-adi",
+      "arka_uc": "uk",
+      "arac": "search_caselaw",
+      "argumanlar": {
+        "query": "Makdessi",
+        "court": "uksc"
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "case_id": "UKSC/2013/0280"
+        }
+      ],
+      "kaynak": "T112, UK kabul seti: Supreme Court araması taraf adıyla: cezai şart içtihadı, Cavendish v Makdessi [2015] UKSC 67.",
+      "olcum": "2026-12-24: GECTI, sıra 1; canlı, 1,7 sn."
+    },
+    {
+      "id": "uk-eat-atif-tam-metin",
+      "arka_uc": "uk",
+      "arac": "get_decision",
+      "argumanlar": {
+        "case": "[2024] EAT 19",
+        "max_chars": 3000
+      },
+      "liste": ".",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "court": "eat",
+          "citation": "[2024] EAT 19"
+        }
+      ],
+      "yanit_icerir": {
+        "text": "EMPLOYMENT APPEAL TRIBUNAL"
+      },
+      "kaynak": "T112, UK kabul seti: Employment Appeal Tribunal kararının tam metni, tarafsız atıfla (GOV.UK).",
+      "olcum": "2026-12-24: GECTI, sıra 1; canlı, 2,9 sn."
     }
   ]
 }

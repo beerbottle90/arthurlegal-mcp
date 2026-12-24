@@ -1,7 +1,7 @@
 {
  "not": "Araç tanımı denetiminin tabanı (kalite/arac_tanimi_denetimi.py): bugün bilinen bulgular kural başına ve izinli URL alan adları. Satır: [uç, araç, alan yolu, açıklama]. Elle düzenlenmez; yenilemek için: python kalite/arac_tanimi_denetimi.py --yaz --not \"neden\"",
  "izinli_alanlar": {
-  "gerekce": "mevcut, ayrı iş",
+  "gerekce": "T112: www.legislation.gov.uk, Birleşik Krallık resmî mevzuat sitesi (uk_ talimatındaki UYARI bağlantısı)",
   "alanlar": [
    "about.fiba.basketball",
    "bedk.adalet.gov.tr",
@@ -33,6 +33,7 @@
    "www.hsk.gov.tr",
    "www.kgk.gov.tr",
    "www.kvkk.gov.tr",
+   "www.legislation.gov.uk",
    "www.mevzuat.gov.tr",
    "www.rekabet.gov.tr",
    "www.resmigazete.gov.tr",

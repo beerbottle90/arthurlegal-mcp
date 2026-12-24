@@ -24,8 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The aggregator imports Türkiye first, so this copy serves every backend.
 CANONICAL = os.path.join(ROOT, "arthur-tr-hukuk-mcp", "retrieval.py")
 COPIES = ("at-ris-mcp", "es-boe-mcp", "eu-cellar-mcp", "fi-finlex-mcp", "gleif-mcp",
-          "ie-statutebook-mcp", "jp-egov-mcp", "nl-rechtspraak-mcp", "pl-sejm-mcp",
-          "uk-legislation-mcp")
+          "ie-statutebook-mcp", "jp-egov-mcp", "nl-rechtspraak-mcp", "pl-sejm-mcp")
 DIM = 16
 
 

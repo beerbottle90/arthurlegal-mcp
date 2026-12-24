@@ -1,0 +1,77 @@
+<Legislation xmlns="http://www.legislation.gov.uk/namespaces/legislation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" DocumentURI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/enacted" IdURI="http://www.legislation.gov.uk/id/ukpga/Geo6/11-12/38" NumberOfProvisions="775" xsi:schemaLocation="http://www.legislation.gov.uk/namespaces/legislation http://www.legislation.gov.uk/schema/legislation.xsd" SchemaVersion="1.0"><ukm:Metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dct="http://purl.org/dc/terms/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:ukm="http://www.legislation.gov.uk/namespaces/metadata">
+					<dc:identifier>http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/enacted</dc:identifier><dc:title>Companies Act 1948</dc:title><dc:subject>Companies</dc:subject><dc:subject>Business practice and regulation</dc:subject><dc:subject>Allotments</dc:subject><dc:contributor/><dc:creator/><dc:rights/><dc:publisher>King's Printer of Acts of Parliament</dc:publisher><dc:modified>2023-05-18</dc:modified>
+					
+					<atom:link rel="self" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/enacted/data.xml" type="application/xml"/><atom:link rel="http://www.legislation.gov.uk/def/navigation/resources" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/resources" title="More Resources"/>
+					
+					
+					
+					<atom:link rel="http://www.legislation.gov.uk/def/navigation/act" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/enacted" title="whole act"/><atom:link rel="http://www.legislation.gov.uk/def/navigation/introduction" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/introduction/enacted" title="introduction"/>
+					<atom:link rel="http://www.legislation.gov.uk/def/navigation/body" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/body/enacted" title="body"/>
+					<atom:link rel="http://www.legislation.gov.uk/def/navigation/schedules" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/schedules/enacted" title="schedules"/>
+					
+										
+					
+					
+					
+					<atom:link rel="alternate" type="application/rdf+xml" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/enacted/data.rdf" title="RDF/XML"/><atom:link rel="alternate" type="application/akn+xml" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/enacted/data.akn" title="AKN"/><atom:link rel="alternate" type="application/xhtml+xml" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/enacted/data.xht" title="HTML snippet"/><atom:link rel="alternate" type="text/html" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/enacted/data.htm" title="Website (XHTML) Default View"/><atom:link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/enacted/data.csv" title="CSV"/><atom:link rel="alternate" type="application/pdf" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/enacted/data.pdf" title="PDF"/>
+					<atom:link rel="alternate" type="application/akn+xhtml" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/enacted/data.html" title="HTML5 snippet"/>
+
+					
+					<atom:link rel="http://purl.org/dc/terms/tableOfContents" hreflang="en" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/contents/enacted" title="Table of Contents"/>
+					
+					
+					
+					<atom:link rel="up" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/enacted" title="Entire legislation"/><atom:link rel="prev" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/introduction/enacted" title="Introduction; Introduction"/><atom:link rel="prevInForce" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/introduction/enacted" title="Introduction; Introduction"/><atom:link rel="next" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/2/enacted" title="Provision; Section 2"/><atom:link rel="nextInForce" href="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/2/enacted" title="Provision; Section 2"/>
+					<ukm:PrimaryMetadata><ukm:DocumentClassification>
+<ukm:DocumentCategory Value="primary"/>
+<ukm:DocumentMainType Value="UnitedKingdomPublicGeneralAct"/>
+<ukm:DocumentStatus Value="final"/>
+</ukm:DocumentClassification><ukm:Year Value="1948"/><ukm:Number Value="38"/><ukm:AlternativeNumber Category="Regnal" Value="11_and_12_Geo_6"/><ukm:EnactmentDate Date="1948-06-30"/><ukm:ISBN Value="9780108500930"/></ukm:PrimaryMetadata>
+					
+
+                    
+									 
+					<ukm:Alternatives><ukm:Alternative Date="2025-03-24" Size="30634312" URI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/pdfs/ukpga_19480038_en.pdf" Print="true"/></ukm:Alternatives>
+					
+					<ukm:Statistics>
+									<ukm:TotalParagraphs Value="779"/>
+									<ukm:BodyParagraphs Value="462"/>
+									<ukm:ScheduleParagraphs Value="317"/>
+									<ukm:AttachmentParagraphs Value="0"/>
+									<ukm:TotalImages Value="30"/>
+								</ukm:Statistics>
+				</ukm:Metadata><Primary><Body DocumentURI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/body/enacted" IdURI="http://www.legislation.gov.uk/id/ukpga/Geo6/11-12/38/body" NumberOfProvisions="462" NumberFormat="default"><Part DocumentURI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/part/I/enacted" IdURI="http://www.legislation.gov.uk/id/ukpga/Geo6/11-12/38/part/I" NumberOfProvisions="36" id="part-I"><Number>PART I</Number><Title>Incorporation of Companies and Matters incidental thereto.</Title><Pblock DocumentURI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/part/I/crossheading/memorandum-of-association/enacted" IdURI="http://www.legislation.gov.uk/id/ukpga/Geo6/11-12/38/part/I/crossheading/memorandum-of-association" NumberOfProvisions="5" id="part-I-crossheading-memorandum-of-association"><Title>Memorandum of Association.</Title><P1group><Title>Mode of forming incorporated company.</Title><P1 DocumentURI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/enacted" IdURI="http://www.legislation.gov.uk/id/ukpga/Geo6/11-12/38/section/1" id="section-1">
+<Pnumber>1</Pnumber>
+<P1para>
+<P2 DocumentURI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/1/enacted" IdURI="http://www.legislation.gov.uk/id/ukpga/Geo6/11-12/38/section/1/1" id="section-1-1">
+<Pnumber>1</Pnumber>
+<P2para>
+<Text>Any seven or more persons, or, where the company to be formed will be a private company, any two or more persons, associated for any lawful purpose may, by subscribing their names to a memorandum of association and otherwise complying with the requirements of this Act in respect of registration, form an incorporated company, with or without limited liability.</Text>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/2/enacted" IdURI="http://www.legislation.gov.uk/id/ukpga/Geo6/11-12/38/section/1/2" id="section-1-2">
+<Pnumber>2</Pnumber>
+<P2para>
+<Text>Such a company may be either—</Text>
+<P3 DocumentURI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/2/a/enacted" IdURI="http://www.legislation.gov.uk/id/ukpga/Geo6/11-12/38/section/1/2/a" id="section-1-2-a">
+<Pnumber>a</Pnumber>
+<P3para>
+<Text>a company having the liability of its members limited by the memorandum to the amount, if any, unpaid on the shares respectively held by them (in this Act termed “<Term id="term-a-company-limited-by-shares">a company limited by shares </Term>”) ; or</Text>
+</P3para>
+</P3>
+<P3 DocumentURI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/2/b/enacted" IdURI="http://www.legislation.gov.uk/id/ukpga/Geo6/11-12/38/section/1/2/b" id="section-1-2-b">
+<Pnumber>b</Pnumber>
+<P3para>
+<Text>a company having the liability of its members limited by the memorandum to such amount as the members may respectively thereby undertake to contribute to the assets of the company in the event of its being wound up (in this Act termed “<Term id="term-a-company-limited-by-guarantee">a company limited by guarantee </Term>”); or</Text>
+</P3para>
+</P3>
+<P3 DocumentURI="http://www.legislation.gov.uk/ukpga/Geo6/11-12/38/section/1/2/c/enacted" IdURI="http://www.legislation.gov.uk/id/ukpga/Geo6/11-12/38/section/1/2/c" id="section-1-2-c">
+<Pnumber>c</Pnumber>
+<P3para>
+<Text>a company not having any limit on the liability of its members (in this Act termed “<Term id="term-an-unlimited-company">an unlimited company </Term>”).</Text>
+</P3para>
+</P3>
+</P2para>
+</P2>
+</P1para>
+</P1></P1group></Pblock></Part></Body></Primary></Legislation>

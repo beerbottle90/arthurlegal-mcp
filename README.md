@@ -168,7 +168,7 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 ## Tool naming
 
 Every research tool carries its jurisdiction or source as a prefix -- `tr_`
-`fr_` `it_` `ch_` `at_` `nl_` `echr_` `tkgm_` `hesap_` `de_`
+`fr_` `it_` `ch_` `at_` `nl_` `uk_` `echr_` `tkgm_` `hesap_` `de_`
 `us_`. The prefixes
 are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
 a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
@@ -391,6 +391,24 @@ Four tools, all live from the official sources, no index, no key, every request 
 
 Three measured items in `arthur-tr-hukuk-mcp/arama_kalemleri.json` (`arka_uc: "nl"`) run in the daily accuracy job.
 
+## United Kingdom (`uk_`): legislation.gov.uk statutes, Supreme Court and tribunal decisions (T112)
+
+Five tools, all live from official sources under the Open Government Licence v3.0, no index, no key, every request
+through `arthur-tr-hukuk-mcp/sinir.py`:
+
+- **Statutes**: `uk_search_legislation` searches the text in the statute's own words and returns sections. The site
+  finds the Acts (exact phrase, then title, then word pairs, then all words); the contents page of the best Acts marks
+  the sections that hold the words. With `act` the search stays inside one Act. `uk_get_provision` reads one
+  provision's official text, today or on a past date, with its extent and the amendments that the published text does not
+  show yet; `uk_get_contents` lists an Act's provisions.
+- **Case law**: `uk_search_caselaw` covers the UK Supreme Court (case names, citations and issues; the site does not
+  search the judgment text) and, in full text, the Employment Appeal Tribunal and the Upper Tribunal; first instance
+  employment and property tribunals on request. `uk_get_decision` gives the full text by id or neutral citation.
+- **Not covered**: the Court of Appeal, the High Court, the House of Lords and the courts of Scotland and Northern
+  Ireland. Every case law result says so and links to the official search.
+
+The measured items in `arthur-tr-hukuk-mcp/arama_kalemleri.json` (`arka_uc: "uk"`) run in the daily accuracy job.
+
 ## Removed sources (T099, T103, T105, A171; 2026-12)
 
 On 9 December 2026 every research tool was probed live once. Tools that gave no text, answered every call with the
@@ -426,6 +444,7 @@ text must come back. Where the text came back but the search did not find the qu
 - **Spain (`es_`)**: a question sentence found nothing; one word put an expired 1982 decree first.
 - **Finland (`fi_`)**: the index holds 2025 and 2026 only; the Employment Contracts Act was not found.
 - **United Kingdom (`uk_`)**: title search; the Employment Rights Act 1996 was not in the first five.
+  (Back with T112, see above: search inside the text, results by section.)
 - **European Union (`eu_`)**: title search only; a question sentence found nothing.
 - **Japan (`jp_`)**: the Labour Contracts Act was not among the hits for "dismissal".
 - **Germany**: `de_gesetz_ara`, `de_norm_getir` (law names only) and the two RII tools (no keyword search).

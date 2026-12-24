@@ -543,7 +543,7 @@ copies and test samples of the remaining tools are untouched.
 | `at_` (three tools; T105) | first semantic hit a section repealed in 2018; case-law hits are legal propositions (text works) | **back with T115 (2026-12-13)**: RIS asked for the version in force today, a search with no hit retried one word left out, official provision text; judgments instead of Rechtssätze, norm searched in the judgment text |
 | `es_` (five tools; T105) | a question sentence finds nothing; one word puts an expired 1982 decree first (text works) | none |
 | `fi_` (four tools; T105) | index 2025 to 2026 only; the Employment Contracts Act is not found (text by number works) | none |
-| `uk_` (five tools; T105) | title search; the Employment Rights Act 1996 not in the first five (section text works) | none |
+| `uk_` (five tools; T105) | title search; the Employment Rights Act 1996 not in the first five (section text works) | **back with T112 (2026-12-24)**: search by section over legislation.gov.uk text, official provision text with the amendments not yet applied; UK Supreme Court and GOV.UK tribunal decisions in full text. Court of Appeal and High Court judgments (Find Case Law) are not read |
 | `eu_` (four tools; T105) | title search only; a question sentence finds nothing (text works) | none |
 | `jp_` (five tools; T105) | the Labour Contracts Act not among the hits for "dismissal" (article text works) | none |
 | `de_gesetz_ara`, `de_norm_getir` (`de-gii-mcp`; T105) | law names only, no question search | `de_case_search` (`de_search` left with A171) |

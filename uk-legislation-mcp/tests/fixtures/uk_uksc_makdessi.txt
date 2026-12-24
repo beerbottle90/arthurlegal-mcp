@@ -1,0 +1,2 @@
+0:{"a":"$@1","q":"","i":false,"b":"ef66e52e-1ce4-4118-b16a-26adfeedfca1"}
+1:{"pagination":{"page":1,"pageSize":15,"pageCount":1,"total":1},"caseData":[{"caseId":"UKSC/2013/0280","areaOfLaw":"Commercial","caseName":"Cavendish Square Holding BV (Appellant) v Talal El Makdessi (Respondent)","statusCode":"Judgment given","neutralCitationListing":"[2015] UKSC 67","issues":"See judgment","linkedCases":[],"lastUpdated":"29 July 2026"}]}
