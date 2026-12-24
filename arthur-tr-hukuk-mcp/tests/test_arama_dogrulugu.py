@@ -175,6 +175,7 @@ class KalemDosyasi(unittest.TestCase):
                     "us": ("search_federal_register", "search_cfr"),          # T090, us-federal-mcp
                     "at": ("search_legislation", "get_provision", "search_caselaw"),  # T115, at-ris-mcp
                     "nl": ("search_legislation", "get_provision", "search_caselaw"),  # T115, nl-rechtspraak-mcp
+                    "uk": ("search_legislation", "get_provision", "search_caselaw", "get_decision"),  # T112
                 }
                 self.assertIn(ad.kalem_arka_ucu(k), araclar)
                 self.assertIn(k["arac"], araclar[ad.kalem_arka_ucu(k)])

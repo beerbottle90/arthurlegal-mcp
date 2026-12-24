@@ -118,6 +118,11 @@ TITLES: Dict[str, str] = {
     "nl_get_provision": "Netherlands: official text of an article in force (Basiswettenbestand)",
     "nl_search_caselaw": "Netherlands: search court decisions (rechtspraak.nl)",
     "nl_get_decision": "Netherlands: full text of a decision by ECLI (rechtspraak.nl)",
+    "uk_search_legislation": "United Kingdom: search the text of legislation (legislation.gov.uk)",
+    "uk_get_provision": "United Kingdom: official text of a provision (legislation.gov.uk)",
+    "uk_get_contents": "United Kingdom: contents of an Act or instrument (legislation.gov.uk)",
+    "uk_search_caselaw": "United Kingdom: search Supreme Court and tribunal decisions",
+    "uk_get_decision": "United Kingdom: full text of a Supreme Court or tribunal decision",
     # Whole endpoint
     "status": "Status of every jurisdiction",
     "al_masasi": "Arthur desk (interactive view)",

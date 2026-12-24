@@ -107,7 +107,8 @@ GİB and the Insurance Arbitration Commission; `tr_kurum_listesi` lists them all
 (Germany); DILA open data and Légifrance (France); the Federal Register and
 govinfo (United States); Normattiva (Italy); Fedlex, and OpenCaseLaw, an open case law database
 that is not an official publication (Switzerland); RIS, the Federal Chancellery's legal information
-system (Austria); wetten.overheid.nl and rechtspraak.nl (Netherlands); HUDOC (European Court of Human
+system (Austria); wetten.overheid.nl and rechtspraak.nl (Netherlands);
+legislation.gov.uk, the UK Supreme Court and GOV.UK (United Kingdom); HUDOC (European Court of Human
 Rights); and GLEIF (legal entity identifiers, for the Turkish company lookup).
 
 Only on `/mcp`, not on `/directory/mcp`: the land-registry (`tkgm_`) tools send parcel

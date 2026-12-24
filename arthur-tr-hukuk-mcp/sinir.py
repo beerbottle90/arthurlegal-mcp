@@ -51,6 +51,14 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
                                       "(asıl ve mükerrer), tarama 60 güne kadar."},
     "anayasa.gov.tr": {"aralik_s": 2.0, "gunluk": 1000,
                        "gerekce": "AYM karar arama ve getir; güncellik denetimi kanun başına en çok 7 istek."},
+    # T112 (24.12.2026), uk-legislation-mcp: bir mevzuat araması en çok 7, karar araması en çok 3 istek.
+    "legislation.gov.uk": {"aralik_s": 2.0, "gunluk": 3000,
+                           "gerekce": "Birleşik Krallık resmî mevzuatı (OGL v3.0); sitenin kendi sınırı IP başına 5 dakikada "
+                                      "3000 istek, bizimki 150."},
+    "supremecourt.uk": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "UK Supreme Court karar arama ve karar PDF'i (OGL)."},
+    "gov.uk": {"aralik_s": 2.0, "gunluk": 1500,
+               "gerekce": "GOV.UK arama ve içerik uçları, kurul kararları (OGL v3.0) ve ekleri "
+                          "(assets.publishing.service.gov.uk)."},
     "gleif.org": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": "GLEIF LEI kayıtları (açık API, CC0); sorgu başına en çok iki istek."},
     "uyusmazlik.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Uyuşmazlık Mahkemesi, düşük hacim."},
     "kaysis.gov.tr": {"aralik_s": 2.0, "gunluk": 500,

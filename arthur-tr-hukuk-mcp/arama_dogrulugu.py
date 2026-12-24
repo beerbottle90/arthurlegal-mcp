@@ -57,6 +57,8 @@ def _liste(sonuc: Dict[str, Any], yol: Optional[str] = None) -> Optional[List[Di
     results, items ya da adaylar (tr_mevzuat_guncellik)."""
     if yol:
         deger: Any = sonuc
+        if yol == ".":                       # tek kayıt dönen araç (uk get_provision): satır yanıtın kendisi
+            return [sonuc]
         for parca in yol.split("."):
             deger = deger.get(parca) if isinstance(deger, dict) else None
         return [s for s in deger if isinstance(s, dict)] if isinstance(deger, list) else None
