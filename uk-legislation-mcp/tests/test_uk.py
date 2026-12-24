@@ -96,7 +96,8 @@ class Ictihat(Temel):
 
     def test_tam_metin_tarafsiz_atifla(self) -> None:
         s.kur([(("search.json",), "uk_govuk_eat19.json"), (("api/content",), "uk_eat19.json")])
-        r = self.arac("get_decision", case="[2024] EAT 19", find="Rolls Building")
+        with mock.patch.object(ukcases, "_pdf_metni", lambda url, izinli: ""):   # fikstürün metni kısaltılmış
+            r = self.arac("get_decision", case="[2024] EAT 19", find="Rolls Building")
         self.assertTrue(r["found"])
         self.assertIn("EMPLOYMENT APPEAL TRIBUNAL", r["text"])
         self.assertTrue(r["passages"])
