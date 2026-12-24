@@ -294,21 +294,44 @@ PDF_EN_COK = 6
 PDF_SAYFA = 600
 
 
+_PDFIUM_KILIT = threading.Lock()                             # PDFium is not thread safe
+
+
+def _pdf_sayfalari(veri: bytes) -> List[str]:
+    """Page texts. PDFium first: a 123 page judgment takes 0.3 s; pypdf needed 107 s for it on the server's shared CPU
+    (24.12.2026), longer than a client waits. pypdf stays as the fallback where PDFium is not installed."""
+    try:
+        import pypdfium2
+    except ImportError:
+        import pypdf
+        return [s.extract_text() or "" for s in pypdf.PdfReader(io.BytesIO(veri)).pages[:PDF_SAYFA]]
+    with _PDFIUM_KILIT:
+        belge = pypdfium2.PdfDocument(veri)
+        try:
+            out = []
+            for i in range(min(len(belge), PDF_SAYFA)):
+                sayfa = belge[i]
+                metin = sayfa.get_textpage()
+                out.append(metin.get_text_range().replace("\r\n", "\n").replace("\ufffe", "-"))
+                metin.close()
+                sayfa.close()
+            return out
+        finally:
+            belge.close()
+
+
 def _pdf_metni(url: str, izinli: Tuple[str, ...]) -> str:
     with _PDF_KILIT:
         if url in _PDF:
             _PDF.move_to_end(url)
             return _PDF[url]
-    try:
-        import pypdf
-    except ImportError:
-        raise UkError("UPSTREAM_ERROR", "this server cannot read PDF files (pypdf is missing)", url) from None
     _, _, veri = ck.istek("GET", url, izinli=izinli, kabul="application/pdf", zaman_asimi=60.0,
                           en_cok_bayt=24 * 1024 * 1024)
     try:
-        okur = pypdf.PdfReader(io.BytesIO(veri))
-        sayfalar = [s.extract_text() or "" for s in okur.pages[:PDF_SAYFA]]
-    except Exception as exc:  # noqa: BLE001 - pypdf raises many kinds; the reader gets the link instead
+        sayfalar = _pdf_sayfalari(veri)
+    except ImportError:
+        raise UkError("UPSTREAM_ERROR", "this server cannot read PDF files (pypdfium2 or pypdf is missing)", url) from None
+    except Exception as exc:  # noqa: BLE001 - the PDF readers raise many kinds; the reader gets the link instead
         raise UkError("UPSTREAM_ERROR", "the PDF could not be read (%s)" % type(exc).__name__, url) from None
     metin = "\n\n".join("[page %d]\n%s" % (i + 1, "\n".join(" ".join(x.split()) for x in s.split("\n") if x.strip()))
                         for i, s in enumerate(sayfalar) if s.strip())

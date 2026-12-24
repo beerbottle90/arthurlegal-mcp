@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -99,6 +100,31 @@ class Ictihat(Temel):
         self.assertTrue(r["found"])
         self.assertIn("EMPLOYMENT APPEAL TRIBUNAL", r["text"])
         self.assertTrue(r["passages"])
+
+    def test_pdf_sayfa_metni_iki_okuyucuyla(self) -> None:
+        """PDFium varsa o okur (uzun karar saniyeler sürmesin), yoksa pypdf; ikisi de sayfanın metnini verir."""
+        akis = b"BT /F1 12 Tf 72 700 Td (The penalty rule) Tj ET"
+        nesneler = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+                    b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+                    b"<</Length %d>>stream\n%s\nendstream" % (len(akis), akis),
+                    b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+        pdf, yerler = b"%PDF-1.4\n", []
+        for i, n in enumerate(nesneler, 1):
+            yerler.append(len(pdf))
+            pdf += b"%d 0 obj%s endobj\n" % (i, n)
+        xref = len(pdf)
+        pdf += b"xref\n0 6\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % y for y in yerler)
+        pdf += b"trailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % xref
+        denenen = 0
+        for gizle in ({}, {"pypdfium2": None}):
+            with mock.patch.dict(sys.modules, gizle):
+                try:
+                    self.assertEqual([x.strip() for x in ukcases._pdf_sayfalari(pdf)], ["The penalty rule"])
+                    denenen += 1
+                except ImportError:
+                    pass
+        if not denenen:
+            self.skipTest("bu makinede PDF okuyucu yok")
 
     def test_supreme_court_karar_sayfasi_kararin_kendi_dosyasini_secer(self) -> None:
         s.kur([(("cases/uksc-2013-0280",), "uk_uksc_case.html.gz")])
