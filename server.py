@@ -68,7 +68,7 @@ mcpcore.GENIS_ALANLAR.update({
 })
 from tool_titles import annotate  # noqa: E402
 
-__version__ = "1.15.0"
+__version__ = "1.16.2"
 
 # The Claude connector directory listing points here, not at /mcp. Same server,
 # narrower profile: the land-registry and fee calculator tools and the Official Gazette
@@ -137,7 +137,7 @@ STDLIB_BACKENDS = [
     # tariff publication, or an index it could not read, is reported on the result instead of a firm total.
     ("hesap", os.path.join(ROOT, "hesap-mcp"), "srv_hesap",
      "🇹🇷 Hesap kartları — avukatlık asgari ücreti, yargı harcı, gider avansı, faiz, kıdem ve ihbar (hesabı kod yapar)"),
-    # T105 (A150, 10.12.2026): at-ris-mcp (back with T115, below), fi-finlex-mcp, es-boe-mcp, uk-legislation-mcp, eu-cellar-mcp, jp-egov-mcp,
+    # T105 (A150, 10.12.2026): at-ris-mcp (back with T115, below), fi-finlex-mcp, es-boe-mcp, uk-legislation-mcp (back with T112, below), eu-cellar-mcp, jp-egov-mcp,
     # de-gii-mcp and eqanun-api (az) are out of these tables: the text came back, but in the 10.12 live probe their
     # search did not bring the lawyer's question to the relevant act (title-only search, a narrow index, repealed
     # or amending acts first). Folders stay; see REMOVED_BACKENDS.
@@ -170,6 +170,13 @@ STDLIB_BACKENDS = [
     # No local index any more. Live, through sinir.py.
     ("nl", os.path.join(ROOT, "nl-rechtspraak-mcp"), "srv_nl",
      "🇳🇱 Hollanda: mevzuat (wetten.overheid.nl, resmî metin, bugün yürürlükteki sürüm) ve içtihat (rechtspraak.nl)"),
+    # T112 (24.12.2026): the United Kingdom back, live, no index. Statutes: legislation.gov.uk full text feed to find
+    # the Acts, then each Act's own contents page marks the sections with the words (uk_search_legislation), the
+    # official text of one provision with the amendments not yet applied to it (uk_get_provision). Case law: UK Supreme
+    # Court (supremecourt.uk) and tribunals (GOV.UK), full text (uk_get_decision). The Court of Appeal and the High Court
+    # are not read; the search result says so and gives the official search link. Through sinir.py.
+    ("uk", os.path.join(ROOT, "uk-legislation-mcp"), "srv_uk",
+     "🇬🇧 Birleşik Krallık: mevzuat (legislation.gov.uk, resmî metin) ve içtihat (Supreme Court, EAT, Upper Tribunal)"),
     # T103 (10.12.2026): cz-esbirka-mcp is out of this table: e-Sbírka stopped serving the text of the current Civil
     # Code version and the court tool has no text search. Folder stays, see REMOVED_BACKENDS.
     # T105 (A151): kz-adilet-mcp is out of this table: no search, an act only by its registration number.
@@ -178,7 +185,7 @@ STDLIB_BACKENDS = [
 # T099 (A137, 09.12.2026): tools that gave no text in the live probe are kept out of the gateway. The code stays in
 # its backend (tests, shared client copies); a tool comes back when it searches the official source, brings the
 # full text and passes a measured item in the live accuracy test (docs/SOURCES.md, "Kaldırılanlar 2026-12").
-REMOVED_BACKENDS = ("pl", "il", "cz", "fi", "es", "uk", "eu", "jp", "az", "kz", "ie", "gleif", "scholar", "contracts")  # whole backends, out of the tables
+REMOVED_BACKENDS = ("pl", "il", "cz", "fi", "es", "eu", "jp", "az", "kz", "ie", "gleif", "scholar", "contracts")  # whole backends, out of the tables
 # de-gii-mcp (de_gesetz_ara, de_norm_getir) is out too (T105); its prefix stays, the de-eli tools carry it.
 # A171 (11.12.2026): ie, gleif, scholar and contracts are not in Arthur's source claim; folders stay.
 REMOVED_TOOLS = frozenset({
@@ -1014,7 +1021,7 @@ INSTRUCTIONS_HEADER = """MADDE ATFI KURALI: Bir kanun maddesini (not, sözleşme
 
 CANLI VERİ: Araç veri getiremezse (hata, `error_code`, `unavailable`, `upstream_blocked`, onay yok) hafızadan doldurmayın; aynı UYARI satırını aracın `source_url`'si ya da kaynağın resmî giriş sayfasıyla yazın; bağlantı uydurulmaz, "[doğrulayın]" etiketi kullanılmaz.
 
-Arthur: 8 yargı çevresi, AİHM ve 2 ek kaynak (tapu kadastro, hesap kartları) tek uçta.
+Arthur: 9 yargı çevresi, AİHM ve 2 ek kaynak (tapu kadastro, hesap kartları) tek uçta.
 
 ARAÇ ÖNEKLERİ. Her araştırma aracı ait olduğu yargı çevresinin ya da kaynağın önekini taşır:
 `tr_` Türkiye (içtihat, mevzuat, EPDK/Rekabet/SPK/BDDK/KVKK/BTK/GİB/Sigorta Tahkim/RTÜK, TİHEK, TBB Disiplin Kurulu,
@@ -1030,6 +1037,7 @@ resmî metinden, https://www.gesetze-im-internet.de/, bağlanmazsa https://dejur
 `ch_` İsviçre (Fedlex resmî madde metni, OpenCaseLaw içtihadı) ·
 `at_` Avusturya (RIS: bugün yürürlükteki resmî madde metni, OGH, VwGH, VfGH kararları) ·
 `nl_` Hollanda (wetten.overheid.nl: kanunun kendi Felemenkçe kelimeleriyle metin araması, bugün yürürlükteki resmî madde metni; rechtspraak.nl kararları, ilgiye göre) ·
+`uk_` Birleşik Krallık (legislation.gov.uk: kanunun kendi İngilizce kelimeleriyle metin araması, resmî madde metni ve metne henüz işlenmemiş değişiklikler; içtihat: Supreme Court, Employment Appeal Tribunal, Upper Tribunal; Court of Appeal ve High Court YOK) ·
 `echr_` AİHM kararları (HUDOC; Türkçe çevirileri `tr_kurum_karari_ara(kurum="aihm_ceviri")`) ·
 `tkgm_` tapu-kadastro: parseli TKGM Parsel Sorgu'dan canlı getirir (il/ilçe/mahalle + ada/parsel,
 koordinat ya da yer adı; dosya İSTEMEYİN), rapor, ölçü, kroki; ilk canlı çağrıda onay kartı döner,
@@ -1070,10 +1078,10 @@ if al_arayuz is not None and getattr(al_arayuz, "TESLIM_KURALI", None):
 # (build_directory) are the same as on /mcp, in their own language and with their own
 # usage rules; only the Turkish one loses its opening citation rule. The facts are the
 # same as in INSTRUCTIONS_HEADER.
-DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across eight jurisdictions (Türkiye, France, Germany, the United States, Italy, Switzerland, Austria, the Netherlands) and the European Court of Human Rights, behind one endpoint.
+DIRECTORY_INSTRUCTIONS_HEADER = """Arthur MCP: read-only legal research across nine jurisdictions (Türkiye, France, Germany, the United States, Italy, Switzerland, Austria, the Netherlands, the United Kingdom) and the European Court of Human Rights, behind one endpoint.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `it_` Italy · `ch_` Switzerland (Fedlex official article text, OpenCaseLaw case law) · `at_` Austria (RIS: official provision text in force today; OGH, VwGH, VfGH judgments) · `nl_` Netherlands (wetten.overheid.nl text search in the statute's own Dutch words, official article text in force today; rechtspraak.nl decisions by relevance) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `it_` Italy · `ch_` Switzerland (Fedlex official article text, OpenCaseLaw case law) · `at_` Austria (RIS: official provision text in force today; OGH, VwGH, VfGH judgments) · `nl_` Netherlands (wetten.overheid.nl text search in the statute's own Dutch words, official article text in force today; rechtspraak.nl decisions by relevance) · `uk_` United Kingdom (legislation.gov.uk text search in the statute's own words, official section text with the amendments not yet in it; case law: Supreme Court, Employment Appeal Tribunal, Upper Tribunal; NOT the Court of Appeal or High Court) · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 CITATIONS. Results carry a `citation` field built from the official record, and a `source_url` where the source provides one; both are meant to be quoted as returned. For a Turkish statutory article, `tr_mevzuat_madde_getir` returns the article text, its heading and a ready citation in one call.
@@ -1151,12 +1159,12 @@ def build_directory() -> Tuple[List[Tool], str, List[Resource]]:
 # OpenAI profile header. ChatGPT reads the first 512 characters most closely, so they carry
 # the desk trigger and the citation rule on their own; the rest describes the tools. Host
 # neutral: no client name, no model advice (ChatGPT models are not measured yet).
-OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, eight jurisdictions and the ECtHR behind one endpoint. If the user says "Arthur Masası'nı aç", "masayı aç" or names a desk module, call al_masasi. Before writing any Turkish statutory article, fetch it with tr_mevzuat_madde_getir and quote its `citation` verbatim; never cite from memory. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz gerekli: <official source URL>" and do not fill the gap.
+OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, nine jurisdictions and the ECtHR behind one endpoint. If the user says "Arthur Masası'nı aç", "masayı aç" or names a desk module, call al_masasi. Before writing any Turkish statutory article, fetch it with tr_mevzuat_madde_getir and quote its `citation` verbatim; never cite from memory. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz gerekli: <official source URL>" and do not fill the gap.
 
 DESK. <ILK_ARAC> Then research and deliver the full answer with al_masaya_yaz; then write a two or three sentence summary in the chat and say the full answer is on the desk (if al_masaya_yaz fails, write the full answer in the chat). The desk checks the article citations of the answer against the official text itself. If the user asks for a file (Word, Excel, CSV), put its content in the dosyalar field of al_masaya_yaz: the desk offers it for download; do not also build it with code execution.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `ch_` Switzerland (Fedlex official article text, OpenCaseLaw case law) · `at_` Austria (RIS: official provision text in force today; OGH, VwGH, VfGH judgments) · `nl_` Netherlands (wetten.overheid.nl text search in the statute's own Dutch words, official article text in force today; rechtspraak.nl decisions by relevance) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `ch_` Switzerland (Fedlex official article text, OpenCaseLaw case law) · `at_` Austria (RIS: official provision text in force today; OGH, VwGH, VfGH judgments) · `nl_` Netherlands (wetten.overheid.nl text search in the statute's own Dutch words, official article text in force today; rechtspraak.nl decisions by relevance) · `uk_` United Kingdom (legislation.gov.uk text search in the statute's own words, official section text with the amendments not yet in it; case law: Supreme Court, Employment Appeal Tribunal, Upper Tribunal; NOT the Court of Appeal or High Court) · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 UNAVAILABLE SOURCES. An error (`error`, `error_code`) or a result marked `unavailable` / `upstream_blocked` means the answer is missing, not that no such law or decision exists. `status` shows which jurisdictions are loaded.

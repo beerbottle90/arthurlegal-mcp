@@ -1,243 +1,194 @@
 #!/usr/bin/env python3
-"""uk-legislation-mcp — the UK statute book over MCP. No auth, stdlib only.
+"""uk-legislation-mcp: UK statutes and case law over MCP, read live from official sources. No key, no index (T112).
 
     python server.py                                 # stdio
-    python server.py --transport http --port 8070    # http://127.0.0.1:8070/mcp
+    python server.py --transport http --port 8076    # http://127.0.0.1:8076/mcp
 
-No crawl step: legislation.gov.uk searches its own corpus. What this server adds
-is the amendment picture -- whether the text you are about to read has changes
-made to it that the site has not yet applied.
+- search_legislation, get_contents, get_provision: legislation.gov.uk (The National Archives, OGL v3.0), uklaw.py.
+- search_caselaw, get_decision: UK Supreme Court (supremecourt.uk) and tribunals (GOV.UK), both OGL, ukcases.py.
+  Court of Appeal and High Court judgments (Find Case Law) are not read: see ukcases.py.
+
+Every request goes through canli_kaynak.py and arthur-tr-hukuk-mcp/sinir.py (2 s apart, one in flight, daily cap).
 """
+
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Callable, Dict
 
-from mcpcore import McpError, Tool, run
-from retrieval import embeddings_status, semantic_rerank
-from uklaw import TYPES, UkClient, UkError
+import canli_kaynak as ck
+import ukcases
+import uklaw
+from mcpcore import Tool, run
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 
-_client = UkClient()
+INSTRUCTIONS = """UK law, read live from the official sources. No key. English queries only.
 
-INSTRUCTIONS = """UK legislation from legislation.gov.uk, published by The
-National Archives under the Open Government Licence. Acts and statutory
-instruments for the UK, Scotland, Wales and Northern Ireland, plus retained EU
-law.
+LEGISLATION (legislation.gov.uk). (1) `search_legislation` with the words THE
+STATUTE ITSELF USES ("unfairly dismissed", "satisfactory quality"), not a whole
+question. Quote separate phrases to require each ("\\"statutory interest\\" \\"late
+payment\\""). If you know the Act, name it in `act`: the search then runs inside
+it and is far more exact. Results are sections. (2) `get_provision` returns the
+OFFICIAL text of one section, regulation, article or schedule. Quote only from
+it, never from a search row or from memory; copy `citation`.
 
-NO CASE LAW. HARD GATE. legislation.gov.uk holds statutes, not judgments. English
-law is common law: the meaning of a section is often settled by authority this
-server cannot see. Never present statutory text as the state of English law on a
-contested point without saying that case law was not checked. For UK judgments
-use BAILII or the National Archives' Find Case Law — neither is here.
+AMENDMENTS. The published text can lag behind the law. `amendments_not_in_text`
+lists changes to that provision which are in force but not in the text, or dated
+in the future. Report them with the text, with the `uyari` line as returned.
+`as_of` gives the text on a past date. `in_force: null` means the site holds only
+the first version: the item may be repealed; say so.
 
-THE AMENDMENT TRAP. The revised text is current only to `text_current_to`.
-Amendments enacted after that date, or awaiting editorial processing, are NOT in
-the text you read. `get_effects` with `unapplied_only` answers this, and it walks
-the whole feed rather than one page — the Equality Act 2010 carries 24 unapplied
-amendments that a single page would have reported as none. Always check before
-advising on a live provision.
+EXTENT. `extent` says where the provision is law: E England, W Wales, S Scotland,
+N.I. Northern Ireland. There is no single "UK law" on many private law points.
 
-STATUS. `revised` means amendments have been incorporated up to a point.
-`final` means as enacted, with no amendments incorporated at all. A `final`
-document plus a long effects list is a provision you should not quote as current.
+CASE LAW. `search_caselaw` covers the UK Supreme Court (from 2009; searched by
+case name, citation and issues, so use a party name for a known case) and, in
+full text, the Employment Appeal Tribunal and the Upper Tribunal (AAC, TCC);
+first instance tribunals only when named in `court`. Then `get_decision` with
+`case_id` or a neutral citation; `find` locates a phrase inside a long judgment.
 
-EXTENT ≠ APPLICATION. `extent` (E+W+S+N.I.) says where a provision forms part of
-the law, not where it applies in fact. A section extending to Scotland may still
-have no application to a Scottish transaction.
+NOT COVERED. Court of Appeal, High Court, House of Lords, and the courts of
+Scotland and Northern Ireland. English law is common law: on any point these
+courts may have settled, say they were not checked and give the `not_covered`
+line with its link. Never cite a judgment you have not read here as if you had.
 
-YEAR FILTERING. One year at a time. legislation.gov.uk filters by year in the
-path; a year range is not supported upstream, and a year passed as a query
-parameter is accepted and silently ignored — this server puts it in the path
-instead so a filtered search is really filtered.
+FAILURE. If a source cannot be reached, write "UYARI: veri çekilemedi, teyidiniz
+gerekli: https://www.legislation.gov.uk/" (legislation) or the `source_url` of
+the result (case law) and do not fill the gap."""
 
-CITATIONS. Copy `title`, `year`, `number` and `source_url` verbatim. The short
-title ("Arbitration Act 1996") is the citation; do not invent chapter numbers."""
+
+def _sar(is_: Callable[[Dict[str, Any]], Any], sayfa: str) -> Callable[[Dict[str, Any]], Any]:
+    def cagir(args: Dict[str, Any]) -> Any:
+        try:
+            return is_(args)
+        except ck.KaynakHatasi as exc:
+            if exc.kod == "BAD_REQUEST" and not exc.durum:
+                return {"error": exc.mesaj, "error_code": "BAD_REQUEST"}
+            # the reader gets a page, not a data address or a script
+            adres = exc.url if exc.url and not any(x in exc.url for x in ("data.xml", "data.feed", "/api/", "/_next/")) \
+                else sayfa
+            return ck.hata_sonucu(exc, adres)
+    return cagir
+
+
+def _s(args: Dict[str, Any], ad: str) -> str:
+    return str(args.get(ad) or "").strip()
+
+
+_LEG, _UKSC = uklaw.BASE + "/", ukcases.UKSC + "/cases"
+_TARIH = {"type": "string", "maxLength": 10, "description": "YYYY-MM-DD"}
 
 TOOLS = [
     Tool(
-        name="search_legislation",
-        description=(
-            "Search UK legislation by title, full text, type and year. Results "
-            "are reranked locally by relevance. Year is one year at a time — "
-            "there is no range filter upstream."),
-        input_schema={
+        "search_legislation",
+        "Search the TEXT of UK legislation live on legislation.gov.uk (official) and get the matching SECTIONS. Use "
+        "the statute's own words (\"unfairly dismissed\"), not a question; name the Act in `act` when known to search "
+        "inside it. Primary legislation by default; `type` for instruments or one series. Read the text with "
+        "get_provision. TR: Birleşik Krallık mevzuatının metninde arar (legislation.gov.uk, resmî), sonuç madde "
+        "düzeyinde; kanunun kendi İngilizce kelimeleriyle arayın. AZ: Birləşmiş Krallıq qanunvericiliyinin mətnində "
+        "axtarır (legislation.gov.uk, rəsmi), nəticə maddə səviyyəsində; qanunun öz ingiliscə sözləri ilə axtarın.",
+        {
             "type": "object",
             "properties": {
-                "title": {"type": "string", "description": "words in the short title"},
-                "text": {"type": "string", "description": "full-text search"},
-                "type": {"type": "string", "enum": sorted(TYPES), "default": "all"},
-                "year": {"type": "string", "description": "single year, e.g. 1996"},
-                "page": {"type": "integer", "default": 1},
+                "query": {"type": "string", "maxLength": 300, "description": "Words of the statute, e.g. 'satisfactory quality'."},
+                "act": {"type": "string", "maxLength": 200, "description": "Short title with year, 'UK GDPR', or a legislation_id "
+                                                          "(ukpga/1996/18): search only inside it."},
+                "type": {"type": "string", "enum": sorted(uklaw.TYPES), "default": "primary"},
+                "year": {"type": "string", "maxLength": 4, "description": "One year, e.g. 1996."},
+                "limit": {"type": "integer", "default": 10, "minimum": 1, "maximum": 50},
             },
+            "required": ["query"],
         },
-        handler=lambda a: _t_search(a),
+        _sar(lambda a: uklaw.ara(_s(a, "query"), _s(a, "act"), _s(a, "type") or "primary", _s(a, "year"),
+                                 ck.tam_sayi(a.get("limit"), 10, 1, 50)), _LEG),
     ),
     Tool(
-        name="get_legislation",
-        description=(
-            "Metadata for one item: status (revised / as enacted), the date the "
-            "text is current to, extent and provision count."),
-        input_schema={
+        "get_provision",
+        "Official text of one provision of UK legislation (legislation.gov.uk): section, regulation, article, schedule "
+        "or schedule paragraph, as it stands today or on `as_of`, with a ready citation, extent, and the amendments to "
+        "it that the published text does not show yet. TR: Bir hükmün resmî metni, bugünkü ya da verilen tarihteki "
+        "hali, metne henüz işlenmemiş değişikliklerle. AZ: Müddəanın rəsmi mətni, bu günkü və ya verilən tarixdəki "
+        "halı, mətnə hələ işlənməmiş dəyişikliklərlə.",
+        {
             "type": "object",
             "properties": {
-                "type": {"type": "string", "default": "ukpga"},
-                "year": {"type": "string"},
-                "number": {"type": "string"},
+                "act": {"type": "string", "maxLength": 200, "description": "'Employment Rights Act 1996', 'UK GDPR' or 'ukpga/1996/18'."},
+                "provision": {"type": "string", "maxLength": 80, "description": "'s 98', 'reg 4', 'art 6', 'Sch 1', 'Sch 1 para 3', or the "
+                                                                "provision field of a search result."},
+                "as_of": {"type": "string", "maxLength": 10, "description": "YYYY-MM-DD; default today."},
+                "offset": {"type": "integer", "default": 0},
+                "max_chars": {"type": "integer", "default": 20000},
             },
-            "required": ["year", "number"],
+            "required": ["act", "provision"],
         },
-        handler=lambda a: _t_get(a),
+        _sar(lambda a: uklaw.hukum(_s(a, "act"), _s(a, "provision"), _s(a, "as_of"), a.get("offset") or 0,
+                                   a.get("max_chars") or 20000), _LEG),
     ),
     Tool(
-        name="get_section",
-        description=(
-            "The text of one section. Prefer this over fetching a whole Act. "
-            "Check get_effects for that section before quoting it as current."),
-        input_schema={
+        "get_contents",
+        "Table of contents of one UK Act or instrument: provision numbers and headings, or with `query` only the "
+        "provisions whose text has the words. TR: Kanunun içindekiler listesi; `query` ile yalnız o kelimelerin geçtiği "
+        "maddeler. AZ: Qanunun mündəricatı; `query` ilə yalnız o sözlərin keçdiyi maddələr.",
+        {
             "type": "object",
             "properties": {
-                "type": {"type": "string", "default": "ukpga"},
-                "year": {"type": "string"},
-                "number": {"type": "string"},
-                "section": {"type": "string"},
+                "act": {"type": "string", "maxLength": 200, "description": "Short title with year, or a legislation_id."},
+                "query": {"type": "string", "maxLength": 300, "description": "Optional words that must stand in the provision."},
+                "limit": {"type": "integer", "default": 200, "minimum": 1, "maximum": 1000},
             },
-            "required": ["year", "number", "section"],
+            "required": ["act"],
         },
-        handler=lambda a: _t_section(a),
+        _sar(lambda a: uklaw.icindekiler(_s(a, "act"), _s(a, "query"), ck.tam_sayi(a.get("limit"), 200, 1, 1000)), _LEG),
     ),
     Tool(
-        name="get_contents",
-        description="Table of contents for one item — section numbers and headings.",
-        input_schema={
+        "search_caselaw",
+        "Search UK judgments live in official sources: UK Supreme Court (supremecourt.uk; by case name, citation and "
+        "issues) and, in full text, the Employment Appeal Tribunal and Upper Tribunal (GOV.UK). First instance employment "
+        "and property tribunals with `court`. The Court of Appeal and the High Court are NOT covered; `not_covered` gives "
+        "the official search link. TR: Birleşik Krallık Yüksek Mahkemesi ve üst mahkeme niteliğindeki kurulların "
+        "kararlarında arar; Court of Appeal ve High Court kapsam dışıdır. AZ: Birləşmiş Krallıq Ali Məhkəməsinin və "
+        "apellyasiya tribunallarının qərarlarında axtarır; Court of Appeal və High Court əhatə olunmur.",
+        {
             "type": "object",
             "properties": {
-                "type": {"type": "string", "default": "ukpga"},
-                "year": {"type": "string"},
-                "number": {"type": "string"},
+                "query": {"type": "string", "maxLength": 300, "description": "English legal terms, a party name or a citation."},
+                "court": {"type": "string", "enum": ["all", "uksc"] + list(ukcases.MAHKEMELER), "default": "all",
+                          "description": "all: uksc, eat, utaac, uttcc. et and property are first instance."},
+                "date_from": _TARIH, "date_to": _TARIH,
+                "sort": {"type": "string", "enum": list(ukcases.SIRALAR), "default": "relevance"},
+                "start": {"type": "integer", "default": 0, "description": "Offset, tribunals only."},
+                "limit": {"type": "integer", "default": 10, "minimum": 1, "maximum": 30},
             },
-            "required": ["year", "number"],
+            "required": ["query"],
         },
-        handler=lambda a: _t_contents(a),
+        _sar(lambda a: ukcases.ara(_s(a, "query"), _s(a, "court"), _s(a, "date_from"), _s(a, "date_to"),
+                                   _s(a, "sort") or "relevance", a.get("limit"), a.get("start")), _UKSC),
     ),
     Tool(
-        name="get_effects",
-        description=(
-            "Amendments, repeals and insertions made to this item by later "
-            "legislation. Set unapplied_only to find changes that are law but "
-            "are NOT yet in the published text — the single most common way to "
-            "quote a superseded provision. With a filter the whole feed is "
-            "walked; `complete_scan` says whether it finished."),
-        input_schema={
+        "get_decision",
+        "Full text of a UK Supreme Court judgment or a GOV.UK tribunal decision, by `case_id` from search_caselaw or by "
+        "neutral citation ('[2015] UKSC 67', '[2024] EAT 19'). Long judgments come in parts (`next_offset`); `find` lists "
+        "where a phrase stands. TR: Kararın tam metni, case_id ya da tarafsız atıf ile; `find` bir ifadenin geçtiği "
+        "yerleri verir. AZ: Qərarın tam mətni, case_id və ya neytral istinad ilə; `find` ifadənin keçdiyi yerləri verir.",
+        {
             "type": "object",
             "properties": {
-                "type": {"type": "string", "default": "ukpga"},
-                "year": {"type": "string"},
-                "number": {"type": "string"},
-                "unapplied_only": {"type": "boolean", "default": False},
-                "page": {"type": "integer", "default": 1},
-                "max_pages": {"type": "integer", "default": 20,
-                              "description": "pages to walk when filtering (50 effects each)"},
+                "case": {"type": "string", "maxLength": 300, "description": "'UKSC/2013/0280', '[2015] UKSC 67' or a GOV.UK decision path."},
+                "find": {"type": "string", "maxLength": 200, "description": "Optional phrase to locate in the judgment."},
+                "offset": {"type": "integer", "default": 0},
+                "max_chars": {"type": "integer", "default": 20000},
             },
-            "required": ["year", "number"],
+            "required": ["case"],
         },
-        handler=lambda a: _t_effects(a),
+        _sar(lambda a: ukcases.karar(_s(a, "case"), _s(a, "find"), a.get("offset") or 0, a.get("max_chars") or 20000),
+             _UKSC),
     ),
-    Tool(
-        name="server_status",
-        description="Upstream reachability and whether semantic reranking is live.",
-        input_schema={"type": "object", "properties": {}},
-        handler=lambda a: _t_status(a),
-    ),
+    Tool("server_status", "Version, sources and limits of this server.", {"type": "object", "properties": {}},
+         lambda a: {"server": "uk-legislation-mcp", "version": __version__, "mode": "live, no local index",
+                    "sources": {"legislation": uklaw.BASE, "supreme court": ukcases.UKSC, "tribunals": ukcases.GOVUK},
+                    "not_covered": "Court of Appeal, High Court, House of Lords, courts of Scotland and Northern Ireland",
+                    "licence": "Open Government Licence v3.0", "cache": ck.onbellek_durumu()}),
 ]
-
-
-def _t_search(args: Dict[str, Any]) -> Any:
-    query = " ".join(str(args.get(k, "")) for k in ("title", "text")).strip()
-    try:
-        raw = _client.search(
-            title=args.get("title", ""),
-            text=args.get("text", ""),
-            doc_type=args.get("type", "all"),
-            year=args.get("year", ""),
-            page=int(args.get("page", 1)),
-        )
-    except UkError as exc:
-        raise McpError(str(exc)) from exc
-    ranked = semantic_rerank(query, raw["results"], fields=("title", "doc_type"))
-    return {
-        "total_upstream": raw["total"],
-        "page": raw["page"],
-        "type": raw["type_label"],
-        "year": raw["year"],
-        "returned": len(ranked["results"]),
-        "ranking": {"method": ranked["method"],
-                    "note": ranked.get("note") or ranked.get("warning")},
-        "scope_note": "Legislation only — legislation.gov.uk holds no case law.",
-        "results": ranked["results"],
-    }
-
-
-def _t_get(args: Dict[str, Any]) -> Any:
-    try:
-        return _client.get(args.get("type", "ukpga"), args["year"], args["number"])
-    except (UkError, KeyError) as exc:
-        raise McpError(str(exc)) from exc
-
-
-def _t_section(args: Dict[str, Any]) -> Any:
-    try:
-        out = _client.get_section(args.get("type", "ukpga"), args["year"],
-                                  args["number"], args["section"])
-    except (UkError, KeyError) as exc:
-        raise McpError(str(exc)) from exc
-    out["warning"] = (
-        "This is the published text. Amendments not yet applied do not appear "
-        "in it — call get_effects with unapplied_only before quoting.")
-    return out
-
-
-def _t_contents(args: Dict[str, Any]) -> Any:
-    try:
-        return _client.contents(args.get("type", "ukpga"), args["year"], args["number"])
-    except (UkError, KeyError) as exc:
-        raise McpError(str(exc)) from exc
-
-
-def _t_effects(args: Dict[str, Any]) -> Any:
-    applied = False if args.get("unapplied_only") else None
-    try:
-        out = _client.effects(args.get("type", "ukpga"), args["year"], args["number"],
-                              applied=applied, page=int(args.get("page", 1)),
-                              max_pages=int(args.get("max_pages", 20)))
-    except (UkError, KeyError) as exc:
-        raise McpError(str(exc)) from exc
-    if applied is False and not out.get("complete_scan"):
-        out["warning"] = (
-            "The scan stopped before the end of the feed, so `unapplied_found` "
-            "is a floor, not a total. Raise max_pages to finish it.")
-    return out
-
-
-def _t_status(args: Dict[str, Any]) -> Any:
-    out: Dict[str, Any] = {
-        "server": "uk-legislation-mcp",
-        "version": __version__,
-        "upstream": "https://www.legislation.gov.uk",
-        "auth": "none",
-        "licence": "Open Government Licence v3.0",
-        "coverage": "UK, Scottish, Welsh and Northern Irish legislation, and retained EU law — no case law",
-        "index": "none — legislation.gov.uk is queried live; there is no local corpus to go stale",
-    }
-    try:
-        probe = _client.search(title="Arbitration", doc_type="ukpga", year="1996")
-        out["upstream_reachable"] = True
-        out["probe_hits"] = probe["total"]
-    except UkError as exc:
-        out["upstream_reachable"] = False
-        out["error"] = str(exc)
-    out.update(embeddings_status())
-    return out
 
 
 if __name__ == "__main__":
