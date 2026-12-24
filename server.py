@@ -68,7 +68,7 @@ mcpcore.GENIS_ALANLAR.update({
 })
 from tool_titles import annotate  # noqa: E402
 
-__version__ = "1.16.0"
+__version__ = "1.16.1"
 
 # The Claude connector directory listing points here, not at /mcp. Same server,
 # narrower profile: the land-registry and fee calculator tools and the Official Gazette

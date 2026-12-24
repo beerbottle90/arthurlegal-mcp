@@ -1,7 +1,7 @@
 # uk-legislation-mcp
 
 **UK legislation and case law** over MCP, read live from official sources under the Open Government Licence v3.0.
-No key, no index. Needs `pypdf` for judgments published as PDF only.
+No key, no index. Needs `pypdfium2` (fast) or `pypdf` for judgments published as PDF only.
 
 | Tool | Purpose |
 |---|---|
