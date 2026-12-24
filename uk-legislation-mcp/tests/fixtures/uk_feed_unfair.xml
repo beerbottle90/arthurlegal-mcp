@@ -1,0 +1,72 @@
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:leg="http://www.legislation.gov.uk/namespaces/legislation" xmlns:os="http://a9.com/-/spec/opensearch/1.1/" xmlns:ukm="http://www.legislation.gov.uk/namespaces/metadata">
+			<id>http://www.legislation.gov.uk/search/data.feed?type=primary&amp;text=%22unfair%20dismissal%22</id>
+			<updated>2026-12-22T23:59:59Z</updated>
+			<title>Search Results</title>
+			<os:Query role="request" searchTerms="&quot;unfair dismissal&quot;" leg:type="primary"> </os:Query>
+			<os:itemsPerPage>20</os:itemsPerPage>
+			<os:startIndex>1</os:startIndex>
+			<leg:page>1</leg:page>
+			<leg:morePages>3</leg:morePages>
+			<leg:text><leg:term>unfair dismissal</leg:term></leg:text>
+			<os:totalResults>43</os:totalResults>
+			<entry>
+			<id>http://www.legislation.gov.uk/id/ukpga/1992/52</id>
+			<title>Trade Union and Labour Relations (Consolidation) Act 1992</title>
+			<link rel="self" href="http://www.legislation.gov.uk/id/ukpga/1992/52" />
+			<link href="http://www.legislation.gov.uk/ukpga/1992/52/2026-10-30" />
+			<link rel="alternate" type="application/xml" href="http://www.legislation.gov.uk/ukpga/1992/52/2026-10-30/data.xml" title="XML" /><link rel="alternate" type="application/rdf+xml" href="http://www.legislation.gov.uk/ukpga/1992/52/2026-10-30/data.rdf" title="RDF/XML" /><link rel="alternate" type="application/akn+xml" href="http://www.legislation.gov.uk/ukpga/1992/52/2026-10-30/data.akn" title="AKN" /><link rel="alternate" type="application/xhtml+xml" href="http://www.legislation.gov.uk/ukpga/1992/52/2026-10-30/data.xht" title="HTML snippet" /><link rel="alternate" type="application/akn+xhtml" href="http://www.legislation.gov.uk/ukpga/1992/52/2026-10-30/data.html" title="HTML5" /><link rel="alternate" type="text/html" href="http://www.legislation.gov.uk/ukpga/1992/52/2026-10-30/data.htm" title="Website (XHTML) Default View" /><link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/ukpga/1992/52/2026-10-30/data.csv" title="CSV" /><link rel="alternate" type="application/pdf" href="http://www.legislation.gov.uk/ukpga/1992/52/2026-10-30/data.pdf" title="PDF" />
+			<link rel="http://purl.org/dc/terms/tableOfContents" type="application/xml" href="http://www.legislation.gov.uk/ukpga/1992/52/contents?text=%22unfair%20dismissal%22" title="Table of Contents" />
+			<author><name /></author>
+			<updated>2026-11-13T13:31:02Z</updated>
+			<published>1992-07-16T00:00:00Z</published>
+			<ukm:DocumentMainType Value="UnitedKingdomPublicGeneralAct" /><ukm:Year Value="1992" /><ukm:Number Value="52" /><ukm:CreationDate Date="1992-07-16" />
+			
+			
+			<category term="Trade unions" />
+			<summary>urn:isbn:0105452920</summary>
+		</entry><entry>
+			<id>http://www.legislation.gov.uk/id/ukpga/1978/44</id>
+			<title>Employment Protection (Consolidation) Act 1978</title>
+			<link rel="self" href="http://www.legislation.gov.uk/id/ukpga/1978/44" />
+			<link href="http://www.legislation.gov.uk/ukpga/1978/44/2007-08-22" />
+			<link rel="alternate" type="application/xml" href="http://www.legislation.gov.uk/ukpga/1978/44/2007-08-22/data.xml" title="XML" /><link rel="alternate" type="application/rdf+xml" href="http://www.legislation.gov.uk/ukpga/1978/44/2007-08-22/data.rdf" title="RDF/XML" /><link rel="alternate" type="application/akn+xml" href="http://www.legislation.gov.uk/ukpga/1978/44/2007-08-22/data.akn" title="AKN" /><link rel="alternate" type="application/xhtml+xml" href="http://www.legislation.gov.uk/ukpga/1978/44/2007-08-22/data.xht" title="HTML snippet" /><link rel="alternate" type="application/akn+xhtml" href="http://www.legislation.gov.uk/ukpga/1978/44/2007-08-22/data.html" title="HTML5" /><link rel="alternate" type="text/html" href="http://www.legislation.gov.uk/ukpga/1978/44/2007-08-22/data.htm" title="Website (XHTML) Default View" /><link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/ukpga/1978/44/2007-08-22/data.csv" title="CSV" /><link rel="alternate" type="application/pdf" href="http://www.legislation.gov.uk/ukpga/1978/44/2007-08-22/data.pdf" title="PDF" />
+			<link rel="http://purl.org/dc/terms/tableOfContents" type="application/xml" href="http://www.legislation.gov.uk/ukpga/1978/44/contents?text=%22unfair%20dismissal%22" title="Table of Contents" />
+			<author><name /></author>
+			<updated>2025-03-20T19:45:57Z</updated>
+			<published>1978-07-31T00:00:00Z</published>
+			<ukm:DocumentMainType Value="UnitedKingdomPublicGeneralAct" /><ukm:Year Value="1978" /><ukm:Number Value="44" /><ukm:ISBN Value="9780105444787" /><ukm:CreationDate Date="1978-07-31" />
+			
+			
+			<category term="Employment tribunals" /><category term="Employment terms and conditions" /><category term="Dismissal" /><category term="Employment regulations" /><category term="Employment rights" />
+			<summary>An Act to consolidate certain enactments relating to rights of employees arising out of their employment; and certain enactments relating to the insolvency of employers; to industrial tribunals; to recoupment of certain benefits; to conciliation officers; and to the Employment Appeal Tribunal.</summary>
+		</entry><entry>
+			<id>http://www.legislation.gov.uk/id/ukpga/1996/18</id>
+			<title>Employment Rights Act 1996</title>
+			<link rel="self" href="http://www.legislation.gov.uk/id/ukpga/1996/18" />
+			<link href="http://www.legislation.gov.uk/ukpga/1996/18/2026-10-30" />
+			<link rel="alternate" type="application/xml" href="http://www.legislation.gov.uk/ukpga/1996/18/2026-10-30/data.xml" title="XML" /><link rel="alternate" type="application/rdf+xml" href="http://www.legislation.gov.uk/ukpga/1996/18/2026-10-30/data.rdf" title="RDF/XML" /><link rel="alternate" type="application/akn+xml" href="http://www.legislation.gov.uk/ukpga/1996/18/2026-10-30/data.akn" title="AKN" /><link rel="alternate" type="application/xhtml+xml" href="http://www.legislation.gov.uk/ukpga/1996/18/2026-10-30/data.xht" title="HTML snippet" /><link rel="alternate" type="application/akn+xhtml" href="http://www.legislation.gov.uk/ukpga/1996/18/2026-10-30/data.html" title="HTML5" /><link rel="alternate" type="text/html" href="http://www.legislation.gov.uk/ukpga/1996/18/2026-10-30/data.htm" title="Website (XHTML) Default View" /><link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/ukpga/1996/18/2026-10-30/data.csv" title="CSV" /><link rel="alternate" type="application/pdf" href="http://www.legislation.gov.uk/ukpga/1996/18/2026-10-30/data.pdf" title="PDF" />
+			<link rel="http://purl.org/dc/terms/tableOfContents" type="application/xml" href="http://www.legislation.gov.uk/ukpga/1996/18/contents?text=%22unfair%20dismissal%22" title="Table of Contents" />
+			<author><name /></author>
+			<updated>2026-11-02T18:13:03Z</updated>
+			<published>1996-05-22T00:00:00Z</published>
+			<ukm:DocumentMainType Value="UnitedKingdomPublicGeneralAct" /><ukm:Year Value="1996" /><ukm:Number Value="18" /><ukm:ISBN Value="010541896X" /><ukm:CreationDate Date="1996-05-22" />
+			
+			
+			<category term="Employment tribunals" /><category term="Health and safety requirements" /><category term="Employment rights" />
+			<summary>An Act to consolidate enactments relating to employment rights.</summary>
+		</entry><entry>
+			<id>http://www.legislation.gov.uk/id/ukpga/1998/8</id>
+			<title>Employment Rights (Dispute Resolution) Act 1998</title>
+			<link rel="self" href="http://www.legislation.gov.uk/id/ukpga/1998/8" />
+			<link href="http://www.legislation.gov.uk/ukpga/1998/8/2010-10-01" />
+			<link rel="alternate" type="application/xml" href="http://www.legislation.gov.uk/ukpga/1998/8/2010-10-01/data.xml" title="XML" /><link rel="alternate" type="application/rdf+xml" href="http://www.legislation.gov.uk/ukpga/1998/8/2010-10-01/data.rdf" title="RDF/XML" /><link rel="alternate" type="application/akn+xml" href="http://www.legislation.gov.uk/ukpga/1998/8/2010-10-01/data.akn" title="AKN" /><link rel="alternate" type="application/xhtml+xml" href="http://www.legislation.gov.uk/ukpga/1998/8/2010-10-01/data.xht" title="HTML snippet" /><link rel="alternate" type="application/akn+xhtml" href="http://www.legislation.gov.uk/ukpga/1998/8/2010-10-01/data.html" title="HTML5" /><link rel="alternate" type="text/html" href="http://www.legislation.gov.uk/ukpga/1998/8/2010-10-01/data.htm" title="Website (XHTML) Default View" /><link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/ukpga/1998/8/2010-10-01/data.csv" title="CSV" /><link rel="alternate" type="application/pdf" href="http://www.legislation.gov.uk/ukpga/1998/8/2010-10-01/data.pdf" title="PDF" />
+			<link rel="http://purl.org/dc/terms/tableOfContents" type="application/xml" href="http://www.legislation.gov.uk/ukpga/1998/8/contents?text=%22unfair%20dismissal%22" title="Table of Contents" />
+			<author><name /></author>
+			<updated>2024-05-04T13:55:10Z</updated>
+			<published>1998-04-08T00:00:00Z</published>
+			<ukm:DocumentMainType Value="UnitedKingdomPublicGeneralAct" /><ukm:Year Value="1998" /><ukm:Number Value="8" /><ukm:ISBN Value="0105408980" /><ukm:CreationDate Date="1998-04-08" />
+			
+			
+			<category term="Employment tribunals" /><category term="Hearings" /><category term="Dismissal" /><category term="Legislation" />
+			<summary>An Act to rename industrial tribunals and amend the law relating to those tribunals; to amend the law relating to dismissal procedures agreements and other alternative methods of resolving disputes about employment rights; to provide for the adjustment of awards of compensation for unfair dismissal in cases where no use is made of internal procedures for appealing against dismissal; to make provision about cases involving both unfair dismissal and disability discrimination; and for connected purposes.</summary>
+		</entry></feed>

@@ -17,6 +17,9 @@ BOS = b'<feed xmlns="http://www.w3.org/2005/Atom"><title>x</title></feed>'
 MISREP = [(("data.feed", "title="), BOS), (("data.feed",), "uk_feed_misrep.xml"),
           (("ukpga/1967/7/contents",), "uk_ma_contents.xml"), (("apni/1967/14/contents",), "uk_ma_ni_contents.xml")]
 
+UNFAIR = [(("data.feed",), "uk_feed_unfair.xml"), (("ukpga/1992/52/contents",), "uk_1992_52_contents.xml"),
+          (("ukpga/1998/8/contents",), "uk_1998_8_contents.xml"), (("ukpga/1978/44/contents",), "uk_1978_44_contents.xml"),
+          (("ukpga/1996/18/contents",), "uk_1996_18_contents.xml")]
 
 class Temel(unittest.TestCase):
     def tearDown(self) -> None:
@@ -46,6 +49,21 @@ class Mevzuat(Temel):
         self.assertIn("error", r)
         self.assertNotIn("results", r)
         self.assertIn("UYARI: veri çekilemedi", r["uyari"])
+
+    def test_yururlukteki_kanun_eskisinin_arkasinda_kalmaz(self) -> None:
+        """"unfair dismissal": 1978 tarihli eski kanun, yerini alan 1996 kanunundan önce sıralanır; ikisi de okunmalı."""
+        s.kur(UNFAIR)
+        r = self.arac("search_legislation", query="unfair dismissal")
+        self.assertIn("ukpga/1996/18", r["acts_read"])
+        self.assertIn("ukpga/1996/18", [x["legislation_id"] for x in r["results"][:3]])
+
+    def test_kaldirildi_isaretli_madde_sona_iner_ve_soylenir(self) -> None:
+        s.kur(UNFAIR)
+        r = self.arac("search_legislation", query="unfair dismissal", limit=50)
+        isaret = [bool(x.get("repealed")) for x in r["results"]]
+        self.assertIn(True, isaret)
+        self.assertEqual(isaret, sorted(isaret))
+        self.assertTrue(all(x["legislation_id"] == "ukpga/1978/44" for x in r["results"] if x.get("repealed")))
 
     def test_madde_metni_ve_islenmemis_degisiklik(self) -> None:
         s.kur([(("ukpga/1967/7/section/2/data.xml",), "uk_ma_s2.xml.gz")])
