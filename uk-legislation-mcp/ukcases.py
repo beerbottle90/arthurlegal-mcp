@@ -95,11 +95,11 @@ def _eylem_no() -> str:
                   UKSC + "/cases")
 
 
-def _uksc_istek(sorgu: str, bas: str, son: str, sira: str) -> Tuple[int, List[Dict[str, Any]]]:
+def _uksc_istek(sorgu: str, bas: str, son: str, sira: str, sayfa: int = 1) -> Tuple[int, List[Dict[str, Any]]]:
     suzgec = {"caseStatus": ["Judgment given"], "dateOfIssue": {"options": [], "date": _SUZGEC_BOS},
               "permissionToAppealDecision": {"options": [], "date": _SUZGEC_BOS}, "hearingDate": _SUZGEC_BOS,
               "judgmentDate": {"startDate": bas, "endDate": son}, "areaOfLaw": [], "jurisdiction": []}
-    govde = json.dumps([suzgec, 1, sorgu, sira], ensure_ascii=False)
+    govde = json.dumps([suzgec, sayfa, sorgu, sira], ensure_ascii=False)
 
     def gonder(no: str) -> str:
         return ck.metin_al("POST", UKSC + "/cases", izinli=UKSC_IZINLI, govde=govde, kabul="text/x-component",
@@ -173,10 +173,29 @@ def _uksc_satir(c: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _uksc_atifla(atif: str) -> List[Dict[str, Any]]:
+    """The cases that carry exactly this citation. The site matches the beginning, so "[2021] UKSC 5" also brings 50 to 58
+    and the page holds 15 rows: read on, oldest first (small numbers come early), until the citation itself appears."""
+    okunan = 0
+    for sayfa in range(1, 9):
+        toplam, ham = _uksc_istek(atif, "", "", "judgmentDateOldest", sayfa)
+        satirlar = [s for s in map(_uksc_satir, ham)
+                    if re.search(re.escape(atif) + r"(?!\d)", " ".join(s["citation"].split()))]
+        okunan += len(ham)
+        if satirlar or not ham or okunan >= toplam:
+            return satirlar
+    return []
+
+
 def uksc_ara(sorgu: str, bas: str = "", son: str = "", sira: str = "relevance",
              limit: int = 10) -> Tuple[List[Dict[str, Any]], str, int]:
     """The site matches the text as one phrase; without a hit the most telling words are tried one by one."""
     duz = " ".join(sorgu.replace('"', " ").split())
+    m = _UKSC_ATIF.search(duz)
+    if m:
+        satirlar = _uksc_atifla("[%s] UKSC %d" % (m.group(1), int(m.group(2))))
+        if satirlar:
+            return satirlar[:limit], "citation", len(satirlar)
     toplam, ham = _uksc_istek(duz, bas, son, "judgmentDateNewest")
     if ham:
         return [_uksc_satir(c) for c in ham[:limit]], "phrase", toplam
@@ -377,11 +396,10 @@ def karar(case: str, find: str = "", offset: Any = 0, max_chars: Any = 20000) ->
     m = _UKSC_ATIF.search(case)
     if m:
         atif = "[%s] UKSC %d" % (m.group(1), int(m.group(2)))
-        satirlar = [_uksc_satir(c) for c in _uksc_istek(atif, "", "", "judgmentDateNewest")[1]]
-        satirlar = [s for s in satirlar if atif in re.sub(r"\s+", " ", s["citation"])
-                    and not re.search(re.escape(atif) + r"\d", s["citation"])]
+        satirlar = _uksc_atifla(atif)
         if not satirlar:
-            raise UkError("NOT_FOUND", "supremecourt.uk has no judgment with the citation " + atif, UKSC + "/cases")
+            raise UkError("NOT_FOUND", "the case search of supremecourt.uk does not list the citation %s; the judgment may "
+                          "still exist: search a party name with search_caselaw" % atif, UKSC + "/cases")
         out = _uksc_karar(satirlar[0]["source_url"].rsplit("/", 1)[1], find, offset, max_chars)
         if len(satirlar) > 1:
             out["same_judgment_as"] = [{"case_id": s["case_id"], "title": s["title"]} for s in satirlar[1:]]
