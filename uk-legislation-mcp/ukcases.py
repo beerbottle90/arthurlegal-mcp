@@ -311,6 +311,7 @@ _PDF_KILIT = threading.Lock()
 _PDF: "OrderedDict[str, str]" = OrderedDict()                # address -> text; a judgment is read in several parts
 PDF_EN_COK = 6
 PDF_SAYFA = 600
+KISA_METIN = 6000                                            # shorter page texts are checked against the decision's file
 
 
 _PDFIUM_KILIT = threading.Lock()                             # PDFium is not thread safe
@@ -485,10 +486,19 @@ def _govuk_karar(yol: str, find: str, offset: Any, max_chars: Any) -> Dict[str, 
     metin = re.sub(r"[ \t\xa0]+", " ", metin.replace("\r", ""))
     metin = re.sub(r" ?\n ?", "\n", metin)
     metin = re.sub(r"\n{3,}", "\n\n", metin).strip()
-    if len(metin) >= 500:
+    izinli = [e for e in ekler if urllib.parse.urlsplit(e).hostname in GOVUK_IZINLI]
+    if len(metin) >= KISA_METIN or (len(metin) >= 500 and not izinli):
         out["text_from"] = "the text GOV.UK publishes with the decision"
+    elif len(metin) >= 500:
+        # The page text is sometimes only the head of the decision ([2024] UKUT 60 (AAC)): the file decides.
+        out["text_from"] = "the text GOV.UK publishes with the decision"
+        try:
+            dosya = _pdf_metni(izinli[0], GOVUK_IZINLI)
+            if len(dosya) > len(metin):
+                out["text_from"], metin = izinli[0], dosya
+        except ck.KaynakHatasi:
+            out["note"] = "the page text is short and the decision's file could not be read; the text may be only a part"
     elif ekler:
-        izinli = [e for e in ekler if urllib.parse.urlsplit(e).hostname in GOVUK_IZINLI]
         if not izinli:
             raise UkError("UPSTREAM_ERROR", "the decision's file is on a host this tool does not read", out["source_url"])
         out["text_from"] = izinli[0]

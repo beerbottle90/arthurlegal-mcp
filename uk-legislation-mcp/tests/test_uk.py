@@ -119,6 +119,23 @@ class Ictihat(Temel):
             satirlar, nasil, _ = ukcases.uksc_ara("Uber v Aslam [2021] UKSC 5")
             self.assertEqual((satirlar[0]["case_id"], nasil), ("UKSC/2020/0005", "citation"))
 
+    def test_kisa_sayfa_metni_kararin_dosyasiyla_tamamlanir(self) -> None:
+        """[2024] UKUT 60 (AAC): sayfada yalnız kararın başı vardı (1.520 karakter), gerekçe dosyadaydı."""
+        yol = "administrative-appeals-tribunal-decisions/x-2024-ukut-60-aac"
+        veri = {"base_path": "/" + yol, "document_type": "utaac_decision", "title": "JA v DBS: [2024] UKUT 60 (AAC)",
+                "details": {"metadata": {"hidden_indexable_content": "bas " * 300},
+                            "attachments": [{"url": "https://assets.publishing.service.gov.uk/media/1/x.pdf"}]}}
+        tam = "bas " * 300 + "gerekce " * 900
+        with mock.patch.object(ukcases.ck, "json_al", lambda *a, **k: veri):
+            with mock.patch.object(ukcases, "_pdf_metni", lambda url, izinli: tam):
+                r = ukcases.karar(yol)
+                self.assertIn("gerekce", r["text"])
+                self.assertTrue(r["text_from"].endswith("x.pdf"))
+            with mock.patch.object(ukcases, "_pdf_metni", side_effect=ukcases.UkError("UPSTREAM_ERROR", "x", "u")):
+                r = ukcases.karar(yol)
+                self.assertTrue(r["found"])
+                self.assertIn("only a part", r["note"])
+
     def test_pdf_sayfa_metni_iki_okuyucuyla(self) -> None:
         """PDFium varsa o okur (uzun karar saniyeler sürmesin), yoksa pypdf; ikisi de sayfanın metnini verir."""
         akis = b"BT /F1 12 Tf 72 700 Td (The penalty rule) Tj ET"
