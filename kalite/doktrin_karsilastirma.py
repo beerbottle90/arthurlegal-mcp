@@ -18,7 +18,8 @@ Yöntem, cevaplar görülmeden sabitlendi (25.12.2026):
   sistem olduğunu bilir, farkın ne olduğunu bilmez. Her soru iki kez, yerleri değişmiş sırayla okunur. İki okuma
   aynı cevabı seçmezse soru berabere sayılır. Hakeme dayanak maddelerin canlı metni verilir.
 * **Atıf denetimi** kör değildir, sayımdır: cevaptaki her öğreti atfı çıkarılır, o koşuda araçlardan gelen metinde
-  aranır, bulunan yerin iddiayı taşıyıp taşımadığına ayrı bir okuma bakar.
+  aranır, bulunan yerin iddiayı taşıyıp taşımadığına ayrı bir okuma bakar. İlk sorudan sonra arama düzeltildi (künye
+  geçen yer içeriğin önüne geçiyor, rakam aranmıyordu; okunmuş bir pasaj "desteksiz" çıkmıştı); iki kolda aynı.
 * **Karar ölçütü.** Araç "iyileştiriyor" denmesi için: berabere dışındaki sorularda iki yönlü işaret testi p < 0,05 ve
   B'deki ağır hata sayısı A'dakinden fazla değil. Tutmazsa "fark gösterilemedi" yazılır.
 
@@ -299,8 +300,8 @@ def parcalar(cagrilar, yazar, eser, iddia):
     """Aracın döndürdüğü metinde yazarın ya da eser başlığının geçtiği yerler ve o eserin pasajları."""
     soyad = [w for w in sade(yazar).split() if len(w) > 2][-1:]
     bas = " ".join(sade(eser).split()[:5])
-    kelime = [w for w in sade(iddia).split() if len(w) > 5]
-    aday = []
+    kelime = {w[:7] for w in sade(iddia).split() if len(w) > 5 or (w.isdigit() and len(w) > 2)}
+    aday, gorulen = [], set()
     for ad, girdi, metin in cagrilar:
         if ad in ("Read", "Glob", "Grep", "ToolSearch"):
             continue
@@ -310,9 +311,13 @@ def parcalar(cagrilar, yazar, eser, iddia):
         pen = [metin[i:i + 1600] for i in range(0, max(1, len(metin)), 1200)]
         for p in pen:
             q = sade(p)
-            aday.append((sum(k[:7] in q for k in kelime) + 3 * bool(soyad and soyad[0] in q), p, ad.split("__")[-1]))
+            if q not in gorulen:
+                gorulen.add(q)
+                aday.append((sum(k in q for k in kelime), bool(soyad and soyad[0] in q), p, ad.split("__")[-1]))
     aday.sort(key=lambda x: -x[0])
-    return [{"arac": x[2], "metin": x[1]} for x in aday[:5]]
+    sec = aday[:5]  # en çok iddia kelimesi taşıyan yerler, sonra yazarın adıyla geçenler
+    sec += [x for x in aday if x[1] and x not in sec][:4]
+    return [{"arac": x[3], "metin": x[2]} for x in sec]
 
 
 def atif(a):
