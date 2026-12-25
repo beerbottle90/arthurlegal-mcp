@@ -266,7 +266,8 @@ not from mevzuat.gov.tr.
 
 ## Legal scholarship (A210, 2026-12-25)
 
-`doktrin_ara` and `doktrin_getir` read two keyless sources live; nothing is indexed or kept.
+`doktrin_ara` and `doktrin_getir` read two keyless sources live; nothing is indexed or written to disk (the text of the
+last four works stays in memory for ten minutes).
 
 - TR Dizin: `/api/defaultSearch/publication/?q=&order=relevance-DESC&limit=&page=` (accessType, pdf, subjects, journal,
   issue, pages); one record `/api/publicationById/<id>`; `/api/getFile/<uuid>?showViewer=false` answers with the

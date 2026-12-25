@@ -1,6 +1,7 @@
 """Turkish legal doctrine: ``doktrin_ara`` and ``doktrin_getir`` (office decision A210, shared layer).
 
-Two open, keyless sources, read live for each question; no index, no stored copy of any work:
+Two open, keyless sources, read live for each question; no index, no stored copy of any work (the text of the last
+few works stays in memory for ten minutes, so that reading on does not download the PDF again):
 
 * **TR Dizin** (TÜBİTAK ULAKBİM, ``search.trdizin.gov.tr``): refereed articles with authors, journal, issue, pages,
   DOI, access type and, for open access works, the PDF;
@@ -11,8 +12,8 @@ Rules this module keeps:
 * a citation is built only from the fields of the record; a missing field stays out;
 * the licence label always says where it was read (repository page, DOAJ journal entry, record) and is "belirsiz"
   when nothing says it: open access is not a licence;
-* ``getir`` returns short passages with their PDF page, never the whole work; a closed work gives its abstract and
-  address only;
+* ``getir`` returns passages of whole sentences with their PDF page, or up to six consecutive pages (``sayfa``); a
+  work under a no-derivatives licence gives passages only (A210), a closed work its abstract and address only;
 * a source that cannot be read is reported (``eksik`` or ``unavailable``), never shown as "no work found".
 
 Only the hosts in ``ACIK_ALANLAR`` are opened. Every request goes through ``net.Http`` and ``sinir.py``.
@@ -24,6 +25,7 @@ from __future__ import annotations
 import html as _html
 import re
 import threading
+import time
 import unicodedata
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -59,8 +61,16 @@ EN_COK_IFADE = 3
 ADAY = 20                  # records read per phrase and source
 PASAJ_BOY = 900
 EN_COK_PASAJ = 5
+CUMLE_PAY = 450            # how far a passage may grow on each side to reach a sentence end
+SAYFA_ADEDI = 4            # consecutive pages by default
+EN_COK_SAYFA = 6
+SAYFA_BOY = 20000          # characters of consecutive pages in one answer
 PDF_SURE_S = 25.0          # time spent on extracting text from one PDF
 _pdf_kilit = threading.Semaphore(1)
+
+METIN_SURE_S, METIN_ADET = 600.0, 4
+_metinler: Dict[str, Tuple[float, List[str], int, Dict[str, str]]] = {}      # id → (time, pages, page count, licence)
+_metin_kilit = threading.Lock()
 
 METIN: Dict[str, Dict[str, str]] = {
     "veri": uc_dil.VERI_CEKILEMEDI,
@@ -99,6 +109,22 @@ METIN: Dict[str, Dict[str, str]] = {
         "tr": "Aranan kelimeler eserin okunan sayfalarında bulunamadı; find alanını değiştirin ya da başka esere bakın.",
         "az": "Axtarılan sözlər əsərin oxunan səhifələrində tapılmadı; find sahəsini dəyişin və ya başqa əsərə baxın.",
         "en": "The words were not found in the pages read; change find or look at another work."},
+    "devami": {
+        "tr": "Yazara görüş yüklemeden önce pasajın sayfasını ve devamını okuyun: aynı id ile sayfa=pdf_sayfa.",
+        "az": "Müəllifə fikir aid etməzdən əvvəl parçanın səhifəsini və davamını oxuyun: eyni id ilə sayfa=pdf_sayfa.",
+        "en": "Before attributing a view to the author, read the page of the passage and what follows: same id with "
+              "sayfa=pdf_sayfa."},
+    "nd": {
+        "tr": "Eserin lisansı değiştirmeye kapalı (ND): art arda sayfa verilmez, yalnız kısa pasaj. Tamamını "
+              "kaynağından okuyun: {0}",
+        "az": "Əsərin lisenziyası dəyişdirməyə qapalıdır (ND): ardıcıl səhifə verilmir, yalnız qısa parça. Tamamını "
+              "mənbəyindən oxuyun: {0}",
+        "en": "The licence of the work allows no derivatives (ND): consecutive pages are not given, only short "
+              "passages. Read the whole at its source: {0}"},
+    "sayfa_yok": {
+        "tr": "İstenen sayfa okunan sayfalar arasında yok (okunan_sayfa ve toplam_sayfa alanlarına bakın).",
+        "az": "İstənilən səhifə oxunan səhifələr arasında yoxdur (okunan_sayfa və toplam_sayfa sahələrinə baxın).",
+        "en": "The page asked for is not among the pages read (see okunan_sayfa and toplam_sayfa)."},
     "kismi": {
         "tr": "Eserin yalnız ilk sayfaları okundu (okunan_sayfa alanı); kalan sayfalar aranmadı.",
         "az": "Əsərin yalnız ilk səhifələri oxundu (okunan_sayfa sahəsi); qalan səhifələr axtarılmadı.",
@@ -386,11 +412,17 @@ GETIR_SCHEMA = {
     "type": "object",
     "properties": {
         "id": {"type": "string", "description": "doktrin_ara sonucundaki id (trdizin:… ya da openaire:…)"},
-        "find": {"type": "string", "description": "Eserde aranacak kelimeler (ör. \"öngörülemezlik döviz uyarlama\")"},
+        "find": {"type": "string", "description": "Eserde aranacak kelimeler (ör. \"öngörülemezlik döviz uyarlama\"); "
+                                                  "sayfa verilmezse zorunlu"},
         "pasaj": {"type": "integer", "minimum": 1, "maximum": EN_COK_PASAJ,
                   "description": "En çok pasaj (varsayılan 3)"},
+        "sayfa": {"type": "integer", "minimum": 1,
+                  "description": "Bu PDF sayfasından başlayarak art arda sayfa okur (pasajın pdf_sayfa değeri ya da "
+                                 "sonraki_sayfa); verilirse pasaj aranmaz"},
+        "sayfa_adedi": {"type": "integer", "minimum": 1, "maximum": EN_COK_SAYFA,
+                        "description": "sayfa ile: kaç sayfa (varsayılan %d)" % SAYFA_ADEDI},
     },
-    "required": ["id", "find"],
+    "required": ["id"],
 }
 
 # Turkish PDFs set in old Windows fonts come out with the Latin-1 letters of the same code points.
@@ -407,8 +439,46 @@ def _onar(sayfalar: List[str]) -> List[str]:
     return [clean_ws(re.sub(r"(\w)[-\u00ad]\s*\n\s*(\w)", r"\1\2", s.translate(_ESKI2))) for s in sayfalar]
 
 
+# A sentence ends at . ! ? (a footnote number may follow) before a capital, a digit is not a word: "m. 138" and
+# "3. Bası" do not end one, nor do the abbreviations of a legal text.
+_SON = re.compile(r"([^\W\d_]*)\d{0,3}[.!?…][\"”’')\]]*\d{0,3}\s+(?=[\"“‘'(\[]?[A-ZÇĞİÖŞÜÂÎÛ])")
+_KISALTMA = frozenset("bkz krş karş vd vdd yay yayın çev haz prof doç dr av arş gör cit dn sf md mad fık abs vb vs bs der ed "
+                      "örn yarg hgk ibk age agm agt no nr par prg cilt sayı sy op art aufl hrsg ltd şti aş ist ank kn".split())
+
+
+def _cumleler(tek: str) -> List[int]:
+    """Positions where a sentence starts in ``tek`` (after the end of the one before)."""
+    return [m.end() for m in _SON.finditer(tek)
+            if len(m.group(1)) > 2 and m.group(1).replace("İ", "i").replace("I", "ı").lower() not in _KISALTMA]
+
+
+def _tam_cumle(tek: str, bas: int, son: int) -> str:
+    """``tek[bas:son]`` grown to whole sentences; "…" marks a side where no sentence end is near."""
+    sinirlar = _cumleler(tek)
+    b = max([0] * (bas <= CUMLE_PAY) + [s for s in sinirlar if bas - CUMLE_PAY <= s <= bas], default=None)
+    e = min([s for s in sinirlar if son <= s <= son + CUMLE_PAY] + [len(tek)] * (len(tek) - son <= CUMLE_PAY), default=None)
+    # The first and last line of a page may still run on to the next one.
+    basta = b is None or (b == 0 and not re.match(r"[\W\d]*[A-ZÇĞİÖŞÜ]", tek))
+    sonda = e is None or (e == len(tek) and not re.search(r"[.!?][\"”’')\]]*\d{0,3}\s*$", tek))
+    return ("…" if basta else "") + tek[bas if b is None else b:son if e is None else e].strip() + ("…" if sonda else "")
+
+
+def ardisik(sayfalar: List[str], ilk: int, adet: int) -> Tuple[List[Dict[str, Any]], int]:
+    """Consecutive pages from ``ilk`` (1 based) within ``SAYFA_BOY`` → ``(pages, next page or 0)``."""
+    cik: List[Dict[str, Any]] = []
+    kalan, no = SAYFA_BOY, ilk
+    while no <= len(sayfalar) and len(cik) < adet:
+        tek = " ".join(sayfalar[no - 1].split())
+        if cik and len(tek) > kalan:
+            break
+        cik.append({"pdf_sayfa": no, "metin": tek if len(tek) <= SAYFA_BOY else tek[:SAYFA_BOY] + "…"})
+        kalan -= len(tek)
+        no += 1
+    return cik, no if cik and no <= len(sayfalar) else 0
+
+
 def pasajlar(sayfalar: List[str], find: str, adet: int) -> List[Dict[str, Any]]:
-    """The windows that hold the most of the searched words, best first, at most two from one page."""
+    """The places that hold the most of the searched words, in whole sentences, best first, at most two from one page."""
     kk = kokler(find)
     adaylar: List[Tuple[int, int, int, int, str]] = []
     for no, metin in enumerate(sayfalar, 1):
@@ -428,12 +498,13 @@ def pasajlar(sayfalar: List[str], find: str, adet: int) -> List[Dict[str, Any]]:
     secilen: List[Tuple[int, int, int, int, str]] = []
     for a in adaylar:
         ayni = [s for s in secilen if s[2] == a[2]]
-        if len(ayni) >= 2 or any(abs(s[3] - a[3]) < PASAJ_BOY for s in ayni):
+        if len(ayni) >= 2 or any(abs(s[3] - a[3]) < PASAJ_BOY + CUMLE_PAY for s in ayni):
             continue
         secilen.append(a)
         if len(secilen) >= adet:
             break
-    return [{"pdf_sayfa": no, "bulunan_kelime": "%d/%d" % (cesit, len(kk)), "metin": ("…" if bas else "") + parca + "…"}
+    return [{"pdf_sayfa": no, "bulunan_kelime": "%d/%d" % (cesit, len(kk)),
+             "metin": _tam_cumle(" ".join(sayfalar[no - 1].split()), bas, bas + len(parca))}
             for cesit, _, no, bas, parca in secilen]
 
 
@@ -553,10 +624,27 @@ def _kayit(kimlik: str) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, An
     return k, None
 
 
+def _bellekten(kimlik: str) -> Optional[Tuple[float, List[str], int, Dict[str, str]]]:
+    with _metin_kilit:
+        simdi = time.monotonic()
+        for x in [x for x, v in _metinler.items() if simdi - v[0] > METIN_SURE_S]:
+            del _metinler[x]
+        return _metinler.get(kimlik)
+
+
+def _bellege(kimlik: str, sayfalar: List[str], toplam: int, lisans: Dict[str, str]) -> None:
+    with _metin_kilit:
+        _metinler.pop(kimlik, None)
+        while len(_metinler) >= METIN_ADET:
+            del _metinler[min(_metinler, key=lambda x: _metinler[x][0])]
+        _metinler[kimlik] = (time.monotonic(), sayfalar, toplam, lisans)
+
+
 def getir(args: Dict[str, Any]) -> Dict[str, Any]:
     kimlik, find = str(args.get("id") or "").strip(), " ".join(str(args.get("find") or "").split())[:200]
-    if not kokler(find):
-        return gecersiz("find: eserde aranacak en az bir kelime yazın.")
+    ilk = sayi(args.get("sayfa"), 0, en_cok=100000) if args.get("sayfa") is not None else 0
+    if not ilk and not kokler(find):
+        return gecersiz("find: eserde aranacak en az bir kelime yazın ya da sayfa verin.")
     adet = sayi(args.get("pasaj"), 3, en_cok=EN_COK_PASAJ)
     k, hata = _kayit(kimlik)
     if hata:
@@ -567,36 +655,58 @@ def getir(args: Dict[str, Any]) -> Dict[str, Any]:
     if k["erisim"] in ("kapalı", "ambargolu"):
         kodlar.insert(0, "kapali")
     else:
-        govde, exc = _tam_metin(k)
-        if k["lisans"]["etiket"] == "belirsiz" and k.get("_issn"):
-            ad = _doaj_lisansi(k["_issn"])
-            if ad:
-                k["lisans"] = _lisans(ad, "derginin DOAJ kaydı (dergi düzeyi)")
-        if not govde or not HAS_PYPDF:
+        eldeki, govde, exc = _bellekten(kimlik), b"", None
+        if eldeki:
+            _, sayfalar, toplam, k["lisans"] = eldeki
+        else:
+            govde, exc = _tam_metin(k)
+            if k["lisans"]["etiket"] == "belirsiz" and k.get("_issn"):
+                ad = _doaj_lisansi(k["_issn"])
+                if ad:
+                    k["lisans"] = _lisans(ad, "derginin DOAJ kaydı (dergi düzeyi)")
+        if not eldeki and (not govde or not HAS_PYPDF):
             ek.update({"error_code": "UPSTREAM_RATE_LIMIT" if getattr(exc, "status", 0) == 429 else "FULL_TEXT_UNAVAILABLE",
                        "unavailable": True, "error": "Tam metin açılamadı: %s." % _neden(exc)})
             kodlar.insert(0, "veri")
         else:
-            with _pdf_kilit:
-                sayfalar, toplam = pdf_pages(govde, PDF_SURE_S)
-            sayfalar = _onar(sayfalar)
+            if not eldeki:
+                with _pdf_kilit:
+                    sayfalar, toplam = pdf_pages(govde, PDF_SURE_S)
+                sayfalar = _onar(sayfalar)
             if sum(len(s) for s in sayfalar) < max(400, 60 * len(sayfalar)):
                 ek.update({"error_code": "SCANNED_PDF", "unavailable": True, "error": "PDF'te metin katmanı yok."})
                 kodlar.insert(0, "taranmis")
             else:
-                bulunan = pasajlar(sayfalar, find, adet)
-                ek.update({"tam_metin": True, "toplam_sayfa": toplam, "okunan_sayfa": len(sayfalar),
-                           "pasajlar": bulunan})
+                if not eldeki:
+                    _bellege(kimlik, sayfalar, toplam, k["lisans"])
+                nd = k["lisans"]["etiket"].endswith("ND")
+                ek.update({"tam_metin": True, "toplam_sayfa": toplam, "okunan_sayfa": len(sayfalar)})
                 kodlar.append("alinti")
                 if len(sayfalar) < toplam:
                     kodlar.insert(0, "kismi")
-                if not bulunan:
-                    kodlar.insert(0, "pasaj_yok")
+                if ilk and not nd:
+                    ek["sayfalar"], sonraki = ardisik(sayfalar, ilk, sayi(args.get("sayfa_adedi"), SAYFA_ADEDI,
+                                                                         en_cok=EN_COK_SAYFA))
+                    if sonraki:
+                        ek["sonraki_sayfa"] = sonraki
+                    if not ek["sayfalar"]:
+                        kodlar.insert(0, "sayfa_yok")
+                else:
+                    ek["pasajlar"] = pasajlar(sayfalar, find, adet) if kokler(find) else []
+                    if ek["pasajlar"] and not nd:
+                        kodlar.append("devami")
+                    elif not ek["pasajlar"] and kokler(find):
+                        kodlar.insert(0, "pasaj_yok")
+                    if ilk:
+                        kodlar.insert(0, "nd")
     out = {x: y for x, y in k.items() if not x.startswith("_") and y not in ("", [])}
+    if ek.get("sayfalar"):
+        out.pop("ozet", None)                           # already given with the passages
     if len(out.get("ozet", "")) > 1500:
         out["ozet"] = out["ozet"][:1500].rsplit(" ", 1)[0] + "…"
     out.update(ek)
     return uc_dil.ekle(out, METIN, kodlar, k["source_url"])
 
 
-__all__ = ["ara", "getir", "ARA_SCHEMA", "GETIR_SCHEMA", "METIN", "ACIK_ALANLAR", "kokler", "lisans_adi", "pasajlar"]
+__all__ = ["ara", "getir", "ARA_SCHEMA", "GETIR_SCHEMA", "METIN", "ACIK_ALANLAR", "kokler", "lisans_adi", "pasajlar",
+           "ardisik"]

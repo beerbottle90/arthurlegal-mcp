@@ -958,6 +958,7 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
 
 6. DOKTRİN (makale ve tez; araçlar listede yoksa bu uçta sunulmuyor)
    doktrin_ara(ifadeler=["aşırı ifa güçlüğü", "sözleşmenin uyarlanması"]) → doktrin_getir(id, find="öngörülemezlik")
+     → doktrin_getir(id, sayfa=<pasajın pdf_sayfa değeri>): soruyu asıl çözen iki üç eserde ardışık sayfaları okuyun.
      Önce madde metni ve içtihat, sonra öğreti. Terimle arayın, soru cümlesiyle değil. Okumadığınız esere "yazar şu
      görüşte" demeyin: görüş yalnız pasajdan ya da özetten aktarılır, künye birebir yazılır. Karşı görüşü de arayın.
      Eser yılından sonra değişen maddeyi eski hâliyle anlatır.
@@ -1156,9 +1157,10 @@ def build_tools() -> List[Tool]:
              "canlı. Her satırda künye, erişim durumu, lisans etiketi, özet ve bağlantı. İki ile dört kelimelik hukuk "
              "terimi alır, soru cümlesi almaz; metin için doktrin_getir. Telifli ders kitapları kapsamda değildir.",
              doktrin.ARA_SCHEMA, _wrap(doktrin.ara)),
-        Tool("doktrin_getir", "Bir eserin künyesi, özeti ve açık erişimliyse aranan kelimeleri taşıyan kısa pasajları (PDF "
-             "sayfasıyla). Eser saklanmaz ve tamamı verilmez; kapalı erişimde yalnız künye ve özet döner. Yazara görüş yalnız "
-             "okunan pasajdan ya da özetten atfedilir.",
+        Tool("doktrin_getir", "Bir eserin künyesi, özeti ve açık erişimliyse metni. find ile aranan kelimeleri taşıyan pasajlar "
+             "(PDF sayfasıyla), sayfa ile o sayfadan başlayan en çok altı ardışık sayfa döner: önce pasajı bulun, görüşü "
+             "yazmadan önce sayfasını ve devamını okuyun. ND lisanslı eserde yalnız pasaj, kapalı erişimde yalnız künye ve özet "
+             "verilir. Yazara görüş yalnız okunan metinden atfedilir.",
              doktrin.GETIR_SCHEMA, _wrap(doktrin.getir)),
         Tool("hukuk_arastirma_rehberi", "Hangi soru için hangi araç: mevzuat → içtihat → kurum kararı → RG teyidi akışı ve alıntı kuralları.",
              {"type": "object", "properties": {}}, _wrap(t_rehber)),

@@ -166,12 +166,15 @@ Sayfa başı en çok 20 kayıt gelir (Bedesten sınırı; 20'den büyüğü HTTP
 ```
 doktrin_ara(ifadeler=["aşırı ifa güçlüğü", "sözleşmenin uyarlanması"], tur="hepsi")
 doktrin_getir(id="trdizin:1442999", find="katılma alacağı ödeme")
+doktrin_getir(id="trdizin:1442999", sayfa=9)
 ```
 
 - `doktrin_ara` TR Dizin'in hakemli makalelerini ve OpenAIRE'deki tez ve kitapları canlı arar, sonuçları tek sırada
   birleştirir. Künye kaydın kendi alanlarından kurulur. Terim yazılır, soru cümlesi yazılmaz (cümle sonuç vermez).
-- `doktrin_getir` açık eseri soru anında okur ve aranan kelimeleri taşıyan en çok beş kısa pasajı PDF sayfasıyla
-  verir. Eser saklanmaz, tamamı verilmez. Kapalı eserde yalnız künye, özet ve bağlantı; taranmış PDF'te uyarı.
+- `doktrin_getir` açık eseri soru anında okur. `find` ile aranan kelimeleri taşıyan en çok beş pasajı tam cümleyle ve
+  PDF sayfasıyla, `sayfa` ile o sayfadan başlayan en çok altı ardışık sayfayı (20.000 karakter) verir. Değiştirmeye
+  kapalı (ND) lisansta yalnız pasaj verilir. Eser diske yazılmaz; son dört eserin metni on dakika bellekte kalır ki
+  okumaya devam ederken PDF yeniden inmesin. Kapalı eserde yalnız künye, özet ve bağlantı; taranmış PDF'te uyarı.
 - `lisans` etiketi nereden okunduğunu söyler (arşiv sayfası, DOAJ dergi kaydı, OpenAIRE); hiçbiri yazmıyorsa
   "belirsiz". Açık erişim lisans demek değildir.
 - Telifli ders kitapları ve şerhler kapsamda değildir. Sınav: `kalite/doktrin_sorulari.json`, `kalite/doktrin_sinavi.py`.

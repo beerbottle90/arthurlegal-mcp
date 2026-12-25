@@ -77,6 +77,7 @@ class Temel(unittest.TestCase):
     def setUp(self):
         self._eski = {a: getattr(d, a) for a in self.ADLAR}
         d.HAS_PYPDF = True
+        d._metinler.clear()
         self.kur()
 
     def tearDown(self):
@@ -213,7 +214,53 @@ class Okuma(Temel):
         self.kur(self.tr(), sayfalar=["Katılma alacağı ve artık değer. " * 200] * 30)
         r = self.getir(pasaj=50)
         self.assertLessEqual(len(r["pasajlar"]), d.EN_COK_PASAJ)
-        self.assertLess(sum(len(p["metin"]) for p in r["pasajlar"]), d.EN_COK_PASAJ * (d.PASAJ_BOY + 5))
+        self.assertLess(sum(len(p["metin"]) for p in r["pasajlar"]), d.EN_COK_PASAJ * (d.PASAJ_BOY + 2 * d.CUMLE_PAY))
+        r = self.getir(sayfa=1, sayfa_adedi=50)
+        self.assertLessEqual(len(r["sayfalar"]), d.EN_COK_SAYFA)
+        self.assertLessEqual(sum(len(s["metin"]) for s in r["sayfalar"]), d.SAYFA_BOY)
+        self.assertEqual(r["sonraki_sayfa"], len(r["sayfalar"]) + 1)
+
+    def test_ardisik_sayfa_okunur_ve_pdf_bir_kez_iner(self):
+        self.kur(self.tr(), sayfalar=["Sayfa %d metni burada yer alır. " % i * 10 for i in range(1, 8)])
+        self.assertIn("sayfa=pdf_sayfa", self.getir(find="sayfa metni")["uyari"])
+        r = self.getir(find="", sayfa=3)
+        self.assertEqual([s["pdf_sayfa"] for s in r["sayfalar"]], [3, 4, 5, 6])
+        self.assertEqual(r["sonraki_sayfa"], 7)
+        self.assertNotIn("pasajlar", r)
+        self.assertNotIn("ozet", r)
+        son = self.getir(sayfa="7")
+        self.assertEqual(([s["pdf_sayfa"] for s in son["sayfalar"]], "sonraki_sayfa" in son), ([7], False))
+        yok = self.getir(sayfa=8)
+        self.assertEqual(yok["sayfalar"], [])
+        self.assertIn("okunan sayfalar arasında yok", yok["uyari"])
+        self.assertEqual(sum(c[0].startswith("https://download") for c in d._trdizin.cagrilar), 1)
+
+    def test_metin_bellekte_kisa_kalir(self):
+        for i in range(d.METIN_ADET + 2):
+            d._bellege("x%d" % i, ["a"], 1, {})
+        self.assertEqual(sorted(d._metinler), ["x2", "x3", "x4", "x5"])
+        d._metinler["x5"] = (d._metinler["x5"][0] - d.METIN_SURE_S - 1,) + d._metinler["x5"][1:]
+        self.assertIsNone(d._bellekten("x5"))
+        self.assertIsNotNone(d._bellekten("x4"))
+
+    def test_nd_lisansta_ardisik_sayfa_verilmez(self):
+        self.kur(self.tr(), doaj=lambda p, q: {"results": [{"bibjson": {"license": [{"type": "CC BY-NC-ND"}]}}]})
+        for _ in range(2):                                              # ilki kaynaktan, ikincisi bellekten
+            r = self.getir(sayfa=1)
+            self.assertNotIn("sayfalar", r)
+            self.assertTrue(r["pasajlar"])
+            self.assertIn("değiştirmeye kapalı (ND)", r["uyari"])
+        self.assertEqual(self.getir(find="", sayfa=1)["pasajlar"], [])
+
+    def test_pasaj_tam_cumledir(self):
+        cumle = "Borçlu, TBK m. 138 uyarınca bkz. Eren, s. 512 vd. Olağanüstü hâlde uyarlama isteyebilir.%d "
+        sayfa = "devam eden cümle burada biter. " + "".join(cumle % i for i in range(1, 60)) + "Sonuç olarak kira"
+        for p in d.pasajlar([sayfa], "uyarlama borçlu", 5):
+            self.assertRegex(p["metin"], r"^(…devam eden cümle burada biter\. )?Borçlu, .*isteyebilir\.\d+$")
+        self.assertEqual(d._tam_cumle(sayfa, 0, 60)[:6], "…devam")
+        self.assertTrue(d._tam_cumle(sayfa, len(sayfa) - 60, len(sayfa)).endswith("Sonuç olarak kira…"))
+        uzun = "kelime " * 400
+        self.assertEqual(d._tam_cumle(uzun, 700, 1400), "…" + uzun[700:1400].strip() + "…")
 
     def test_kapali_eser_indirilmez(self):
         self.kur(self.tr(accessType="CLOSED"))
@@ -292,7 +339,8 @@ class Okuma(Temel):
         for i in ("", "1442999", "trdizin:1/../x", "openaire:../x", "https://ornek"):
             self.assertEqual(self.getir(id=i)["error_code"], "INVALID_ARGUMENT", i)
         self.assertEqual(self.getir()["error_code"], "NOT_FOUND")
-        self.assertEqual(self.getir(find="ve")["error_code"], "INVALID_ARGUMENT")
+        for a in ({"find": "ve"}, {"find": ""}, {"find": None}):
+            self.assertEqual(self.getir(**a)["error_code"], "INVALID_ARGUMENT", a)
 
     def test_eski_yazitipi_onarilir(self):
         s = d._onar(["Borçlar hukukunda þart ve ýslah, deðer artýþý payý " * 10])[0]

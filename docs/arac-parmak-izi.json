@@ -1,5 +1,5 @@
 {
- "ozet": "3fc9481136bb1302b9651793278754008c90c5724d93142c86e7b5e742f4a624",
+ "ozet": "cf8ba89e45cd331b6266b6be2d39ebd4f3c75b538063290b997184da997495c6",
  "uclar": {
   "http:/directory/mcp": {
    "__talimat__": "1a6c270120815fa6577beaff406afa1af5104987f4e0a89161a4a2322be0663a",
@@ -125,7 +125,7 @@
    "tr_aym_getir": "334f34eaddb5691888fade90b2f81ed337b340c7f9d2436c2a8221bc5912923a",
    "tr_belge_getir": "ac9b04311ebccb40c1119c519df964720ed3cb8937853f9e481414b13ed7d3f4",
    "tr_doktrin_ara": "5fb566ded21ce9b5bfe5461c996564107f040629277f1a8fb4bb200153ff002d",
-   "tr_doktrin_getir": "c02c1a5c57967fe1265f1dee74daf0241813de4e495370c1420fcc793ee4e0ca",
+   "tr_doktrin_getir": "2deb0f9c84ab454c4e90266d958ebfeb9ddcb8a5a5de1920fdf624f4bceebd15",
    "tr_hukuk_arastirma_rehberi": "dd9819103fb8144ece28872c7dd13ed9b3fa717220d3f217687fafce7446da3a",
    "tr_ictihat_ara": "b25ead7406b6a4498af91dfab7d96442412909f1d8b638e4c56bb681d1538a8c",
    "tr_ictihat_getir": "7bf24e18db52a0716320c6d6da36339810b26bba42b8efce2990b72c1f95e7e2",
@@ -372,7 +372,7 @@
    "tr_aym_getir": "334f34eaddb5691888fade90b2f81ed337b340c7f9d2436c2a8221bc5912923a",
    "tr_belge_getir": "ac9b04311ebccb40c1119c519df964720ed3cb8937853f9e481414b13ed7d3f4",
    "tr_doktrin_ara": "5fb566ded21ce9b5bfe5461c996564107f040629277f1a8fb4bb200153ff002d",
-   "tr_doktrin_getir": "c02c1a5c57967fe1265f1dee74daf0241813de4e495370c1420fcc793ee4e0ca",
+   "tr_doktrin_getir": "2deb0f9c84ab454c4e90266d958ebfeb9ddcb8a5a5de1920fdf624f4bceebd15",
    "tr_hukuk_arastirma_rehberi": "dd9819103fb8144ece28872c7dd13ed9b3fa717220d3f217687fafce7446da3a",
    "tr_ictihat_ara": "b25ead7406b6a4498af91dfab7d96442412909f1d8b638e4c56bb681d1538a8c",
    "tr_ictihat_getir": "7bf24e18db52a0716320c6d6da36339810b26bba42b8efce2990b72c1f95e7e2",
