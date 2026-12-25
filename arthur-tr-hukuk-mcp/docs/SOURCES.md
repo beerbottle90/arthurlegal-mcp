@@ -276,6 +276,12 @@ not from mevzuat.gov.tr.
   record (2026-12-25). `tez.yok.gov.tr` answers with a result page, not a PDF: link only.
 - University repositories (DSpace) are reached through `hdl.handle.net`; the item page gives `citation_pdf_url` and the
   Creative Commons address. DergiPark answered 429 at one request per second: three seconds apart.
+- Measured on the 20 questions of `kalite/doktrin_sorulari.json` (2026-12-25): a work on the point asked among the
+  first five for 19 of 20 (miss: limitation of unjust enrichment, where cheque and bill cases fill the list); the
+  readable articles tried opened 37 of 37, the theses and books 9 of 23. `hdl.handle.net` often answers 500 because
+  it cannot reach the university's own handle server, and three in a row pause the host for minutes (`sinir.py`).
+  Median time: search 4.7 s, reading 9.4 s. One reader, not blind.
+- Some repositories ask for a human check (`/dogrulama/`): the tool stops there and says so.
 - Not used: OpenAlex (needs a key), Crossref (irrelevant results), DOAJ search (few Turkish law records; DOAJ is asked
   only for the licence of a journal).
 

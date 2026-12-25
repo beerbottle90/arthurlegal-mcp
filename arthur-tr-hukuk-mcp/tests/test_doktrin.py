@@ -275,6 +275,11 @@ class Okuma(Temel):
         ara = d.ara({"ifadeler": ["kefalet"], "tur": "tez"})["sonuclar"]
         self.assertEqual([(k["okuma"], k["source_url"]) for k in ara], [("metin denenebilir", "https://hdl.handle.net/9/9")])
 
+    def test_neden_ham_sayfa_tasimaz(self):
+        self.assertEqual(d._neden(net.HttpError(500, "https://hdl.handle.net/1/2", b"<html>Cannot Connect")),
+                         "hdl.handle.net cevap vermiyor (HTTP 500)")
+        self.assertIn("istek sınırında", d._neden(net.HttpError(429, "https://hdl.handle.net/1/2", b"UYARI: x")))
+
     def test_insan_dogrulamasi_asilmaz(self):
         kayit = copy.deepcopy(KAYIT["openaire"])
         kayit["instances"][0]["urls"] = ["https://hdl.handle.net/9/9"]
@@ -292,6 +297,7 @@ class Okuma(Temel):
     def test_eski_yazitipi_onarilir(self):
         s = d._onar(["Borçlar hukukunda þart ve ýslah, deðer artýþý payý " * 10])[0]
         self.assertIn("şart ve ıslah, değer artışı payı", s)
+        self.assertEqual(d._onar(["Borç Ġlişkisi görünmüĢtür"]), ["Borç İlişkisi görünmüştür"])
         self.assertIn("satırsonu", d._onar(["satır-\nsonu"])[0])
 
 

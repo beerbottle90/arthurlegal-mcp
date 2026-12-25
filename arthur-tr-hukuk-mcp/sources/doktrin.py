@@ -395,6 +395,8 @@ GETIR_SCHEMA = {
 
 # Turkish PDFs set in old Windows fonts come out with the Latin-1 letters of the same code points.
 _ESKI = str.maketrans("ýþðÝÞÐ", "ışğİŞĞ")
+# Another old font: these three letters are never Turkish.
+_ESKI2 = str.maketrans("ĢĠġ", "şİŞ")
 
 
 def _onar(sayfalar: List[str]) -> List[str]:
@@ -402,7 +404,7 @@ def _onar(sayfalar: List[str]) -> List[str]:
     hepsi = "".join(sayfalar)
     if sum(hepsi.count(c) for c in "ýþðÝÞÐ") > 20 and sum(hepsi.count(c) for c in "ışğ") < 20:
         sayfalar = [s.translate(_ESKI) for s in sayfalar]
-    return [clean_ws(re.sub(r"(\w)[-\u00ad]\s*\n\s*(\w)", r"\1\2", s)) for s in sayfalar]
+    return [clean_ws(re.sub(r"(\w)[-\u00ad]\s*\n\s*(\w)", r"\1\2", s.translate(_ESKI2))) for s in sayfalar]
 
 
 def pasajlar(sayfalar: List[str], find: str, adet: int) -> List[Dict[str, Any]]:
@@ -477,6 +479,17 @@ def _baska_kopya(baslik: str) -> List[str]:
     except (HttpError, ValueError):
         return []
     return [u for x in kayitlar if _anahtar(x["baslik"]) == _anahtar(baslik) for u in x["_adresler"] if _uygun(u)]
+
+
+def _neden(exc: Optional[Exception]) -> str:
+    if exc is None:
+        return "kayıtta açılabilen bir PDF adresi yok"
+    if isinstance(exc, HttpError):
+        yer = urllib.parse.urlsplit(str(exc.url)).hostname or "kaynak"
+        if exc.status == 429:
+            return "%s istek sınırında, birkaç dakika sonra yineleyin" % yer
+        return "%s cevap vermiyor%s" % (yer, " (HTTP %d)" % exc.status if exc.status else "")
+    return str(exc)[:200]
 
 
 def _tam_metin(k: Dict[str, Any]) -> Tuple[bytes, Optional[Exception]]:
@@ -561,7 +574,7 @@ def getir(args: Dict[str, Any]) -> Dict[str, Any]:
                 k["lisans"] = _lisans(ad, "derginin DOAJ kaydı (dergi düzeyi)")
         if not govde or not HAS_PYPDF:
             ek.update({"error_code": "UPSTREAM_RATE_LIMIT" if getattr(exc, "status", 0) == 429 else "FULL_TEXT_UNAVAILABLE",
-                       "unavailable": True, "error": "Tam metin açılamadı: %s." % (str(exc)[:200] if exc else "kayıtta açılabilen bir PDF adresi yok")})
+                       "unavailable": True, "error": "Tam metin açılamadı: %s." % _neden(exc)})
             kodlar.insert(0, "veri")
         else:
             with _pdf_kilit:
