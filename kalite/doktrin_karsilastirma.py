@@ -88,6 +88,14 @@ def sorular(sec):
         return [s for s in json.load(h)["sorular"] if not sec or s["id"] in sec]
 
 
+def yolu_tazele():
+    """Kurulumdan önce açılmış oturum yeni PATH'i görmez; kullanıcının kayıtlı PATH'i sona eklenir."""
+    if os.name == "nt" and not shutil.which("pdftoppm"):
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+            os.environ["PATH"] += os.pathsep + os.path.expandvars(winreg.QueryValueEx(k, "Path")[0])
+
+
 class KosuHatasi(RuntimeError):
     def __init__(self, kota_, *a):
         super().__init__(*a)
@@ -482,6 +490,7 @@ def main() -> int:
     p.add_argument("--kume", type=int, choices=sorted(KUME), default=1)
     a = p.parse_args()
     kume = a.kume
+    yolu_tazele()
     if a.is_ == "sunucu":
         sunucu()
         return 0
