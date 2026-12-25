@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Doktrin aracı Arthur'un cevabını iyileştiriyor mu: aynı 20 soru, iki kol, kör karşılaştırma (A210).
 
-    python kalite/doktrin_karsilastirma.py kos    --klasor K [--soru d01 d02] [--paralel 3]
-    python kalite/doktrin_karsilastirma.py hakem  --klasor K [--paralel 3]
-    python kalite/doktrin_karsilastirma.py atif   --klasor K [--paralel 3]
+    python kalite/doktrin_karsilastirma.py kos    --klasor K [--soru d01 d02] [--paralel 2]
+    python kalite/doktrin_karsilastirma.py hakem  --klasor K [--paralel 2]
+    python kalite/doktrin_karsilastirma.py atif   --klasor K [--paralel 2]
     python kalite/doktrin_karsilastirma.py ozet   --klasor K
     python kalite/doktrin_karsilastirma.py sunucu                      # yalnız iki doktrin aracı, stdio
 
@@ -43,6 +43,7 @@ MODEL, EFOR = "claude-opus-5-6", "medium"
 EK = " Öğretideki görüşleri de kaynaklarıyla belirt."
 YERLESIK = "ToolSearch,Read,Glob,Grep,WebFetch,WebSearch"
 TOHUM = 20261225
+ESIK = 0.85
 
 
 def sunucu() -> None:
@@ -74,7 +75,8 @@ def claude(istem, cikti, *, cwd, sistem, ek=(), model=MODEL, efor=EFOR, sure=150
         kom = ["cmd", "/c"] + kom
     t = time.monotonic()
     with open(cikti + ".tmp", "w", encoding="utf-8") as h:
-        r = subprocess.run(kom, input=istem.encode("utf-8"), stdout=h, stderr=subprocess.PIPE, cwd=cwd, timeout=sure)
+        r = subprocess.run(kom, input=istem.encode("utf-8"), stdout=h, stderr=subprocess.PIPE, cwd=cwd, timeout=sure,
+                           env=dict(os.environ, FORCE_PROMPT_CACHING_5M="1"))
     son = sonuc(cikti + ".tmp")
     if r.returncode or not son or son.get("is_error"):
         raise RuntimeError("%s: %s %s" % (os.path.basename(cikti), r.stderr.decode("utf-8", "replace")[-300:],
@@ -94,18 +96,37 @@ def sonuc(yol):
     return next((m for m in satirlar(yol) if m.get("type") == "result"), None)
 
 
+def kota(yol):
+    """Koşunun gördüğü son 5 saatlik kullanım oranı ve sıfırlanma anı."""
+    son = [m["rate_limit_info"] for m in satirlar(yol) if m.get("type") == "rate_limit_event"][-1:]
+    p = ((son[0].get("unifiedWindows") or {}).get("five_hour") or {}) if son else {}
+    return p.get("utilization") or 0, p.get("resetsAt") or 0
+
+
 def paralel(isler, n):
-    """Kota sınırında durur: kalan işler aynı komutla sürer."""
+    """Kota ``ESIK``'i geçince yeni iş başlatmaz (yarıda kesilen koşu kota israfıdır); aynı komut kaldığı yerden sürer."""
+    dur = []
+
+    def bir(f, a):
+        if dur:
+            return None
+        try:
+            mesaj, yol = f(*a)
+        except Exception as exc:  # noqa: BLE001
+            if "limit" in str(exc).lower():
+                dur.append("sınır doldu")
+            return "HATA " + str(exc)[:400]
+        oran, an = kota(yol) if mesaj else (0, 0)
+        if oran >= ESIK:
+            dur.append("5 saatlik kullanım %%%d, sıfırlanma %s" % (100 * oran, time.strftime("%d.%m %H:%M", time.localtime(an))))
+        return mesaj
+
     with cf.ThreadPoolExecutor(n) as ex:
-        gel = {ex.submit(f, *a): a for f, *a in isler}
-        for g in cf.as_completed(gel):
-            try:
+        for g in cf.as_completed([ex.submit(bir, f, a) for f, *a in isler]):
+            if g.result():
                 print(g.result(), flush=True)
-            except Exception as exc:  # noqa: BLE001
-                print("HATA", gel[g][:2], str(exc)[:400], flush=True)
-                if "limit" in str(exc).lower():
-                    for x in gel:
-                        x.cancel()
+    if dur:
+        print("DURDU:", dur[0], flush=True)
 
 
 def kos(a):
@@ -118,12 +139,12 @@ def kos(a):
     def bir(kol, s):
         yol = os.path.join(a.klasor, "cevap", "%s-%s.jsonl" % (s["id"], kol))
         if os.path.exists(yol):
-            return "%s %s var" % (s["id"], kol)
+            return None, yol
         paket = os.path.join(a.klasor, "kol" + kol)
         sn = claude(s["soru"] + EK, yol, cwd=paket, sistem=os.path.join(paket, "SYSTEM_PROMPT.md"),
                     ek=["--mcp-config", os.path.join(a.klasor, "mcp-%s.json" % kol), "--tools", YERLESIK,
                         "--allowedTools", YERLESIK + ",mcp__arthurlegal,mcp__doktrin"])
-        return "%s %s %.0f sn, %s" % (s["id"], kol, sn, sayim(yol))
+        return "%s %s %.0f sn, %s" % (s["id"], kol, sn, sayim(yol)), yol
 
     os.makedirs(os.path.join(a.klasor, "cevap"), exist_ok=True)
     rnd, isler = random.Random(TOHUM), []
@@ -148,10 +169,11 @@ def arac_cagrilari(yol):
 
 
 def agirlikli(yol):
-    """Girdi karşılığı token: önbellek okuma 0,05, önbellek yazma 1,25 (1 saatlik 2), çıktı 5."""
+    """Girdi karşılığı token: önbellek okuma 0,05, önbellek yazma 1,25 (1 saatlikse 2), çıktı 5."""
     top = 0.0
     for u in ((sonuc(yol) or {}).get("modelUsage") or {}).values():
-        top += u["inputTokens"] + .05 * u["cacheReadInputTokens"] + 1.25 * u["cacheCreationInputTokens"] + 5 * u["outputTokens"]
+        top += (u["inputTokens"] + .05 * u["cacheReadInputTokens"] + 1.25 * u["cacheCreationInputTokens"]
+                + .75 * u.get("cacheCreationEphemeral1hInputTokens", 0) + 5 * u["outputTokens"])
     return top
 
 
@@ -238,12 +260,12 @@ def hakem(a):
     def bir(s, sira):
         yol = os.path.join(a.klasor, "hakem", "%s-%s.jsonl" % (s["id"], sira))
         if os.path.exists(yol):
-            return s["id"] + " var"
+            return None, yol
         istem = "SORU: %s%s\n\nDAYANAK MADDELER:\n%s\n\n=== CEVAP 1 ===\n%s\n\n=== CEVAP 2 ===\n%s" % (
             s["soru"], EK, "\n".join("%s: %s" % (d, day[d][:4000]) for d in s["dayanak"]),
             ort(cevap(a, s["id"], sira[0])), ort(cevap(a, s["id"], sira[1])))
         r = yalniz(a, "hakem", HAKEM, istem, yol)
-        return "%s okundu, tercih yazıldı" % s["id"] if r["tercih"] in ("1", "2", "esit") else s["id"] + " BOZUK"
+        return s["id"] + (" okundu" if r["tercih"] in ("1", "2", "esit") else " BOZUK"), yol
 
     paralel([(bir, s, x) for s in sorular(a.soru) for x in ("AB", "BA")], a.paralel)
 
@@ -289,7 +311,7 @@ def atif(a):
     def bir(s, kol):
         yol = os.path.join(a.klasor, "atif", "%s-%s.json" % (s["id"], kol))
         if os.path.exists(yol):
-            return s["id"] + kol + " var"
+            return None, yol
         kay = yalniz(a, "cikar", CIKAR, cevap(a, s["id"], kol), yol[:-5] + "-cikar.jsonl",
                      model="claude-sonnet-5-6", efor="medium")["atiflar"]
         cag = arac_cagrilari(os.path.join(a.klasor, "cevap", "%s-%s.jsonl" % (s["id"], kol)))
@@ -307,7 +329,7 @@ def atif(a):
                 kay[x["no"]].update(destek=x["karar"], neden=x["neden"])
         with open(yol, "w", encoding="utf-8") as h:
             json.dump(kay, h, ensure_ascii=False, indent=1)
-        return "%s%s %d atıf" % (s["id"], kol, len(kay))
+        return "%s%s %d atıf" % (s["id"], kol, len(kay)), yol[:-5] + "-cikar.jsonl"
 
     paralel([(bir, s, k) for s in sorular(a.soru) for k in "AB"], a.paralel)
 
@@ -356,7 +378,7 @@ def main() -> int:
     p.add_argument("is_", metavar="iş", choices=["kos", "hakem", "atif", "ozet", "sunucu"])
     p.add_argument("--klasor")
     p.add_argument("--soru", nargs="*", default=[])
-    p.add_argument("--paralel", type=int, default=3)
+    p.add_argument("--paralel", type=int, default=2)
     a = p.parse_args()
     if a.is_ == "sunucu":
         sunucu()
