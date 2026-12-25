@@ -20,6 +20,8 @@ Yöntem, cevaplar görülmeden sabitlendi (25.12.2026):
 * **Atıf denetimi** kör değildir, sayımdır: cevaptaki her öğreti atfı çıkarılır, o koşuda araçlardan gelen metinde
   aranır, bulunan yerin iddiayı taşıyıp taşımadığına ayrı bir okuma bakar. İlk sorudan sonra arama düzeltildi (künye
   geçen yer içeriğin önüne geçiyor, rakam aranmıyordu; okunmuş bir pasaj "desteksiz" çıkmıştı); iki kolda aynı.
+  Koşu bitince ikinci düzeltme: A kolunun altı soruda bütün açtığı PDF'ler (20 belge) aramaya katılmamıştı. Elle
+  bakılan "desteksiz" kayıtların bir kısmı iki kolda da arama kaçağıdır; oran yaklaşık okunur, karara girmez.
 * **Karar ölçütü.** Araç "iyileştiriyor" denmesi için: berabere dışındaki sorularda iki yönlü işaret testi p < 0,05 ve
   B'deki ağır hata sayısı A'dakinden fazla değil. Tutmazsa "fark gösterilemedi" yazılır.
 
@@ -29,6 +31,7 @@ Ham kayıt eser pasajı taşır, depoya eklenmez.
 from __future__ import annotations
 
 import argparse
+import base64
 import concurrent.futures as cf
 import json
 import math
@@ -164,7 +167,16 @@ def kos(a):
     return paralel(isler, a.paralel)
 
 
-def arac_cagrilari(yol):
+def pdf_metni(veri):
+    """Koşuda bütün olarak açılan PDF'in metni; araçla aynı okuma ve yazıtipi onarımı."""
+    arka = os.path.join(KOK, "arthur-tr-hukuk-mcp")
+    if arka not in sys.path:
+        sys.path[:0] = [KOK, arka]
+    from sources import doktrin
+    return "\n".join(doktrin._onar(doktrin.pdf_pages(base64.b64decode(veri), 60)[0]))
+
+
+def arac_cagrilari(yol, pdf=False):
     ad, cik = {}, []
     for m in satirlar(yol):
         for b in (m.get("message") or {}).get("content") or []:
@@ -176,6 +188,9 @@ def arac_cagrilari(yol):
                 c = b.get("content")
                 metin = c if isinstance(c, str) else "\n".join(x.get("text", "") for x in c or [] if isinstance(x, dict))
                 cik.append(ad[b["tool_use_id"]] + (metin,))
+                for x in c if pdf and isinstance(c, list) else ():
+                    if x.get("type") == "document":
+                        cik.append(("PDF", ad[b["tool_use_id"]][1], pdf_metni(x["source"]["data"])))
     return cik
 
 
@@ -327,9 +342,10 @@ def atif(a):
         yol = os.path.join(a.klasor, "atif", "%s-%s.json" % (s["id"], kol))
         if os.path.exists(yol):
             return None, yol
-        kay = yalniz(a, "cikar", CIKAR, cevap(a, s["id"], kol), yol[:-5] + "-cikar.jsonl",
-                     model="claude-sonnet-5-6", efor="medium")["atiflar"]
-        cag = arac_cagrilari(os.path.join(a.klasor, "cevap", "%s-%s.jsonl" % (s["id"], kol)))
+        cik = yol[:-5] + "-cikar.jsonl"
+        kay = (json_oku(sonuc(cik)["result"]) if os.path.exists(cik) else yalniz(
+            a, "cikar", CIKAR, cevap(a, s["id"], kol), cik, model="claude-sonnet-5-6", efor="medium"))["atiflar"]
+        cag = arac_cagrilari(os.path.join(a.klasor, "cevap", "%s-%s.jsonl" % (s["id"], kol)), pdf=True)
         sor = []
         for i, k in enumerate(kay):
             k["no"] = i
