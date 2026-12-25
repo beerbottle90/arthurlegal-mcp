@@ -51,6 +51,7 @@ HTTP (claude.ai connector, Copilot Studio): `python server.py --transport http -
 | AYM | `aym_ara` `aym_getir` | Kararlar Bilgi Bankası (norm + bireysel) |
 | Uyuşmazlık | `uyusmazlik_ara` `uyusmazlik_getir` | kararlar.uyusmazlik.gov.tr |
 | Şirket | `sirket_ara` | GLEIF (LEI, MERSİS no); TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları |
+| Doktrin | `doktrin_ara` `doktrin_getir` | TR Dizin (makale), OpenAIRE (tez, kitap); canlı, saklanmaz |
 | Mevzuat | `mevzuat_ara` `mevzuat_getir` `mevzuat_icindekiler` `mevzuat_madde_getir` `mevzuat_gerekce` `mevzuat_icinde_ara` `mevzuat_guncellik` | Bedesten mevzuat (güncellikte RG ve AYM de) |
 | Resmî Gazete | `resmi_gazete_fihrist` `resmi_gazete_getir` `resmi_gazete_ek_sayfa` `resmi_gazete_tara` | resmigazete.gov.tr |
 | Kurum | `kurum_karari_ara` `kurum_karari_getir` `kurum_listesi` `spk_bulten_icinde_ara` | 26 kurum, tek arayüz, hepsi karar getirir (Reklam Kurulu ve BEDK seçkisi yerel indeksten); spor hukukunda TFF kurulları, CAS ve FIBA BAT canlı; içtihadı birleştirme kararları `resmi_gazete_tara(tur="ibk")` ile Resmî Gazete'den. EPDK lisans sicili, KİK ve yalnız bağlantı veren 10 spor kurumu T099 ile kalktı (`docs/SOURCES.md`, "Kaldırılanlar 2026-12") |
@@ -159,6 +160,21 @@ kapatılmadı: sınav kümesine bakarak kural yazmak sınavı anlamsızlaştır�
 `konu`'ya güvenmeyin; `query` ile birlikte kullanın.** Pozitif sayısı azdır; yüzde değil sayı okuyun.
 
 Sayfa başı en çok 20 kayıt gelir (Bedesten sınırı; 20'den büyüğü HTTP 400 döndürür).
+
+### Doktrin (`doktrin_ara`, `doktrin_getir`, A210)
+
+```
+doktrin_ara(ifadeler=["aşırı ifa güçlüğü", "sözleşmenin uyarlanması"], tur="hepsi")
+doktrin_getir(id="trdizin:1442999", find="katılma alacağı ödeme")
+```
+
+- `doktrin_ara` TR Dizin'in hakemli makalelerini ve OpenAIRE'deki tez ve kitapları canlı arar, sonuçları tek sırada
+  birleştirir. Künye kaydın kendi alanlarından kurulur. Terim yazılır, soru cümlesi yazılmaz (cümle sonuç vermez).
+- `doktrin_getir` açık eseri soru anında okur ve aranan kelimeleri taşıyan en çok beş kısa pasajı PDF sayfasıyla
+  verir. Eser saklanmaz, tamamı verilmez. Kapalı eserde yalnız künye, özet ve bağlantı; taranmış PDF'te uyarı.
+- `lisans` etiketi nereden okunduğunu söyler (arşiv sayfası, DOAJ dergi kaydı, OpenAIRE); hiçbiri yazmıyorsa
+  "belirsiz". Açık erişim lisans demek değildir.
+- Telifli ders kitapları ve şerhler kapsamda değildir. Sınav: `kalite/doktrin_sorulari.json`, `kalite/doktrin_sinavi.py`.
 
 ### Şirket kimliği (`sirket_ara`, T089)
 

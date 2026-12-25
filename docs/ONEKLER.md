@@ -86,6 +86,7 @@ Bir önekin içinde, adı karışabilecek kaynaklar için aile. Ailenin araçlar
 | Aile | Durum | Kaynak | Açıklama kuralı |
 |---|---|---|---|
 | `tr_resmi_gazete_` | etkin | T.C. Resmî Gazete (resmigazete.gov.tr) | açıklama "Resmî Gazete" ya da "Official Gazette" adını taşır |
+| `tr_doktrin_` | etkin | Türk hukuku öğretisi: TR Dizin makaleleri, OpenAIRE tezleri (A210); yalnız `/mcp` | açıklama kaynağı adıyla söyler ya da `doktrin_ara` sonucuna bağlanır; `scholar_` önekiyle karışmaz (o ayrılmış kalır) |
 | `tr_ticaret_sicili_` | yerel | Türkiye Ticaret Sicili Gazetesi ve MERSİS, avukatın kendi oturumu (T089, `arthur-uyap` köprüsü) | açıklama "Ticaret Sicili Gazetesi" adını ve "Resmî Gazete değildir" (EN: "not the Official Gazette") cümlesini taşır; bu uçta yok |
 
 `tr_` içinde adında `gazete` geçen her araç bu iki aileden birindedir; adında `ticaret_sicil` geçen her araç

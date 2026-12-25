@@ -96,6 +96,7 @@ service.
 | Recipient | What it receives | Why |
 | --- | --- | --- |
 | Official legal sources | Search words and identifiers for that source | To answer the tool call |
+| TR Dizin (TÜBİTAK ULAKBİM), OpenAIRE, DOAJ, DergiPark, DOI and handle resolvers, Turkish university repositories | Search phrases or the address of the work asked for, when a doctrine tool (`tr_doktrin_`) runs | To find and read legal scholarship |
 | Voyage AI | Search text, when semantic search or ranking runs | To compute embeddings |
 | Fly.io | Connection data (IP address, time) | Hosting |
 | unpkg.com | Your device's connection data, when an interactive view opens | To load the MCP Apps client library |
@@ -110,6 +111,9 @@ that is not an official publication (Switzerland); RIS, the Federal Chancellery'
 system (Austria); wetten.overheid.nl and rechtspraak.nl (Netherlands);
 legislation.gov.uk, the UK Supreme Court and GOV.UK (United Kingdom); HUDOC (European Court of Human
 Rights); and GLEIF (legal entity identifiers, for the Turkish company lookup).
+
+Only on `/mcp`: the doctrine (`tr_doktrin_`) tools query the scholarly sources in the table above. The text of a
+work is read for the call and not kept.
 
 Only on `/mcp`, not on `/directory/mcp`: the land-registry (`tkgm_`) tools send parcel
 identifiers or coordinates to TKGM Parsel Sorgu, and place names to OpenStreetMap Nominatim.

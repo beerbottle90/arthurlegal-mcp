@@ -16,6 +16,7 @@ import io
 import math
 import re
 import struct
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
 try:  # optional, pure Python
@@ -32,7 +33,7 @@ except Exception:  # noqa: BLE001
     olefile = None  # type: ignore
     HAS_OLEFILE = False
 
-__all__ = ["html_to_text", "pdf_to_text", "doc_to_text", "tr_lower", "tr_upper", "tr_fold", "fold_same_len",
+__all__ = ["html_to_text", "pdf_to_text", "pdf_pages", "doc_to_text", "tr_lower", "tr_upper", "tr_fold", "fold_same_len",
            "paginate", "clean_ws", "strip_tags", "HAS_PYPDF", "HAS_OLEFILE", "excerpt", "count_hits",
            "iso_tarih"]
 
@@ -244,6 +245,27 @@ def pdf_to_text(data: bytes, max_pages: int = 0) -> Tuple[str, int]:
             pages.append("")
     text = "\n\n".join(p.strip() for p in pages)
     return clean_ws(text), n
+
+
+def pdf_pages(data: bytes, seconds: float = 25.0) -> Tuple[List[str], int]:
+    """PDF bytes → (texts of the pages read, page_count); stops after ``seconds`` so a long thesis cannot hold a call."""
+    if not HAS_PYPDF:
+        return [], 0
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        n = len(reader.pages)
+    except Exception:  # noqa: BLE001 - corrupt PDF is a data problem, not a crash
+        return [], 0
+    pages: List[str] = []
+    end = time.monotonic() + seconds
+    for i in range(n):
+        if pages and time.monotonic() > end:
+            break
+        try:
+            pages.append(reader.pages[i].extract_text() or "")
+        except Exception:  # noqa: BLE001
+            pages.append("")
+    return pages, n
 
 
 def paginate(text: str, page: int, size: int = 6000) -> Dict[str, Any]:
