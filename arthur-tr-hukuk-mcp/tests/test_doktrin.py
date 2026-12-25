@@ -377,6 +377,12 @@ class Kural(unittest.TestCase):
         for s in sorular:
             self.assertTrue(s["dayanak"] and s["ilgili"] and d.kokler(s["pasaj"]), s["id"])
             self.assertTrue(1 <= len(s["ifadeler"]) <= d.EN_COK_IFADE, s["id"])
+        with open(os.path.join(HERE, "..", "..", "kalite", "doktrin_sorulari_2.json"), encoding="utf-8") as h:
+            yeni = json.load(h)["sorular"]
+        self.assertEqual(len({s["soru"] for s in yeni}), 30)
+        self.assertFalse({s["id"] for s in yeni} & {s["id"] for s in sorular})
+        for s in yeni:
+            self.assertTrue(all(re.fullmatch(r"(TBK|TMK) m\. \d+", x) for x in s["dayanak"]), s["id"])
 
 
 if __name__ == "__main__":

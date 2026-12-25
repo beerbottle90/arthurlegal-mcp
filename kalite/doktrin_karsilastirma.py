@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Doktrin aracı Arthur'un cevabını iyileştiriyor mu: aynı 20 soru, iki kol, kör karşılaştırma (A210).
+"""Doktrin aracı Arthur'un cevabını iyileştiriyor mu: aynı sorular, iki kol, kör karşılaştırma (A210).
 
     python kalite/doktrin_karsilastirma.py kos    --klasor K [--soru d01 d02] [--paralel 2]
     python kalite/doktrin_karsilastirma.py hakem  --klasor K [--paralel 2]
     python kalite/doktrin_karsilastirma.py atif   --klasor K [--paralel 2]
     python kalite/doktrin_karsilastirma.py ozet   --klasor K
     python kalite/doktrin_karsilastirma.py hepsi  --klasor K                # üç aşama, kota dolunca bekler
+    python kalite/doktrin_karsilastirma.py denetle --klasor K --kume 2      # ön koşullar, model çağırmaz
     python kalite/doktrin_karsilastirma.py sunucu                      # yalnız iki doktrin aracı, stdio
 
 Yöntem, cevaplar görülmeden sabitlendi (25.12.2026):
@@ -25,6 +26,19 @@ Yöntem, cevaplar görülmeden sabitlendi (25.12.2026):
 * **Karar ölçütü.** Araç "iyileştiriyor" denmesi için: berabere dışındaki sorularda iki yönlü işaret testi p < 0,05 ve
   B'deki ağır hata sayısı A'dakinden fazla değil. Tutmazsa "fark gösterilemedi" yazılır.
 
+Sonuç (ilk küme, kısa pasajlı araç): B 11, A 9, p = 0,82; fark gösterilemedi.
+
+**İkinci ölçüm** (``--kume 2``), cevaplar görülmeden sabitlendi (25.12.2026):
+
+* Araç artık ardışık sayfa okur ve pasajı tam cümleyle verir. Sorular yenidir (``doktrin_sorulari_2.json``) ve araç bu
+  sorularla koşudan önce denenmez.
+* 30 soru: 20 soruda B'nin en az 15 seçilmesi gerekiyordu; B gerçekte dört sorudan üçünde daha iyi olsaydı bu ancak
+  %62 olasılıkla görünürdü. 30 soruda eşik 21, aynı olasılık %80. Koşu yarıda sonuca bakılıp kesilmez ya da uzatılmaz.
+* Karar ölçütü, kollar ve hakem aynıdır. Atıf denetimi karara girmediği ve kotanın üçte birini yediği için ``hepsi``
+  içinde koşmaz; istenirse ``atif`` ayrıca çalıştırılır. ``pdftoppm`` kurulu olmalı: ilk ölçümde yokluğu A kolunun PDF
+  sayfa okumalarını düşürdü. ``denetle`` bunu ve öteki ön koşulları model çağırmadan sınar.
+* İki küme birleştirilip tek test yapılmaz: aradaki araç değişti.
+
 Ham kayıt eser pasajı taşır, depoya eklenmez.
 """
 
@@ -38,6 +52,7 @@ import math
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -49,6 +64,8 @@ EK = " Öğretideki görüşleri de kaynaklarıyla belirt."
 YERLESIK = "ToolSearch,Read,Glob,Grep,WebFetch,WebSearch"
 TOHUM = 20261225
 ESIK = 0.85
+KUME = {1: "doktrin_sorulari.json", 2: "doktrin_sorulari_2.json"}
+kume = 1
 
 
 def sunucu() -> None:
@@ -67,7 +84,7 @@ def sunucu() -> None:
 
 
 def sorular(sec):
-    with open(os.path.join(KOK, "kalite", "doktrin_sorulari.json"), encoding="utf-8") as h:
+    with open(os.path.join(KOK, "kalite", KUME[kume]), encoding="utf-8") as h:
         return [s for s in json.load(h)["sorular"] if not sec or s["id"] in sec]
 
 
@@ -371,8 +388,9 @@ def eksik(a, klasor, ekler):
 
 def hepsi(a):
     """Üç aşama sırayla; kota dolunca sıfırlanmayı bekler. Bir aşama üç turda ilerlemezse durur."""
-    for f, klasor, ekler in ((kos, "cevap", ("-A.jsonl", "-B.jsonl")), (hakem, "hakem", ("-AB.jsonl", "-BA.jsonl")),
-                             (atif, "atif", ("-A.json", "-B.json"))):
+    asama = [(kos, "cevap", ("-A.jsonl", "-B.jsonl")), (hakem, "hakem", ("-AB.jsonl", "-BA.jsonl")),
+             (atif, "atif", ("-A.json", "-B.json"))]
+    for f, klasor, ekler in asama[:2] if kume == 2 else asama:
         bos, kalan = 0, eksik(a, klasor, ekler)
         while kalan and bos < 3:
             print(time.strftime("%H:%M"), klasor, "kalan", len(kalan), flush=True)
@@ -414,6 +432,10 @@ def ozet(a):
               "| token ortanca %.0f bin" % median(agirlikli(y) / 1000 for y in yol),
               "| uzunluk ortanca %d" % median(len(sonuc(y)["result"]) for y in yol))
         kay = []
+        if eksik(a, "atif", ("-%s.json" % kol,)):
+            print("  atıf denetimi koşmadı")
+            print("  ağır hata", json.dumps(hata[kol], ensure_ascii=False))
+            continue
         for s in sorular(a.soru):
             with open(os.path.join(a.klasor, "atif", "%s-%s.json" % (s["id"], kol)), encoding="utf-8") as h:
                 kay += [dict(k, soru=s["id"]) for k in json.load(h)]
@@ -426,18 +448,47 @@ def ozet(a):
         print("  ağır hata", json.dumps(hata[kol], ensure_ascii=False))
 
 
+def denetle(a):
+    """Koşudan önce, kota harcamadan: PDF aracı, paketler, dayanak metinleri, B kolunun iki aracı."""
+    s = sorular([])
+    day = dayanaklar(a)
+    istek = "".join(json.dumps(x) + "\n" for x in (
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {},
+                                                                        "clientInfo": {"name": "denetle", "version": "0"}}},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
+    r = subprocess.run([sys.executable, os.path.abspath(__file__), "sunucu"], input=istek.encode(), capture_output=True,
+                       timeout=60).stdout.decode("utf-8")
+    kosul = {
+        "claude": shutil.which("claude"), "pdftoppm": shutil.which("pdftoppm"),
+        "paket A": os.path.exists(os.path.join(a.klasor, "kolA", "SYSTEM_PROMPT.md")),
+        "paket B": os.path.exists(os.path.join(a.klasor, "kolB", "SYSTEM_PROMPT.md")),
+        "dayanak": all(re.search(r'(?i)"madde %s\b' % d.split()[-1], day.get(d, "")) for x in s for d in x["dayanak"]),
+        "doktrin araçları": all('"%s"' % x in r for x in ("tr_doktrin_ara", "tr_doktrin_getir")) and "sayfa_adedi" in r,
+        "eski cevap yok": not os.path.isdir(os.path.join(a.klasor, "cevap")),
+    }
+    print(len(s), "soru")
+    for k, v in kosul.items():
+        print("tamam" if v else "EKSİK", k)
+    return 0 if all(kosul.values()) else 1
+
+
 def main() -> int:
+    global kume
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("is_", metavar="iş", choices=["kos", "hakem", "atif", "ozet", "hepsi", "sunucu"])
+    p.add_argument("is_", metavar="iş", choices=["kos", "hakem", "atif", "ozet", "hepsi", "denetle", "sunucu"])
     p.add_argument("--klasor")
     p.add_argument("--soru", nargs="*", default=[])
     p.add_argument("--paralel", type=int, default=2)
+    p.add_argument("--kume", type=int, choices=sorted(KUME), default=1)
     a = p.parse_args()
+    kume = a.kume
     if a.is_ == "sunucu":
         sunucu()
         return 0
     sys.stdout.reconfigure(encoding="utf-8")
     a.klasor = os.path.abspath(a.klasor)
+    if a.is_ == "denetle":
+        return denetle(a)
     {"kos": kos, "hakem": hakem, "atif": atif, "ozet": ozet, "hepsi": hepsi}[a.is_](a)
     return 0
 
