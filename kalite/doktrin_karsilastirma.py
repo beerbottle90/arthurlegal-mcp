@@ -5,6 +5,7 @@
     python kalite/doktrin_karsilastirma.py hakem  --klasor K [--paralel 2]
     python kalite/doktrin_karsilastirma.py atif   --klasor K [--paralel 2]
     python kalite/doktrin_karsilastirma.py ozet   --klasor K
+    python kalite/doktrin_karsilastirma.py hepsi  --klasor K                # üç aşama, kota dolunca bekler
     python kalite/doktrin_karsilastirma.py sunucu                      # yalnız iki doktrin aracı, stdio
 
 Yöntem, cevaplar görülmeden sabitlendi (25.12.2026):
@@ -66,6 +67,12 @@ def sorular(sec):
         return [s for s in json.load(h)["sorular"] if not sec or s["id"] in sec]
 
 
+class KosuHatasi(RuntimeError):
+    def __init__(self, kota_, *a):
+        super().__init__(*a)
+        self.kota = kota_
+
+
 def claude(istem, cikti, *, cwd, sistem, ek=(), model=MODEL, efor=EFOR, sure=1500):
     """Kişisel ayar, hafıza ve kancalar olmadan tek koşu; akış satırları ``cikti`` dosyasına."""
     kom = ["claude", "-p", "--model", model, "--effort", efor, "--output-format", "stream-json", "--verbose",
@@ -79,7 +86,7 @@ def claude(istem, cikti, *, cwd, sistem, ek=(), model=MODEL, efor=EFOR, sure=150
                            env=dict(os.environ, FORCE_PROMPT_CACHING_5M="1"))
     son = sonuc(cikti + ".tmp")
     if r.returncode or not son or son.get("is_error"):
-        raise RuntimeError("%s: %s %s" % (os.path.basename(cikti), r.stderr.decode("utf-8", "replace")[-300:],
+        raise KosuHatasi(kota(cikti + ".tmp"), "%s: %s %s" % (os.path.basename(cikti), r.stderr.decode("utf-8", "replace")[-300:],
                                           str((son or {}).get("result"))[:300]))
     os.replace(cikti + ".tmp", cikti)
     return round(time.monotonic() - t, 1)
@@ -113,12 +120,13 @@ def paralel(isler, n):
         try:
             mesaj, yol = f(*a)
         except Exception as exc:  # noqa: BLE001
-            if "limit" in str(exc).lower():
-                dur.append("sınır doldu")
+            oran, an = getattr(exc, "kota", (0, 0))
+            if oran >= ESIK and "limit" in str(exc).lower():
+                dur.append((oran, an))
             return "HATA " + str(exc)[:400]
         oran, an = kota(yol) if mesaj else (0, 0)
         if oran >= ESIK:
-            dur.append("5 saatlik kullanım %%%d, sıfırlanma %s" % (100 * oran, time.strftime("%d.%m %H:%M", time.localtime(an))))
+            dur.append((oran, an))
         return mesaj
 
     with cf.ThreadPoolExecutor(n) as ex:
@@ -126,7 +134,9 @@ def paralel(isler, n):
             if g.result():
                 print(g.result(), flush=True)
     if dur:
-        print("DURDU:", dur[0], flush=True)
+        print("DURDU: 5 saatlik kullanım %%%d, sıfırlanma %s" % (
+            100 * dur[0][0], time.strftime("%d.%m %H:%M", time.localtime(dur[0][1]))), flush=True)
+    return max(an for _, an in dur) if dur else 0
 
 
 def kos(a):
@@ -150,7 +160,7 @@ def kos(a):
     rnd, isler = random.Random(TOHUM), []
     for s in sorular(a.soru):
         isler += [(bir, k, s) for k in rnd.sample("AB", 2)]
-    paralel(isler, a.paralel)
+    return paralel(isler, a.paralel)
 
 
 def arac_cagrilari(yol):
@@ -267,7 +277,7 @@ def hakem(a):
         r = yalniz(a, "hakem", HAKEM, istem, yol)
         return s["id"] + (" okundu" if r["tercih"] in ("1", "2", "esit") else " BOZUK"), yol
 
-    paralel([(bir, s, x) for s in sorular(a.soru) for x in ("AB", "BA")], a.paralel)
+    return paralel([(bir, s, x) for s in sorular(a.soru) for x in ("AB", "BA")], a.paralel)
 
 
 CIKAR = """Verilen hukuk cevabındaki öğreti atıflarını çıkar: bir yazara, makaleye, kitaba ya da teze dayandırılan her somut
@@ -331,7 +341,29 @@ def atif(a):
             json.dump(kay, h, ensure_ascii=False, indent=1)
         return "%s%s %d atıf" % (s["id"], kol, len(kay)), yol[:-5] + "-cikar.jsonl"
 
-    paralel([(bir, s, k) for s in sorular(a.soru) for k in "AB"], a.paralel)
+    return paralel([(bir, s, k) for s in sorular(a.soru) for k in "AB"], a.paralel)
+
+
+def eksik(a, klasor, ekler):
+    return [s["id"] + e for s in sorular(a.soru) for e in ekler if not os.path.exists(os.path.join(a.klasor, klasor, s["id"] + e))]
+
+
+def hepsi(a):
+    """Üç aşama sırayla; kota dolunca sıfırlanmayı bekler. Bir aşama üç turda ilerlemezse durur."""
+    for f, klasor, ekler in ((kos, "cevap", ("-A.jsonl", "-B.jsonl")), (hakem, "hakem", ("-AB.jsonl", "-BA.jsonl")),
+                             (atif, "atif", ("-A.json", "-B.json"))):
+        bos, kalan = 0, eksik(a, klasor, ekler)
+        while kalan and bos < 3:
+            print(time.strftime("%H:%M"), klasor, "kalan", len(kalan), flush=True)
+            an = f(a)
+            yeni = eksik(a, klasor, ekler)
+            bos = 0 if len(yeni) < len(kalan) or an else bos + 1
+            kalan = yeni
+            if kalan and an:
+                time.sleep(max(60, an + 90 - time.time()))
+        if kalan:
+            raise SystemExit("%s tamamlanamadı: %s" % (klasor, kalan))
+    print(time.strftime("%H:%M"), "bitti", flush=True)
 
 
 def ozet(a):
@@ -375,7 +407,7 @@ def ozet(a):
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("is_", metavar="iş", choices=["kos", "hakem", "atif", "ozet", "sunucu"])
+    p.add_argument("is_", metavar="iş", choices=["kos", "hakem", "atif", "ozet", "hepsi", "sunucu"])
     p.add_argument("--klasor")
     p.add_argument("--soru", nargs="*", default=[])
     p.add_argument("--paralel", type=int, default=2)
@@ -385,7 +417,7 @@ def main() -> int:
         return 0
     sys.stdout.reconfigure(encoding="utf-8")
     a.klasor = os.path.abspath(a.klasor)
-    {"kos": kos, "hakem": hakem, "atif": atif, "ozet": ozet}[a.is_](a)
+    {"kos": kos, "hakem": hakem, "atif": atif, "ozet": ozet, "hepsi": hepsi}[a.is_](a)
     return 0
 
 
