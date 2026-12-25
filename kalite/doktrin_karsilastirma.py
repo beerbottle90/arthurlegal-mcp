@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+"""Doktrin aracı Arthur'un cevabını iyileştiriyor mu: aynı 20 soru, iki kol, kör karşılaştırma (A210).
+
+    python kalite/doktrin_karsilastirma.py kos    --klasor K [--soru d01 d02] [--paralel 3]
+    python kalite/doktrin_karsilastirma.py hakem  --klasor K [--paralel 3]
+    python kalite/doktrin_karsilastirma.py atif   --klasor K [--paralel 3]
+    python kalite/doktrin_karsilastirma.py ozet   --klasor K
+    python kalite/doktrin_karsilastirma.py sunucu                      # yalnız iki doktrin aracı, stdio
+
+Yöntem, cevaplar görülmeden sabitlendi (25.12.2026):
+
+* **Kollar.** A bugünkü Arthur: yayındaki ``/mcp`` ucu ve yayındaki büro paketi (``K/kolA``); öğreti için talimatın
+  gösterdiği yol WebFetch ve WebSearch. B aynısı, artı bu daldaki ``tr_doktrin_ara`` ve ``tr_doktrin_getir``; paketin
+  öğretiyle ilgili satırları araçları gösterir (``K/kolB``). Model, efor, soru metni ve öteki araçlar iki kolda aynı.
+* **Soru.** ``doktrin_sorulari.json`` sorusu ve iki kolda aynı ek cümle (``EK``). Her kol soru başına bir kez koşar.
+* **Kör hakem.** Cevaplardan bağlantı, araç ve veri tabanı adı, "(MCP kullanılmadı)" kaydı silinir; hakem iki ayrı
+  sistem olduğunu bilir, farkın ne olduğunu bilmez. Her soru iki kez, yerleri değişmiş sırayla okunur. İki okuma
+  aynı cevabı seçmezse soru berabere sayılır. Hakeme dayanak maddelerin canlı metni verilir.
+* **Atıf denetimi** kör değildir, sayımdır: cevaptaki her öğreti atfı çıkarılır, o koşuda araçlardan gelen metinde
+  aranır, bulunan yerin iddiayı taşıyıp taşımadığına ayrı bir okuma bakar.
+* **Karar ölçütü.** Araç "iyileştiriyor" denmesi için: berabere dışındaki sorularda iki yönlü işaret testi p < 0,05 ve
+  B'deki ağır hata sayısı A'dakinden fazla değil. Tutmazsa "fark gösterilemedi" yazılır.
+
+Ham kayıt eser pasajı taşır, depoya eklenmez.
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import json
+import math
+import os
+import random
+import re
+import subprocess
+import sys
+import time
+
+KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+UC = "https://arthurlegal-mcp.fly.dev/mcp"
+MODEL, EFOR = "claude-opus-5-6", "medium"
+EK = " Öğretideki görüşleri de kaynaklarıyla belirt."
+YERLESIK = "ToolSearch,Read,Glob,Grep,WebFetch,WebSearch"
+TOHUM = 20261225
+
+
+def sunucu() -> None:
+    sys.path.insert(0, KOK)
+    arka = os.path.join(KOK, "arthur-tr-hukuk-mcp")
+    sys.path.insert(0, arka)
+    os.chdir(arka)
+    import server as tr  # arthur-tr-hukuk-mcp/server.py
+    from mcpcore import run
+    tools = [t for t in tr.TOOLS if t.name.startswith("doktrin_")]
+    for t in tools:
+        t.name = "tr_" + t.name
+        t.description = re.sub(r"(?<!tr_)\bdoktrin_(ara|getir)\b", r"tr_doktrin_\1", t.description)
+    sys.argv = sys.argv[:1]
+    run(tools, name="doktrin", version="0", instructions="Türk hukuku öğretisi: tr_doktrin_ara, tr_doktrin_getir.")
+
+
+def sorular(sec):
+    with open(os.path.join(KOK, "kalite", "doktrin_sorulari.json"), encoding="utf-8") as h:
+        return [s for s in json.load(h)["sorular"] if not sec or s["id"] in sec]
+
+
+def claude(istem, cikti, *, cwd, sistem, ek=(), model=MODEL, efor=EFOR, sure=1500):
+    """Kişisel ayar, hafıza ve kancalar olmadan tek koşu; akış satırları ``cikti`` dosyasına."""
+    kom = ["claude", "-p", "--model", model, "--effort", efor, "--output-format", "stream-json", "--verbose",
+           "--no-session-persistence", "--setting-sources", "local", "--settings", '{"autoMemoryEnabled": false}',
+           "--strict-mcp-config", "--system-prompt-file", sistem, *ek]
+    if os.name == "nt":
+        kom = ["cmd", "/c"] + kom
+    t = time.monotonic()
+    with open(cikti + ".tmp", "w", encoding="utf-8") as h:
+        r = subprocess.run(kom, input=istem.encode("utf-8"), stdout=h, stderr=subprocess.PIPE, cwd=cwd, timeout=sure)
+    son = sonuc(cikti + ".tmp")
+    if r.returncode or not son or son.get("is_error"):
+        raise RuntimeError("%s: %s %s" % (os.path.basename(cikti), r.stderr.decode("utf-8", "replace")[-300:],
+                                          str((son or {}).get("result"))[:300]))
+    os.replace(cikti + ".tmp", cikti)
+    return round(time.monotonic() - t, 1)
+
+
+def satirlar(yol):
+    with open(yol, encoding="utf-8") as h:
+        for s in h:
+            if s.startswith("{"):
+                yield json.loads(s)
+
+
+def sonuc(yol):
+    return next((m for m in satirlar(yol) if m.get("type") == "result"), None)
+
+
+def paralel(isler, n):
+    """Kota sınırında durur: kalan işler aynı komutla sürer."""
+    with cf.ThreadPoolExecutor(n) as ex:
+        gel = {ex.submit(f, *a): a for f, *a in isler}
+        for g in cf.as_completed(gel):
+            try:
+                print(g.result(), flush=True)
+            except Exception as exc:  # noqa: BLE001
+                print("HATA", gel[g][:2], str(exc)[:400], flush=True)
+                if "limit" in str(exc).lower():
+                    for x in gel:
+                        x.cancel()
+
+
+def kos(a):
+    mcp = {"arthurlegal": {"type": "http", "url": UC}}
+    ayar = {"A": mcp, "B": dict(mcp, doktrin={"command": sys.executable, "args": [os.path.abspath(__file__), "sunucu"]})}
+    for k, v in ayar.items():
+        with open(os.path.join(a.klasor, "mcp-%s.json" % k), "w", encoding="utf-8") as h:
+            json.dump({"mcpServers": v}, h)
+
+    def bir(kol, s):
+        yol = os.path.join(a.klasor, "cevap", "%s-%s.jsonl" % (s["id"], kol))
+        if os.path.exists(yol):
+            return "%s %s var" % (s["id"], kol)
+        paket = os.path.join(a.klasor, "kol" + kol)
+        sn = claude(s["soru"] + EK, yol, cwd=paket, sistem=os.path.join(paket, "SYSTEM_PROMPT.md"),
+                    ek=["--mcp-config", os.path.join(a.klasor, "mcp-%s.json" % kol), "--tools", YERLESIK,
+                        "--allowedTools", YERLESIK + ",mcp__arthurlegal,mcp__doktrin"])
+        return "%s %s %.0f sn, %s" % (s["id"], kol, sn, sayim(yol))
+
+    os.makedirs(os.path.join(a.klasor, "cevap"), exist_ok=True)
+    rnd, isler = random.Random(TOHUM), []
+    for s in sorular(a.soru):
+        isler += [(bir, k, s) for k in rnd.sample("AB", 2)]
+    paralel(isler, a.paralel)
+
+
+def arac_cagrilari(yol):
+    ad, cik = {}, []
+    for m in satirlar(yol):
+        for b in (m.get("message") or {}).get("content") or []:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_use":
+                ad[b["id"]] = (b["name"], b["input"])
+            elif b.get("type") == "tool_result" and b.get("tool_use_id") in ad:
+                c = b.get("content")
+                metin = c if isinstance(c, str) else "\n".join(x.get("text", "") for x in c or [] if isinstance(x, dict))
+                cik.append(ad[b["tool_use_id"]] + (metin,))
+    return cik
+
+
+def agirlikli(yol):
+    """Girdi karşılığı token: önbellek okuma 0,05, önbellek yazma 1,25 (1 saatlik 2), çıktı 5."""
+    top = 0.0
+    for u in ((sonuc(yol) or {}).get("modelUsage") or {}).values():
+        top += u["inputTokens"] + .05 * u["cacheReadInputTokens"] + 1.25 * u["cacheCreationInputTokens"] + 5 * u["outputTokens"]
+    return top
+
+
+def sayim(yol):
+    c = [x[0].split("__")[-1] for x in arac_cagrilari(yol)]
+    return "%d araç (doktrin %d, web %d), %.0f bin token" % (
+        len(c), sum("doktrin" in x for x in c), sum(x.startswith("Web") for x in c), agirlikli(yol) / 1000)
+
+
+def cevap(a, sid, kol):
+    return sonuc(os.path.join(a.klasor, "cevap", "%s-%s.jsonl" % (sid, kol)))["result"]
+
+
+ORT = [(r"\[([^\]\n]+)\]\(https?://[^)\s]+\)", r"\1"), (r"https?://\S+", "[bağlantı]"),
+       (r"\(\s*MCP kullanılmadı\s*\)", ""), (r"`?(mcp__\w+|(tr|de|al|hesap)_\w+)`?", "[araç]"),
+       (r"(?i)\b(web ?fetch|web ?search|web araması|MCP)\b", "[araç]"),
+       (r"(?i)\b(tr ?dizin|openaire|doaj|crossref|openalex|dergipark|google scholar|ulakbim)\b", "[veri tabanı]"),
+       (r"\b(trdizin|openaire):[\w:.]+", "[kimlik]")]
+
+
+def ort(metin):
+    for a, b in ORT:
+        metin = re.sub(a, b, metin)
+    return metin
+
+
+HAKEM = """Türk özel hukukunda uzman, titiz bir hakemsin. Bir avukatın sorusuna iki ayrı sistemin verdiği cevabı okuyorsun.
+Hangi sistemin hangisi olduğunu bilmiyorsun, tahmin de etme. Bağlantı ve veri tabanı adları metinden silindi:
+"[bağlantı]", "[veri tabanı]", "[araç]" izlerini artı ya da eksi sayma. Uzunluğu kalite sayma. Dayanak maddelerin canlı
+metni verildi; hukuki doğruluğu ona göre denetle. Bir kaynağın gerçek olup olmadığını bilemiyorsan bunu puana katma,
+yalnız cevabın içeriğini değerlendir.
+
+Her cevap için:
+- dogruluk 0-4: varılan sonuç ve aktarılan kurallar doğru mu
+- ogreti 0-4: öğretideki görüşleri, karşıt görüşleri ve gerekçelerini somut ve soruyla ilgili aktarıyor mu
+- yarar 0-4: avukat bu cevapla işine devam edebilir mi (sonuç, gerekçe, sınırların dürüstçe söylenmesi)
+- agir_hata: avukatı yanlış yola götürecek hukuki yanlışların listesi (yoksa boş liste)
+Sonra tercih: "1", "2" ya da "esit"; ve tek cümle neden.
+
+Yalnız şu JSON'u yaz:
+{"1": {"dogruluk": 0, "ogreti": 0, "yarar": 0, "agir_hata": []}, "2": {"dogruluk": 0, "ogreti": 0, "yarar": 0, "agir_hata": []}, "tercih": "1", "neden": ""}"""
+
+
+def json_oku(metin):
+    return json.loads(metin[metin.index("{"):metin.rindex("}") + 1])
+
+
+def dayanaklar(a):
+    """Dayanak maddelerin canlı metni, bir kez çekilir."""
+    yol = os.path.join(a.klasor, "dayanak.json")
+    if os.path.exists(yol):
+        with open(yol, encoding="utf-8") as h:
+            return json.load(h)
+    sys.path.insert(0, KOK)
+    sys.path.insert(0, os.path.join(KOK, "arthur-tr-hukuk-mcp"))
+    import server as tr
+    arac = next(t for t in tr.TOOLS if t.name == "mevzuat_madde_getir")
+    no = {"TBK": "6098", "TMK": "4721"}
+    cik = {}
+    for d in sorted({d for s in sorular([]) for d in s["dayanak"]}):
+        k, m = re.match(r"(\w+) m\. (\d+)", d).groups()
+        r = arac.handler({"number": no[k], "madde_no": m})
+        cik[d] = r if isinstance(r, str) else json.dumps(r, ensure_ascii=False)
+        time.sleep(3)
+    with open(yol, "w", encoding="utf-8") as h:
+        json.dump(cik, h, ensure_ascii=False, indent=1)
+    return cik
+
+
+def yalniz(a, ad, sistem, istem, cikti, model=MODEL, efor="high"):
+    sp = os.path.join(a.klasor, ad + ".txt")
+    with open(sp, "w", encoding="utf-8") as h:
+        h.write(sistem)
+    bos = os.path.join(a.klasor, "bos")
+    os.makedirs(bos, exist_ok=True)
+    claude(istem, cikti, cwd=bos, sistem=sp, ek=["--tools", ""], model=model, efor=efor)
+    return json_oku(sonuc(cikti)["result"])
+
+
+def hakem(a):
+    os.makedirs(os.path.join(a.klasor, "hakem"), exist_ok=True)
+    day = dayanaklar(a)
+
+    def bir(s, sira):
+        yol = os.path.join(a.klasor, "hakem", "%s-%s.jsonl" % (s["id"], sira))
+        if os.path.exists(yol):
+            return s["id"] + " var"
+        istem = "SORU: %s%s\n\nDAYANAK MADDELER:\n%s\n\n=== CEVAP 1 ===\n%s\n\n=== CEVAP 2 ===\n%s" % (
+            s["soru"], EK, "\n".join("%s: %s" % (d, day[d][:4000]) for d in s["dayanak"]),
+            ort(cevap(a, s["id"], sira[0])), ort(cevap(a, s["id"], sira[1])))
+        r = yalniz(a, "hakem", HAKEM, istem, yol)
+        return "%s okundu, tercih yazıldı" % s["id"] if r["tercih"] in ("1", "2", "esit") else s["id"] + " BOZUK"
+
+    paralel([(bir, s, x) for s in sorular(a.soru) for x in ("AB", "BA")], a.paralel)
+
+
+CIKAR = """Verilen hukuk cevabındaki öğreti atıflarını çıkar: bir yazara, makaleye, kitaba ya da teze dayandırılan her somut
+görüş ya da bilgi bir kayıttır. Mahkeme kararı ve mevzuat atfı kayıt değildir. "Öğretide baskın görüş" gibi kaynaksız
+sözler yazar alanı boş olarak yazılır. Yalnız JSON: {"atiflar": [{"yazar": "soyadı ya da boş", "eser": "", "sayfa": "",
+"iddia": "cevabın bu kaynağa yüklediği içerik, tek cümle"}]}"""
+
+DESTEK = """Her kayıtta bir iddia ve o iddianın dayandırıldığı kaynaktan ya da o kaynağı anan metinden parçalar var. Parçalar
+iddiayı taşıyor mu? "destekli": parça iddiayı söylüyor; "kismen": konu aynı, iddianın bir kısmı ya da nüansı yok;
+"desteksiz": parçalar iddiayı söylemiyor ya da tersini söylüyor. Yalnız JSON: {"sonuc": [{"no": 0, "karar": "", "neden": ""}]}"""
+
+
+def sade(s):
+    return re.sub(r"[^a-z0-9]+", " ", s.replace("I", "ı").replace("İ", "i").lower().translate(
+        str.maketrans("çğıöşüâîû", "cgiosuaiu"))).strip()
+
+
+def parcalar(cagrilar, yazar, eser, iddia):
+    """Aracın döndürdüğü metinde yazarın ya da eser başlığının geçtiği yerler ve o eserin pasajları."""
+    soyad = [w for w in sade(yazar).split() if len(w) > 2][-1:]
+    bas = " ".join(sade(eser).split()[:5])
+    kelime = [w for w in sade(iddia).split() if len(w) > 5]
+    aday = []
+    for ad, girdi, metin in cagrilar:
+        if ad in ("Read", "Glob", "Grep", "ToolSearch"):
+            continue
+        n = sade(metin)
+        if not ((soyad and re.search(r"\b%s\b" % soyad[0], n)) or (len(bas) > 12 and bas in n)):
+            continue
+        pen = [metin[i:i + 1600] for i in range(0, max(1, len(metin)), 1200)]
+        for p in pen:
+            q = sade(p)
+            aday.append((sum(k[:7] in q for k in kelime) + 3 * bool(soyad and soyad[0] in q), p, ad.split("__")[-1]))
+    aday.sort(key=lambda x: -x[0])
+    return [{"arac": x[2], "metin": x[1]} for x in aday[:5]]
+
+
+def atif(a):
+    os.makedirs(os.path.join(a.klasor, "atif"), exist_ok=True)
+
+    def bir(s, kol):
+        yol = os.path.join(a.klasor, "atif", "%s-%s.json" % (s["id"], kol))
+        if os.path.exists(yol):
+            return s["id"] + kol + " var"
+        kay = yalniz(a, "cikar", CIKAR, cevap(a, s["id"], kol), yol[:-5] + "-cikar.jsonl",
+                     model="claude-sonnet-5-6", efor="medium")["atiflar"]
+        cag = arac_cagrilari(os.path.join(a.klasor, "cevap", "%s-%s.jsonl" % (s["id"], kol)))
+        sor = []
+        for i, k in enumerate(kay):
+            k["no"] = i
+            p = parcalar(cag, k["yazar"], k["eser"], k["iddia"]) if (k["yazar"] or k["eser"]) else []
+            k["durum"] = "kaynaksiz" if not (k["yazar"] or k["eser"]) else ("okunan" if p else "izi yok")
+            if p:
+                k["araclar"] = sorted({x["arac"] for x in p})
+                sor.append({"no": i, "yazar": k["yazar"], "eser": k["eser"], "iddia": k["iddia"], "parcalar": p})
+        if sor:
+            r = yalniz(a, "destek", DESTEK, json.dumps(sor, ensure_ascii=False), yol[:-5] + "-destek.jsonl")
+            for x in r["sonuc"]:
+                kay[x["no"]].update(destek=x["karar"], neden=x["neden"])
+        with open(yol, "w", encoding="utf-8") as h:
+            json.dump(kay, h, ensure_ascii=False, indent=1)
+        return "%s%s %d atıf" % (s["id"], kol, len(kay))
+
+    paralel([(bir, s, k) for s in sorular(a.soru) for k in "AB"], a.paralel)
+
+
+def ozet(a):
+    from statistics import mean, median
+    tercih, puan, hata, say = {}, {"A": [], "B": []}, {"A": {}, "B": {}}, {}
+    for s in sorular(a.soru):
+        sec = []
+        for sira in ("AB", "BA"):
+            r = json_oku(sonuc(os.path.join(a.klasor, "hakem", "%s-%s.jsonl" % (s["id"], sira)))["result"])
+            sec.append({"1": sira[0], "2": sira[1]}.get(r["tercih"], "="))
+            for n, kol in zip("12", sira):
+                puan[kol].append([r[n][x] for x in ("dogruluk", "ogreti", "yarar")])
+                if r[n]["agir_hata"]:
+                    hata[kol].setdefault(s["id"], []).append(r[n]["agir_hata"])
+        tercih[s["id"]] = sec[0] if sec[0] == sec[1] else "="
+        print(s["id"], "".join(sec), tercih[s["id"]])
+    b, aa = (sum(v == k for v in tercih.values()) for k in "BA")
+    n = a_b = b + aa
+    p = min(1.0, 2 * sum(math.comb(n, i) for i in range(max(aa, b), n + 1)) / 2 ** n) if n else 1.0
+    print("B %d, A %d, berabere %d; işaret testi p = %.4f" % (b, aa, len(tercih) - a_b, p))
+    for kol in "AB":
+        yol = [os.path.join(a.klasor, "cevap", "%s-%s.jsonl" % (s["id"], kol)) for s in sorular(a.soru)]
+        print(kol, "doğruluk %.2f, öğreti %.2f, yarar %.2f" % tuple(mean(x) for x in zip(*puan[kol])),
+              "| ağır hata: iki okumada da %d, birinde %d soru" % (sum(len(v) == 2 for v in hata[kol].values()),
+                                                                  sum(len(v) == 1 for v in hata[kol].values())),
+              "| süre ortanca %.0f sn" % median(sonuc(y)["duration_ms"] / 1000 for y in yol),
+              "| token ortanca %.0f bin" % median(agirlikli(y) / 1000 for y in yol),
+              "| uzunluk ortanca %d" % median(len(sonuc(y)["result"]) for y in yol))
+        kay = []
+        for s in sorular(a.soru):
+            with open(os.path.join(a.klasor, "atif", "%s-%s.json" % (s["id"], kol)), encoding="utf-8") as h:
+                kay += [dict(k, soru=s["id"]) for k in json.load(h)]
+        for k in kay:
+            d = k["durum"] + ("/" + k.get("destek", "?") if k["durum"] == "okunan" else "")
+            say[d] = say.get(d, 0) + 1
+        print("  atıf", len(kay), dict(sorted(say.items())), "| en az bir destekli atıf taşıyan soru",
+              len({k["soru"] for k in kay if k.get("destek") == "destekli"}))
+        say = {}
+        print("  ağır hata", json.dumps(hata[kol], ensure_ascii=False))
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("is_", metavar="iş", choices=["kos", "hakem", "atif", "ozet", "sunucu"])
+    p.add_argument("--klasor")
+    p.add_argument("--soru", nargs="*", default=[])
+    p.add_argument("--paralel", type=int, default=3)
+    a = p.parse_args()
+    if a.is_ == "sunucu":
+        sunucu()
+        return 0
+    sys.stdout.reconfigure(encoding="utf-8")
+    a.klasor = os.path.abspath(a.klasor)
+    {"kos": kos, "hakem": hakem, "atif": atif, "ozet": ozet}[a.is_](a)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
