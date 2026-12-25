@@ -9,7 +9,7 @@ time; "Local" = crawled into `data/index.db` for `semantik_ara`.
 | `aym` | Anayasa Mahkemesi (norm + bireysel) | `*kararlarbilgibankasi.anayasa.gov.tr/api/core/public/search` | JSON POST | ✅ | — | `AYM, E. 2007/63, K. 2009/152, 2009-11-05 (RG 2010-04-15/27553)` |
 | `uyusmazlik` | Uyuşmazlık Mahkemesi | `kararlar.uyusmazlik.gov.tr` | ASP.NET postback, PDF | ✅ | — | `Uyuşmazlık Mahkemesi, E. 2026/348, K. 2026/356, 15/06/2026` |
 | `mevzuat` | 12 mevzuat türü, madde ağacı, gerekçe | `bedesten.adalet.gov.tr/mevzuat` | JSON POST | ✅ | — | `<Ad> (Kanun No. 6446, RG 30.03.2013/28603)` |
-| `resmi_gazete` | Resmî Gazete fihrist | `resmigazete.gov.tr/eskiler/yyyy/mm/yyyymmdd.htm` | HTML (cp1254) | ✅ | — | `RG 05.09.2026, S. 33361` |
+| `resmi_gazete` | Resmî Gazete fihrist | `resmigazete.gov.tr/eskiler/yyyy/mm/yyyymmdd.htm` | HTML (cp1254); past days kept on disk (`rg_onbellek.py`) | ✅ | — | `RG 05.09.2026, S. 33361` |
 | `rekabet` | Rekabet Kurulu | `rekabet.gov.tr/tr/Kararlar`, `/Karar?kararId=` → PDF | HTML list + PDF | ✅ | ✅ | `Rekabet Kurulu, 27.11.2025 tarih ve 25-44/1086-615 sayılı karar` |
 | `epdk` | EPDK Kurul kararları | `/Detay/Icerik/3-0-39-3/son-kurul-kararlari/elektrik` (+dogalgaz, petrol, lpg, denetim) → `POST /Detay/GetFastAccessList {fId}` → `/Detay/DownloadDocument?id=` | HTML tree + JSON + PDF/DOCX | ✅ | ✅ | `EPDK, 18.06.2026 tarihli ve 14681 sayılı Kurul Kararı (RG 20.06.2026/33286)` |
 | `spk` | SPK haftalık bülten | `/spk-bultenleri/<yyyy>-yili-spk-bultenleri?s=N` → `spk.gov.tr/data/<id>/<yyyy>-<n>.pdf` | HTML list + PDF | ✅ | ✅ | `SPK Bülteni 2026/27, A. DUYURU VE İLKE KARARLARI` |
@@ -185,7 +185,7 @@ used less than 20 percent of any daily cap).
 | Source | Host | Before: interval | Before: concurrency | Before: daily cap | Before: Retry-After | Before: stop after errors | Before: shared in process | After (all columns) | Daily cap |
 |---|---|---|---|---|---|---|---|---|---|
 | `mevzuat`, `ictihat` | adalet.gov.tr | 3.5 s (`BUCKET`) | not limited | none | 429: bucket penalty, at most 60 s | none | yes (one bucket) | 3.5 s, one at a time, cap, Retry-After 429/503, stop after 3, shared | 6000 |
-| `resmi_gazete` | resmigazete.gov.tr | none | not limited | none | none | none | no | 2 s, one at a time, cap, Retry-After, stop after 3, shared; past days' fihrist pages kept on disk (`rg_onbellek.py`) | 1500 |
+| `resmi_gazete` | resmigazete.gov.tr | none | not limited | none | none | none | no | 2 s, one at a time, cap, Retry-After, stop after 3, shared | 1500 |
 | `aym` | anayasa.gov.tr | none | not limited | none | none | none | no | same | 1000 |
 | `uyusmazlik` | uyusmazlik.gov.tr | none | not limited | none | none | none | no | same | 500 |
 | `epdk` | epdk.gov.tr | crawl only (`aralik`) | not limited | none | none | none | no | same | 1000 |
