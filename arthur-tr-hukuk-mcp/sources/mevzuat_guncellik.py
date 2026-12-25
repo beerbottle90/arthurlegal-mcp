@@ -246,18 +246,23 @@ def _rg_eslesir(baslik: str, number: str, ad_anahtari: str) -> bool:
 
 def _fihrist_oku(d: _date, mukerrer: int, timeout: float) -> Dict[str, Any]:
     """``rg.fihrist`` ile aynı çözümleme, kısa zaman aşımı ve yeniden denemesiz (denetim süre bütçesi için)."""
+    from net import decode
     url = rg._day_url(d, mukerrer)
-    try:
+
+    def indir() -> str:
         _, rh, body, _ = rg._http.request("GET", url, timeout=timeout, retries=0)
+        return decode(body, rh)
+
+    try:
+        ham, okundu = rg.gun_sayfasi(d, url, indir)
     except HttpError as exc:
         if exc.status == 404:
             return {"yok": True, "url": url}
         return {"error": str(exc)[:200], "url": url}
-    from net import decode
-    html = re.sub(r"<script.*?</script>", "", decode(body, rh), flags=re.S)
+    html = re.sub(r"<script.*?</script>", "", ham, flags=re.S)
     m = re.search(r"Tarihli ve (\d+) Sayılı", html)
     sayi = m.group(1) if m else ""
-    return {"url": url, "number": sayi, "items": rg._kalemler(html, url),
+    return {"url": url, "number": sayi, "items": rg._kalemler(html, url), "okundu": okundu,
             "citation": "RG %s, S. %s" % (d.strftime("%d.%m.%Y"), sayi or "?")}
 
 
@@ -267,6 +272,7 @@ def _rg_tara(bas: _date, son: _date, number: str, ad: str, gun_siniri: int,
     ad_anahtari = re.sub(r"\s*kanunu?\s*$", "", " ".join(tr_fold(ad or "").split()))
     adaylar: List[Dict[str, Any]] = []
     okunan, okunamayan, rg_yok = [], [], []
+    kayitli = 0
     d = bas
     ardisik = 0
     durma = ""
@@ -288,6 +294,7 @@ def _rg_tara(bas: _date, son: _date, number: str, ad: str, gun_siniri: int,
                 gun_hatasi = r["error"]
                 break
             asil_var = asil_var or not muk
+            kayitli += 1 if r.get("okundu") and not muk else 0
             for it in r.get("items") or []:
                 bolum = tr_fold(it.get("section") or "")
                 kanun = bool(it.get("kanun_no")) or "kanun" in bolum
@@ -319,6 +326,8 @@ def _rg_tara(bas: _date, son: _date, number: str, ad: str, gun_siniri: int,
             break
     out: Dict[str, Any] = {"aralik": [bas.isoformat(), son.isoformat()], "okunan_gun": len(okunan),
                            "rg_yayimlanmayan_gun": rg_yok, "okunamayan_gunler": okunamayan, "adaylar": adaylar}
+    if kayitli:
+        out["kayitli_gun"] = kayitli    # okunan_gun içinde kayıttan okunan gün sayısı (rg_onbellek)
     if d <= son:
         out["taranmayan"] = [d.isoformat(), son.isoformat()]
         out["devam"] = {"rg_date_from": d.isoformat()}

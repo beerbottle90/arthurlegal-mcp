@@ -185,7 +185,7 @@ used less than 20 percent of any daily cap).
 | Source | Host | Before: interval | Before: concurrency | Before: daily cap | Before: Retry-After | Before: stop after errors | Before: shared in process | After (all columns) | Daily cap |
 |---|---|---|---|---|---|---|---|---|---|
 | `mevzuat`, `ictihat` | adalet.gov.tr | 3.5 s (`BUCKET`) | not limited | none | 429: bucket penalty, at most 60 s | none | yes (one bucket) | 3.5 s, one at a time, cap, Retry-After 429/503, stop after 3, shared | 6000 |
-| `resmi_gazete` | resmigazete.gov.tr | none | not limited | none | none | none | no | 2 s, one at a time, cap, Retry-After, stop after 3, shared | 1500 |
+| `resmi_gazete` | resmigazete.gov.tr | none | not limited | none | none | none | no | 2 s, one at a time, cap, Retry-After, stop after 3, shared; past days' fihrist pages kept on disk (`rg_onbellek.py`) | 1500 |
 | `aym` | anayasa.gov.tr | none | not limited | none | none | none | no | same | 1000 |
 | `uyusmazlik` | uyusmazlik.gov.tr | none | not limited | none | none | none | no | same | 500 |
 | `epdk` | epdk.gov.tr | crawl only (`aralik`) | not limited | none | none | none | no | same | 1000 |

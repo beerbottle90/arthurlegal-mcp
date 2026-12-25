@@ -27,9 +27,10 @@ import time
 import zlib
 from collections import OrderedDict
 from datetime import date as _date, datetime, timedelta
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlsplit
 
+import rg_onbellek
 from mcpcore import ContentResult
 from net import Http, HttpError
 from textx import (HAS_PYPDF, PdfReader, clean_ws, count_hits, html_to_text, paginate, pdf_to_text,
@@ -176,6 +177,11 @@ def _erisilemedi(gun: str, exc: Exception, url: str) -> Dict[str, Any]:
             "unavailable": True, "source_url": url, "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % url}
 
 
+def gun_sayfasi(d: _date, url: str, indir: Callable[[], str]) -> rg_onbellek.Sayfa:
+    """Günün fihrist sayfası; geçmiş gün bir kez okunur, sonra kayıttan gelir (``rg_onbellek``)."""
+    return rg_onbellek.getir(d, url, indir, lambda html: bool(_kalemler(html, url)))
+
+
 def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
     tur = str(args.get("tur") or "").strip().lower()
     if tur and tur != "ibk":
@@ -187,7 +193,7 @@ def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
         return {"error": "date YYYY-MM-DD olmalı."}
     url = _day_url(d, int(args.get("mukerrer") or 0))
     try:
-        html = _http.get_text(url)
+        html, okundu = gun_sayfasi(d, url, lambda: _http.get_text(url))
     except HttpError as exc:
         if exc.status == 404:
             return {"date": d.isoformat(), "error": "Bu tarihte Resmî Gazete yok (tatil?) veya henüz yayımlanmadı.", "url": url}
@@ -211,6 +217,8 @@ def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
            "url": url, "total": len(items), "items": items,
            "note": "Belge metni: resmi_gazete_getir(url). Kanunlar 'KANUN/KANUNLAR' bölümündedir (kanun_no); "
                    "kurul kararları 'KURUL KARARI/KARARLARI' bölümündedir."}
+    if okundu:
+        out["okundu"] = okundu          # sayfa bu gün Resmî Gazete'den okundu, şimdi kayıttan geldi
 
     konu = (args.get("konu") or "").strip()
     if konu:
@@ -642,7 +650,7 @@ def scan(args: Dict[str, Any]) -> Dict[str, Any]:
     # A day the Gazette did not answer is not a day without decisions: it is listed, and a scan that read no
     # day at all is an error, never an empty result list. Three unanswered days in a row with nothing read
     # stop the scan instead of waiting out every remaining timeout.
-    hits, days, elenen, okunamayan, son_hata = [], 0, 0, [], None
+    hits, days, elenen, okunamayan, son_hata, kayitli = [], 0, 0, [], None, 0
     d = start
     while d <= end:
         if not days and len(okunamayan) >= 3:
@@ -654,6 +662,7 @@ def scan(args: Dict[str, Any]) -> Dict[str, Any]:
             son_hata = r
         elif not r.get("error"):
             days += 1
+            kayitli += 1 if r.get("okundu") else 0
             elenen += int(r.get("konu_elenen") or 0)
             for it in r["items"]:
                 hits.append({**it, "date": r["date"], "rg_number": r["number"],
@@ -665,6 +674,8 @@ def scan(args: Dict[str, Any]) -> Dict[str, Any]:
                 "unavailable": True, "retry": True, "source_url": BASE, "uyari": son_hata["uyari"]}
     out = {"query": q, "from": start.isoformat(), "to": end.isoformat(),
            "days_scanned": days, "total": len(hits), "results": hits}
+    if kayitli:
+        out["kayitli_gun"] = kayitli    # days_scanned içinde kayıttan okunan gün sayısı
     if okunamayan:
         out.update(okunamayan_gunler=okunamayan, eksik_uyari=(
             "%d gün Resmî Gazete'ye erişilemedi; sonuç bu günler için eksik olabilir. %s"

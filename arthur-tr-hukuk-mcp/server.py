@@ -54,6 +54,7 @@ from sources import sirket  # noqa: E402
 from sources import mevzuat_guncellik  # noqa: E402
 from sources import uc_dil  # noqa: E402
 from sources import titck  # noqa: E402  (A171: the circular page for the removed answer)
+import rg_onbellek  # noqa: E402
 import ictihat_onbellek  # noqa: E402  (T113: learning cache of decisions read through Bedesten)
 from textx import HAS_PYPDF  # noqa: E402
 
@@ -833,6 +834,7 @@ def t_status(args: Dict[str, Any]) -> Any:
         "semantic": retrieval.embeddings_status(),
         "triyaj": _triyaj_durum(),
         "ictihat_onbellek": _onbellek_durumu(),
+        "rg_fihrist_kaydi": rg_onbellek.durum(),
         "rate_limits": {"bedesten": "IP başına yaklaşık 40 istek / 10 dk (ölçüm 2026-12-14) ve 10 istek / 30 sn "
                                     "(yerel kova: %s sn/istek). Bu süreç kendi IP adresinden en çok %d istek / 10 dk "
                                     "gönderir; bir oturum %d isteği aşınca yalnız %d yer başkalarına boş kaldıkça "
