@@ -441,6 +441,12 @@ class Nobetci:
             out += [k for k in kodlar if k not in out]
         return out
 
+    @staticmethod
+    def _yururlukteki(kaynaklar: List[Dict[str, Any]], bugun: date) -> List[Dict[str, Any]]:
+        """Künyede yalnız bugün uygulanan kaynak: yürürlüğü gelmemiş ya da `yururluk_son` günü geçmiş olan yazılmaz."""
+        gun = bugun.isoformat()
+        return [k for k in kaynaklar if (k.get("yururluk") or gun) <= gun <= (k.get("yururluk_son") or gun)]
+
     def tazelik(self, kart: Optional[str] = None, denetle: bool = True) -> Dict[str, Any]:
         """Kartın tazelik kaydı: durum, veri kaynakları, son kontrol, yeni yayımlar, UYARI satırı."""
         if denetle:
@@ -451,7 +457,8 @@ class Nobetci:
                 self._hata_zamani = self._saat()
                 self._sonraki_deneme = self._hata_zamani + YENIDEN_DENEME
         simdi = self._saat()
-        kaynaklar = [self._kaynaklar[k] for k in self._kaynak_kodlari(kart) if k in self._kaynaklar]
+        kaynaklar = self._yururlukteki([self._kaynaklar[k] for k in self._kaynak_kodlari(kart) if k in self._kaynaklar],
+                                       self._bugun(simdi))
         kunyeler = [_kunye(k) for k in kaynaklar]
         veri_kaynaklari = ["%s, %s" % (self._kisa_adlar.get(k["kod"]) or k.get("ad"), _kunye(k)) for k in kaynaklar]
         yeni = self.donem_sonu(kart, self._bugun(simdi)) + self.bulgular(kart)

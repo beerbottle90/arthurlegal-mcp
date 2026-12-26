@@ -233,6 +233,24 @@ class Durumlar(unittest.TestCase):
         self.assertEqual(n.tazelik("vekalet")["durum"], "guncel")
         self.assertEqual(n._gunler[g]["kalemler"][0]["desenler"], ["aaut"])   # desene uydu, bilinen olduğu için elendi
 
+    def test_2027_gider_avansi_tarifesi(self):
+        """Yeni tarife bilinen yayımdır, harç kartını kilitlemez; künye yürürlük gününde değişir. Yeni yılın harç tebliği
+        ise kartı yine kilitler: 2027 harç tutarları veride yok."""
+        g, h = date(2026, 12, 26), date(2026, 12, 31)
+        ga = {tazelik.gun_url(g): (200, sayfa(g, [("TEBLİĞLER", "Hukuk Muhakemeleri Kanunu Gider Avansı Tarifesi",
+                                                  "20261226-7.htm")], sayi="33472"))}
+        n, _ = kur(SahteRG(ga), an=datetime(2026, 12, 26, 10, 0, tzinfo=tazelik.TR))
+        t = n.tazelik("harc")
+        self.assertEqual(t["durum"], "guncel")
+        self.assertEqual(n._gunler[g]["kalemler"][0]["desenler"], ["gider_avansi"])
+        self.assertEqual(t["veri_kaynaklari"][1:], ["HMK Gider Avansı Tarifesi, RG 28.10.2025, S. 33061"])
+        n, _ = kur(SahteRG(ga), an=datetime(2027, 1, 1, 10, 0, tzinfo=tazelik.TR))
+        self.assertEqual(n.tazelik("harc")["veri_kaynaklari"][1:], ["HMK Gider Avansı Tarifesi, RG 26.12.2026, S. 33472"])
+        teblig = {tazelik.gun_url(h): (200, sayfa(h, [("TEBLİĞLER", "Harçlar Kanunu Genel Tebliği (Seri No: 100)",
+                                                      "20261231-9.pdf")], sayi="33477"))}
+        n, _ = kur(SahteRG(dict(ga, **teblig)), an=datetime(2027, 1, 1, 10, 0, tzinfo=tazelik.TR))
+        self.assertEqual(n.tazelik("harc")["durum"], "yeni_duzenleme")
+
     def test_kontrol_edilemedi_ve_yeniden_deneme(self):
         rg = SahteRG(hata="TimeoutError: timed out")
         n, saat = kur(rg)
