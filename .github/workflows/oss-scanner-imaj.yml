@@ -2,7 +2,9 @@
 #
 # .oss-scanner/Dockerfile'ı derler ve testleri imajın içinde AĞ KAPALIYKEN koşturur: Anthropic'in tarayıcısı da
 # imajı internetsiz çalıştırır. Yerelde Docker yok (2026-11-02); bu iş o yüzden var. Yalnız tarama dosyaları
-# değiştiğinde ya da elle tetiklenince çalışır.
+# değiştiğinde, elle tetiklenince ve haftada bir zamanlı olarak çalışır. Zamanlı koşu, tarama dosyalarına
+# dokunulmadan imajın başka bir değişiklikle bozulmasını yakalar; düşerse bir issue açılır (açık olan varsa
+# ona yorum eklenir).
 
 name: OSS Scanner imajı
 
@@ -12,9 +14,12 @@ on:
   pull_request:
     paths: [".oss-scanner/**", ".github/workflows/oss-scanner-imaj.yml"]
   workflow_dispatch:
+  schedule:
+    - cron: "23 6 * * 1" # her pazartesi 09:23 (Türkiye)
 
 permissions:
   contents: read
+  issues: write # yalnız zamanlı koşu düşünce
 
 concurrency:
   group: oss-scanner-imaj-${{ github.ref }}
@@ -38,3 +43,18 @@ jobs:
             for f in tests/test_*.py; do python -m unittest discover -s tests -p "$(basename "$f")" || hata=1; done
             for d in */tests; do (cd "${d%/tests}" && python -m unittest discover -s tests) || hata=1; done
             exit $hata'
+
+      - name: Issue (zamanlı koşu düşerse)
+        if: ${{ failure() && github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KOSU: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          baslik="OSS Scanner imajı: haftalık deneme düştü"
+          no=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$baslik\") | .number" | head -1)
+          if [ -n "$no" ]; then
+            gh issue comment "$no" --body "Bu hafta da düştü: $KOSU"
+          else
+            gh issue create --title "$baslik" --body "Haftalık zamanlı koşuda imaj derlenemedi ya da testler imajın içinde ağ kapalıyken geçmedi. Koşu: $KOSU"
+          fi
