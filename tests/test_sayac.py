@@ -272,6 +272,63 @@ class SaymaTest(_Temel):
         self.assertLess(sure, 50)
 
 
+class SureTest(_Temel):
+    def test_dilim_sinirlari(self):
+        for saniye, tur in ((0, "sure-1"), (1, "sure-1"), (1.001, "sure-2"), (2, "sure-2"), (5, "sure-5"),
+                            (5.1, "sure-10"), (30, "sure-30"), (60, "sure-60"), (100, "sure-100"), (100.1, "sure-uzun")):
+            with self.subTest(saniye=saniye):
+                self.assertEqual(sayac.sure_turu(saniye), tur)
+        self.assertTrue(all(re.fullmatch(r"sure-(\d+|uzun)", t) for t in sayac.SURE_TURLERI))
+        self.assertFalse(set(sayac.SURE_TURLERI) & set(sayac.TURLER))
+
+    def test_her_arac_cagrisi_bir_dilime_yazilir_hata_dahil(self):
+        s = _sayac()
+        d = s.dispatcher("mcp")(_araclar(), "a", "1")
+        saat = [100.0]
+        ust = Dispatcher.handle
+
+        def yavas(self_, msg):
+            saat[0] += {1: 0.4, 2: 7.0, 3: 120.0}.get(msg.get("id"), 50.0)
+            return ust(self_, msg)
+        with mock.patch.object(Dispatcher, "handle", yavas), \
+                mock.patch.object(sayac.time, "monotonic", lambda: saat[0]):
+            d.handle(_rpc(1, "tools/call", name="tr_mevzuat_getir", arguments={"q": DENEME_METNI}))
+            d.handle(_rpc(2, "tools/call", name="tr_mevzuat_getir", arguments={}))
+            d.handle(_rpc(3, "tools/call", name="hata", arguments={}))
+            d.handle(_rpc(4, "initialize", clientInfo={"name": "claude-ai"}))
+            d.handle(_rpc(5, "tools/list"))
+            d.handle(_rpc(6, "tools/call", name="olmayan_arac", arguments={}))
+        gun = sayac.turkiye_gunu(SAAT)
+        self.assertEqual(s.anlik_sureler(), {
+            (gun, "mcp", "diger", "sure-1", "tr_mevzuat_getir"): 1,
+            (gun, "mcp", "diger", "sure-10", "tr_mevzuat_getir"): 1,
+            (gun, "mcp", "diger", "sure-uzun", "hata"): 1,
+        })
+        cagri = sum(n for k, n in s.anlik().items() if k[3] in ("arac", "arac-hata"))
+        self.assertEqual(sum(s.anlik_sureler().values()), cagri)
+
+    def test_sureleri_tanimayan_site_sayimlari_dusurmez(self):
+        with _SahteUc(durumlar=(204, 400)) as uc, self.sessiz() as (_, err):
+            s = _sayac(uc.url)
+            s.artir("mcp", "claude", "arac", "a1")
+            s.artir("mcp", "claude", "sure-2", "a1")
+            self.assertTrue(s.gonder())
+        g = uc.govdeler()
+        self.assertEqual([[r["tur"] for r in x["satirlar"]] for x in g], [["arac"], ["sure-2"]])
+        self.assertEqual(s.bekleyen_satir(), 0)
+        self.assertEqual(err.getvalue(), "sayac: gönderim reddedildi (HTTP 400), 1 satır bırakıldı\n")
+
+    def test_sure_satirlari_sayim_sinirini_doldurmaz(self):
+        s = _sayac(satir_siniri=1)
+        s.artir("mcp", "claude", "sure-1", "a1")
+        s.artir("mcp", "claude", "sure-2", "a1")
+        s.artir("mcp", "claude", "arac", "a1")
+        gun = sayac.turkiye_gunu(SAAT)
+        self.assertEqual(s.anlik(), {(gun, "mcp", "claude", "arac", "a1"): 1})
+        self.assertEqual(s.anlik_sureler(), {(gun, "mcp", "claude", "sure-1", "a1"): 1,
+                                             (gun, "mcp", "diger", "sure-2", "tasma"): 1})
+
+
 # --------------------------------------------------------------------------- #
 # C. Bayt eşitliği: sayaç AÇIKKEN yanıtlar master'ın mcpcore'uyla aynı         #
 # --------------------------------------------------------------------------- #
@@ -404,18 +461,21 @@ class UctanUcaTest(_Temel):
             self.assertTrue(all(d == 200 for d, _, _ in yanitlar))
             self.assertIn(DENEME_METNI.encode(), yanitlar[1][2])          # araç girdiyi aldı (yanıtta)
             self.assertTrue(s.gonder())
-        self.assertEqual(len(uc.gelenler), 1)
+        self.assertEqual(len(uc.gelenler), 2)                              # sayımlar, sonra süreler
+        for gelen in uc.gelenler:
+            govde = json.loads(gelen["ham"])
+            self.assertEqual(set(govde), set(sayac.GOVDE_ALANLARI))
+            self.assertRegex(govde["gonderim"], r"^[0-9a-f]{32}$")
+            for satir in govde["satirlar"]:
+                self.assertEqual(list(satir), list(sayac.ALANLAR))
+            ham = gelen["ham"].decode("ascii")
+            for yasak in (DENEME_METNI, "KIMLIK", "203.0.113.77", "127.0.0.1", DENEME_UA, "Claude-User",
+                          DENEME_OTURUM, "openai-mcp", "ArthurLegal-dagitim", "dagitim", "session", "ip",
+                          "user_agent", "arguments"):
+                self.assertNotIn(yasak, ham, yasak)
         gelen = uc.gelenler[0]
         govde = json.loads(gelen["ham"])
-        self.assertEqual(set(govde), set(sayac.GOVDE_ALANLARI))
-        self.assertRegex(govde["gonderim"], r"^[0-9a-f]{32}$")
-        for satir in govde["satirlar"]:
-            self.assertEqual(list(satir), list(sayac.ALANLAR))
         ham = gelen["ham"].decode("ascii")
-        for yasak in (DENEME_METNI, "KIMLIK", "203.0.113.77", "127.0.0.1", DENEME_UA, "Claude-User",
-                      DENEME_OTURUM, "openai-mcp", "ArthurLegal-dagitim", "dagitim", "session", "ip",
-                      "user_agent", "arguments"):
-            self.assertNotIn(yasak, ham, yasak)
         gun = sayac.turkiye_gunu(SAAT)
         self.assertEqual(govde["satirlar"], [
             {"gun": gun, "uc": "dizin", "aile": "denetim", "tur": "oturum", "ad": "", "adet": 1},
@@ -423,6 +483,11 @@ class UctanUcaTest(_Temel):
             {"gun": gun, "uc": "mcp", "aile": "claude", "tur": "arac-hata", "ad": "hata", "adet": 1},
             {"gun": gun, "uc": "mcp", "aile": "claude", "tur": "oturum", "ad": "", "adet": 1},
             {"gun": gun, "uc": "openai", "aile": "chatgpt", "tur": "arac", "ad": "tr_mevzuat_getir", "adet": 1},
+        ])
+        self.assertEqual(uc.govdeler()[1]["satirlar"], [
+            {"gun": gun, "uc": "mcp", "aile": "claude", "tur": "sure-1", "ad": "hata", "adet": 1},
+            {"gun": gun, "uc": "mcp", "aile": "claude", "tur": "sure-1", "ad": "tr_mevzuat_getir", "adet": 1},
+            {"gun": gun, "uc": "openai", "aile": "chatgpt", "tur": "sure-1", "ad": "tr_mevzuat_getir", "adet": 1},
         ])
         self.assertEqual(gelen["basliklar"]["Authorization"], "Bearer deneme-anahtari")
         self.assertEqual(gelen["basliklar"]["User-Agent"], sayac.UA)

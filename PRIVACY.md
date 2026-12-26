@@ -26,10 +26,11 @@ The service is operated by DATS Web3 Solutions, Inc. Contact details are at the 
   connection gets a random session label when it starts; the label is kept in memory for ten minutes only to share
   the Bedesten request limit fairly among users, and is never recorded.
 - **Usage counts.** The service counts, per day, how many sessions start on each endpoint, with a
-  coarse client family (Claude, ChatGPT, an Arthur install, other), and how many times each tool is
-  called and fails. Only these totals are kept, in ArthurLegal's database at Cloudflare. No IP
-  address, session identifier, user agent string, search text or tool argument is recorded. Our own
-  deployment checks are counted separately.
+  coarse client family (Claude, ChatGPT, an Arthur install, other), how many times each tool is
+  called and fails, and how many of those calls were answered within set time ranges (for example 2 to
+  5 seconds). The time of a single call is not recorded. Only these totals are kept, in ArthurLegal's
+  database at Cloudflare. No IP address, session identifier, user agent string, search text or tool
+  argument is recorded. Our own deployment checks are counted separately.
 - Do not put client names or other confidential facts into a request. Mask documents on your
   own computer first (for example with [ArthurMask](https://github.com/beerbottle90/arthur-mask)).
 
@@ -57,10 +58,11 @@ public legal documents so that later searches are faster. Nothing you send is ad
 ## Usage counts
 
 The service counts, per day, how many sessions start on each endpoint, with a coarse client family
-(Claude, ChatGPT, an Arthur install, other), and how many times each tool is called and fails. Only
-these totals are kept, in ArthurLegal's database at Cloudflare. No IP address, session identifier,
-user agent string, search text or tool argument is recorded. Our own deployment checks are counted
-separately.
+(Claude, ChatGPT, an Arthur install, other), how many times each tool is called and fails, and how many
+of those calls were answered within set time ranges (for example 2 to 5 seconds). The time of a single
+call is not recorded. Only these totals are kept, in ArthurLegal's database at Cloudflare. No IP address,
+session identifier, user agent string, search text or tool argument is recorded. Our own deployment
+checks are counted separately.
 
 ## Interactive views
 

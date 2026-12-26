@@ -708,6 +708,12 @@ gönderilmez; ham istemci adı ve User-Agent yalnız bu beş aileden birine çev
 denetimimiz (`.github/dagitim/canli_denetim.py`, User-Agent `ArthurLegal-dagitim`) `denetim` satırına
 düşer. Gizlilik metni: [PRIVACY.md](PRIVACY.md) "Usage counts".
 
+Her araç çağrısı ayrıca bir süre dilimine yazılır (`tur`: `sure-1`, `sure-2`, `sure-5`, `sure-10`,
+`sure-30`, `sure-60`, `sure-100`, `sure-uzun`; sayı, saniye olarak üst sınırdır). Süre, isteğin sunucuda
+işlendiği süredir: kaynak sitenin cevabını ve sıra beklemeyi içerir, kullanıcı ile sunucu arasındaki ağı
+içermez. Tek çağrının süresi yazılmaz. Süreler sayımlardan ayrı pakette gider; site bu türleri henüz
+tanımıyorsa yalnız süre paketi reddedilir, sayımlar eksilmez.
+
 - **Nasıl çalışır:** her makine bellekte sayar; 10 dakikada bir ve kapanma sinyalinde (en çok 3 sn)
   toplamları `SAYAC_URL`'ye `Authorization: Bearer <SAYAC_ANAHTARI>` ile gönderir. Gönderilemeyen
   paket aynı gönderim numarasıyla yeniden denenir (Worker aynı numarayı ikinci kez saymaz). Bellek

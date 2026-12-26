@@ -11,7 +11,9 @@ Bir satır altı alandır, başka alan yoktur:
   canlı denetimimiz (User-Agent ``ArthurLegal-dagitim``, istemci adı ``dagitim``) her zaman
   ``denetim`` satırına düşer, kullanıcı sayısına karışmaz.
 * ``tur``: ``oturum`` (``initialize``), ``arac`` (``tools/call`` başarılı), ``arac-hata``
-  (``tools/call`` sonucu ``isError``).
+  (``tools/call`` sonucu ``isError``) ve süre dilimleri ``sure-1`` … ``sure-100``, ``sure-uzun``:
+  çağrının sunucuda kaç saniyede yanıtlandığının üst sınırı. ``sure-5``, 2 saniyeden uzun ve en çok
+  5 saniye demektir; hata veren çağrı da sayılır. Tek çağrının süresi yazılmaz, yalnız dilimin toplamı.
 * ``ad``: araç adı; oturumda boş. Yalnız o uçta gerçekten var olan araç adları sayılır.
 * ``adet``: toplam.
 
@@ -28,6 +30,10 @@ numarası pakete aittir, kişiye değil: Worker aynı numarayı ikinci kez sayma
 görünen bir gönderim aynı numarayla yinelenir. Kapanma sinyalinde (SIGINT, SIGTERM) son bir gönderim
 en çok ``KAPANIS_SINIRI_SN`` saniye dener, sonra eski davranış sürer.
 
+Süre satırları sayım satırlarıyla aynı pakete konmaz: Worker tanımadığı tek bir tür görürse paketin
+tamamını reddeder. Ayrı pakette, süreleri henüz tanımayan bir site yalnız süreleri düşürür, sayımlar
+eksilmez.
+
 Ne zaman açık
 -------------
 Yalnız üçü birlikteyse (``ortamdan()``): ``FLY_APP_NAME == "arthurlegal-mcp"``, ``SAYAC_URL`` https
@@ -39,7 +45,7 @@ Hata ve gecikme
 İstek yolunda yalnız kilit altında bir sözlük artırımı vardır; ağ isteği yanıt yolunda yoktur.
 Sayma kodu yanıt üretildikten SONRA ve ``try`` içinde çalışır: hata olursa tek satır stderr, yanıt
 aynen gider. Gönderilemeyen satırlar bellekte kalır; bellek ``SATIR_SINIRI`` satırla sınırlıdır,
-aşan yeni satırlar ``diger``/``tasma`` satırında toplanır.
+aşan yeni satırlar ``diger``/``tasma`` satırında toplanır. Sürelerin sözlüğü ve sınırı ayrıdır.
 """
 
 from __future__ import annotations
@@ -72,6 +78,12 @@ UA = "arthurlegal-mcp-sayac/1.0"
 UCLAR = ("mcp", "dizin", "openai")
 AILELER = ("claude", "chatgpt", "al-kurulum", "denetim", "diger")
 TURLER = ("oturum", "arac", "arac-hata")
+# Süre dilimleri: üst sınır (saniye, dahil) ve tür adı. Claude çağrıyı 100 saniyede keser, SURE_UZUN onu aşanlardır.
+# Worker'ın izin listesiyle aynı olmalı.
+SURE_DILIMLERI = ((1, "sure-1"), (2, "sure-2"), (5, "sure-5"), (10, "sure-10"), (30, "sure-30"), (60, "sure-60"),
+                  (100, "sure-100"))
+SURE_UZUN = "sure-uzun"
+SURE_TURLERI = tuple(t for _, t in SURE_DILIMLERI) + (SURE_UZUN,)
 ALANLAR = ("gun", "uc", "aile", "tur", "ad", "adet")
 GOVDE_ALANLARI = ("gonderim", "satirlar")
 TASMA = "tasma"
@@ -105,6 +117,14 @@ def aile(istemci_adi: Any, ua: Any) -> str:
         if _CLAUDE.search(metin):
             return "claude"
     return "diger"
+
+
+def sure_turu(saniye: float) -> str:
+    """Sürenin düştüğü dilimin tür adı."""
+    for sinir, tur in SURE_DILIMLERI:
+        if saniye <= sinir:
+            return tur
+    return SURE_UZUN
 
 
 def _uyar(ne: str, exc: BaseException) -> None:
@@ -141,6 +161,7 @@ class Sayac:
         self._kilit = threading.Lock()          # yalnız sözlük; ağ isteği bu kilidi hiç tutmaz
         self._gonder_kilit = threading.Lock()   # bir anda tek gönderim (iş parçacığı ya da kapanış)
         self._sayilar: Dict[Anahtar, int] = {}
+        self._sureler: Dict[Anahtar, int] = {}  # süre dilimleri; ayrı pakette gider
         self._bekleyenler: List[Tuple[str, List[Dict[str, Any]]]] = []
         self._dur = threading.Event()
         self._is: Optional[threading.Thread] = None
@@ -150,9 +171,10 @@ class Sayac:
         try:
             anahtar = (turkiye_gunu(self._saat()), uc, aile_, tur, ad)
             with self._kilit:
-                if anahtar not in self._sayilar and len(self._sayilar) >= self._satir_siniri:
+                sozluk = self._sureler if tur in SURE_TURLERI else self._sayilar
+                if anahtar not in sozluk and len(sozluk) >= self._satir_siniri:
                     anahtar = (anahtar[0], uc, "diger", tur, TASMA)
-                self._sayilar[anahtar] = self._sayilar.get(anahtar, 0) + 1
+                sozluk[anahtar] = sozluk.get(anahtar, 0) + 1
         except Exception as exc:  # noqa: BLE001 - sayaç hiçbir koşulda çağrıyı bozmaz
             _uyar("artırım", exc)
 
@@ -161,6 +183,11 @@ class Sayac:
         with self._kilit:
             return dict(self._sayilar)
 
+    def anlik_sureler(self) -> Dict[Anahtar, int]:
+        """Henüz paketlenmemiş süre dilimlerinin kopyası (testler ve tanı için)."""
+        with self._kilit:
+            return dict(self._sureler)
+
     def bekleyen_satir(self) -> int:
         return sum(len(s) for _, s in self._bekleyenler)
 
@@ -168,9 +195,11 @@ class Sayac:
     def _paketle(self) -> None:
         with self._kilit:
             sayilar, self._sayilar = self._sayilar, {}
-        satirlar = [dict(zip(ALANLAR, k + (n,))) for k, n in sorted(sayilar.items())]
-        for i in range(0, len(satirlar), self._paket_satiri):
-            self._bekleyenler.append((uuid.uuid4().hex, satirlar[i:i + self._paket_satiri]))
+            sureler, self._sureler = self._sureler, {}
+        for sozluk in (sayilar, sureler):       # önce sayımlar; iki tür aynı pakete girmez
+            satirlar = [dict(zip(ALANLAR, k + (n,))) for k, n in sorted(sozluk.items())]
+            for i in range(0, len(satirlar), self._paket_satiri):
+                self._bekleyenler.append((uuid.uuid4().hex, satirlar[i:i + self._paket_satiri]))
 
     def _post(self, kimlik: str, satirlar: List[Dict[str, Any]], sinir: float) -> int:
         """HTTP durum kodu; ağ hatası ya da zaman aşımında 0."""
@@ -268,7 +297,7 @@ class Sayac:
 
 class SayanDispatcher(mcpcore.Dispatcher):
     """``Dispatcher``'ın aynısı; yanıt üretildikten sonra yöntem adına, istemci adına, araç adına ve
-    ``isError``'a bakıp sayar. Araç girdisine (``arguments``) hiç dokunmaz, yanıtı değiştirmez."""
+    ``isError``'a bakıp sayar, araç çağrısının süresini dilimine yazar. Araç girdisine (``arguments``) hiç dokunmaz, yanıtı değiştirmez."""
 
     def __init__(self, sayac: Sayac, uc: str, *args: Any, **kw: Any) -> None:
         super().__init__(*args, **kw)
@@ -276,14 +305,15 @@ class SayanDispatcher(mcpcore.Dispatcher):
         self._uc = uc
 
     def handle(self, msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        bas = time.monotonic()
         yanit = super().handle(msg)
         try:
-            self._say(msg, yanit)
+            self._say(msg, yanit, time.monotonic() - bas)
         except Exception as exc:  # noqa: BLE001 - sayaç hiçbir koşulda çağrıyı bozmaz
             _uyar("sayım", exc)
         return yanit
 
-    def _say(self, msg: Any, yanit: Any) -> None:
+    def _say(self, msg: Any, yanit: Any, saniye: float) -> None:
         if not isinstance(msg, dict) or msg.get("id") is None or not isinstance(yanit, dict):
             return
         sonuc = yanit.get("result")
@@ -298,7 +328,9 @@ class SayanDispatcher(mcpcore.Dispatcher):
             ad = params.get("name")
             if isinstance(ad, str) and ad in self.by_name and AD_BICIMI.match(ad):
                 tur = "arac-hata" if sonuc.get("isError") is True else "arac"
-                self._sayac.artir(self._uc, aile(None, mcpcore.istek_ua()), tur, ad)
+                aile_ = aile(None, mcpcore.istek_ua())
+                self._sayac.artir(self._uc, aile_, tur, ad)
+                self._sayac.artir(self._uc, aile_, sure_turu(saniye), ad)
 
 
 def ortamdan(ortam: Optional[Mapping[str, str]] = None) -> Optional[Sayac]:
