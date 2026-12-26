@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 _YOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "veri", "tarife_2026.json")
 _KURUS = Decimal("0.01")
+_TR = timezone(timedelta(hours=3))
 
 
 class HesapHatasi(ValueError):
@@ -339,6 +341,17 @@ def _mahkeme(kod: Optional[str]) -> Dict[str, Any]:
     raise HesapHatasi("`mahkeme`: %s." % ", ".join("'%s' (%s)" % (m["kod"], m["ad"]) for m in _VERI["harc"]["mahkemeler"]))
 
 
+def bugun() -> date:
+    """Türkiye saatiyle bugün: hangi dönemin tarifesinin uygulanacağını belirler."""
+    return datetime.now(_TR).date()
+
+
+def _ga_donemi() -> Dict[str, Any]:
+    """Bugün yürürlükteki gider avansı tarifesi; yayımlanmış yeni tarife yürürlük gününde kendiliğinden devreye girer."""
+    yeni = _GA.get("sonraki")
+    return yeni if yeni and bugun() >= date.fromisoformat(yeni["yururluk"]) else _GA
+
+
 def karar_harci_tam(deger: Decimal, karar_turu: str = "genel") -> Tuple[Decimal, str, List[str]]:
     """Nispi karar ve ilam harcının tamamı; alt sınır tebliğ ekindeki 'Nispi harçlar ... aşağı olamaz' satırı."""
     tur = next((t for t in _VERI["harc"]["karar_turleri"] if t["kod"] == karar_turu), None)
@@ -355,9 +368,10 @@ def karar_harci_tam(deger: Decimal, karar_turu: str = "genel") -> Tuple[Decimal,
 
 
 def gider_avansi(taraf_sayisi: Optional[int], tebligat_ucreti: Optional[float]) -> Dict[str, Any]:
-    out: Dict[str, Any] = {"dayanak": "%s (%s); %s" % (_GA["dayanak"], kaynak(_GA["kaynak"])["rg"], _GA["kanun"]["citation"]),
-                           "alinti": _GA["alinti"],
-                           "formul": "taraf sayısı × %d × tebligat ücreti + %s TL" % (_GA["tebligat_kati"], _bicim(_GA["diger_islemler_tl"]))}
+    ga = _ga_donemi()
+    out: Dict[str, Any] = {"dayanak": "%s (%s); %s" % (ga["dayanak"], kaynak(ga["kaynak"])["rg"], _GA["kanun"]["citation"]),
+                           "alinti": ga["alinti"],
+                           "formul": "taraf sayısı × %d × tebligat ücreti + %s TL" % (ga["tebligat_kati"], _bicim(ga["diger_islemler_tl"]))}
     if not taraf_sayisi:
         out["eksik"] = "taraf_sayisi"
         return out
@@ -367,11 +381,11 @@ def gider_avansi(taraf_sayisi: Optional[int], tebligat_ucreti: Optional[float]) 
         out["eksik"] = "tebligat_ucreti"
         out["not"] = "Tarife tebligat ücretinin tutarını belirtmez; güncel bir tebligat ücretini girin."
         return out
-    teb = _d(taraf_sayisi) * _d(_GA["tebligat_kati"]) * _d(tebligat_ucreti)
-    toplam = teb + _d(_GA["diger_islemler_tl"])
-    out.update({"tebligat_tl": _tl(teb), "diger_islemler_tl": _tl(_d(_GA["diger_islemler_tl"])), "toplam_tl": _tl(toplam),
-                "hesap": "%d taraf × %d × %s TL + %s TL" % (int(taraf_sayisi), _GA["tebligat_kati"],
-                                                            _bicim(tebligat_ucreti), _bicim(_GA["diger_islemler_tl"]))})
+    teb = _d(taraf_sayisi) * _d(ga["tebligat_kati"]) * _d(tebligat_ucreti)
+    toplam = teb + _d(ga["diger_islemler_tl"])
+    out.update({"tebligat_tl": _tl(teb), "diger_islemler_tl": _tl(_d(ga["diger_islemler_tl"])), "toplam_tl": _tl(toplam),
+                "hesap": "%d taraf × %d × %s TL + %s TL" % (int(taraf_sayisi), ga["tebligat_kati"],
+                                                            _bicim(tebligat_ucreti), _bicim(ga["diger_islemler_tl"]))})
     return out
 
 
@@ -386,7 +400,7 @@ def _harc_ozet(islem: str, kalemler: List[Dict[str, Any]], ayrica: List[Dict[str
     out["notlar"] = notlar + ["Harç muafiyeti hesaba girmez; örnek: %s." % _HKURAL["muafiyet_ornegi"]["citation"]]
     if teyit:
         out["teyit_edin"] = teyit
-    out["kaynaklar"] = [kaynak(_VERI["harc"]["kaynak"])] + ([kaynak(_GA["kaynak"])] if islem == "dava_acilis" else [])
+    out["kaynaklar"] = [kaynak(_VERI["harc"]["kaynak"])] + ([kaynak(_ga_donemi()["kaynak"])] if islem == "dava_acilis" else [])
     out["uyari"] = _VERI["uyarilar"][1] if len(_VERI.get("uyarilar", [])) > 1 else None
     return out
 
@@ -423,6 +437,11 @@ def harc_dava_acilis(mahkeme: Optional[str], deger: Optional[float], taraf_sayis
     if "toplam_tl" in ga:
         kalemler.append({"kod": "gider_avansi", "kalem": "Gider avansı", "tutar_tl": ga["toplam_tl"],
                          "dayanak": ga["dayanak"], "hesap": ga["hesap"]})
+    yeni = _GA.get("sonraki")
+    if yeni and _ga_donemi() is _GA:
+        y, a, g = yeni["yururluk"].split("-")
+        notlar.append("%s.%s.%s tarihinden itibaren gider avansında diğer iş ve işlemler için %s TL alınır (%s)."
+                      % (g, a, y, _bicim(yeni["diger_islemler_tl"]), kaynak(yeni["kaynak"])["rg"]))
     teyit += _teyit("Tebligat ücreti")
     return _harc_ozet("dava_acilis", kalemler, ayrica, notlar, teyit, {"gider_avansi": ga})
 
@@ -551,4 +570,4 @@ def menu() -> Dict[str, Any]:
             "vekalet": {"islemler": vekalet_islemleri, "kaynak": kaynak(_AAUT["kaynak"]),
                         "asgari_notu": _VERI["uyarilar"][0] if _VERI.get("uyarilar") else None},
             "harc": {"islemler": harc_islemleri,
-                     "kaynaklar": [kaynak(_VERI["harc"]["kaynak"]), kaynak(_GA["kaynak"])]}}
+                     "kaynaklar": [kaynak(_VERI["harc"]["kaynak"]), kaynak(_ga_donemi()["kaynak"])]}}

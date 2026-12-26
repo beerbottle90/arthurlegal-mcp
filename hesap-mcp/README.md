@@ -20,7 +20,7 @@ Her satır kaynağın metninden alıntı taşır.
 |---|---|
 | Avukatlık Asgari Ücret Tarifesi | RG 03.11.2026, S. 33419 |
 | Harçlar Kanunu Genel Tebliği (Seri No: 98) eki | RG 31.12.2025, S. 33124 (5. Mükerrer) |
-| HMK Gider Avansı Tarifesi | RG 28.10.2025, S. 33061 |
+| HMK Gider Avansı Tarifesi | RG 28.10.2025, S. 33061 (31.12.2026'ya kadar); RG 26.12.2026, S. 33472 (01.01.2027'den itibaren) |
 | Kanuni faiz | BKK 2005/9831 (RG 30.12.2005, S. 26039; %9), CB Kararı 8485 (RG 21.05.2024, S. 32552; %24), 7589 s. K. m. 10 (RG 31.07.2026, S. 33326; reeskont oranının %80'i) |
 | TCMB reeskont ve avans oranları | 32 tebliğ, RG 20.12.2005–20.12.2025; her biri kendi RG künyesi ve SHA-256'sıyla (`faiz.tcmb`) |
 | Kıdem tazminatı tavanı | ÇSGB tablosu (Resmî Gazete'de yayımlanmaz), 01.01.2016–31.12.2026, 22 dönem |

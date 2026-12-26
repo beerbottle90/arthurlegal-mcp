@@ -11,6 +11,8 @@ import os
 import re
 import sys
 import unittest
+from datetime import date
+from unittest import mock
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, KOK)
@@ -51,6 +53,8 @@ class Veri(unittest.TestCase):
         self.assertEqual(k["AAUT2026"]["url"], "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3.htm")
         self.assertEqual((k["HKGT98"]["rg_tarih"], k["HKGT98"]["rg_sayi"], k["HKGT98"]["mukerrer"]), ("2025-12-31", "33124", "5"))
         self.assertEqual((k["HMKGAT"]["rg_tarih"], k["HMKGAT"]["rg_sayi"]), ("2025-10-28", "33061"))
+        self.assertEqual((k["HMKGAT2027"]["rg_tarih"], k["HMKGAT2027"]["rg_sayi"], k["HMKGAT2027"]["yururluk"]),
+                         ("2026-12-26", "33472", "2027-01-01"))
         # Resmî Gazete ya da mevzuat.gov.tr; iki bilinçli istisna: TCMB'nin oran tarihçesi (yalnız tamlık dizini, oranlar
         # RG'den) ve ÇSGB'nin kıdem tavanı tablosu (tavan Resmî Gazete'de yayımlanmaz). İstisnaların RG künyesi yoktur.
         istisna = {"TCMBTABLO": "https://www.tcmb.gov.tr/", "CSGBKT": "https://csgb.gov.tr/",
@@ -113,6 +117,8 @@ class Veri(unittest.TestCase):
         self.assertEqual(h["A-III-1-a"]["oran_binde"], 68.31)
         self.assertEqual(VERI["gider_avansi"]["diger_islemler_tl"], 530.0)
         self.assertEqual(VERI["gider_avansi"]["tebligat_kati"], 5)
+        yeni = VERI["gider_avansi"]["sonraki"]
+        self.assertEqual((yeni["diger_islemler_tl"], yeni["tebligat_kati"], yeni["yururluk"]), (700.0, 5, "2027-01-01"))
 
     def test_kodda_tarife_rakami_yok(self):
         """Tutarlar veride durur; hesap.py'de bir tarife tutarı ya da oranı görünmemeli."""
@@ -241,10 +247,25 @@ class Harc(unittest.TestCase):
         self.assertEqual(hesap.harc("aym")["toplam_tl"], 6024.1)
 
     def test_gider_avansi_dayanak(self):
-        o = json.loads(server._t_harc({"islem": "dava_acilis", "mahkeme": "asliye", "taraf_sayisi": "4",
-                                       "tebligat_ucreti": "200,00"}))
+        girdi = {"islem": "dava_acilis", "mahkeme": "asliye", "taraf_sayisi": "4", "tebligat_ucreti": "200,00"}
+        with mock.patch.object(hesap, "bugun", return_value=date(2026, 12, 31)):
+            o = json.loads(server._t_harc(girdi))
         self.assertEqual(o["kalemler"][-1]["tutar_tl"], 4530.0)          # 4 × 5 × 200 + 530
         self.assertIn("RG 28.10.2025, S. 33061", o["kalemler"][-1]["dayanak"])
+        self.assertEqual(o["kaynaklar"][-1]["kod"], "HMKGAT")
+        self.assertTrue(any("01.01.2027" in n and "700,00 TL" in n for n in o["notlar"]))
+
+    def test_gider_avansi_2027(self):
+        """RG 26.12.2026, S. 33472 m. 8: yeni tarife 1.1.2027'de yürürlüğe girer; kart o gün kendiliğinden geçer."""
+        with mock.patch.object(hesap, "bugun", return_value=date(2027, 1, 1)):
+            o = hesap.harc("dava_acilis", mahkeme="asliye", taraf_sayisi=4, tebligat_ucreti=200)
+            eksik = hesap.harc("dava_acilis", mahkeme="asliye")
+        self.assertEqual(o["kalemler"][-1]["tutar_tl"], 4700.0)          # 4 × 5 × 200 + 700
+        self.assertIn("RG 26.12.2026, S. 33472", o["kalemler"][-1]["dayanak"])
+        self.assertIn("700 TL", o["gider_avansi"]["alinti"])
+        self.assertEqual(o["kaynaklar"][-1]["kod"], "HMKGAT2027")
+        self.assertFalse(any("01.01.2027" in n for n in o["notlar"]))
+        self.assertIn("700,00 TL", eksik["gider_avansi"]["formul"])
 
 
 class Arac(unittest.TestCase):

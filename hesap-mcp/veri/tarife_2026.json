@@ -55,9 +55,21 @@
       "rg_sayi": "33061",
       "mukerrer": null,
       "yururluk": "2025-10-28",
+      "yururluk_son": "2026-12-31",
       "url": "https://www.resmigazete.gov.tr/eskiler/2025/10/20251028-2.htm",
       "sha256": "f9acc605fc8c4bf6529e8251e5aec4a9fab2713af6526951f1ec6e1f499677c6",
       "not": "07.11.2026 itibarıyla bundan yeni bir HMK gider avansı tarifesi bulunamadı: mevzuat.gov.tr kaydı 17.09.2026'ya kadar, Resmî Gazete fihristi 18.09.2026-07.11.2026 arası tarandı. Tarife tebligat ücretinin tutarını belirtmez."
+    },
+    {
+      "kod": "HMKGAT2027",
+      "ad": "Hukuk Muhakemeleri Kanunu Gider Avansı Tarifesi (Adalet Bakanlığından)",
+      "rg_tarih": "2026-12-26",
+      "rg_sayi": "33472",
+      "mukerrer": null,
+      "yururluk": "2027-01-01",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261226-7.htm",
+      "sha256": "8a42ed198da68da32de7580ac297445101fc2c4c0364b714757b3386298e99a4",
+      "not": "m. 8: 1/1/2027 tarihinde yürürlüğe girer; m. 7 RG 28.10.2025, S. 33061 tarifesini kaldırır. O güne kadar HMKGAT uygulanır."
     },
     {
       "kod": "K3095",
@@ -333,6 +345,14 @@
     "tebligat_kati": 5,
     "diger_islemler_tl": 530.0,
     "alinti": "Davacı, taraf sayısının beş katı tutarında tebligat ücreti ile diğer iş ve işlemler için 530 TL toplamını avans olarak öder.",
+    "sonraki": {
+      "kaynak": "HMKGAT2027",
+      "dayanak": "HMK Gider Avansı Tarifesi m. 4",
+      "yururluk": "2027-01-01",
+      "tebligat_kati": 5,
+      "diger_islemler_tl": 700.0,
+      "alinti": "Davacı veya talepte bulunan, taraf sayısının beş katı tutarında tebligat ücreti ile diğer iş ve işlemler için 700 TL toplamını avans olarak öder."
+    },
     "kanun": {"citation": "HUKUK MUHAKEMELERİ KANUNU (Kanun No. 6100, RG sayı 27836) m. 120", "alinti": "Davacı, yargılama harçları ile her yıl Adalet Bakanlığınca çıkarılacak gider avansı tarifesinde belirlenecek olan tutarı, dava açarken mahkeme veznesine yatırmak zorundadır."}
   },
   "faiz": {
@@ -471,7 +491,8 @@
       ],
       "harc": [
         "HKGT98",
-        "HMKGAT"
+        "HMKGAT",
+        "HMKGAT2027"
       ],
       "faiz": [
         "K7589",
@@ -486,6 +507,7 @@
       "AAUT2026": "Avukatlık Asgari Ücret Tarifesi",
       "HKGT98": "Harçlar Kanunu Genel Tebliği (Seri No: 98)",
       "HMKGAT": "HMK Gider Avansı Tarifesi",
+      "HMKGAT2027": "HMK Gider Avansı Tarifesi",
       "K7589": "3095 sayılı Kanun m. 1 (7589 ile değişik)",
       "CBK8485": "Kanuni faiz %24 (CB Kararı 8485)",
       "TCMB20251220": "TCMB reeskont ve avans oranları",
@@ -608,6 +630,14 @@
         "mukerrer": null,
         "baslik": "Avukatlık Asgari Ücret Tarifesi",
         "url": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3.htm"
+      },
+      {
+        "kaynak": "HMKGAT2027",
+        "rg_tarih": "2026-12-26",
+        "rg_sayi": "33472",
+        "mukerrer": null,
+        "baslik": "Hukuk Muhakemeleri Kanunu Gider Avansı Tarifesi",
+        "url": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261226-7.htm"
       },
       {
         "kaynak": "HKGT98",
