@@ -36,6 +36,16 @@
   different page and kept closing the deploy gate. `sirket_ara` now returns the GLEIF identity and the official
   search links (TTSG, MERSİS, İTO, İZTO).
 
+### Resmî Gazete contents pages of past days are read once (25.12.2026)
+
+- `resmi_gazete_fihrist`, `resmi_gazete_tara` and `mevzuat_guncellik` downloaded every day's page again on every call;
+  on 25.12.2026 the daily cap (750 per machine) filled up and the Gazette was closed to all users for the day.
+- `rg_onbellek.py` keeps the page on disk next to the case law cache (`RG_ONBELLEK_PATH`, `off` switches it off).
+  Today and the two days before are always read live. "No issue that day" (404) is kept for 24 hours, a page for 30
+  days; a page without the Gazette heading and at least one item, and every other error, is never kept.
+- When the Gazette does not answer, a kept page still does. Answers say so: `okundu` (the day the page was read),
+  `kayitli_gun` (how many of the scanned days came from the record). `status`: `rg_fihrist_kaydi`.
+
 ### Bedesten request budget (T113 step 2b)
 
 - The shared Bedesten bucket keeps a rolling window next to the 3.5 s spacing: 40 requests per 600 s by default
