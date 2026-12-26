@@ -65,7 +65,9 @@ TAKMA_AD = {
     "gdpr": "eur/2016/679",
     "general data protection regulation": "eur/2016/679",
 }
-MAX_ACT = 3          # the contents of at most this many Acts are read per search
+# The contents of at most this many Acts are read per search. Three was one too few: for "unfair dismissal" the 1978 Act
+# (consolidated into the Employment Rights Act 1996, though its title does not say "repealed") took the last place.
+MAX_ACT = 4
 
 _DURAK = frozenset("""a an and any are as at be been but by can could did do does for from had has have how i if in into
 is it its may must my no not of on or our shall should so such than that the their them then there these they this to
@@ -271,6 +273,8 @@ def _icindekiler(kimlik: str, metin: str = "") -> Tuple[str, List[Dict[str, Any]
                 s = satir.setdefault(adres, {"provision": adres[len(kimlik) + 1:], "number": no, "heading": baslik,
                                              "under": " > ".join(u for u in ustler if u), "match": False})
                 s["match"] = s["match"] or c.get("MatchText") == "true"
+                if c.get("Status") == "Repealed":     # marked in few Acts only: its absence says nothing
+                    s["repealed"] = True
                 if baslik and not re.search(r"[A-Za-z]", s["heading"]):
                     s.update(number=no or s["number"], heading=baslik)
             gez(c, ustler + [_temiz("%s %s" % (no, baslik))] if etiket != "ContentsItem" else ustler)
@@ -357,10 +361,11 @@ def ara(query: str, act: str = "", tur: str = "primary", yil: str = "", limit: i
             if not aranan:
                 continue
             puan = oge["_puan"] + (0.6 if s["match"] else 0.0) + 1.0 * baslikta + 0.4 * ustunde \
-                - (0.3 if s["provision"].startswith("schedule") else 0.0) - (0.5 if s.get("text_status") else 0.0)
+                - (0.3 if s["provision"].startswith("schedule") else 0.0) - (0.5 if s.get("text_status") else 0.0) \
+                - (2.0 if s.get("repealed") else 0.0)
             sonuclar.append({"title": ad or oge["title"], "legislation_id": kimlik, "provision": s["provision"],
                              "number": s["number"], "heading": s["heading"], "under": s["under"],
-                             "text_match": s["match"], **({"text_status": s["text_status"]} if "text_status" in s else {}),
+                             "text_match": s["match"], **{k: s[k] for k in ("repealed", "text_status") if k in s},
                              "source_url": "%s/%s/%s" % (BASE, kimlik, s["provision"]), "_puan": puan})
     if okunamayan and not okunan:
         raise UkError("UPSTREAM_ERROR", "none of the Acts found could be read: " + okunamayan[0]["error"],
