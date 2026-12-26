@@ -469,6 +469,8 @@ _DE_RERANK = {
     "de_oldp_case_search": ("_snippets", "court_name", "decision_type"),
 }
 _DE_POOL = 50
+# Same note as the Turkish semantic search tools (ofis#29, item 1): names are not masked before reranking.
+_SORGU_NOTU = "Sorguyu müvekkil adı ve dosya bilgisi olmadan, hukuki sorunun genel hâliyle yazmanız yeterli."
 _DE_DATED = re.compile(r"\d{2}\.\d{2}\.\d{4}")
 _RII_STALE = (
     "unlike NeuRIS's `/v1/rechtsprechung`, which is a small beta slice",
@@ -650,6 +652,8 @@ def _load_de_eli(url: str) -> None:
         for stale in _RII_STALE:
             description = description.replace(stale, _RII_CURRENT)
         description = description.replace(_OLDP_STALE, _OLDP_CURRENT)
+        if name in _DE_RERANK:  # the query text goes to the embeddings service for reranking
+            description = description.rstrip() + " " + _SORGU_NOTU
         _tools.append(Tool(name, "[%s] %s" % (label, description),
                            spec.get("inputSchema", {"type": "object", "properties": {}}),
                            make(name),
