@@ -266,7 +266,7 @@
     {
       "id": "kurum-ibk-rg-tara",
       "arac": "resmi_gazete_tara",
-      "argumanlar": {"date_from": "2025-04-14", "date_to": "2025-04-18", "tur": "ibk"},
+      "argumanlar": {"date_from": "2025-04-16", "date_to": "2025-04-16", "tur": "ibk"},
       "ilk_n": 1,
       "en_az": 1,
       "beklenen": [{"esas_no": "2021/5", "karar_no": "2024/2"}],
