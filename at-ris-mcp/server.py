@@ -15,7 +15,7 @@ from typing import Any, Dict, List
 
 from mcpcore import McpError, Tool, run
 from retrieval import embeddings_status, semantic_rerank
-from ris import CASELAW_APPS, LEGISLATION_APPS, UYARI_DILLER, RisClient, RisError
+from ris import CASELAW_APPS, LEGISLATION_APPS, UYARI_DILLER, WEB, RisClient, RisError
 
 __version__ = "1.1.0"
 
@@ -55,7 +55,8 @@ gerekli: https://www.ris.bka.gv.at/" and do not fill the gap."""
 
 
 def _hata(exc: Exception) -> McpError:
-    return McpError("%s %s" % (exc, UYARI_DILLER["tr"]))
+    return McpError("%s %s" % (exc, UYARI_DILLER["tr"]),
+                    yonerge={"uyari": UYARI_DILLER["tr"], "source_url": WEB + "/"})
 
 
 def _apps_doc(mapping: Dict[str, str]) -> str:

@@ -1308,6 +1308,18 @@ class DonenMetinTest(_Temel):
                 self.assertEqual(k["returned"]["ilk"], metin[:300])
                 self.assertLessEqual(len(k["returned"]["ilk"]), 300)
 
+    def test_zarf_acikken_kayit_zarfla_eslesir(self):
+        """MCP_VERI_ZARFI=1: zarf_sha256 modelin gördüğü zarfın sha256 alanı; kapalıyken ve muaf araçta alan yok."""
+        sinirli = {"error": "UPSTREAM_RATE_LIMIT: x için yerel kaynak sınırı (y); 7 sn sonra yineleyin."}
+        for sonuc in ({"text": "belge"}, "düz metin", sinirli):
+            with self.subTest(sonuc=str(sonuc)[:20]), mock.patch.dict(os.environ, {"MCP_VERI_ZARFI": "1"}):
+                k, yanit = self.tek_cagri("tr_mevzuat_getir", sonuc)
+                zarf = json.loads(yanit["result"]["content"][0]["text"])
+                self.assertEqual(k["returned"]["zarf_sha256"], [zarf["sha256"]])
+        with mock.patch.dict(os.environ, {"MCP_VERI_ZARFI": "1"}):
+            self.assertNotIn("zarf_sha256", self.tek_cagri("status", {"a": 1})[0]["returned"])
+        self.assertNotIn("zarf_sha256", self.tek_cagri("tr_mevzuat_getir", {"a": 1})[0]["returned"])
+
     def test_arama_sonucunun_kimlikleri(self):
         bedesten = {"query": "kira", "total": 2, "results": [
             {"document_id": "123", "court": "Yargıtay", "chamber": "3. HD", "esas_no": "2024/1",

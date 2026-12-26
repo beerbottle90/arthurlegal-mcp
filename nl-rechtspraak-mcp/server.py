@@ -57,7 +57,7 @@ gerekli: https://wetten.overheid.nl/" (legislation) or
 
 
 def _hata(exc: Exception, url: str) -> McpError:
-    return McpError("%s %s" % (exc, uyari(url)["tr"]))
+    return McpError("%s %s" % (exc, uyari(url)["tr"]), yonerge={"uyari": uyari(url)["tr"], "source_url": url})
 
 
 def _t_search_legislation(args: Dict[str, Any]) -> Any:

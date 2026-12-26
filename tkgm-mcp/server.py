@@ -1228,6 +1228,8 @@ TUM_ARACLAR = [
 
 # Yerel kipte hepsi; paylaşılan uçta yalnız orada çalışabilenler. İşleyiciler yine kendi kip
 # denetimini yapar (kip çalışma sırasında TKGM_DOSYA_ERISIMI ile değişebilir).
+for _t in TUM_ARACLAR:
+    _t.json_metin = True     # sonuçlar _kisa ile JSON metnidir; en üst düzeyi bu dosya kurar (mcpcore, veri zarfı)
 TOOLS = [t for t in TUM_ARACLAR if not (_PAYLASILAN and t.name in YEREL_ARACLAR)]
 
 
