@@ -177,12 +177,29 @@ def _erisilemedi(gun: str, exc: Exception, url: str) -> Dict[str, Any]:
             "unavailable": True, "source_url": url, "uyari": "UYARI: veri çekilemedi, teyidiniz gerekli: %s" % url}
 
 
+# Aynı anda gelen iki tarama aynı günü iki kez istemesin: sayfa başına bir kilit (sabit sayıda, adresten seçilir).
+# İkinci çağıran bekler ve sayfayı kayıtta bulur; kilit gecikirse beklemeyi bırakıp kendisi okur.
+_SAYFA_KILITLERI = tuple(threading.Lock() for _ in range(64))
+_SAYFA_KILIT_S = 20.0
+
+
 def gun_sayfasi(d: _date, url: str, indir: Callable[[], str]) -> rg_onbellek.Sayfa:
     """Günün fihrist sayfası; geçmiş gün bir kez okunur, sonra kayıttan gelir (``rg_onbellek``)."""
-    return rg_onbellek.getir(d, url, indir, lambda html: bool(_kalemler(html, url)))
+    kilit = _SAYFA_KILITLERI[zlib.crc32(url.encode("utf-8")) % len(_SAYFA_KILITLERI)]
+    alindi = kilit.acquire(timeout=_SAYFA_KILIT_S)
+    try:
+        return rg_onbellek.getir(d, url, indir, lambda html: bool(_kalemler(html, url)))
+    finally:
+        if alindi:
+            kilit.release()
 
 
 def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
+    return _fihrist(args)
+
+
+def _fihrist(args: Dict[str, Any], sure_s: Optional[float] = None) -> Dict[str, Any]:
+    """``sure_s``: isteğin zaman aşımı (tarama süre bütçesi için); verilmezse istemcinin kendi süresi."""
     tur = str(args.get("tur") or "").strip().lower()
     if tur and tur != "ibk":
         return {"error": "tur yalnız 'ibk' olabilir (içtihadı birleştirme kararları)."}
@@ -193,7 +210,8 @@ def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
         return {"error": "date YYYY-MM-DD olmalı."}
     url = _day_url(d, int(args.get("mukerrer") or 0))
     try:
-        html, okundu = gun_sayfasi(d, url, lambda: _http.get_text(url))
+        html, okundu = gun_sayfasi(d, url, lambda: _http.get_text(url, timeout=sure_s) if sure_s
+                                   else _http.get_text(url))
     except HttpError as exc:
         if exc.status == 404:
             return {"date": d.isoformat(), "error": "Bu tarihte Resmî Gazete yok (tatil?) veya henüz yayımlanmadı.", "url": url}
@@ -611,8 +629,23 @@ EK_SAYFA_SCHEMA = {"type": "object", "properties": {
     "required": ["url"]}
 
 
-def scan(args: Dict[str, Any]) -> Dict[str, Any]:
-    """Search fihrist titles across a date range (one request per day).
+# Tarama bu süreden sonra yeni gün istemez, okuduğunu verir. İstemciler 100 ile 180 sn arasında keser; kesilen
+# taramadan hiçbir şey dönmüyor, sunucu ise istek göndermeyi sürdürüp sıradaki aramaları da bekletiyordu.
+TARA_BUTCESI_S = 75.0
+_TARA_ISTEK_S = 15.0            # tarama içinde tek günün zaman aşımı
+
+
+def _eksik_aralik(start: _date, kalan: _date) -> Dict[str, Any]:
+    """Süre dolunca okunmayan eski günler: hangi aralık, nasıl sürdürülür. 'Kalem yok' anlamına gelmez."""
+    bas, son = start.isoformat(), kalan.isoformat()
+    return {"taranmayan": [bas, son], "devam": {"date_from": bas, "date_to": son},
+            "sure_uyarisi": ("Süre doldu: %s ile %s arası taranmadı, bu günlerde kayıt olmadığı söylenemez. "
+                             "Aynı aramayı devam alanındaki tarihlerle yineleyin." % (bas, son))}
+
+
+def scan(args: Dict[str, Any], _saat: Callable[[], float] = time.monotonic) -> Dict[str, Any]:
+    """Search fihrist titles across a date range (one request per day), newest day first, within
+    ``TARA_BUTCESI_S``. Days left when the time is up come back as ``taranmayan`` and ``devam``.
 
     İki süzgeç bağımsızdır ve birlikte verilirse VE ile birleşir:
 
@@ -650,13 +683,20 @@ def scan(args: Dict[str, Any]) -> Dict[str, Any]:
     # A day the Gazette did not answer is not a day without decisions: it is listed, and a scan that read no
     # day at all is an error, never an empty result list. Three unanswered days in a row with nothing read
     # stop the scan instead of waiting out every remaining timeout.
-    hits, days, elenen, okunamayan, son_hata, kayitli = [], 0, 0, [], None, 0
-    d = start
-    while d <= end:
+    gunler: List[List[Dict[str, Any]]] = []
+    days, elenen, okunamayan, son_hata, kayitli = 0, 0, [], None, 0
+    bitis_saati = _saat() + TARA_BUTCESI_S
+    eksik: Dict[str, Any] = {}
+    d = end
+    while d >= start:
         if not days and len(okunamayan) >= 3:
             break
-        r = fihrist({"date": d.isoformat(), "query": q, "konu": konu, "tur": tur,
-                     "esik": args.get("esik")})
+        kalan = bitis_saati - _saat()
+        if kalan <= 0:
+            eksik = _eksik_aralik(start, d)
+            break
+        r = _fihrist({"date": d.isoformat(), "query": q, "konu": konu, "tur": tur, "esik": args.get("esik")},
+                     sure_s=max(3.0, min(_TARA_ISTEK_S, kalan)))
         if r.get("unavailable"):
             okunamayan.append(d.isoformat())
             son_hata = r
@@ -664,14 +704,15 @@ def scan(args: Dict[str, Any]) -> Dict[str, Any]:
             days += 1
             kayitli += 1 if r.get("okundu") else 0
             elenen += int(r.get("konu_elenen") or 0)
-            for it in r["items"]:
-                hits.append({**it, "date": r["date"], "rg_number": r["number"],
-                             "citation": it.get("citation") or r["citation"]})
-        d += timedelta(days=1)
+            gunler.append([{**it, "date": r["date"], "rg_number": r["number"],
+                            "citation": it.get("citation") or r["citation"]} for it in r["items"]])
+        d -= timedelta(days=1)
+    hits = [h for gun in reversed(gunler) for h in gun]      # yanıtta eskiden yeniye
+    okunamayan.reverse()
     if son_hata is not None and not days:
         return {"query": q, "from": start.isoformat(), "to": end.isoformat(), "days_scanned": 0,
                 "okunamayan_gunler": okunamayan, "error": son_hata["error"], "error_code": son_hata["error_code"],
-                "unavailable": True, "retry": True, "source_url": BASE, "uyari": son_hata["uyari"]}
+                "unavailable": True, "retry": True, "source_url": BASE, "uyari": son_hata["uyari"], **eksik}
     out = {"query": q, "from": start.isoformat(), "to": end.isoformat(),
            "days_scanned": days, "total": len(hits), "results": hits}
     if kayitli:
@@ -680,6 +721,7 @@ def scan(args: Dict[str, Any]) -> Dict[str, Any]:
         out.update(okunamayan_gunler=okunamayan, eksik_uyari=(
             "%d gün Resmî Gazete'ye erişilemedi; sonuç bu günler için eksik olabilir. %s"
             % (len(okunamayan), son_hata["uyari"])))
+    out.update(eksik)
     if konu:
         out.update(konu=konu, esik=on["esik"], konu_elenen=elenen,
                    konu_notu=_KONU_NOT)

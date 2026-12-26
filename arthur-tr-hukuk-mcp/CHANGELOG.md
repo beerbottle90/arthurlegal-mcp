@@ -46,6 +46,15 @@
 - When the Gazette does not answer, a kept page still does. Answers say so: `okundu` (the day the page was read),
   `kayitli_gun` (how many of the scanned days came from the record). `status`: `rg_fihrist_kaydi`.
 
+### `resmi_gazete_tara` answers within its time budget (26.12.2026)
+
+- 27 of 47 scans in a 60 answer measurement returned nothing: one request per day at the shared 4 s spacing takes
+  over 4 minutes for 60 days, the client gives up at 180 s, and the server kept requesting for nobody.
+- A scan now reads the newest day first and stops asking for new days after 75 s. It returns what it read, with the
+  unread range in `taranmayan`, the arguments to go on in `devam` and a warning (`sure_uyarisi`). If no day was read
+  it is an error, never an empty list. Results are still listed oldest first.
+- Two scans running at the same time ask for the same past day once. Source limits did not change.
+
 ### Bedesten request budget (T113 step 2b)
 
 - The shared Bedesten bucket keeps a rolling window next to the 3.5 s spacing: 40 requests per 600 s by default

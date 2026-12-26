@@ -9,6 +9,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from datetime import date, datetime, timedelta, timezone
@@ -161,6 +162,67 @@ class Araclar(_Temel):
         r = tara()
         self.assertEqual((r["okunan_gun"], [x["gun"] for x in r["okunamayan_gunler"]]), (2, ["2025-07-25"]))
         self.assertIn("uyari", r)
+
+
+class SureButcesi(_Temel):
+    """26.12.2026 ölçümü: 47 taramanın 27'si istemcinin 180 sn sınırına takılıp hiçbir şey döndürmedi."""
+
+    def setUp(self):
+        super().setUp()
+        self.an = 0.0
+
+    def yavas(self, url):
+        self.an += 10
+        return 404 if "M1" in url else SAYFA
+
+    def tara(self, **a):
+        return rg.scan(dict({"query": "7555"}, **a), _saat=lambda: self.an)
+
+    def test_sure_dolunca_yeni_gunler_doner_kalani_soylenir(self):
+        self.ag.cevap = self.yavas
+        r = self.tara(date_from="2025-06-01", date_to="2025-07-24")
+        self.assertEqual(len(self.ag.istek), 8)                       # 75 sn, gün başına 10 sn
+        self.assertEqual((r["days_scanned"], r["total"]), (8, 8))
+        self.assertEqual((r["results"][0]["date"], r["results"][-1]["date"]), ("2025-07-17", "2025-07-24"))
+        self.assertEqual(r["taranmayan"], ["2025-06-01", "2025-07-16"])
+        self.assertEqual(r["devam"], {"date_from": "2025-06-01", "date_to": "2025-07-16"})
+        self.assertIn("söylenemez", r["sure_uyarisi"])
+
+    def test_devam_ve_kayit_araligi_tamamlar(self):
+        self.ag.cevap = self.yavas
+        a = {"date_from": "2025-07-10", "date_to": "2025-07-24"}
+        ilk = self.tara(**a)
+        son = self.tara(**ilk["devam"])
+        self.assertNotIn("devam", son)
+        self.assertEqual(ilk["days_scanned"] + son["days_scanned"], 15)
+        self.ag.istek.clear()
+        tam = self.tara(**a)
+        self.assertEqual((tam["days_scanned"], self.ag.istek), (15, []))
+        self.assertNotIn("taranmayan", tam)
+
+    def test_hic_gun_okunmadan_sure_dolarsa_bos_sonuc_degil_hata(self):
+        def gec(url):
+            self.an += 80
+            return 503
+        self.ag.cevap = gec
+        r = self.tara(date_from="2025-07-10", date_to="2025-07-24")
+        self.assertTrue(r["unavailable"])
+        self.assertNotIn("results", r)
+        self.assertEqual(r["devam"], {"date_from": "2025-07-10", "date_to": "2025-07-23"})
+
+    def test_es_zamanli_iki_tarama_ayni_gunu_bir_kez_ister(self):
+        def getir(url):
+            time.sleep(0.02)
+            return SAYFA
+        self.ag.cevap = getir
+        a, sonuc = {"query": "7555", "date_from": "2025-07-15", "date_to": "2025-07-24"}, []
+        isler = [threading.Thread(target=lambda: sonuc.append(rg.scan(a))) for _ in range(3)]
+        for i in isler:
+            i.start()
+        for i in isler:
+            i.join()
+        self.assertEqual([r["days_scanned"] for r in sonuc], [10, 10, 10])
+        self.assertEqual(len(self.ag.istek), 10)
 
 
 class Yer(unittest.TestCase):
