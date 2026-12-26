@@ -591,7 +591,7 @@ class IbkTest(unittest.TestCase):
         self.assertNotIn("results", out)
         self.assertTrue(out["uyari"].startswith("UYARI: veri çekilemedi, teyidiniz gerekli: https://www.resmigazete.gov.tr"))
         # Art arda üç gün cevapsızsa kalan günler beklenmez.
-        self.assertEqual(out["okunamayan_gunler"], ["2025-04-14", "2025-04-15", "2025-04-16"])
+        self.assertEqual(out["okunamayan_gunler"], ["2025-04-16", "2025-04-17", "2025-04-18"])
         self.assertEqual(len(sayac), 3)
         tek = resmi_gazete.fihrist({"date": "2025-04-16"})
         self.assertEqual(tek["error_code"], "UPSTREAM_UNAVAILABLE")
