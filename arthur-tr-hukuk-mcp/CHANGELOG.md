@@ -54,6 +54,8 @@
   unread range in `taranmayan`, the arguments to go on in `devam` and a warning (`sure_uyarisi`). If no day was read
   it is an error, never an empty list. Results are still listed oldest first.
 - Two scans running at the same time ask for the same past day once. Source limits did not change.
+- One day inside a scan may take up to 30 s (was 15 s): a slow day that does answer is no longer dropped. The accuracy
+  item `kurum-ibk-rg-tara` scans only the day it checks, so a day the Gazette does not answer is `ERISIM`, not `KALDI`.
 
 ### Bedesten request budget (T113 step 2b)
 

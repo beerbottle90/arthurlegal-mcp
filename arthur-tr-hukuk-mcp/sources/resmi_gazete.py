@@ -632,7 +632,9 @@ EK_SAYFA_SCHEMA = {"type": "object", "properties": {
 # Tarama bu süreden sonra yeni gün istemez, okuduğunu verir. İstemciler 100 ile 180 sn arasında keser; kesilen
 # taramadan hiçbir şey dönmüyor, sunucu ise istek göndermeyi sürdürüp sıradaki aramaları da bekletiyordu.
 TARA_BUTCESI_S = 75.0
-_TARA_ISTEK_S = 15.0            # tarama içinde tek günün zaman aşımı
+# Tarama içinde tek günün zaman aşımı. 15 sn'de yavaş ama cevap veren gün okunamadı sayılıyordu: 26.12.2026'da yurt
+# dışındaki GitHub makinesinden 5 günlük tarama 86 sn sürdü (gün başına yaklaşık 17 sn).
+_TARA_ISTEK_S = 30.0
 
 
 def _eksik_aralik(start: _date, kalan: _date) -> Dict[str, Any]:
