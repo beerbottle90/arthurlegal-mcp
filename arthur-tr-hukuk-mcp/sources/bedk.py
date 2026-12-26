@@ -40,7 +40,7 @@ SAYFA = BASE + KARARLAR
 KURUL = "Bilgi Edinme Değerlendirme Kurulu"
 KITAP_ADI = "Bilgi Edinme Değerlendirme Kurulu Kararları Işığında Bilgi Edinme Hakkı Kanunu"
 
-# bedk.adalet.gov.tr falls under sinir.py's adalet.gov.tr row (the Bedesten limit: one request, 3.5 s apart).
+# bedk.adalet.gov.tr has its own sinir.py row (2 s apart, a low daily cap); it does not share Bedesten's limit.
 _http = istemci(BASE, ("bedk.adalet.gov.tr",), timeout=180.0)
 
 UYARILAR: Dict[str, Dict[str, str]] = {

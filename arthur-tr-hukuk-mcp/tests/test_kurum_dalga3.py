@@ -151,8 +151,12 @@ class OrtakTest(unittest.TestCase):
             a = sinir.ayar(alan)
             self.assertGreaterEqual(a["aralik_s"], 2.0, alan)
             self.assertLessEqual(a["gunluk"], sinir.VARSAYILAN_GUNLUK, alan)
-        # BEDK ve EPDK sicili zaten eşleştikleri daha sıkı satırda kalır.
-        self.assertEqual(sinir.ayar("bedk.adalet.gov.tr")["aralik_s"], sinir.ayar("bedesten.adalet.gov.tr")["aralik_s"])
+        # BEDK kendi satırında: Bedesten'in sınırını ve günlük sayacını paylaşmaz, varsayılandan gevşek değildir.
+        a = sinir.ayar("bedk.adalet.gov.tr")
+        self.assertEqual(a["alan"], "bedk.adalet.gov.tr")
+        self.assertGreaterEqual(a["aralik_s"], 2.0)
+        self.assertLessEqual(a["gunluk"], sinir.VARSAYILAN_GUNLUK)
+        # EPDK sicili zaten eşleştiği daha sıkı satırda kalır.
         self.assertEqual(sinir.ayar("apigateway.epdk.gov.tr")["gunluk"], sinir.ayar("www.epdk.gov.tr")["gunluk"])
 
     def test_uyarilar_uc_dilde_ve_tiresiz(self):

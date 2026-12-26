@@ -52,6 +52,7 @@ import copy
 import hashlib
 import os
 import re
+import sys
 import threading
 import time
 import unicodedata
@@ -136,6 +137,12 @@ class ButceDoldu(HttpError):
                          {"Retry-After": "%.0f" % self.bekle_s})
 
 
+# Refusals by event, for the stderr line and the count in status (``geri_cevrilen``). ButceDoldu's cause gives the
+# first three: a full window, a session past its share, a budget closed by an earlier 429.
+_OLAY = {"pencere": "butce_dolu", "oturum": "oturum_dolu", "sunucu_429": "butce_kapali"}
+GERI_CEVIRME_OLAYLARI = ("butce_dolu", "oturum_dolu", "butce_kapali", "yerel_sinir", "sunucu_429")
+
+
 def _istek_oturumu() -> Optional[str]:
     """The MCP session of the request being handled (``Mcp-Session-Id``), or None (stdio, or a client without one).
     The aggregator and its backends share one ``mcpcore`` module, so this is the gateway's request."""
@@ -156,6 +163,10 @@ class BedestenKovasi(TokenBucket):
     goes on only while more than ``ortak_pay`` slots are free (cause ``oturum``). ``sunucu_429`` (called by
     ``net.Http`` with the uncapped Retry-After) closes the budget until both the Retry-After and the oldest slot
     have passed: after a real 429 nothing leaves before then.
+
+    A request the local source limit (``sinir.py``) refuses after this bucket let it through never leaves:
+    ``net.Http`` calls ``refund`` and its slots go back. Every refusal (full window, session share, closed budget,
+    local limit, a 429 from Bedesten) is one stderr line and one count (``geri_cevrilen``).
     """
 
     def __init__(self, capacity: int = 1, refill_s: float = 3.5, max_wait: float = 20.0,
@@ -178,6 +189,7 @@ class BedestenKovasi(TokenBucket):
         self._kapali_kadar = 0.0
         self._pencere_kilit = threading.Lock()
         self._bekleyen = threading.local()
+        self._sayac: Dict[str, int] = dict.fromkeys(GERI_CEVIRME_OLAYLARI, 0)
 
     def _temizle(self, simdi: float) -> None:
         sinir_ = simdi - self.pencere_s
@@ -209,6 +221,14 @@ class BedestenKovasi(TokenBucket):
         return None
 
     def acquire(self) -> None:
+        self._bekleyen.damga = None
+        try:
+            self._al()
+        except ButceDoldu as exc:
+            self._geri_cevir(_OLAY.get(exc.neden, exc.neden), exc.bekle_s)
+            raise
+
+    def _al(self) -> None:
         if not self.pencere_istek:
             super().acquire()
             return
@@ -241,6 +261,45 @@ class BedestenKovasi(TokenBucket):
             self._istekler.append(an)
             if sid:
                 self._oturumlar.setdefault(sid, deque()).append(an)
+            self._bekleyen.damga = (an, sid)        # refund() takes this slot back if the request does not leave
+
+    def refund(self) -> None:
+        """``net.Http``: the request this thread just took a slot for did not leave (the local source limit refused
+        it). The spacing token, the window slot and the session slot go back, once."""
+        super().refund()
+        damga = getattr(self._bekleyen, "damga", None)
+        self._bekleyen.damga = None
+        if damga is None:
+            return
+        an, sid = damga
+        with self._pencere_kilit:
+            if an in self._istekler:
+                self._istekler.remove(an)
+            kendi = self._oturumlar.get(sid) if sid else None
+            if kendi is not None and an in kendi:
+                kendi.remove(an)
+                if not kendi:
+                    del self._oturumlar[sid]
+
+    def yerel_sinir(self, bekle_s: float) -> None:
+        """``net.Http``: the local source limit (``sinir.py``) refused a request this bucket let through. Logged and
+        counted like the budget's own refusals; ``refund`` has already given its slot back."""
+        self._geri_cevir("yerel_sinir", bekle_s)
+
+    def _geri_cevir(self, olay: str, bekle_s: float) -> None:
+        """One stderr line and one count per refusal: the event, the source, this machine's window use and the
+        wait. Nothing about the caller: no search text, session, IP or decision id."""
+        with self._pencere_kilit:
+            self._temizle(self._zaman())
+            self._sayac[olay] = self._sayac.get(olay, 0) + 1
+            kullanilan = len(self._istekler)
+        sys.stderr.write("bedesten_butce: %s kaynak=bedesten pencere=%d/%d bekle_s=%.0f\n"
+                         % (olay, kullanilan, self.pencere_istek, bekle_s))
+
+    def geri_cevrilen(self) -> Dict[str, int]:
+        """Refusals since this process started, by event (``status``)."""
+        with self._pencere_kilit:
+            return dict(self._sayac)
 
     def sunucu_429(self, retry_after_s: Optional[float] = None) -> None:
         try:
@@ -251,6 +310,8 @@ class BedestenKovasi(TokenBucket):
             simdi = self._zaman()
             self._temizle(simdi)
             self._kapali_kadar = max(self._kapali_kadar, simdi + max(1.0, ra), simdi + self._bosalma(simdi))
+            kapali_s = self._kapali_kadar - simdi
+        self._geri_cevir("sunucu_429", kapali_s)
 
     def durum(self) -> Dict[str, Any]:
         """Remaining budget, for ``status`` and search answers. Reads only; sends nothing."""
@@ -297,14 +358,21 @@ def butce_durumu() -> Dict[str, Any]:
     return BUCKET.durum()
 
 
+def geri_cevrilenler() -> Dict[str, int]:
+    """Refusals since this process started, by event: ``status.rate_limits.bedesten_butce.geri_cevrilen``."""
+    return BUCKET.geri_cevrilen()
+
+
 def butce_cevabi(exc: "ButceDoldu") -> Dict[str, Any]:
     """The answer for a full or closed budget: an unavailable state, never an empty list (TR, AZ, EN + UYARI)."""
     tablo = {"sunucu_429": SUNUCU_429, "oturum": OTURUM_DOLU}.get(exc.neden, BUTCE_DOLU)
     dk = int(round(exc.pencere_s / 60.0))
     diller = {d: tablo[d].format(saat=exc.saat, n=exc.kullanilan, dk=dk) for d in uc_dil.DILLER}
     uyari = {d: uc_dil.VERI_CEKILEMEDI[d].format(KAYNAK_ADRESI) for d in uc_dil.DILLER}
+    # retry False: a full or closed budget is not retried at once (server instructions); retry_after_s and
+    # yeniden_saat say when.
     return {"error": diller["tr"], "error_code": "RATE_LIMITED", "unavailable": True, "kaynak_butcesi": "dolu",
-            "retry": True, "retry_after_s": int(round(exc.bekle_s)), "yeniden_saat": exc.saat,
+            "retry": False, "retry_after_s": int(round(exc.bekle_s)), "yeniden_saat": exc.saat,
             "hata_diller": diller, "uyari": uyari["tr"], "uyari_diller": uyari,
             "bedesten_butce": BUCKET.durum()}
 

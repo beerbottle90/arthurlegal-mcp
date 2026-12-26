@@ -2,6 +2,22 @@
 
 ## Yayımlanmamış
 
+### Bedesten budget: refusals counted, unsent requests cost nothing
+
+- Every refusal writes one stderr line
+  (`bedesten_butce: <event> kaynak=bedesten pencere=<used>/<window> bekle_s=<wait>`) and is counted by event since
+  the process started, in `status.rate_limits.bedesten_butce.geri_cevrilen`: `butce_dolu`, `oturum_dolu`,
+  `butce_kapali` (closed after a 429), `yerel_sinir` (the local source limit) and `sunucu_429`. The line holds no
+  search text, session label, IP or decision id.
+- A request the local source limit refuses gives its bucket token back, and for Bedesten its window and session
+  slots; a request whose `urllib.request.Request` cannot be built takes neither the token nor a source limit turn.
+- `sinir.py`: the Bedesten row is `bedesten.adalet.gov.tr` (ictihat and mevzuat); BEDK (`bedk.adalet.gov.tr`, 2 s,
+  100 a day) and the ECHR translations (`inhak.adalet.gov.tr`, 2 s, 500 a day) have their own rows. The narrowing
+  variable is `KAYNAK_GUNLUK_BEDESTEN_ADALET_GOV_TR`.
+- The Bedesten row keeps its 3.5 s spacing per machine (`aralik_makine_basina`), like the bucket and the window:
+  each machine leaves from its own IP. Its daily cap is still divided by the machine count; other rows unchanged.
+- A full or closed budget answers `retry: false`; `retry_after_s` and `yeniden_saat` say when to ask again.
+
 ### Bedesten window shared fairly (17.12.2026)
 
 - Each Fly machine keeps its own window of 35 requests / 10 min (each leaves from its own IP; the measured limit is

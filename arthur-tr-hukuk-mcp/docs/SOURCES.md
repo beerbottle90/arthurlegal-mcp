@@ -161,7 +161,7 @@ abroad on 2026-12-05. The deployed server runs in Amsterdam, so the adapter wait
 ## Request limit per host (T063, 2026-12-06)
 
 Every upstream request goes through `net.Http`, and `net.Http` passes each attempt through `sinir.py`: one limit
-per host (the registrable domain, so `bedesten.adalet.gov.tr` and `mevzuat.adalet.gov.tr` share one), shared by the
+per host (the longest matching row; a row also covers its subdomains, and Bedesten's mevzuat and ictihat requests share the `bedesten.adalet.gov.tr` row), shared by the
 whole process, the same way the UYAP bridge limits itself. Scheduled scans (`crawl.py`, `ek_tarama.py`,
 `tazele.sh`, the institution scan workflow) use the same clients and so the same limit. Only loopback addresses
 (our own test servers) are exempt.
@@ -172,19 +172,20 @@ and 503 (at most 10 min; a 503 that carries it is not retried), and a 5 min stop
 429 or no connection). When the limit is reached the request is not sent: the tool returns
 `error_code: UPSTREAM_RATE_LIMIT`, `retry_after_s` and the line `UYARI: veri çekilemedi, teyidiniz gerekli: <host>`
 (`mcpcore` aligns every source's error to this). The environment variable `KAYNAK_GUNLUK_<DOMAIN>` (for example
-`KAYNAK_GUNLUK_ADALET_GOV_TR`) can only lower a daily cap.
+`KAYNAK_GUNLUK_BEDESTEN_ADALET_GOV_TR`) can only lower a daily cap.
 
 The values in the table are the total for the whole server. The counter lives in one process, so on more than one
 machine each process takes its share: the interval is multiplied by the machine count and the daily cap divided by
 it (`sinir.makine_sayisi`: `KAYNAK_MAKINE_SAYISI`, else `TKGM_MAKINE_SAYISI` from `fly.toml`, else 2 on Fly and 1
-locally). With `fly.toml`'s two machines Bedesten is 7 s and 3000 a day per machine, other hosts 4 s and 500; two
-machines together stay within the table. This only tightens the limit. GitHub workflows (the institution scan, the
+locally). A row marked `aralik_makine_basina` keeps its interval per machine, because each machine leaves from its
+own IP: only Bedesten, whose bucket and window are per machine too. With `fly.toml`'s two machines Bedesten is 3.5 s
+and 3000 a day per machine, other hosts 4 s and 500; the daily caps of two machines together stay within the table. This only tightens the limit. GitHub workflows (the institution scan, the
 accuracy test) run as their own process with machine count 1 and stay well under the caps (the 2026-12-06 dry run
 used less than 20 percent of any daily cap).
 
 | Source | Host | Before: interval | Before: concurrency | Before: daily cap | Before: Retry-After | Before: stop after errors | Before: shared in process | After (all columns) | Daily cap |
 |---|---|---|---|---|---|---|---|---|---|
-| `mevzuat`, `ictihat` | adalet.gov.tr | 3.5 s (`BUCKET`) | not limited | none | 429: bucket penalty, at most 60 s | none | yes (one bucket) | 3.5 s, one at a time, cap, Retry-After 429/503, stop after 3, shared | 6000 |
+| `mevzuat`, `ictihat` | bedesten.adalet.gov.tr | 3.5 s (`BUCKET`) | not limited | none | 429: bucket penalty, at most 60 s | none | yes (one bucket) | 3.5 s, one at a time, cap, Retry-After 429/503, stop after 3, shared | 6000 |
 | `resmi_gazete` | resmigazete.gov.tr | none | not limited | none | none | none | no | 2 s, one at a time, cap, Retry-After, stop after 3, shared | 1500 |
 | `aym` | anayasa.gov.tr | none | not limited | none | none | none | no | same | 1000 |
 | `uyusmazlik` | uyusmazlik.gov.tr | none | not limited | none | none | none | no | same | 500 |
@@ -205,10 +206,10 @@ used less than 20 percent of any daily cap).
 | `ysk` | ysk.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest, shared (no own row) | 1000 |
 | `etik_kurulu` | etik.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest, shared (no own row) | 1000 |
 | `hsk` | hsk.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest, shared (no own row) | 1000 |
-| `aihm_ceviri` | inhak.adalet.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | the adalet.gov.tr row: 3.5 s, one cap shared with Bedesten | 6000 (shared) |
+| `aihm_ceviri` | inhak.adalet.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | own row: 2 s, one at a time, cap, Retry-After, stop after 3 | 500 |
 | `tbmm` | tbmm.gov.tr, cdn.tbmm.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | 2 s and the rest; cdn.tbmm.gov.tr counts as its own host | 1000 each |
 | `ibk` | resmigazete.gov.tr | 2 s (`kurum_ortak.istemci`) | not limited | none | 429: bucket penalty | none | yes (module client) | the resmigazete.gov.tr row, one cap shared with `resmi_gazete` and the currency check | 1500 (shared) |
-| `bedk` (T070) | bedk.adalet.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | the adalet.gov.tr row: 3.5 s, one cap shared with Bedesten | 6000 (shared) |
+| `bedk` (T070) | bedk.adalet.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | own row: 2 s, one at a time, cap, Retry-After, stop after 3 | 100 |
 | `epdk_sicil` (T070) | apigateway.epdk.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | the epdk.gov.tr row (no own row: an own row would loosen nothing but would split the cap) | 1000 (shared) |
 | `titck` (T070) | titck.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | own row: 2 s, one at a time, cap, Retry-After, stop after 3 | 500 |
 | `kgk` (T070) | kgk.gov.tr | 2 s (`kurum_ortak.istemci`) | | | | | | own row: same | 300 |

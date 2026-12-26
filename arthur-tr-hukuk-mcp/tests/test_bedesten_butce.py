@@ -14,6 +14,7 @@ from __future__ import annotations
 import io
 import os
 import sys
+import threading
 import unittest
 import urllib.error
 from unittest import mock
@@ -195,6 +196,57 @@ class KisaBeklemeTest(unittest.TestCase):
         self.assertEqual(uykular, [])
 
 
+class IadeTest(unittest.TestCase):
+    """A request the local source limit (sinir.py) refuses after the bucket let it through never leaves: its window
+    slot and its session slot go back, so a refused call costs nothing."""
+
+    def test_yer_ve_oturum_payi_geri_verilir(self):
+        o = Oturum()
+        o.sid = "a"
+        k = paylasimli(10, 3, 4, oturum=o)
+        k.acquire()
+        k.acquire()
+        k.refund()
+        d = k.durum()
+        self.assertEqual((d["kullanilan"], d["oturum_kullanilan"]), (1, 1))
+        k.refund()                             # one refund per acquire: no other slot is taken back
+        self.assertEqual(k.durum()["kullanilan"], 1)
+
+    def test_baska_is_parcaciginin_yeri_alinmaz(self):
+        k = kova(10)
+        t = threading.Thread(target=k.acquire)
+        t.start()
+        t.join(5)
+        k.refund()                             # this thread took no slot
+        self.assertEqual(k.durum()["kullanilan"], 1)
+
+    def test_net_http_sinir_reddinde_yer_geri_verilir_ve_kaydedilir(self):
+        o = Oturum()
+        o.sid = "oturum-gizli-7f3a"
+        k = paylasimli(10, 3, 4, oturum=o)
+        h = net.Http("https://bedesten.adalet.gov.tr", {}, bucket=k)
+
+        class Reddeden:
+            def gir(self):
+                raise net.sinir.SinirDoldu("bedesten.adalet.gov.tr", "aynı kaynağa önceki istek sürüyor", 30.0)
+
+            def cik(self, *a):
+                raise AssertionError("reddedilen giriş çıkmaz")
+
+        err = io.StringIO()
+        with mock.patch.object(net.sinir, "al", lambda url: Reddeden()), \
+                mock.patch.object(h.opener, "open", side_effect=AssertionError("istek gitmemeli")), \
+                mock.patch.object(sys, "stderr", err):
+            with self.assertRaises(net.HttpError) as cm:
+                h.request("POST", "/emsal-karar/searchDocuments", data=b'{"phrase": "gizli dava"}')
+        self.assertEqual(cm.exception.status, 429)
+        self.assertNotIsInstance(cm.exception, bic.ButceDoldu)
+        d = k.durum()
+        self.assertEqual((d["kullanilan"], d["oturum_kullanilan"]), (0, 0))
+        self.assertEqual(k.geri_cevrilen()["yerel_sinir"], 1)
+        self.assertEqual(err.getvalue(), "bedesten_butce: yerel_sinir kaynak=bedesten pencere=0/10 bekle_s=30\n")
+
+
 class AramaOnbellegiTest(unittest.TestCase):
     """The same search is not sent twice within its freshness; the search text itself is never kept."""
 
@@ -328,6 +380,18 @@ class DoluCevapTest(unittest.TestCase):
         self.assertEqual(out["rate_limits"]["bedesten_butce"]["kalan"], 0)
         self.assertTrue(out["rate_limits"]["bedesten_butce"]["dolu"])
 
+    def test_status_geri_cevrilenleri_turune_gore_sayar(self):
+        bos = server.t_status({})["rate_limits"]["bedesten_butce"]["geri_cevrilen"]
+        self.assertEqual(bos, {"butce_dolu": 0, "oturum_dolu": 0, "butce_kapali": 0, "yerel_sinir": 0,
+                               "sunucu_429": 0})
+        with mock.patch.object(bic._http.opener, "open", side_effect=AssertionError("istek gitmemeli")), \
+                mock.patch.object(sys, "stderr", io.StringIO()):
+            server.t_ictihat_ara({"query": "işe iade"})
+        out = server.t_status({})["rate_limits"]["bedesten_butce"]
+        self.assertEqual(out["geri_cevrilen"]["butce_dolu"], 1)
+        self.assertEqual(out["kalan"], 0)
+        self.assertNotIn("geri_cevrilen", bic.butce_durumu())     # status only, not every search answer
+
 
 class Sunucu429Test(unittest.TestCase):
     def test_429_durur_yinelemez_retry_after_kadar_kapali(self):
@@ -375,6 +439,118 @@ class Sunucu429Test(unittest.TestCase):
         self.assertIn("HTTP 429", out["hata_diller"]["tr"])
         self.assertIn("A140", out["hata_diller"]["en"])
         self.assertEqual(out["retry_after_s"], 300)
+
+
+class GeriCevirmeKaydiTest(unittest.TestCase):
+    """Every refusal is one stderr line and a count: the event, the source, the machine window's use and the wait.
+    Never the search text, the session, an IP or a decision id."""
+
+    def setUp(self):
+        bic.ARAMA_ONBELLEGI.temizle()
+        self.err = io.StringIO()
+        self.yamalar = [mock.patch.object(sys, "stderr", self.err)]
+        self.yamalar[0].start()
+
+    def tearDown(self):
+        for y in reversed(self.yamalar):
+            y.stop()
+
+    def _kova(self, k):
+        for y in (mock.patch.object(bic, "BUCKET", k), mock.patch.object(bic._http, "bucket", k),
+                  mock.patch.object(bedesten_mevzuat._http, "bucket", k)):
+            y.start()
+            self.yamalar.append(y)
+
+    def _satirlar(self):
+        return [s for s in self.err.getvalue().splitlines() if s.startswith("bedesten_butce:")]
+
+    def test_butce_dolu_satirinda_sorgu_oturum_ve_karar_kimligi_yok(self):
+        o = Oturum()
+        o.sid = "oturum-gizli-7f3a"
+        k = paylasimli(1, 0, 0, oturum=o)
+        k.acquire()
+        self._kova(k)
+        with mock.patch.object(bic._http.opener, "open", side_effect=AssertionError("istek gitmemeli")):
+            server.t_ictihat_ara({"query": "gizli müvekkil konusu"})
+            bic.get({"document_id": "998877665"})
+        satirlar = self._satirlar()
+        self.assertEqual(len(satirlar), 2)
+        for s in satirlar:
+            self.assertRegex(s, r"^bedesten_butce: butce_dolu kaynak=bedesten pencere=1/1 bekle_s=\d+$")
+        for gizli in ("gizli", "müvekkil", "oturum-gizli-7f3a", "998877665"):
+            self.assertNotIn(gizli, self.err.getvalue())
+        self.assertEqual(k.geri_cevrilen()["butce_dolu"], 2)
+
+    def test_oturum_payi_dolu(self):
+        o = Oturum()
+        o.sid = "a"
+        k = paylasimli(10, 3, 4, oturum=o)
+        for _ in range(6):
+            k.acquire()
+        with self.assertRaises(bic.ButceDoldu):
+            k.acquire()
+        self.assertEqual(self._satirlar(), ["bedesten_butce: oturum_dolu kaynak=bedesten pencere=6/10 bekle_s=600"])
+        self.assertEqual(k.geri_cevrilen()["oturum_dolu"], 1)
+
+    def test_sunucu_429_ve_kapali_butce(self):
+        k = kova(40)
+        k.sunucu_429(900)
+        with self.assertRaises(bic.ButceDoldu):
+            k.acquire()
+        self.assertEqual(self._satirlar(), ["bedesten_butce: sunucu_429 kaynak=bedesten pencere=0/40 bekle_s=900",
+                                            "bedesten_butce: butce_kapali kaynak=bedesten pencere=0/40 bekle_s=900"])
+        self.assertEqual(k.geri_cevrilen(), {"butce_dolu": 0, "oturum_dolu": 0, "butce_kapali": 1,
+                                             "yerel_sinir": 0, "sunucu_429": 1})
+
+    def test_bedestenin_gercek_429u_tek_satir(self):
+        k = kova(40)
+        h = net.Http("https://bedesten.adalet.gov.tr", {}, bucket=k)
+
+        def ac(req, timeout=None):
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many", {"Retry-After": "120"}, io.BytesIO(b""))
+
+        with mock.patch.object(h.opener, "open", ac), mock.patch.object(net.time, "sleep", lambda s: None), \
+                mock.patch.object(net.sinir, "al", lambda url: None):
+            with self.assertRaises(net.HttpError):
+                h.request("POST", "/emsal-karar/searchDocuments", data=b'{"phrase": "gizli"}')
+        # Closed until the one request ages out of the window (600 s), later than the Retry-After (120 s).
+        self.assertEqual(self._satirlar(), ["bedesten_butce: sunucu_429 kaynak=bedesten pencere=1/40 bekle_s=600"])
+        self.assertNotIn("gizli", self.err.getvalue())
+
+
+class RetryAlaniTest(unittest.TestCase):
+    """A full or closed budget does not suggest retrying at once (the server instructions: kaynak_butcesi "dolu" is
+    not retried): retry is False, retry_after_s and yeniden_saat say when. The plain 429 answer keeps retry True."""
+
+    def setUp(self):
+        y = mock.patch.object(sys, "stderr", io.StringIO())
+        y.start()
+        self.addCleanup(y.stop)
+
+    def test_butce_cevabi_hemen_yeniden_denemeyi_onermez(self):
+        for neden in ("pencere", "oturum", "sunucu_429"):
+            out = bic.butce_cevabi(bic.ButceDoldu(300.0, "22:15", neden, 35, 600.0))
+            self.assertIs(out["retry"], False, neden)
+            self.assertEqual((out["retry_after_s"], out["yeniden_saat"]), (300, "22:15"), neden)
+            self.assertEqual(out["kaynak_butcesi"], "dolu", neden)
+
+    def test_mevzuat_hatasi_ve_kalemi(self):
+        exc = bic.ButceDoldu(120.0, "21:40", "pencere", 35, 600.0)
+        self.assertIs(bedesten_mevzuat._hata(exc)["retry"], False)
+        kalem = bedesten_mevzuat._istisna_kalemi({"requested": "m. 1"}, exc)
+        self.assertIs(kalem["retry"], False)
+        self.assertEqual(kalem["retry_after_s"], 120)
+
+    def test_kapali_butcenin_429_cevabi_ve_duz_429(self):
+        k = kova(40)
+        with mock.patch.object(bic, "BUCKET", k):
+            duz = bic._http_error(net.HttpError(429, "x", b""))
+            k.sunucu_429(300)
+            kapali = bic._http_error(net.HttpError(429, "x", b""))
+        self.assertIs(duz["retry"], True)                         # budget open: the plain answer is unchanged
+        self.assertNotIn("kaynak_butcesi", duz)
+        self.assertIs(kapali["retry"], False)
+        self.assertEqual(kapali["retry_after_s"], 300)
 
 
 class OnbellekDoluykenTest(OnbellekTest):
