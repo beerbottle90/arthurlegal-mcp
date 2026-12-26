@@ -1,0 +1,152 @@
+{
+ "okuma": "25.12.2026, canlı yanıttan kısaltıldı; özetler ilk 80 karakter",
+ "trdizin": {
+  "abstracts": [
+   {
+    "abstract": "Katılma alacağı, mal rejiminin tasfiyesinde artık değer üzerinde bir eşin diğeri",
+    "id": 1463162,
+    "keywords": [
+     "Katılma Alacağı",
+     "Edinilmiş Mal",
+     "Yasal Mal Rejimi",
+     "Artık Değer",
+     "Sürüm Değeri"
+    ],
+    "language": "TUR",
+    "title": "KATILMA ALACAĞI VE ÖDENMESİ"
+   },
+   {
+    "abstract": "A contribution claim is a claim that one spouse may claim from the other spouse ",
+    "id": 1463163,
+    "keywords": [
+     "Participation Claim",
+     "Acquired Property",
+     "Statutory Property Regime",
+     "Residual Value",
+     "Market Value"
+    ],
+    "language": "ENG",
+    "title": "Participation Claim and Its Payment"
+   }
+  ],
+  "accessType": "OPEN",
+  "authors": [
+   {
+    "duty": "AUTHOR",
+    "name": "Burak Doğan",
+    "inPublicationName": "Burak DOĞAN"
+   }
+  ],
+  "doi": "10.47136/asbuhfd.1743672",
+  "endPage": "17",
+  "startPage": "1",
+  "id": 1442999,
+  "issue": {
+   "id": 97665,
+   "isSpecial": false,
+   "month": [
+    "6"
+   ],
+   "number": "1",
+   "publishDate": "2026-06-30T00:00:00",
+   "volume": "8",
+   "year": "2026"
+  },
+  "journal": {
+   "eissn": "2667-6117",
+   "id": "2509",
+   "issn": "2667-5668",
+   "name": "Ankara Sosyal Bilimler Üniversitesi Hukuk Fakültesi dergisi"
+  },
+  "orderTitle": "KATILMAALACAĞI VE ÖDENMESİ",
+  "pdf": "18d78fc8-af72-46bf-9e92-bf673a48a462",
+  "publicationYear": 2026,
+  "subjects": [
+   {
+    "autoLabel": true,
+    "fullName": "Sosyal > Sosyal > Hukuk",
+    "id": 90,
+    "name": "Hukuk",
+    "rootId": 2,
+    "rootName": "Sosyal"
+   }
+  ]
+ },
+ "openaire": {
+  "id": "od_____10208::8243f14c33a387c26c8acd745ae67ce6",
+  "mainTitle": "Kefalet Sözleşmesinde eşin rızası",
+  "authors": [
+   {
+    "fullName": "Çelebi, Oğuzhan",
+    "name": "Oğuzhan",
+    "surname": "Çelebi",
+    "rank": 1,
+    "pid": null
+   }
+  ],
+  "publicationDate": "2020-12-04",
+  "publisher": "Sosyal Bilimler Enstitüsü",
+  "bestAccessRight": {
+   "code": "c_abf2",
+   "label": "OPEN",
+   "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/"
+  },
+  "instances": [
+   {
+    "license": "CC BY",
+    "accessRight": {
+     "code": "c_abf2",
+     "label": "OPEN",
+     "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/",
+     "openAccessRoute": null
+    },
+    "type": "Master thesis",
+    "urls": [
+     "https://acikbilim.yok.gov.tr/handle/20.500.12812/64915"
+    ],
+    "publicationDate": "2020-12-04",
+    "refereed": "nonPeerReviewed",
+    "hostedBy": {
+     "key": "opendoar____::acb55f9af76808c5fd5522dcdb519fde",
+     "value": "YÖK Açık Bilim - CoHE Open Science"
+    },
+    "collectedFrom": {
+     "key": "opendoar____::acb55f9af76808c5fd5522dcdb519fde",
+     "value": "YÖK Açık Bilim - CoHE Open Science"
+    }
+   }
+  ],
+  "subjects": [
+   {
+    "subject": {
+     "scheme": "keyword",
+     "value": "Hukuk"
+    },
+    "provenance": null
+   },
+   {
+    "subject": {
+     "scheme": "keyword",
+     "value": "Continous bail"
+    },
+    "provenance": null
+   },
+   {
+    "subject": {
+     "scheme": "keyword",
+     "value": "Code of Obligations"
+    },
+    "provenance": null
+   }
+  ],
+  "descriptions": [
+   "Contract of surety is the contract that the guarantor takes personal responsibil",
+   "Kefalet sözleşmesi, kefilin alacaklıya karşı, borçlunun borcunu ifa etmemesinin ",
+   "332"
+  ],
+  "language": {
+   "code": "tur",
+   "label": "Turkish"
+  }
+ }
+}

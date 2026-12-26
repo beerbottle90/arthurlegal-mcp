@@ -28,6 +28,7 @@ Tool families
 ``resmi_gazete_*`` günlük fihrist + belge                          (live)
 ``kurum_karari_*`` karar veren kurumlar (düzenleyici, denetim, disiplin, yasama, spor) (live + local);
                    sayılar `kurum_listesi`'nde
+``doktrin_*``      öğreti: TR Dizin makaleleri, OpenAIRE tezleri     (live, not stored)
 ``semantik_ara``   yerel indeks: hibrit (BM25 + trigram + vektör)  (local)
 ``status``         hangi kaynak ayakta, indeks ne kadar dolu
 """
@@ -51,6 +52,7 @@ import sources  # noqa: E402
 from sources import bedesten_ictihat, bedesten_mevzuat, anayasa, uyusmazlik, resmi_gazete, spk  # noqa: E402
 from sources import aihm_ceviri  # noqa: E402
 from sources import sirket  # noqa: E402
+from sources import doktrin  # noqa: E402  (A210)
 from sources import mevzuat_guncellik  # noqa: E402
 from sources import uc_dil  # noqa: E402
 from sources import titck  # noqa: E402  (A171: the circular page for the removed answer)
@@ -954,6 +956,13 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları. TTSG Resmî Gazete değildir: resmi_gazete_* ile aranmaz.
      İlanı, ortağı ve yetkiliyi avukat kendi girişiyle açtığı sayfadan okur (yerel tr_ticaret_sicili_*).
 
+6. DOKTRİN (makale ve tez; araçlar listede yoksa bu uçta sunulmuyor)
+   doktrin_ara(ifadeler=["aşırı ifa güçlüğü", "sözleşmenin uyarlanması"]) → doktrin_getir(id, find="öngörülemezlik")
+     → doktrin_getir(id, sayfa=<pasajın pdf_sayfa değeri>): soruyu asıl çözen iki üç eserde ardışık sayfaları okuyun.
+     Önce madde metni ve içtihat, sonra öğreti. Terimle arayın, soru cümlesiyle değil. Okumadığınız esere "yazar şu
+     görüşte" demeyin: görüş yalnız pasajdan ya da özetten aktarılır, künye birebir yazılır. Karşı görüşü de arayın.
+     Eser yılından sonra değişen maddeyi eski hâliyle anlatır.
+
 ALINTI DİSİPLİNİ
    Her sonuçtaki `citation` alanını birebir kullanın; esas/karar numarası, tarih, RG künyesi ezberden yazılmaz.
    source_url olmayan belgeler (madde metni) için URL uydurmayın; belge adı + madde numarası ile atıf yapın.
@@ -1144,6 +1153,15 @@ def build_tools() -> List[Tool]:
              "TTSG'yi kendi e-Devlet girişiyle açar, yerel köprü (tr_ticaret_sicili_*) o sayfayı okur. Sorguya müvekkil adı "
              "yazmayın.",
              sirket.SCHEMA, _wrap(sirket.ara)),
+        Tool("doktrin_ara", "Türk hukuku öğretisi: hakemli makaleler (TR Dizin) ile yüksek lisans ve doktora tezleri (OpenAIRE), "
+             "canlı. Her satırda künye, erişim durumu, lisans etiketi, özet ve bağlantı. İki ile dört kelimelik hukuk "
+             "terimi alır, soru cümlesi almaz; metin için doktrin_getir. Telifli ders kitapları kapsamda değildir.",
+             doktrin.ARA_SCHEMA, _wrap(doktrin.ara)),
+        Tool("doktrin_getir", "Bir eserin künyesi, özeti ve açık erişimliyse metni. find ile aranan kelimeleri taşıyan pasajlar "
+             "(PDF sayfasıyla), sayfa ile o sayfadan başlayan en çok altı ardışık sayfa döner: önce pasajı bulun, görüşü "
+             "yazmadan önce sayfasını ve devamını okuyun. ND lisanslı eserde yalnız pasaj, kapalı erişimde yalnız künye ve özet "
+             "verilir. Yazara görüş yalnız okunan metinden atfedilir.",
+             doktrin.GETIR_SCHEMA, _wrap(doktrin.getir)),
         Tool("hukuk_arastirma_rehberi", "Hangi soru için hangi araç: mevzuat → içtihat → kurum kararı → RG teyidi akışı ve alıntı kuralları.",
              {"type": "object", "properties": {}}, _wrap(t_rehber)),
         Tool("status", "Kaynak sağlığı, yerel indeks doluluğu (kurum bazında), semantik arama durumu, hız sınırları.",

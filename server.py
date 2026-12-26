@@ -77,7 +77,8 @@ __version__ = "1.16.2"
 DIRECTORY_PATH = "/directory/mcp"
 DIRECTORY_EXCLUDED_PREFIXES: Tuple[str, ...] = ("tkgm", "hesap")
 # Single tools kept off the directory. tr_resmi_gazete_ek_sayfa answers with a page image.
-DIRECTORY_EXCLUDED_TOOLS = frozenset(("tr_resmi_gazete_ek_sayfa",))
+# tr_doktrin_* (A210) is new: it joins the two reviewed listings with their next submission.
+DIRECTORY_EXCLUDED_TOOLS = frozenset(("tr_resmi_gazete_ek_sayfa", "tr_doktrin_ara", "tr_doktrin_getir"))
 # Result keys that name a tool the directory does not list; its copy of the tool drops them.
 DIRECTORY_DROPPED_KEYS: Dict[str, Tuple[str, ...]] = {"tr_resmi_gazete_getir": ("ek_okuma",)}
 
@@ -91,7 +92,7 @@ OPENAI_PATH = "/openai/mcp"
 OPENAI_DOMAIN = "https://arthurlegal-mcp.fly.dev"   # the views' own origin (MCP Apps ui.domain)
 OPENAI_EXCLUDED_TOOLS = frozenset((
     "tkgm_konumdan_parsel", "tkgm_yer_bul", "tkgm_koordinat_donustur", "tkgm_koridor_kesisim", "tkgm_parsel_oku",
-    "tr_resmi_gazete_ek_sayfa",
+    "tr_resmi_gazete_ek_sayfa", "tr_doktrin_ara", "tr_doktrin_getir",
 ))
 # Inputs dropped from tools that otherwise stay: free text that may carry a coordinate or an
 # address. The schema loses them and the handler ignores them if a client sends them anyway.

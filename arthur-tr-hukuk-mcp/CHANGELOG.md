@@ -2,6 +2,16 @@
 
 ## Yayımlanmamış
 
+### Doctrine tools (A210, 25.12.2026)
+
+- New tools `doktrin_ara` and `doktrin_getir` (`sources/doktrin.py`): refereed articles from TR Dizin, theses and books
+  from OpenAIRE, read live, not stored. Citation from the record's own fields, access state, licence label with the
+  place it was read; passages with their PDF page from open works. On `/mcp` only.
+- `doktrin_getir` reads on: `sayfa` gives up to six consecutive pages (20,000 characters), passages are whole sentences,
+  works under a no-derivatives licence stay with passages. The text of the last four works is held in memory for ten
+  minutes, never on disk. Reason: in the blind comparison of 25.12.2026 short passages cut in mid sentence did not
+  improve Arthur's answers.
+
 ### Bedesten window shared fairly (17.12.2026)
 
 - Each Fly machine keeps its own window of 35 requests / 10 min (each leaves from its own IP; the measured limit is

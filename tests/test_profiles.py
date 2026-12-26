@@ -72,10 +72,12 @@ class DirectoryProfile(unittest.TestCase):
         # al_masaya_yaz and al_masada_basla tell Claude where to write; the directory takes no instructions.
         # al_dosya builds a file handed over with al_masaya_yaz: nothing to build here (3.5.0).
         # tr_resmi_gazete_ek_sayfa answers with a page image and stays on /mcp.
+        # tr_doktrin_* (A210) joins the reviewed listings with their next submission.
+        self.assertTrue({"tr_doktrin_ara", "tr_doktrin_getir"} <= main)
         self.assertIn("tr_resmi_gazete_ek_sayfa", main)
         self.assertEqual(names, {n for n in main if not n.startswith(("tkgm_", "hesap_"))
                                  and n not in ("al_masaya_yaz", "al_masada_basla", "al_dosya",
-                                               "tr_resmi_gazete_ek_sayfa")})
+                                               "tr_resmi_gazete_ek_sayfa", "tr_doktrin_ara", "tr_doktrin_getir")})
 
     def test_fee_cards_on_main_and_on_its_desk(self):
         main = {t.name: t for t in server._tools}

@@ -60,6 +60,15 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
                "gerekce": "GOV.UK arama ve içerik uçları, kurul kararları (OGL v3.0) ve ekleri "
                           "(assets.publishing.service.gov.uk)."},
     "gleif.org": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": "GLEIF LEI kayıtları (açık API, CC0); sorgu başına en çok iki istek."},
+    # A210, doktrin: soru anında okunur, dizin ve toplu tarama yok.
+    "trdizin.gov.tr": {"aralik_s": 2.0, "gunluk": 1000,
+                       "gerekce": "TR Dizin makale araması ve açık PDF; soru başına en çok üç arama, eser başına üç istek."},
+    "openaire.eu": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": "OpenAIRE Graph açık API'si; soru başına en çok üç arama."},
+    "doaj.org": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "DOAJ dergi kaydı (lisans), eser başına en çok iki istek."},
+    "dergipark.org.tr": {"aralik_s": 3.0, "gunluk": 300,
+                         "gerekce": "DergiPark eser sayfası ve PDF; saniyede bir istekte 429 veriyor (25.12.2026)."},
+    "handle.net": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Üniversite arşivlerinin kalıcı adresleri; eser başına bir istek."},
+    "doi.org": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "DOI yönlendirmesi; eser başına bir istek."},
     "uyusmazlik.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Uyuşmazlık Mahkemesi, düşük hacim."},
     "kaysis.gov.tr": {"aralik_s": 2.0, "gunluk": 500,
                       "gerekce": "İkincil derleme, yalnız boşluk doldurur (kanca kurulmadı: erişilemiyor)."},

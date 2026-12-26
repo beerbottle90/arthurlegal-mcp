@@ -17,6 +17,7 @@ time; "Local" = crawled into `data/index.db` for `semantik_ara`.
 | `kvkk` | KVK Kurulu karar özetleri | `/Icerik/5406/kurul-karar-ozetleri?page=N` (36 pages) → `/Icerik/<id>/<yyyy>-<no>` | HTML | ✅ (recent pages) | ✅ | `KVK Kurulu, 08/08/2024 tarih ve 2024/1361 sayılı karar özeti` |
 | `btk` | BTK Kurul kararları | `btk.tr/api/content/board-decisions` | JSON GET + PDF | ✅ | ✅ | `BTK, 03.08.2026 tarih ve 2026/İK-THD/186 sayılı Kurul Kararı` |
 | `gib` | GİB özelgeleri | `gib.gov.tr/api/gibportal/mevzuat/ozelge/list` | JSON POST (HTML inline) | ✅ | — | `GİB, 31.12.2025 tarih ve 62030549-125[6-2024]-1742807 sayılı özelge` |
+| `doktrin` | Legal scholarship: articles, theses (A210) | `search.trdizin.gov.tr/api/defaultSearch/publication/`, `api.openaire.eu/graph/v2/researchProducts` | JSON GET, PDF | ✅ | no | author, title, journal, volume, issue, year, pages as in the record |
 | `sirket` | Company identity (GLEIF LEI, MERSİS number) | `api.gleif.org/api/v1/lei-records` | JSON:API GET | ✅ | no | `GLEIF LEI kaydı, 7890008XT4M710MU8714, son güncelleme 2026-01-07`; `Ankara Ticaret Odası üye kaydı, sicil no 31177` |
 | `sigorta_tahkim` | Sigorta Tahkim Komisyonu | `sigortatahkim.org/content/CmsFiles/karardrgs<N>.pdf` (1–66) | PDF, regex split | ✅ (per issue) | ✅ | `Sigorta Tahkim Komisyonu, 15.06.2026 Tarih ve K-2026/343230 Sayılı Hakem Kararı (Hakem Karar Dergisi S. 66)` |
 | `tihek` | TİHEK Kurul ve Daire kararları | `tihek.gov.tr/dinamik/ajax_kararlar.php?lang=0` → `/public/images/kararlar/<file>.pdf` | DataTables POST (JSON) + PDF | ✅ | — | `TİHEK, 1. Daire Kararı, 2026/1128 sayılı karar, toplantı 08.10.2026/74` |
@@ -262,6 +263,28 @@ Same daytime probe for the two other sources: resmigazete.gov.tr answers 200 fro
 GitHub (run 47654400619); mevzuat.gov.tr answers 200 from the second workstation, and from GitHub serves
 `robots.txt` but times out on the front page (run 47654081671). The text of legislation is read from Bedesten,
 not from mevzuat.gov.tr.
+
+## Legal scholarship (A210, 2026-12-25)
+
+`doktrin_ara` and `doktrin_getir` read two keyless sources live; nothing is indexed or written to disk (the text of the
+last four works stays in memory for ten minutes).
+
+- TR Dizin: `/api/defaultSearch/publication/?q=&order=relevance-DESC&limit=&page=` (accessType, pdf, subjects, journal,
+  issue, pages); one record `/api/publicationById/<id>`; `/api/getFile/<uuid>?showViewer=false` answers with the
+  address of the PDF on `download.trdizin.gov.tr` as a JSON string. A question sentence finds nothing: phrases only.
+- OpenAIRE Graph v2: `/graph/v2/researchProducts?search=&instanceType=Master thesis,Doctoral thesis,…` (the comma list
+  works) and `/researchProducts/<id>`. Theses only on `acikbilim.yok.gov.tr` cannot be opened: the host has no DNS
+  record (2026-12-25). `tez.yok.gov.tr` answers with a result page, not a PDF: link only.
+- University repositories (DSpace) are reached through `hdl.handle.net`; the item page gives `citation_pdf_url` and the
+  Creative Commons address. DergiPark answered 429 at one request per second: three seconds apart.
+- Measured on the 20 questions of `kalite/doktrin_sorulari.json` (2026-12-25): a work on the point asked among the
+  first five for 19 of 20 (miss: limitation of unjust enrichment, where cheque and bill cases fill the list); the
+  readable articles tried opened 37 of 37, the theses and books 9 of 23. `hdl.handle.net` often answers 500 because
+  it cannot reach the university's own handle server, and three in a row pause the host for minutes (`sinir.py`).
+  Median time: search 4.7 s, reading 9.4 s. One reader, not blind.
+- Some repositories ask for a human check (`/dogrulama/`): the tool stops there and says so.
+- Not used: OpenAlex (needs a key), Crossref (irrelevant results), DOAJ search (few Turkish law records; DOAJ is asked
+  only for the licence of a journal).
 
 ## Company identity and the trade registry (T089, 2026-12-07)
 
