@@ -188,6 +188,19 @@ class SureButcesi(_Temel):
         self.assertEqual(r["devam"], {"date_from": "2025-06-01", "date_to": "2025-07-16"})
         self.assertIn("söylenemez", r["sure_uyarisi"])
 
+    def test_yavas_gun_beklenir_ama_kalan_sureyi_asmaz(self):
+        sureler = []
+
+        def indir(url, timeout=None):
+            sureler.append(timeout)
+            self.an += 20
+            return SAYFA
+        with mock.patch.object(rg._http, "get_text", indir):
+            r = self.tara(date_from="2025-07-15", date_to="2025-07-24")
+        self.assertEqual(sureler, [30.0, 30.0, 30.0, 15.0])           # 75 sn bütçe, gün başına 20 sn
+        self.assertEqual(r["days_scanned"], 4)
+        self.assertNotIn("okunamayan_gunler", r)
+
     def test_devam_ve_kayit_araligi_tamamlar(self):
         self.ag.cevap = self.yavas
         a = {"date_from": "2025-07-10", "date_to": "2025-07-24"}
