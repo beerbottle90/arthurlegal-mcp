@@ -26,7 +26,7 @@ from urllib.parse import quote
 
 from net import Http, HttpError
 from textx import html_to_text, paginate, strip_tags
-from sources import Source
+from sources import Source, normlar
 
 NORM_HOST = "https://normkararlarbilgibankasi.anayasa.gov.tr"
 BB_HOST = "https://kararlarbilgibankasi.anayasa.gov.tr"
@@ -76,8 +76,9 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
         }
         item["citation"] = _citation(item)
         items.append(item)
-    return {"query": q, "kind": kind, "total": data.get("total", 0), "page": body["page"],
-            "results": items, "note": "Tam metin: aym_getir(id, kind)."}
+    out = {"query": q, "kind": kind, "total": data.get("total", 0), "page": body["page"],
+           "results": items, "note": "Tam metin: aym_getir(id, kind)."}
+    return normlar.liste_baglayiciligi(out, items, normlar.baglayicilik_aym())
 
 
 def _citation(it: Dict[str, Any]) -> str:
@@ -121,7 +122,7 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     out.update({"id": uuid, "kind": kind, "karar_no": r.get("kararNo"), "esas_no": r.get("esasNo"),
                 "basvuru_no": r.get("basvuruNo"), "karar_tarihi": (r.get("kararTarihi") or "")[:10],
                 "source_url": _spa_url(tipi, uuid)})
-    return out
+    return normlar.karar_alanlari(out, normlar.baglayicilik_aym())
 
 
 SEARCH_SCHEMA = {

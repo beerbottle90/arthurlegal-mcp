@@ -2411,6 +2411,11 @@ def _kalem(k: Dict[str, Any], kaynak: Dict[str, Any], i: int, kaynak_turu: str, 
     for n in sorted(set(re.findall(r"\[(\d{1,4})\]", (b["on_baslik"] or "") + metin)) | set(refs), key=int):
         if n in kaynak["dipnotlar"]:
             item["footnotes"][n] = kaynak["dipnotlar"][n]
+    iptal = normlar.iptaller(item["footnotes"]) + [
+        dict(ip, serh=s) for s in item["annotations"] for ip in [normlar.iptal_dipnotu(s)] if ip]
+    if iptal:
+        item["iptal"] = iptal
+        item["iptal_notu"] = "; ".join("%s: %s" % (ip["kunye"], ip["durum"]) for ip in iptal)
     ek = " " + ("m." if b["kind"] == "madde" else _KIND_TR[b["kind"]].strip() + " m.") + " " + str(k["no"])
     if b["harf"]:
         ek += "/" + (b["harf_ham"] or b["harf"])
@@ -2615,6 +2620,7 @@ def _dugum_icinde(aid: str, kalemler: List[Dict[str, Any]], azami: int,
     if law is None:
         out["citation_note"] = ("Bu çağrı kanun künyesini bilmiyor; citation boş. Atıf için "
                                 "tr_mevzuat_madde_getir(number=…, madde_no=…) kullanın.")
+    _iptal_uyarisi(out, items)
     return out
 
 
@@ -2699,6 +2705,20 @@ def _madde_dayanagi(out: Dict[str, Any], rec: Dict[str, Any], agac: Dict[str, An
             out[k] = yanit[k]
 
 
+def _iptal_uyarisi(out: Dict[str, Any], items: List[Dict[str, Any]]) -> None:
+    """T064: maddelerde AYM iptali varsa IP, IE (yürürlükten kalkacağı tarihle) ya da IT uyarısı, üç dilde. Madde
+    durumu "annulled" ise (gövde yalnız iptal şerhi) IP her durumda."""
+    kodlar: List[str] = []
+    for it in items:
+        for ip in it.get("iptal") or []:
+            kodlar.extend(ip.get("uyari_kodlari") or [])
+        if it.get("status") == "annulled":
+            kodlar.append("IP")
+    if kodlar:
+        normlar.uc_dil_ekle(out, kodlar, (out.get("law") or {}).get("source_url") or BULUNAMADI_TEYIT,
+                            normlar.iptal_adresleri(items))
+
+
 def article(args: Dict[str, Any]) -> Dict[str, Any]:
     """tr_mevzuat_madde_getir: tek çağrıda madde metni + başlık + atıf (ya da eski madde_id)."""
     istenen = args.get("madde_no")
@@ -2758,6 +2778,7 @@ def article(args: Dict[str, Any]) -> Dict[str, Any]:
         if oneri:
             out["guncellik_onerisi"] = oneri
         _madde_dayanagi(out, rec, agac, items, (tam[0] or {}).get("text") if tam else None)
+        _iptal_uyarisi(out, items)
         if not tamam:
             out["incomplete_note"] = ("Bazı maddeler getirilemedi (items[].error_code). retry=true olanları "
                                       "birkaç saniye sonra yalnız onlarla yineleyin.")

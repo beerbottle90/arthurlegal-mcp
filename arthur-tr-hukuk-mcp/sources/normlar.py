@@ -197,6 +197,39 @@ UYARILAR: Dict[str, Dict[str, str]] = {
                  "special provision assessment is the model's own. Where the two criteria point in opposite "
                  "directions no choice is made, both provisions are set side by side: the decision is the "
                  "lawyer's."},
+    "IP": {"tr": "UYARI: iptal. Bu hükmün dipnotta belirtilen kısmı Anayasa Mahkemesi kararıyla iptal edilmiş ve "
+                 "iptal yürürlüğe girmiştir; iptal edilen kısım yürürlükte değildir, yürürlükteki hüküm gibi atıf "
+                 "yapmayınız.",
+           "az": "XƏBƏRDARLIQ: ləğv (iptal). Bu müddəanın qeyddə göstərilən hissəsi Konstitusiya Məhkəməsinin "
+                 "qərarı ilə ləğv edilib və ləğv qüvvəyə minib; ləğv edilən hissə qüvvədə deyil, ona qüvvədə olan "
+                 "müddəa kimi istinad etməyin.",
+           "en": "WARNING: annulled. The part of this provision named in the footnote was annulled by the "
+                 "Constitutional Court and the annulment has taken effect; the annulled part is not in force, do "
+                 "not cite it as a provision in force."},
+    "IE": {"tr": "UYARI: iptal edildi, yürürlükten kalkacağı tarih {0}. Anayasa Mahkemesi iptalin yürürlüğe "
+                 "gireceği tarihi ertelemiştir (Anayasa m. 153/3); hüküm o tarihe kadar uygulanır, o tarihten "
+                 "sonrası için yürürlükte değildir.",
+           "az": "XƏBƏRDARLIQ: ləğv edilib, qüvvədən düşəcəyi tarix {0}. Konstitusiya Məhkəməsi ləğvin qüvvəyə "
+                 "minəcəyi tarixi təxirə salıb (Konstitusiya m. 153/3); müddəa həmin tarixə qədər tətbiq olunur, "
+                 "həmin tarixdən sonra qüvvədə deyil.",
+           "en": "WARNING: annulled, to cease to have effect on {0}. The Constitutional Court deferred the date on "
+                 "which the annulment takes effect (Constitution Art. 153/3); the provision applies until that "
+                 "date and is not in force after it."},
+    "IT": {"tr": "UYARI: iptal edildi; iptalin yürürlüğe gireceği tarih bu yanıtta okunamadı. Anayasa Mahkemesi "
+                 "kararından ve Resmî Gazete yayımından teyit ediniz: {0}",
+           "az": "XƏBƏRDARLIQ: ləğv edilib; ləğvin qüvvəyə minəcəyi tarix bu cavabda oxunmadı. Konstitusiya "
+                 "Məhkəməsinin qərarından və Rəsmi Qəzetdəki dərcindən təsdiq edin: {0}",
+           "en": "WARNING: annulled; the date on which the annulment takes effect could not be read in this "
+                 "answer. Verify it against the Constitutional Court decision and its Official Gazette "
+                 "publication: {0}"},
+    "BB": {"tr": "UYARI: bağlayıcılık: belirsiz. Kararın bağlayıcı olup olmadığı kaynağın kendi alanlarından "
+                 "(mahkeme, daire, kurul) çıkarılamadı; karar metninden ve Resmî Gazete yayımından teyit ediniz.",
+           "az": "XƏBƏRDARLIQ: məcburilik: müəyyən edilməyib. Qərarın məcburi olub olmadığı mənbənin öz "
+                 "sahələrindən (məhkəmə, kollegiya, şura) müəyyən edilmədi; qərarın mətnindən və Rəsmi Qəzetdəki "
+                 "dərcindən təsdiq edin.",
+           "en": "WARNING: binding force: undetermined. Whether the decision is binding could not be derived from "
+                 "the source's own fields (court, chamber, board); verify it against the decision text and its "
+                 "Official Gazette publication."},
 }
 
 
@@ -342,6 +375,12 @@ def kademe_rg_metin(metin: str) -> Optional[Dict[str, Any]]:
             sonuc["kademe_kaynagi"] = "RG belgesinin tür başlığı: %s" % baslik
             return sonuc
     return _alan("belirsiz", "RG belgesinin tür başlığı okunamadı")
+
+
+def rg_belge_basligi(metin: str) -> str:
+    """RG belge sayfasının tür başlığı ("Sayı : N" satırından sonraki satır); yoksa boş."""
+    m = _RG_BELGE_BASLIGI.search((metin or "")[:1500])
+    return m.group(1).strip() if m else ""
 
 
 def birlestir(rg: Optional[Dict[str, Any]], bedesten: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -490,10 +529,369 @@ def sonraki_hukum_isaretle(kayitlar: List[Dict[str, Any]], tarih_alani: str = "r
     return konuldu
 
 
-def uyari_alanlari(kodlar: Iterable[str], adres: str = "") -> Dict[str, Any]:
-    """Kodların üç dilli uyarı alanları (``uc_dil.alanlar`` biçimi)."""
+# --------------------------------------------------------------------------- #
+# İçtihadın bağlayıcılığı                                                      #
+# --------------------------------------------------------------------------- #
+# Alan ``baglayicilik``; değeri Türkçe kalır ("bağlayıcı", "yol gösterici", "belirsiz"). Bağlayıcılık tahminle
+# doldurulmaz: kaynağın kendi alanından (Bedesten mahkeme ve daire alanı, Resmî Gazete bölüm başlığı ve fihrist
+# başlığı, AYM kaynağı, karar metninin başlığı) okunur. Atıflar 28.12.2026'da tr_mevzuat_madde_getir ile canlı
+# çekilen metinden (Anayasa m. 153, 2797 m. 45, 2575 m. 40).
+BAGLAYICILIK: Dict[str, str] = {"tr": "bağlayıcılık", "az": "məcburilik", "en": "binding force"}
+BAGLAYICILIK_DEGERLERI: Dict[str, Dict[str, str]] = {
+    "baglayici": {"tr": "bağlayıcı", "az": "məcburi", "en": "binding"},
+    "yol_gosterici": {"tr": "yol gösterici", "az": "istiqamətverici", "en": "persuasive"},
+    "belirsiz": dict(BELIRSIZ),
+}
+BAGLAYICILIK_DAYANAGI: Dict[str, Dict[str, Any]] = {
+    "aym": {"atif": "Anayasa m. 153/6",
+            "metin": "Anayasa Mahkemesi kararları Resmî Gazetede hemen yayımlanır ve yasama, yürütme ve yargı "
+                     "organlarını, idare makamlarını, gerçek ve tüzelkişileri bağlar."},
+    "yargitay_ibk": {"atif": "2797 sayılı Yargıtay Kanunu m. 45/5",
+                     "metin": "İçtihadı birleştirme kararları benzer hukuki konularda Yargıtay Genel Kurullarını, "
+                              "dairelerini ve adliye mahkemelerini bağlar."},
+    "danistay_ibk": {"atif": "2575 sayılı Danıştay Kanunu m. 40/4",
+                     "metin": "Bu kararlara, Danıştay daire ve kurulları ile idari mahkemeler ve idare uymak "
+                              "zorundadır."},
+}
+BAGLAYICILIK_NOTU: Dict[str, Dict[str, str]] = {
+    "yol_gosterici": {
+        "tr": "Yol gösterici: kanun bu karara bağlayıcılık tanımaz; içtihat olarak yol gösterir, somut olayda "
+              "değerlendirme avukatındır.",
+        "az": "İstiqamətverici: qanun bu qərara məcburilik tanımır; presedent kimi yol göstərir, konkret işdə "
+              "qiymətləndirmə vəkilə aiddir.",
+        "en": "Persuasive: the law gives this decision no binding force; it guides as case law, and the assessment "
+              "in the case at hand is the lawyer's."},
+    "bgk": {
+        "tr": "Yargıtay Büyük Genel Kurulu içtihadı birleştirme dışındaki işlere de bakar; bu kararın içtihadı "
+              "birleştirme kararı olup olmadığı daire adından çıkmaz, karar metninden teyit edilir (ictihat_getir).",
+        "az": "Yargıtay Böyük Ümumi Şurası presedentlərin birləşdirilməsindən başqa işlərə də baxır; bu qərarın "
+              "presedent birləşdirmə qərarı olub olmadığı kollegiyanın adından çıxmır, qərarın mətnindən təsdiq "
+              "edilir (ictihat_getir).",
+        "en": "The Grand General Assembly of the Court of Cassation also hears matters other than unification of "
+              "case law; whether this decision is a unification decision does not follow from the chamber name "
+              "and is verified from the decision text (ictihat_getir)."},
+    "uyusmazlik": {
+        "tr": "Uyuşmazlık Mahkemesi kararı: bağlayıcılığı bu araçta sınıflandırılmaz; kararın etkisini karar "
+              "metninden ve kendi kanunundan değerlendiriniz.",
+        "az": "Uyuşmazlık Mahkemesi qərarı: məcburiliyi bu alətdə təsnif edilmir; qərarın təsirini qərarın "
+              "mətnindən və öz qanunundan qiymətləndirin.",
+        "en": "Court of Jurisdictional Disputes decision: its binding force is not classified by this tool; assess "
+              "its effect from the decision text and the court's own statute."},
+}
+_IBK_IZI = re.compile(r"ictiha(?:d|t)(?:i|lari|larin|in)?\s+birlestirme")
+_BGK = re.compile(r"\bbuyuk\s+genel\s+kurul")
+
+
+def _bag(deger: str, kaynak: str, dayanak: Optional[str] = None, notu: Optional[str] = None) -> Dict[str, Any]:
+    out: Dict[str, Any] = {"baglayicilik": BAGLAYICILIK_DEGERLERI[deger]["tr"],
+                           "baglayicilik_diller": dict(BAGLAYICILIK_DEGERLERI[deger]),
+                           "baglayicilik_kaynagi": kaynak}
+    if dayanak:
+        out["baglayicilik_atfi"] = BAGLAYICILIK_DAYANAGI[dayanak]["atif"]
+        out["baglayicilik_dayanagi"] = BAGLAYICILIK_DAYANAGI[dayanak]["metin"]
+    if notu or deger == "yol_gosterici":
+        out["baglayicilik_notu"] = dict(BAGLAYICILIK_NOTU[notu or "yol_gosterici"])
+    if deger == "belirsiz":
+        out["uyari_kodlari"] = ["BB"]
+    return out
+
+
+def _mahkeme(metin: str) -> str:
+    f = tr_fold(metin or "")
+    if "danistay" in f:
+        return "danistay"
+    if "yargitay" in f:
+        return "yargitay"
+    return ""
+
+
+def baglayicilik_aym(kaynak: str = "Anayasa Mahkemesi kararı") -> Dict[str, Any]:
+    """AYM kararı: bağlayıcı (Anayasa m. 153/6)."""
+    return _bag("baglayici", kaynak, "aym")
+
+
+def baglayicilik_ictihat(court_type: Any = "", court: Any = "", chamber: Any = "") -> Dict[str, Any]:
+    """Bedesten satırı: daire adında içtihadı birleştirme kurulu geçiyorsa bağlayıcı (Yargıtay 2797 m. 45/5,
+    Danıştay 2575 m. 40/4); Yargıtay Büyük Genel Kurulu belirsiz (metinden teyit); öteki daire ve mahkemeler yol
+    gösterici; mahkeme alanı yoksa belirsiz."""
+    daire = tr_fold(str(chamber or ""))
+    mahkeme = _mahkeme("%s %s" % (court or "", court_type or ""))
+    kaynak = "Bedesten mahkeme ve daire alanı"
+    if _IBK_IZI.search(daire):
+        mahkeme = mahkeme or _mahkeme(daire)
+        if mahkeme:
+            return _bag("baglayici", kaynak, mahkeme + "_ibk")
+        return _bag("belirsiz", kaynak)
+    if mahkeme == "yargitay" and _BGK.search(daire):
+        return _bag("belirsiz", kaynak, notu="bgk")
+    if court_type or court:
+        return _bag("yol_gosterici", kaynak)
+    return _bag("belirsiz", kaynak)
+
+
+_BIRIM_SATIRI = re.compile(r"^\s*(.{3,120}?)\s+\d{4}\s*/\s*\d+\s*E\s*\.")
+
+
+def baglayicilik_metin(metin: Any, court: Any = "") -> Optional[Dict[str, Any]]:
+    """Bedesten karar metninin ilk satırından (\"22. Hukuk Dairesi 2013/2801 E. , 2013/3617 K.\") daire ya da kurul
+    adı; mahkeme ``court``'tan ya da metnin başından (\"Y A R G I T A Y K A R A R I\" gibi aralıklı yazım dahil).
+    İlk satır bu biçimde değilse None. Karar gövdesinde bir İBK'ya yapılan atıf sayılmaz, yalnız ilk satır okunur."""
+    metin = str(metin or "")
+    m = _BIRIM_SATIRI.match(metin.split("\n", 1)[0])
+    if not m:
+        return None
+    birim = m.group(1)
+    mahkeme = str(court or "") or {"yargitay": "Yargıtay", "danistay": "Danıştay"}.get(
+        _mahkeme(re.sub(r"\s+", "", tr_fold(metin[:1500]))), "")
+    out = baglayicilik_ictihat("", mahkeme, birim)
+    out["baglayicilik_kaynagi"] = "karar metninin ilk satırı"
+    return out
+
+
+def baglayicilik_rg(bolum: Any, baslik: Any = "", ibk: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """Resmî Gazete Yargı Bölümü kalemi: İBK (fihrist başlığından ``ibk_alanlari``) bağlayıcı, Anayasa Mahkemesi
+    kararı bağlayıcı, Uyuşmazlık Mahkemesi kararı belirsiz (notlu), öteki yargı kararları yol gösterici. Yargı
+    kalemi değilse None."""
+    b = " ".join(tr_fold(str(bolum or "")).split())
+    kaynak = "Resmî Gazete bölüm başlığı"
+    if ibk:
+        mahkeme = _mahkeme(ibk.get("mahkeme") or "") or _mahkeme("%s %s" % (bolum or "", baslik or ""))
+        if mahkeme:
+            return _bag("baglayici", "Resmî Gazete fihrist başlığı", mahkeme + "_ibk")
+        return _bag("belirsiz", "Resmî Gazete fihrist başlığı")
+    if not b or b == "ilan bolumu" or not RG_YARGI.match(b):
+        return None
+    if b.startswith("anayasa mahkemesi"):
+        return baglayicilik_aym(kaynak)
+    if b.startswith("uyusmazlik"):
+        return _bag("belirsiz", kaynak, notu="uyusmazlik")
+    if b.startswith(("yargitay", "danistay", "yuce divan")):
+        return _bag("yol_gosterici", kaynak)
+    return _bag("belirsiz", kaynak)
+
+
+def baglayicilik_uyusmazlik() -> Dict[str, Any]:
+    """Uyuşmazlık Mahkemesi kararı: bu araçta sınıflandırılmaz, belirsiz ve notlu (karar Ertuğ'da)."""
+    return _bag("belirsiz", "Uyuşmazlık Mahkemesi kaynağı", notu="uyusmazlik")
+
+
+def karar_alanlari(out: Dict[str, Any], alan: Dict[str, Any], adres: str = "") -> Dict[str, Any]:
+    """Tek karar yanıtına bağlayıcılık alanları ve (belirsizse) BB uyarısı."""
+    alan = dict(alan)
+    kodlar = alan.pop("uyari_kodlari", [])
+    out.update(alan)
+    return uc_dil_ekle(out, kodlar, adres)
+
+
+def liste_baglayiciligi(out: Dict[str, Any], satirlar: List[Dict[str, Any]], alan: Dict[str, Any],
+                        adres: str = "") -> Dict[str, Any]:
+    """Aynı bağlayıcılığı taşıyan liste (AYM, Uyuşmazlık): her satıra alan, başa sözlük, gerekirse uyarı."""
+    for r in satirlar:
+        r.update({k: (dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v)
+                  for k, v in alan.items()})
+    baglayicilik_ozeti(out, satirlar)
+    uc_dil_ekle(out, kayit_uyari_kodlari(satirlar), adres)
+    for r in satirlar:
+        r.pop("uyari_kodlari", None)
+    return out
+
+
+def belirsiz_baglayicilik_uyarisi(out: Dict[str, Any], satirlar: Iterable[Dict[str, Any]], adres: str = "") -> None:
+    """Satırlardan biri bağlayıcılık: belirsiz ise BB uyarısı (üç dil)."""
+    if any(r.get("baglayicilik") == BELIRSIZ["tr"] for r in satirlar):
+        uc_dil_ekle(out, ["BB"], adres)
+
+
+def baglayici_mi(r: Dict[str, Any]) -> bool:
+    return r.get("baglayicilik") == BAGLAYICILIK_DEGERLERI["baglayici"]["tr"]
+
+
+def baglayicilari_koru(tam: Iterable[Dict[str, Any]], kisa: List[Dict[str, Any]],
+                       anahtar: str = "document_id") -> List[Dict[str, Any]]:
+    """Kısaltılmış, eşikle süzülmüş ya da anlamca daraltılmış listeye, tam listede olup düşen bağlayıcı kararları
+    sona ekler (``baglayici_korundu: true``). Bağlayıcı karar hiçbir daraltmada düşmez."""
+    var = {str(r.get(anahtar)) for r in kisa if r.get(anahtar) is not None}
+    out = list(kisa)
+    for r in tam:
+        if baglayici_mi(r) and str(r.get(anahtar)) not in var:
+            out.append(dict(r, baglayici_korundu=True))
+            var.add(str(r.get(anahtar)))
+    return out
+
+
+BAGLAYICILIK_REHBERI = ("Her kararda 'baglayicilik' alanı: bağlayıcı (AYM, Anayasa m. 153/6; Yargıtay İBK, 2797 "
+                        "m. 45/5; Danıştay İBK, 2575 m. 40/4), yol gösterici (öteki daire ve kurullar) ya da "
+                        "belirsiz (teyit edin). Bağlayıcı karar kısaltılmış ya da süzülmüş listeden düşmez "
+                        "(baglayici_korundu).")
+
+
+def baglayicilik_ozeti(out: Dict[str, Any], kayitlar: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
+    """Liste yanıtı için: üç dilli değer ve notları yanıtın başına bir kez taşır, satırda değer, kaynak ve atıf
+    kalır; belirsiz satır varsa BB uyarısı."""
+    kayitlar = list(kayitlar)
+    if not any("baglayicilik" in r for r in kayitlar):
+        return out
+    sozluk: Dict[str, Any] = {}
+    notlar: List[Dict[str, str]] = []
+    for r in kayitlar:
+        if "baglayicilik" not in r:
+            continue
+        sozluk.setdefault(r["baglayicilik"], r.pop("baglayicilik_diller", None))
+        r.pop("baglayicilik_diller", None)
+        r.pop("baglayicilik_dayanagi", None)
+        n = r.pop("baglayicilik_notu", None)
+        if n:
+            if n not in notlar:
+                notlar.append(n)
+            r["baglayicilik_not"] = notlar.index(n) + 1
+    out["baglayicilik_rehberi"] = BAGLAYICILIK_REHBERI
+    out["baglayicilik_sozlugu"] = {k: v for k, v in sozluk.items() if v}
+    out["baglayicilik_dayanaklari"] = {d["atif"]: d["metin"] for d in BAGLAYICILIK_DAYANAGI.values()}
+    if notlar:
+        out["baglayicilik_notlari"] = [dict(n, no=i + 1) for i, n in enumerate(notlar)]
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# AYM iptali: madde dipnotları                                                 #
+# --------------------------------------------------------------------------- #
+# Bedesten metni AYM iptalini dipnotta yazar (canlı, 28.12.2026):
+#   4857 [42] "Anayasa Mahkemesinin 8/11/2023 tarihli ve E.: 2020/75; K.: 2023/188 sayılı Kararı ile ... ibaresi
+#   iptal edilmiştir."
+#   2004 [88] "... iptal edilmiştir. Bu Kararın Resmî Gazete'de yayımlanmasından başlayarak dokuz ay sonra
+#   (30/8/2027) yürürlüğe gireceği hüküm altına alınmıştır."
+#   6100 [1] "... iptal edilmiş olup, kararın Resmi Gazete'de yayımlandığı 23/2/2016 tarihinden başlayarak dokuz ay
+#   sonra yürürlüğe girmesi hüküm altına alınmıştır."
+# Tarih metinde yazılıysa o, RG tarihi ve süre yazılıysa hesaplanır; ikisi de yoksa tarih uydurulmaz (IT).
+_AYM_IPTAL = re.compile(r"anayasa\s+mahkemesi\S*\s+(\d{1,2}/\d{1,2}/\d{4})\s+tarihli\s+ve\s+e\s*\.?\s*:?\s*"
+                        r"(\d{4}/\d+)\s*[,;]?\s*k\s*\.?\s*:?\s*(\d{4}/\d+)\s+sayili\s+karari\s+ile\b(.*?)"
+                        r"\biptal\s+edil")
+# Metin içi şerh: "(İptal: Anayasa Mahkemesinin 17/4/2008 tarihli ve E.: 2005/27, K.: 2008/93 sayılı Kararı ile.)"
+_SERH_IPTAL = re.compile(r"\(\s*iptal[^:()]{0,40}:\s*anayasa\s+mahkemesi\S*\s+(\d{1,2}/\d{1,2}/\d{4})\s+tarihli\s+ve\s+"
+                         r"e\s*\.?\s*:?\s*(\d{4}/\d+)\s*[,;]?\s*k\s*\.?\s*:?\s*(\d{4}/\d+)\s+sayili\s+karari\s+ile")
+_ERTELEME_TARIHI = re.compile(r"sonra\s*\(\s*(\d{1,2}/\d{1,2}/\d{4})\s*\)\s*yururluge\s+gir")
+_ERTELEME_RG = re.compile(r"yayimlandigi\s+(\d{1,2}/\d{1,2}/\d{4})\s+tarihinden\s+(?:itibaren|baslayarak)\s+"
+                          r"(\d{1,3}|[a-z]+(?:\s+[a-z]+)?)\s+(ay|yil|gun)\s+sonra\s+yururluge\s+gir")
+_ERTELEME_VAR = re.compile(r"(?:ay|yil|gun)\s+sonra\s*(?:\([^)]*\)\s*)?yururluge\s+gir")
+IPTAL_YURURLUKTE_DEGIL = "iptal edildi, yürürlükte değil"
+_SOZ_SAYI = {"bir": 1, "iki": 2, "uc": 3, "dort": 4, "bes": 5, "alti": 6, "yedi": 7, "sekiz": 8, "dokuz": 9,
+             "on": 10, "on bir": 11, "on iki": 12}
+
+
+def _tarih(s: str):
+    from datetime import date
+    g, a, y = (int(x) for x in s.split("/"))
+    try:
+        return date(y, a, g)
+    except ValueError:
+        return None
+
+
+def _sure_ekle(bas, n: int, birim: str):
+    from datetime import date, timedelta
+    if birim == "gun":
+        return bas + timedelta(days=n)
+    aylar = n * 12 if birim == "yil" else n
+    y, a = divmod(bas.month - 1 + aylar, 12)
+    for gun in (bas.day, 30, 29, 28):
+        try:
+            return date(bas.year + y, a + 1, gun)
+        except ValueError:
+            continue
+    return None
+
+
+def iptal_dipnotu(metin: Any, bugun=None) -> Optional[Dict[str, Any]]:
+    """Bir dipnot ya da şerhte AYM iptali varsa künyesi ve yürürlüğü; yoksa None.
+
+    ``durum``: "iptal edildi, yürürlükte değil" (iptal yürürlüğe girdi, iptal edilen kısım yürürlükte değil; IP), "iptal edildi,
+    yürürlükten kalkacağı tarih GG.AA.YYYY" (ertelenmiş, tarih gelmedi; IE) ya da "iptal edildi, iptalin yürürlüğe
+    gireceği tarih okunamadı" (IT)."""
+    from datetime import date
+    f = tr_fold(str(metin or ""))
+    m = _AYM_IPTAL.search(f) or _SERH_IPTAL.search(f)
+    if not m:
+        return None
+    bugun = bugun or date.today()
+    out: Dict[str, Any] = {"aym_karar_tarihi": m.group(1).replace("/", "."), "esas_no": m.group(2),
+                           "karar_no": m.group(3),
+                           "kunye": "AYM, E. %s, K. %s, %s" % (m.group(2), m.group(3), m.group(1).replace("/", "."))}
+    kalan = f[m.end():]
+    t = None
+    e = _ERTELEME_TARIHI.search(kalan)
+    if e:
+        t = _tarih(e.group(1))
+    else:
+        r = _ERTELEME_RG.search(kalan)
+        if r:
+            k = " ".join(r.group(2).split())
+            n = int(k) if k.isdigit() else _SOZ_SAYI.get(k)
+            rg = _tarih(r.group(1))
+            if n and rg:
+                out["aym_rg_tarihi"] = rg.strftime("%d.%m.%Y")
+                t = _sure_ekle(rg, n, r.group(3))
+    if t is None and _ERTELEME_VAR.search(kalan):
+        out.update(ertelendi=True, durum="iptal edildi, iptalin yürürlüğe gireceği tarih okunamadı",
+                   bugun_yururlukte=None, uyari_kodlari=["IT"])
+        return out
+    if t is None:
+        out.update(ertelendi=False, durum=IPTAL_YURURLUKTE_DEGIL, bugun_yururlukte=False, uyari_kodlari=["IP"])
+        return out
+    out.update(ertelendi=True, iptal_yururluk_tarihi=t.isoformat())
+    if t > bugun:
+        out.update(durum="iptal edildi, yürürlükten kalkacağı tarih %s" % t.strftime("%d.%m.%Y"),
+                   bugun_yururlukte=True, uyari_kodlari=["IE"])
+    else:
+        out.update(durum="%s (iptal %s tarihinde yürürlüğe girdi)" % (IPTAL_YURURLUKTE_DEGIL, t.strftime("%d.%m.%Y")),
+                   bugun_yururlukte=False, uyari_kodlari=["IP"])
+    return out
+
+
+def iptaller(dipnotlar: Dict[str, Any], bugun=None) -> List[Dict[str, Any]]:
+    """Madde dipnotlarındaki AYM iptalleri, dipnot numarasıyla."""
+    out = []
+    for no, metin in (dipnotlar or {}).items():
+        ip = iptal_dipnotu(metin, bugun)
+        if ip:
+            out.append(dict(ip, dipnot=str(no)))
+    return out
+
+
+def iptal_adresleri(kayitlar: Iterable[Dict[str, Any]]) -> Dict[str, str]:
+    """IE uyarısının tarih yeri: ertelenmiş iptallerin yürürlükten kalkış tarihleri (birden çoksa virgülle)."""
+    tarihler: List[str] = []
+    for r in kayitlar:
+        for ip in r.get("iptal") or []:
+            if "IE" in (ip.get("uyari_kodlari") or []):
+                g = "%s.%s.%s" % tuple(reversed(ip["iptal_yururluk_tarihi"].split("-")))
+                if g not in tarihler:
+                    tarihler.append(g)
+    return {"IE": ", ".join(tarihler)} if tarihler else {}
+
+
+def iptal_satiri(yururluk: Dict[str, Any], bugun=None) -> Optional[Dict[str, Any]]:
+    """mevzuat_guncellik AYM adayı için aynı satır: ``iptal_yururlugu`` sonucundan "iptal edildi, yürürlükten
+    kalkacağı tarih X" ya da "iptal edildi, yürürlükte değil"."""
+    from datetime import date
+    t = yururluk.get("iptal_yururluk_tarihi")
+    if not yururluk.get("okundu"):
+        return {"iptal_durumu": "iptal edildi, iptalin yürürlüğe gireceği tarih okunamadı", "uyari_kodlari": ["IT"]}
+    if not t:
+        return {"iptal_durumu": IPTAL_YURURLUKTE_DEGIL, "uyari_kodlari": ["IP"]}
+    g = date.fromisoformat(t)
+    if g > (bugun or date.today()):
+        return {"iptal_durumu": "iptal edildi, yürürlükten kalkacağı tarih %s" % g.strftime("%d.%m.%Y"),
+                "iptal_yururluk_tarihi": t, "uyari_kodlari": ["IE"]}
+    return {"iptal_durumu": "%s (iptal %s tarihinde yürürlüğe girdi)" % (IPTAL_YURURLUKTE_DEGIL, g.strftime("%d.%m.%Y")),
+            "iptal_yururluk_tarihi": t, "uyari_kodlari": ["IP"]}
+
+
+
+def uyari_alanlari(kodlar: Iterable[str], adres: str = "",
+                   adresler: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    """Kodların üç dilli uyarı alanları (``uc_dil.alanlar`` biçimi); ``adresler`` koda özgü değer (IE: tarih)."""
     from sources import uc_dil
-    return uc_dil.alanlar(UYARILAR, kodlar, adres)
+    return uc_dil.alanlar(UYARILAR, kodlar, adres, adresler)
 
 
 _AGIR = ("kademe_diller", "kademe_aciklamasi", "kademe_notu")
@@ -529,11 +927,12 @@ def liste_ozeti(kayitlar: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
     return out
 
 
-def uc_dil_ekle(out: Dict[str, Any], kodlar: Iterable[str], adres: str = "") -> Dict[str, Any]:
+def uc_dil_ekle(out: Dict[str, Any], kodlar: Iterable[str], adres: str = "",
+                adresler: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Yanıta kodların uyarılarını ekler. Yanıtta yalnız düz bir uyarı (``uyari`` ve ``uyari_diller``, ör.
     "veri çekilemedi") varsa o önde kalır, öteki dillerdeki karşılığı da korunur."""
     from sources import uc_dil
-    yeni = uc_dil.alanlar(UYARILAR, kodlar, adres)
+    yeni = uc_dil.alanlar(UYARILAR, kodlar, adres, adresler)
     if not yeni:
         return out
     eski_diller = out.get("uyari_diller") if out.get("uyari") and not out.get("uyarilar") else None
@@ -556,4 +955,8 @@ __all__ = ["DILLER", "KADEME", "BELIRSIZ", "HIYERARSI", "UYARI", "NOT", "KADEMEL
            "UYARILAR", "kademe_belirsiz", "kademe_bedesten", "kademe_rg", "kademe_rg_metin", "birlestir",
            "temel_hak_niteligi", "andlasma_onay_kanunu_mu", "dayanak_oku", "dayanak_gerekli", "DAYANAKLI",
            "sonraki_hukum_isaretle", "uyari_alanlari", "uc_dil_ekle", "liste_ozeti", "kayit_uyari_kodlari", "TEMEL_HAK_ANDLASMALARI",
-           "TEMEL_HAK_LISTESI_ONAYLI"]
+           "TEMEL_HAK_LISTESI_ONAYLI", "BAGLAYICILIK", "BAGLAYICILIK_DEGERLERI", "BAGLAYICILIK_DAYANAGI",
+           "baglayicilik_aym", "baglayicilik_ictihat", "baglayicilik_metin", "baglayicilik_rg", "baglayici_mi",
+           "baglayicilik_uyusmazlik", "karar_alanlari", "liste_baglayiciligi", "rg_belge_basligi",
+           "belirsiz_baglayicilik_uyarisi",
+           "baglayicilari_koru", "baglayicilik_ozeti", "iptal_dipnotu", "iptaller", "iptal_adresleri", "iptal_satiri"]

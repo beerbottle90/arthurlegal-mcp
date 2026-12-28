@@ -298,7 +298,7 @@ class AramaOnbellegiTest(unittest.TestCase):
         dolu = bic.butce_cevabi(bic.ButceDoldu(300.0, "22:15", "pencere", 35, 600.0))
         with mock.patch.object(bic, "_search_canli", lambda a: dolu):
             out = bic.search({"query": "takas"})
-        self.assertEqual(out["results"], [{"document_id": "7"}])
+        self.assertEqual([r["document_id"] for r in out["results"]], ["7"])   # T064: rows also carry baglayicilik
         self.assertTrue(out["onbellek_arama"]["bayat"])
         self.assertEqual(out["yeniden_saat"], "22:15")
         self.assertEqual(set(out["bayat_uyari_diller"]), {"tr", "az", "en"})

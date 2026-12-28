@@ -61,7 +61,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from net import Http, HttpError, TokenBucket
-from sources import uc_dil
+from sources import normlar, uc_dil
 from textx import html_to_text, paginate, pdf_to_text, HAS_PYPDF
 from sources import Source
 
@@ -743,6 +743,46 @@ def _yas_metni(yas_s: float, dil: str) -> str:
 
 
 def search(args: Dict[str, Any]) -> Dict[str, Any]:
+    """T064: arama yanıtının her satırına ``baglayicilik`` (Bedesten mahkeme ve daire alanından); belleğe alınmış
+    yanıt da aynı alanı taşır."""
+    res = _search_onbellekli(args)
+    if isinstance(res, dict) and res.get("results"):
+        baglayicilik_yaz(res, res["results"])
+    return res
+
+
+def baglayicilik_yaz(out: Dict[str, Any], satirlar: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Satırlara bağlayıcılık, yanıtın başına üç dilli sözlük ve dayanak; belirsiz satır varsa BB uyarısı."""
+    for r in satirlar:
+        for k in ("baglayicilik_not", "uyari_kodlari"):
+            r.pop(k, None)
+        r.update(normlar.baglayicilik_ictihat(r.get("court_type"), r.get("court"), r.get("chamber")))
+    normlar.baglayicilik_ozeti(out, satirlar)
+    normlar.uc_dil_ekle(out, normlar.kayit_uyari_kodlari(satirlar), "https://mevzuat.adalet.gov.tr/")
+    for r in satirlar:
+        r.pop("uyari_kodlari", None)
+    return out
+
+
+def karar_baglayiciligi(out: Dict[str, Any], metin: str, kunye: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """ictihat_getir: önce satır künyesinden (mahkeme ve daire), yoksa metnin ilk satırından; ikisi de yoksa
+    belirsiz ve BB uyarısı."""
+    kunye = kunye or {}
+    if kunye.get("chamber") and (kunye.get("court_type") or kunye.get("court")):
+        alan = normlar.baglayicilik_ictihat(kunye.get("court_type"), kunye.get("court"), kunye.get("chamber"))
+        metinden = normlar.baglayicilik_metin(metin, kunye.get("court") or kunye.get("court_type"))
+        if metinden and normlar.baglayici_mi(metinden) and not normlar.baglayici_mi(alan):
+            alan = metinden
+    else:
+        alan = normlar.baglayicilik_metin(metin) or dict(normlar.baglayicilik_ictihat(),
+                                                         baglayicilik_kaynagi="okunamadı")
+    kodlar = alan.pop("uyari_kodlari", [])
+    out.update(alan)
+    normlar.uc_dil_ekle(out, kodlar, out.get("source_url") or "https://mevzuat.adalet.gov.tr/")
+    return out
+
+
+def _search_onbellekli(args: Dict[str, Any]) -> Dict[str, Any]:
     """``_search_canli`` behind the search cache: a fresh answer to the same search sends nothing; when the
     budget is full, an older answer (with its age and a warning) is better than none."""
     on = ARAMA_ONBELLEGI
@@ -823,6 +863,7 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     out = paginate(text, args.get("page") or 1, int(args.get("page_chars") or 6000))
     out.update({"document_id": doc_id, "mime_type": mime,
                 "source_url": "https://mevzuat.adalet.gov.tr/ictihat/%s" % doc_id})
+    karar_baglayiciligi(out, text)
     return out
 
 
