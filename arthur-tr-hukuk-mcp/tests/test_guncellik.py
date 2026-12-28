@@ -211,6 +211,19 @@ class Parcalar(unittest.TestCase):
         self.assertEqual(g.aym_hukmu(t)["sonuc"], "ret")
         self.assertEqual(g.aym_hukmu("gerekçe metni, hüküm başlığı yok, İPTALİNE")["sonuc"], "okunamadı")
 
+    def test_hukum_cogul_iptal(self):
+        # Birden çok hüküm iptal edilince fıkra "İPTALLERİNE" der; metinler kurmaca, biçim AYM hüküm fıkrası.
+        def h(fikra):
+            return g.aym_hukmu("gerekçe\n\nIV. HÜKÜM\n\n" + fikra)["sonuc"]
+        self.assertEqual(h("A. 5. maddesinin (1) ve (2) numaralı fıkralarının Anayasa'ya aykırı olduklarına ve "
+                           "İPTALLERİNE,"), "iptal")
+        self.assertEqual(h("A. 5. ve 6. maddelerinin İPTALLERİNE,\nB. 7. maddesinin Anayasa'ya aykırı olmadığına ve "
+                           "iptal talebinin REDDİNE,"), "kısmen iptal")
+        # Reddedilen talep iptal sayılmaz.
+        for ret in ("iptal talebinin REDDİNE,", "iptallerine ilişkin taleplerin REDDİNE,",
+                    "İPTAL TALEBİNİN REDDİNE,", "İPTAL TALEPLERİNİN REDDİNE,", "İPTALLERİ TALEBİNİN REDDİNE,"):
+            self.assertEqual(h("A. 5. ve 6. maddelerinin " + ret), "ret", ret)
+
     def test_iptal_ertelemesi(self):
         h = g.aym_hukmu(_oku("aym_2025_164_iptal.txt"))
         self.assertEqual(h["sonuc"], "iptal")

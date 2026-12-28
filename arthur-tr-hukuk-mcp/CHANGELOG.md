@@ -73,6 +73,12 @@
   with one statute 1.9 KB to 1.5 KB, `mevzuat_madde_getir` İİK Art. 287 7.3 KB to 7.2 KB.
 - `arama_dogrulugu`: a number in a dotted `liste` path is a list index (`items.0.iptal`).
 
+### Constitutional Court rulings annulling several provisions are read as annulments (28.12.2026)
+
+- `mevzuat_guncellik` recognised only the singular "İPTALİNE" in the ruling. A decision written with the plural
+  "İPTALLERİNE" came back as `okunamadı`, and one that also rejected part of the application as `ret`, which moved it
+  to `metni_degistirmeyen`. Both forms are now read (`iptal`, `kısmen iptal`); rejected annulment requests stay `ret`.
+
 ### Bedesten budget: refusals counted, unsent requests cost nothing
 
 - Every refusal writes one stderr line
