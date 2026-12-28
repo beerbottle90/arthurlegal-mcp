@@ -107,6 +107,11 @@ class BedestenKademesi(unittest.TestCase):
         r = mv._satir(rec)
         self.assertEqual(r["kademe"], "kanun")
         self.assertEqual(r["onaylanan_andlasma"]["kademe"], "milletlerarası andlaşma")
+        self.assertEqual(r["onaylanan_andlasma"]["temel_hak_niteligi"], "temel hak ve özgürlüklere ilişkin")
+        self.assertNotIn("TH", r.get("uyari_kodlari") or [])
+        listede_yok = dict(_kayit("kanun"), mevzuatAdi="Türkiye ile Gürcistan Arasında Hava Ulaştırma Anlaşmasının "
+                                                       "Onaylanmasının Uygun Bulunduğuna Dair Kanun")
+        r = mv._satir(listede_yok)
         self.assertEqual(r["onaylanan_andlasma"]["temel_hak_niteligi"], "belirsiz")
         self.assertIn("TH", r["uyari_kodlari"])
 

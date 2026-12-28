@@ -185,7 +185,7 @@ class Bulgu4RgIbkSonucu(unittest.TestCase):
         bag = normlar.baglayicilik_rg(it["section"], it["title"], rg.ibk_alanlari(it))
         self.assertEqual(bag["baglayicilik"], "bağlayıcı")
         self.assertIn("birleştirmeye yer olmadığı kararı olabilir", bag["baglayicilik_notu"]["tr"])
-        self.assertIn("metinden teyit", bag["baglayicilik_notu"]["tr"])
+        self.assertIn("metninden teyit", bag["baglayicilik_notu"]["tr"])
         self.assertEqual(set(bag["baglayicilik_notu"]), {"tr", "az", "en"})
 
 
@@ -225,6 +225,12 @@ class Bulgu6Dayanak(unittest.TestCase):
                                        "5018 sayılı Kamu Mali Yönetimi ve Kontrol Kanununun 60 ıncı maddesinin "
                                        "birinci fıkrasının (a) bendine dayanılarak hazırlanmıştır."),
                          [("Kanun", "2547"), ("Kanun", "5018")])
+        self.assertEqual(self._normlar("Bu Tebliğ, 6698 sayılı Kişisel Verilerin Korunması Kanununun 22 nci "
+                                       "maddesinin birinci fıkrasının (e) ve (g) bentlerine dayanılarak "
+                                       "hazırlanmıştır."), [("Kanun", "6698")])
+        self.assertEqual(self._normlar("Bu Yönetmelik, Anayasanın 104 üncü maddesinin on yedinci fıkrası ile 3 "
+                                       "sayılı Cumhurbaşkanlığı Kararnamesinin 5 inci maddesine dayanılarak "
+                                       "hazırlanmıştır."), [("Anayasa", "2709"), ("CBK", "3")])
         self.assertEqual(self._normlar("Bu Yönetmelik, 5018 sayılı Kanunun 60 ıncı maddesine dayanılarak 657 "
                                        "sayılı Kanuna tabi personel için hazırlanmıştır."), [("Kanun", "5018")])
 

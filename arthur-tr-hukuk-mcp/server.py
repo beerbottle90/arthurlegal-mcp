@@ -990,19 +990,22 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
    Olağan CBK: 'kademe_notu' m. 104/17'nin iki kuralını taşır (kanunla farklı hüküm varsa kanun uygulanır; aynı
      konuda kanun çıkınca CBK hükümsüz hale gelir); cevapta aktarın.
    Andlaşma: temel hak ve özgürlüklere ilişkin olduğu resmî künyesiyle listelenmiş andlaşmalardan gelir
-     ('temel_hak_niteligi'); listede yoksa "temel hak niteliği: belirsiz" (TH). Onay kanunu kanun kademesindedir,
+     ('temel_hak_niteligi', 19 kayıt, künyesi 'temel_hak_andlasmasi'nda); listede yoksa "temel hak niteliği:
+     belirsiz" (TH). Onay kanunu kanun kademesindedir,
      onayladığı andlaşma 'onaylanan_andlasma' alanında.
    Mülga kayıt "yürürlükte değil" (YD) ile döner. Uyarı metinleri üç dilde bu rehberin 'normlar_uyarilari'
      alanında (kod: tr, az, en); kullanıcının dilindeki metni aynen kullanın.
    İçtihat (ictihat_ara/getir/semantik_ara, aym_ara/getir, uyusmazlik_ara/getir, RG Yargı Bölümü kalemleri):
      her karar 'baglayicilik' taşır: "bağlayıcı" (AYM, Anayasa m. 153/6; Yargıtay İBK, 2797 m. 45/5; Danıştay
      İBK, 2575 m. 40/4; 'baglayicilik_atfi' ve 'baglayicilik_dayanagi'), "yol gösterici" (öteki daire ve
-     kurullar) ya da "belirsiz" (BB; Yargıtay Büyük Genel Kurulu İBK dışında da karar verir, Uyuşmazlık
-     Mahkemesi sınıflandırılmaz). Bağlayıcı karar kısaltılmış, eşikle süzülmüş ya da anlamca daraltılmış
+     kurullar) ya da "belirsiz" (BB; Yargıtay Büyük Genel Kurulu İBK dışında da karar verir; Uyuşmazlık
+     Mahkemesi kararının etiketi bilinçli olarak verilmedi, BU). AYM kararında 'karar_sonucu' (ret, iptal, ihlal)
+     varsa aktarın; ret kararını uygunluk kararı gibi sunmayın. Bağlayıcı karar kısaltılmış, eşikle süzülmüş ya da anlamca daraltılmış
      listeden düşmez ('baglayici_korundu'). Cevapta bağlayıcı kararı yol gösterici kararların önüne koyun.
    AYM iptali: madde_getir maddenin dipnotundaki iptali 'iptal' alanında verir. İptal yürürlüğe girdiyse
      iptal edilen kısım yürürlükte değildir (IP); ertelenmiş iptalde "iptal edildi, yürürlükten kalkacağı
-     tarih X" (IE), tarih okunamazsa IT. mevzuat_guncellik AYM adayında aynı satır 'iptal_durumu'nda.
+     tarih X" (IE), tarih okunamazsa ya da karar yeni ve erteleme bilgisi yoksa IT; dipnot AYM kararını anıp
+     iptali açıkça yazmıyorsa IA. mevzuat_guncellik AYM adayında aynı satır 'iptal_durumu'nda.
      İptal edilmiş hükmü yürürlükteki hüküm gibi göstermeyin.
 
 5. SEMANTİK / ARŞİV

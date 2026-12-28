@@ -386,7 +386,9 @@ def _ay_ekle(g: _date, ay_: int) -> _date:
 
 def iptal_yururlugu(erteleme: str, rg_gun: Optional[_date], bugun: Optional[_date] = None) -> Dict[str, Any]:
     """'Kararın RG'de yayımlanmasından başlayarak dokuz ay sonra yürürlüğe girmesine' → RG tarihi + süre.
-    Süre ya da RG tarihi okunamazsa tarih yazılmaz."""
+    Süre ya da RG tarihi okunamazsa tarih yazılmaz. ``iptal_bugun_yururlukte``: İPTALİN bugün yürürlükte olup
+    olmadığı (madde getirdeki ``hukum_bugun_yururlukte`` hükmün kendisi içindir, ters anlamdadır);
+    ``bugun_yururlukte`` aynı değeri taşıyan eski ad, yayımlanmış yanıtlar kırılmasın diye durur."""
     bugun = bugun or _bugun()
     m = _ERTELEME_SURESI.search(erteleme or "")
     n = None
@@ -402,7 +404,7 @@ def iptal_yururlugu(erteleme: str, rg_gun: Optional[_date], bugun: Optional[_dat
     durum += ("bugün yürürlükte değil: iptal edilen hüküm o tarihe kadar uygulanır" if tarih > bugun
               else "iptal yürürlüğe girdi")
     return {"okundu": True, "durum": durum, "iptal_yururluk_tarihi": tarih.isoformat(),
-            "bugun_yururlukte": tarih <= bugun, "erteleme": erteleme}
+            "iptal_bugun_yururlukte": tarih <= bugun, "bugun_yururlukte": tarih <= bugun, "erteleme": erteleme}
 
 
 def aym_hukmu(metin: str) -> Dict[str, Any]:
@@ -504,7 +506,7 @@ def _aym_adaylari(number: str, taban_sayi: Optional[int], taban_gun: Optional[_d
             if h.get("erteleme"):
                 a["yururluk"] = iptal_yururlugu(h["erteleme"], rgun)
             else:
-                a["yururluk"] = {"okundu": True, "bugun_yururlukte": True,
+                a["yururluk"] = {"okundu": True, "iptal_bugun_yururlukte": True, "bugun_yururlukte": True,
                                  "durum": "iptal, kararın RG'de yayımlandığı gün yürürlüğe girdi (%s)" % a["rg"]}
             # T064: aynı satır madde dipnotundaki iptalle: "iptal edildi, yürürlükten kalkacağı tarih X".
             a.update(normlar.iptal_satiri(a["yururluk"], _bugun()))

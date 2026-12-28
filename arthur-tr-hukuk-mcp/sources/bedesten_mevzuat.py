@@ -1081,13 +1081,9 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-KADEME_REHBERI = ("Her kayıtta 'kademe' (normlar hiyerarşisindeki yeri, resmî kaynaktan: Bedesten tür alanı, resmî "
-               "ad ya da RG bölüm başlığı) ve 'kademe_sira' (1 Anayasa ... 8 birel işlem) var. Cevaba üst "
-               "kademeden başlayın; alt normu dayandığı üst normla birlikte gösterin (dayanak alanı "
-               "tr_mevzuat_getir ve tr_mevzuat_madde_getir yanıtında). 'sonraki_hukum' kayıtların çatıştığını "
-               "söylemez: aynı kademedeki kayıtlardan RG tarihi en yeni olanı gösterir ve yalnız aynı konuyu "
-               "farklı düzenleyen iki hüküm arasında anlamlıdır. Özel hüküm değerlendirmesi sizindir; iki ölçüt "
-               "ters düşerse iki hükmü yan yana koyun: karar avukatındır.")
+KADEME_REHBERI = ("'kademe' ve 'kademe_sira' (1 Anayasa ... 8 birel işlem) resmî kaynaktan; cevaba üst kademeden "
+                  "başlayın, alt normu dayanağıyla gösterin (kurallar: sunucu talimatı, NORMLAR HİYERARŞİSİ). "
+                  "'sonraki_hukum' yalnız RG tarihinden, çatışma demek değildir.")
 
 
 def _kademe_ozeti(out: Dict[str, Any], kayitlar: List[Dict[str, Any]]) -> None:
@@ -2415,7 +2411,6 @@ def _kalem(k: Dict[str, Any], kaynak: Dict[str, Any], i: int, kaynak_turu: str, 
         dict(ip, serh=s) for s in item["annotations"] for ip in [normlar.iptal_dipnotu(s)] if ip]
     if iptal:
         item["iptal"] = iptal
-        item["iptal_notu"] = "; ".join("%s: %s" % (ip["kunye"], ip["durum"]) for ip in iptal)
     ek = " " + ("m." if b["kind"] == "madde" else _KIND_TR[b["kind"]].strip() + " m.") + " " + str(k["no"])
     if b["harf"]:
         ek += "/" + (b["harf_ham"] or b["harf"])

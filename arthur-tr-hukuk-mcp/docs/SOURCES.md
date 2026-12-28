@@ -284,14 +284,19 @@ Every legislation record from Bedesten and every legislation item of the Resmî 
 
 When two sources disagree the Gazette wins over Bedesten (`kademe_celiskisi`). Treaties carry
 `temel_hak_niteligi`: only treaties listed with their official reference (approval law and Gazette) are marked as
-concerning fundamental rights (Art. 90/5, last sentence); the list waits for approval, so every treaty answers
-"belirsiz" for now. The Constitution articles quoted in the notes (Art. 11, 90/5, 104/17, 115 repealed, 119, 124)
+concerning fundamental rights (Art. 90/5, last sentence). The list is open since 2026-12-28 with 19 records: 13 read
+from the Assembly's law pages, 6 older ones from the Gazette archive PDFs (`TEMEL_HAK_ANDLASMALARI`, each with its
+approval law, Gazette date and number, and source). Matching is on the folded title: the ECHR's 1954 and current
+names both match, a protocol or a similarly named treaty that is not listed does not and answers "belirsiz". The Constitution articles quoted in the notes (Art. 11, 90/5, 104/17, 115 repealed, 119, 124)
 were fetched live with `tr_mevzuat_madde_getir(number="2709")` on 2026-12-28.
 
 `dayanak` (legal basis) is read from the record's own text for tiers 4 to 8: the "Dayanak" article, the "Dayandığı
 Kanunun Tarihi ... No" line of a bylaw's header, or a basis sentence that names a higher norm and says "dayanılarak
 hazırlanmıştır" or "gereğince karar verilmiştir". A sentence about norms issued under the record ("bu Karara
-dayanılarak çıkarılacak tebliğler") is not a basis. `mevzuat_madde_getir` opens no extra Bedesten request for it.
+dayanılarak çıkarılacak tebliğler") is not a basis. `dayanak_normlar` keeps only the norms the basis phrase attaches
+to (walking back from "dayanılarak" over article, paragraph and item words and "ile", "ve"), one and two digit CBK
+numbers included. The basis sentence is found by first locating the phrase and then reading its sentence, so the
+time grows linearly with the text (the old single pattern took 43 s on 20,000 characters of dense text). `mevzuat_madde_getir` opens no extra Bedesten request for it.
 
 ### Binding force of decisions and annulments (T064)
 
@@ -303,14 +308,26 @@ dayanılarak çıkarılacak tebliğler") is not a basis. `mevzuat_madde_getir` o
   Cassation's "Büyük Genel Kurulu" were not unification decisions; that chamber is therefore `belirsiz`, to be
   checked in the text. Other chambers are persuasive (`yol gösterici`). `ictihat_getir` reads the chamber from the
   saved citation or the first line of the decision text ("22. Hukuk Dairesi 2013/2801 E. , 2013/3617 K."); a body
-  that only cites a unification decision does not count.
-- **Constitutional Court**: every decision is binding (Art. 153/6).
+  that only cites a unification decision does not count. When the court is read from the text, it comes from the
+  deciding board's name or the upper case heading line, not from another court named earlier; when both courts
+  appear and neither tells, `belirsiz`.
+- **Constitutional Court**: every decision is binding (Art. 153/6). The outcome is the source's own label
+  (`kararTuruDosyaSonucuLabel` "Esas - Ret", `kararTuruBasvuruSonucuLabel` "Esas (İhlal)", probed 2026-12-28) in
+  `karar_sonucu`; without it a note says the effect of a dismissal and of an individual application is assessed
+  separately.
 - **Resmî Gazete Yargı section**: unification decisions (read by `ibk_alanlari` from the fihrist title) and AYM
-  decisions are binding; Court of Jurisdictional Disputes decisions are `belirsiz` with a note.
+  decisions are binding (the unification item notes that the title does not state the outcome, which may be "no
+  ground to unify"); Court of Jurisdictional Disputes decisions are `belirsiz` on purpose, label pending a decision,
+  with the BU warning (not a reading error); `normlar.UYUSMAZLIK_BAGLAYICILIGI` is the single place to change it.
 - **Annulments**: Bedesten writes AYM annulments as footnotes ("Anayasa Mahkemesinin 25/6/2026 tarihli ve E.: 2026/48,
   K.: 2026/149 sayılı Kararı ile ... iptal edilmiştir. ... dokuz ay sonra (30/8/2027) yürürlüğe gireceği ...").
-  The deferral date is taken from the footnote, or computed from the Gazette date and period it states; when
-  neither is written the date is not computed.
+  Only a realised annulment counts ("iptal edilmiştir", "iptal edilmiş olup", "iptaline karar verilmiştir", the
+  "(İptal: ...)" note); a request, a dismissal or "iptal edilmesi" is not one, and a cited decision with no clear
+  annulment answers IA. The deferral date is taken from the footnote ("(30/8/2027) yürürlüğe", "30/8/2027 tarihinde
+  yürürlüğe", "30/8/2027 tarihinden itibaren yürürlüğe"), or computed from the Gazette date and period it states.
+  When "yürürlüğe gir" or "ertelen" appears but no single plausible date is read, or the decision is less than 13
+  months old and the footnote says nothing about deferral (Bedesten's TMK Art. 187 note omits it), the answer is IT;
+  the date is never guessed.
 
 ## Company identity and the trade registry (T089, 2026-12-07)
 

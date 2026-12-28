@@ -122,12 +122,12 @@ class AymVeUyusmazlik(unittest.TestCase):
         self.assertNotIn("uyarilar", ara)
         self.assertIn("yasama, yürütme ve yargı organlarını", getir["baglayicilik_dayanagi"])
 
-    def test_uyusmazlik_belirsiz_notlu(self):
+    def test_uyusmazlik_belirsiz_bilincli(self):
+        # Etiket Ertuğ'un kararını bekliyor; uyarı okuma hatası demez (T064 denetimi, bulgu 8).
         with mock.patch.object(uyusmazlik._http, "get", lambda url, **k: (b"<p>Karar</p>", {}, None)):
             out = uyusmazlik.get({"document_url": uyusmazlik.BASE + "/x"})
         self.assertEqual(out["baglayicilik"], "belirsiz")
-        self.assertIn("sınıflandırılmaz", out["baglayicilik_notu"]["tr"])
-        self.assertEqual(out["uyarilar"][0]["kod"], "BB")
+        self.assertEqual(out["uyarilar"][0]["kod"], "BU")
 
 
 class ResmiGazeteYargiKalemleri(unittest.TestCase):
@@ -241,16 +241,16 @@ class Iptal(unittest.TestCase):
         ip = normlar.iptal_dipnotu(D_4857_42, BUGUN)
         self.assertEqual((ip["esas_no"], ip["karar_no"], ip["kunye"]),
                          ("2020/75", "2023/188", "AYM, E. 2020/75, K. 2023/188, 8.11.2023"))
-        self.assertEqual((ip["durum"], ip["bugun_yururlukte"], ip["uyari_kodlari"]),
+        self.assertEqual((ip["durum"], ip["hukum_bugun_yururlukte"], ip["uyari_kodlari"]),
                          ("iptal edildi, yürürlükte değil", False, ["IP"]))
 
     def test_ertelenmis_iptal_tarihi_metinde(self):
         ip = normlar.iptal_dipnotu(D_2004_88, BUGUN)
         self.assertEqual(ip["durum"], "iptal edildi, yürürlükten kalkacağı tarih 30.08.2027")
-        self.assertEqual((ip["iptal_yururluk_tarihi"], ip["bugun_yururlukte"], ip["uyari_kodlari"]),
+        self.assertEqual((ip["iptal_yururluk_tarihi"], ip["hukum_bugun_yururlukte"], ip["uyari_kodlari"]),
                          ("2027-08-30", True, ["IE"]))
         sonra = normlar.iptal_dipnotu(D_2004_88, date(2027, 8, 30))
-        self.assertEqual((sonra["uyari_kodlari"], sonra["bugun_yururlukte"]), (["IP"], False))
+        self.assertEqual((sonra["uyari_kodlari"], sonra["hukum_bugun_yururlukte"]), (["IP"], False))
 
     def test_ertelenmis_iptal_rg_tarihinden_hesaplanir(self):
         ip = normlar.iptal_dipnotu(D_6100_1, BUGUN)
@@ -261,7 +261,7 @@ class Iptal(unittest.TestCase):
         d = ("Anayasa Mahkemesinin 1/1/2026 tarihli ve E.: 2025/1, K.: 2026/2 sayılı Kararı ile iptal edilmiş olup, "
              "kararın yayımlanmasından başlayarak dokuz ay sonra yürürlüğe girmesi hüküm altına alınmıştır.")
         ip = normlar.iptal_dipnotu(d, BUGUN)
-        self.assertEqual((ip["uyari_kodlari"], ip["bugun_yururlukte"]), (["IT"], None))
+        self.assertEqual((ip["uyari_kodlari"], ip["hukum_bugun_yururlukte"]), (["IT"], None))
         self.assertNotIn("iptal_yururluk_tarihi", ip)
 
     def test_serh_ve_iptal_olmayan_dipnot(self):
@@ -293,8 +293,8 @@ class Iptal(unittest.TestCase):
         out = self._madde(BUGUN)
         it = out["items"][0]
         self.assertEqual(it["iptal"][0]["dipnot"], "88")
-        self.assertEqual(it["iptal_notu"],
-                         "AYM, E. 2026/48, K. 2026/149, 25.6.2026: iptal edildi, yürürlükten kalkacağı tarih 30.08.2027")
+        self.assertEqual((it["iptal"][0]["kunye"], it["iptal"][0]["durum"]),
+                         ("AYM, E. 2026/48, K. 2026/149, 25.6.2026", "iptal edildi, yürürlükten kalkacağı tarih 30.08.2027"))
         ie = [u for u in out["uyarilar"] if u["kod"] == "IE"][0]
         self.assertTrue(ie["tr"].startswith("UYARI: iptal edildi, yürürlükten kalkacağı tarih 30.08.2027."))
         self.assertIn("30.08.2027", ie["az"])
@@ -302,7 +302,7 @@ class Iptal(unittest.TestCase):
 
     def test_madde_getir_tarih_gecince_yururlukte_gostermez(self):
         out = self._madde(date(2027, 9, 1))
-        self.assertEqual(out["items"][0]["iptal"][0]["bugun_yururlukte"], False)
+        self.assertEqual(out["items"][0]["iptal"][0]["hukum_bugun_yururlukte"], False)
         self.assertEqual([u["kod"] for u in out["uyarilar"] if u["kod"].startswith("I")], ["IP"])
 
     def test_tamamen_iptal_madde_ip(self):
