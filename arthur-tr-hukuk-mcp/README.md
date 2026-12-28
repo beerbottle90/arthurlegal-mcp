@@ -167,7 +167,7 @@ Okunamazsa `dayanak` boş, `dayanak_notu` "dayanak okunamadı" ve DO uyarısı. 
 açmadan okur (istenen maddeler, önbellekteki tam metin ya da Dayanak düğümü); okuyamazsa hangi maddeyle okunacağını
 yazar. Liste yanıtlarında üç dilli kademe adları ve notlar yanıtın başında bir kez durur (`kademe_sozlugu`,
 `kademe_notlari`); aynı kademedeki kayıtlardan en yeni RG tarihlisi `sonraki_hukum` taşır. Uyarılar (KB, YD, TH, DO,
-AS, LG, AK, IP, IE, IT, IA, BB, BU) TR, AZ ve EN; metinleri `sources/normlar.py` ve `hukuk_arastirma_rehberi` yanıtında
+AS, LG, AK, IP, IE, IT, IA, BB) TR, AZ ve EN; metinleri `sources/normlar.py` ve `hukuk_arastirma_rehberi` yanıtında
 (`normlar_uyarilari`).
 
 ### İçtihadın bağlayıcılığı ve AYM iptali (T064)
@@ -180,8 +180,9 @@ AS, LG, AK, IP, IE, IT, IA, BB, BU) TR, AZ ve EN; metinleri `sources/normlar.py`
 | bağlayıcı | AYM kararı | Anayasa m. 153/6 |
 | bağlayıcı | Yargıtay içtihadı birleştirme kararı | 2797 sayılı Kanun m. 45/5 |
 | bağlayıcı | Danıştay içtihadı birleştirme kararı | 2575 sayılı Kanun m. 40/4 |
+| bağlayıcı | Uyuşmazlık Mahkemesi kararı, verildiği uyuşmazlıkta; not (TR, AZ, EN): benzer başka işlerde yol gösterici (`normlar.UYUSMAZLIK_BAGLAYICILIGI` tek yer) | 2247 sayılı Kanun m. 28/2 ve m. 29; Anayasa m. 158/1 |
 | yol gösterici | öteki daire ve kurul kararları | |
-| belirsiz | kaynak alanı söylemiyor (BB); Yargıtay Büyük Genel Kurulu (İBK dışında da karar verir); Uyuşmazlık Mahkemesi (etiket kararı bekliyor, BU uyarısı; `normlar.UYUSMAZLIK_BAGLAYICILIGI` tek yer) | |
+| belirsiz | kaynak alanı söylemiyor (BB); Yargıtay Büyük Genel Kurulu (İBK dışında da karar verir) | |
 
 Bağlayıcılık Bedesten mahkeme ve daire alanından, karar metninin ilk satırından, Resmî Gazete bölüm ve fihrist
 başlığından okunur (`baglayicilik_kaynagi`; listede bütün satırlarda aynıysa yanıtın başında bir kez); dayanak

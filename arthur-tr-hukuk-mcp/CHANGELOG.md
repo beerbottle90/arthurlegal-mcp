@@ -26,9 +26,11 @@
 - `ictihat_ara`, `ictihat_getir`, `ictihat_semantik_ara`, `semantik_ara(kaynak="ictihat_onbellek")`, `aym_ara`,
   `aym_getir`, `uyusmazlik_ara`, `uyusmazlik_getir` and the Gazette's Yargı items write `baglayicilik`:
   `bağlayıcı` for AYM decisions (Anayasa Art. 153/6), Court of Cassation and Council of State unification decisions
-  (2797 Art. 45/5, 2575 Art. 40/4; articles fetched live on 2026-12-28), `yol gösterici` for other chambers and
+  (2797 Art. 45/5, 2575 Art. 40/4; articles fetched live on 2026-12-28), Court of Jurisdictional Disputes decisions
+  in the dispute they decide (2247 Art. 28/2 and Art. 29, Anayasa Art. 158/1; fetched live on 2026-12-28) with a
+  note in TR, AZ and EN that they are persuasive in other similar matters, `yol gösterici` for other chambers and
   boards, `belirsiz` with a UYARI line when the source fields do not say (the Court of Cassation's Grand General
-  Assembly, the Court of Jurisdictional Disputes).
+  Assembly).
 - A binding decision never drops out of a shortened, threshold filtered or semantically narrowed list: the
   semantic shortlist reads it first and keeps it after ranking, the cache search keeps it below the limit, the
   Gazette topic filter keeps it below the threshold (`baglayici_korundu`).
@@ -60,8 +62,9 @@
   and neither tells, `belirsiz` (finding 5).
 - `dayanak_normlar`: one and two digit CBK numbers, and only norms attached to the basis phrase (finding 6). The
   Constitution article pattern now reads "Anayasanın 104 üncü maddesinin".
-- Court of Jurisdictional Disputes: label unchanged (`belirsiz`, pending a decision), new BU warning saying it is
-  deliberate, not a reading error; `normlar.UYUSMAZLIK_BAGLAYICILIGI` is the single place to change it (finding 8).
+- Court of Jurisdictional Disputes (finding 8): `bağlayıcı` by Ertuğ's decision of 2026-12-28, with the 2247 and
+  Constitution articles as basis and the persuasive note; the interim BU warning is removed.
+  `normlar.UYUSMAZLIK_BAGLAYICILIGI` stays the single place to change it.
 - The basis sentence search is linear: the review's three synthetic texts (27 s and 43 s before) take under a
   second together (finding 9).
 - Smaller answers (finding 11): a `baglayicilik_kaynagi` shared by every row is written once per answer,

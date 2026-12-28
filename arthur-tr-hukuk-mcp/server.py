@@ -997,9 +997,10 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      alanında (kod: tr, az, en); kullanıcının dilindeki metni aynen kullanın.
    İçtihat (ictihat_ara/getir/semantik_ara, aym_ara/getir, uyusmazlik_ara/getir, RG Yargı Bölümü kalemleri):
      her karar 'baglayicilik' taşır: "bağlayıcı" (AYM, Anayasa m. 153/6; Yargıtay İBK, 2797 m. 45/5; Danıştay
-     İBK, 2575 m. 40/4; 'baglayicilik_atfi' ve 'baglayicilik_dayanagi'), "yol gösterici" (öteki daire ve
-     kurullar) ya da "belirsiz" (BB; Yargıtay Büyük Genel Kurulu İBK dışında da karar verir; Uyuşmazlık
-     Mahkemesi kararının etiketi bilinçli olarak verilmedi, BU). AYM kararında 'karar_sonucu' (ret, iptal, ihlal)
+     İBK, 2575 m. 40/4; Uyuşmazlık Mahkemesi, 2247 m. 28/2 ve m. 29, Anayasa m. 158/1: verildiği uyuşmazlıkta
+     bağlayıcı, 'baglayicilik_notu' benzer başka işlerde yol gösterici olduğunu söyler, aktarın;
+     'baglayicilik_atfi' ve 'baglayicilik_dayanagi'), "yol gösterici" (öteki daire ve kurullar) ya da
+     "belirsiz" (BB; Yargıtay Büyük Genel Kurulu İBK dışında da karar verir). AYM kararında 'karar_sonucu' (ret, iptal, ihlal)
      varsa aktarın; ret kararını uygunluk kararı gibi sunmayın. Bağlayıcı karar kısaltılmış, eşikle süzülmüş ya da anlamca daraltılmış
      listeden düşmez ('baglayici_korundu'). Cevapta bağlayıcı kararı yol gösterici kararların önüne koyun.
    AYM iptali: madde_getir maddenin dipnotundaki iptali 'iptal' alanında verir. İptal yürürlüğe girdiyse
@@ -1306,8 +1307,9 @@ yöne gidiyorsa seçim yapmayın, iki hükmü yan yana koyup "karar avukatındı
 m. 104/17 kurallarını, temel hak andlaşmasında m. 90/5 son cümlesini aktarın; `temel_hak_niteligi: belirsiz` ise bunu
 söyleyin. Uyarıların üç dilli metni `hukuk_arastirma_rehberi` yanıtında (`normlar_uyarilari`); kullanıcının dilinde aynen
 kullanın. Her karar `baglayicilik` taşır: AYM kararı (Anayasa m. 153/6) ile Yargıtay ve Danıştay içtihadı birleştirme
-kararları (2797 m. 45/5, 2575 m. 40/4) bağlayıcıdır, öteki kararlar yol göstericidir, çıkarılamazsa "belirsiz"; bağlayıcı
-kararı öne koyun, kısaltılmış listede de düşmez. Madde dipnotundaki AYM iptali `iptal` alanındadır: iptal yürürlüğe
+kararları (2797 m. 45/5, 2575 m. 40/4) bağlayıcıdır; Uyuşmazlık Mahkemesi kararı verildiği uyuşmazlıkta bağlayıcı,
+benzer başka işlerde yol göstericidir (2247 m. 28/2 ve m. 29, Anayasa m. 158/1); öteki kararlar yol göstericidir,
+çıkarılamazsa "belirsiz"; bağlayıcı kararı öne koyun, kısaltılmış listede de düşmez. Madde dipnotundaki AYM iptali `iptal` alanındadır: iptal yürürlüğe
 girdiyse o kısım yürürlükte değildir; ertelenmişse "iptal edildi, yürürlükten kalkacağı tarih X" yazın; iptal edilmiş
 hükmü yürürlükte gibi göstermeyin.
 

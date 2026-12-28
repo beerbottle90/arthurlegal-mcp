@@ -241,15 +241,6 @@ UYARILAR: Dict[str, Dict[str, str]] = {
            "en": "WARNING: binding force: undetermined. Whether the decision is binding could not be derived from "
                  "the source's own fields (court, chamber, board); verify it against the decision text and its "
                  "Official Gazette publication."},
-    "BU": {"tr": "UYARI: bağlayıcılık: belirsiz. Uyuşmazlık Mahkemesi kararlarına bağlayıcılık etiketi bilinçli olarak "
-                 "henüz verilmedi; bu bir okuma hatası değildir. Kararın o uyuşmazlıktaki ve başka işlerdeki etkisini "
-                 "karar metninden ve 2247 sayılı Kanundan değerlendiriniz.",
-           "az": "XƏBƏRDARLIQ: məcburilik: müəyyən edilməyib. Uyuşmazlık Mahkemesi qərarlarına məcburilik etiketi "
-                 "şüurlu olaraq hələ verilməyib; bu oxuma xətası deyil. Qərarın həmin mübahisədəki və başqa işlərdəki "
-                 "təsirini qərarın mətnindən və 2247 saylı Qanundan qiymətləndirin.",
-           "en": "WARNING: binding force: undetermined. Decisions of the Court of Jurisdictional Disputes have "
-                 "deliberately not been given a binding force label yet; this is not a reading error. Assess the "
-                 "decision's effect in that dispute and in other matters from the decision text and Law No. 2247."},
 }
 
 
@@ -666,7 +657,7 @@ def sonraki_hukum_isaretle(kayitlar: List[Dict[str, Any]], tarih_alani: str = "r
 # Alan ``baglayicilik``; değeri Türkçe kalır ("bağlayıcı", "yol gösterici", "belirsiz"). Bağlayıcılık tahminle
 # doldurulmaz: kaynağın kendi alanından (Bedesten mahkeme ve daire alanı, Resmî Gazete bölüm başlığı ve fihrist
 # başlığı, AYM kaynağı, karar metninin başlığı) okunur. Atıflar 28.12.2026'da tr_mevzuat_madde_getir ile canlı
-# çekilen metinden (Anayasa m. 153, 2797 m. 45, 2575 m. 40).
+# çekilen metinden (Anayasa m. 153, 2797 m. 45, 2575 m. 40, 2247 m. 28 ve m. 29, Anayasa m. 158).
 BAGLAYICILIK: Dict[str, str] = {"tr": "bağlayıcılık", "az": "məcburilik", "en": "binding force"}
 BAGLAYICILIK_DEGERLERI: Dict[str, Dict[str, str]] = {
     "baglayici": {"tr": "bağlayıcı", "az": "məcburi", "en": "binding"},
@@ -683,8 +674,23 @@ BAGLAYICILIK_DAYANAGI: Dict[str, Dict[str, Any]] = {
     "danistay_ibk": {"atif": "2575 sayılı Danıştay Kanunu m. 40/4",
                      "metin": "Bu kararlara, Danıştay daire ve kurulları ile idari mahkemeler ve idare uymak "
                               "zorundadır."},
+    "uyusmazlik": {"atif": "2247 sayılı Kanun m. 28/2 ve m. 29; Anayasa m. 158/1",
+                   "metin": "2247 m. 28/2: İlgili yargı mercileri ile bütün makam, kuruluş ve kişiler; mahkeme "
+                            "kararlarına uymak, geciktirmeksizin onları uygulamakla ödevlidirler. 2247 m. 29: "
+                            "Uyuşmazlık Mahkemesinin kararları kesindir. Başkanın uygun göreceği kararlar Resmî "
+                            "Gazete’de yayımlanır. Anayasa m. 158/1: Uyuşmazlık Mahkemesi adli ve idari yargı "
+                            "mercileri arasındaki görev ve hüküm uyuşmazlıklarını kesin olarak çözümlemeye "
+                            "yetkilidir."},
 }
 BAGLAYICILIK_NOTU: Dict[str, Dict[str, str]] = {
+    "uyusmazlik": {
+        "tr": "Uyuşmazlık Mahkemesi kararı, verildiği görev ya da hüküm uyuşmazlığında kesin ve bağlayıcıdır; benzer "
+              "başka işlerde yol göstericidir, somut olayda değerlendirme avukatındır.",
+        "az": "Uyuşmazlık Mahkemesinin qərarı verildiyi səlahiyyət və ya hökm mübahisəsində qəti və məcburidir; oxşar "
+              "başqa işlərdə istiqamətvericidir, konkret işdə qiymətləndirmə vəkilə aiddir.",
+        "en": "A decision of the Court of Jurisdictional Disputes is final and binding in the jurisdictional or "
+              "judgment dispute in which it was given; in other similar matters it is persuasive, and the "
+              "assessment in the case at hand is the lawyer's."},
     "yol_gosterici": {
         "tr": "Yol gösterici: kanun bu karara bağlayıcılık tanımaz; içtihat olarak yol gösterir, somut olayda "
               "değerlendirme avukatındır.",
@@ -721,8 +727,7 @@ _IBK_IZI = re.compile(r"ictiha(?:d|t)(?:i|lari|larin|in)?\s+birlestirme")
 _BGK = re.compile(r"\bbuyuk\s+genel\s+kurul")
 
 
-def _bag(deger: str, kaynak: str, dayanak: Optional[str] = None, notu: Optional[str] = None,
-         uyari: str = "BB") -> Dict[str, Any]:
+def _bag(deger: str, kaynak: str, dayanak: Optional[str] = None, notu: Optional[str] = None) -> Dict[str, Any]:
     out: Dict[str, Any] = {"baglayicilik": BAGLAYICILIK_DEGERLERI[deger]["tr"],
                            "baglayicilik_diller": dict(BAGLAYICILIK_DEGERLERI[deger]),
                            "baglayicilik_kaynagi": kaynak}
@@ -732,7 +737,7 @@ def _bag(deger: str, kaynak: str, dayanak: Optional[str] = None, notu: Optional[
     if notu or deger == "yol_gosterici":
         out["baglayicilik_notu"] = dict(BAGLAYICILIK_NOTU[notu or "yol_gosterici"])
     if deger == "belirsiz":
-        out["uyari_kodlari"] = [uyari]
+        out["uyari_kodlari"] = ["BB"]
     return out
 
 
@@ -824,7 +829,7 @@ def baglayicilik_metin(metin: Any, court: Any = "") -> Optional[Dict[str, Any]]:
 
 def baglayicilik_rg(bolum: Any, baslik: Any = "", ibk: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
     """Resmî Gazete Yargı Bölümü kalemi: İBK (fihrist başlığından ``ibk_alanlari``) bağlayıcı ve sonuç notlu, Anayasa
-    Mahkemesi kararı bağlayıcı, Uyuşmazlık Mahkemesi kararı ``UYUSMAZLIK_BAGLAYICILIGI``, öteki yargı kararları yol gösterici. Yargı
+    Mahkemesi kararı bağlayıcı, Uyuşmazlık Mahkemesi kararı ``UYUSMAZLIK_BAGLAYICILIGI`` (bağlayıcı), öteki yargı kararları yol gösterici. Yargı
     kalemi değilse None."""
     b = " ".join(tr_fold(str(bolum or "")).split())
     kaynak = "Resmî Gazete bölüm başlığı"
@@ -844,21 +849,21 @@ def baglayicilik_rg(bolum: Any, baslik: Any = "", ibk: Optional[Dict[str, Any]] 
     return _bag("belirsiz", kaynak)
 
 
-# Uyuşmazlık Mahkemesi kararlarının etiketi tek yerden (T064 denetimi, bulgu 8): etiket kararı Ertuğ'da, o güne kadar
-# bilinçli olarak "belirsiz" ve BU uyarısı (okuma hatası değil). "baglayici" seçilirse önce BAGLAYICILIK_DAYANAGI'na
-# 2247 sayılı Kanunun canlı çekilen maddesi eklenir.
-UYUSMAZLIK_BAGLAYICILIGI = "belirsiz"
+# Uyuşmazlık Mahkemesi kararlarının etiketi tek yerden (T064 denetimi, bulgu 8). Ertuğ'un kararı (28.12.2026): karar
+# verildiği uyuşmazlıkta bağlayıcı (2247 m. 28/2 ve m. 29, Anayasa m. 158/1; metinler 28.12.2026'da canlı çekildi);
+# notta benzer başka işlerde yol gösterici olduğu yazılır.
+UYUSMAZLIK_BAGLAYICILIGI = "baglayici"
 
 
 def _uyusmazlik_alani(kaynak: str) -> Dict[str, Any]:
     deger = UYUSMAZLIK_BAGLAYICILIGI
-    if deger == "belirsiz":
-        return _bag("belirsiz", kaynak, uyari="BU")
-    return _bag(deger, kaynak, "uyusmazlik" if "uyusmazlik" in BAGLAYICILIK_DAYANAGI else None)
+    if deger == "baglayici":
+        return _bag(deger, kaynak, "uyusmazlik", notu="uyusmazlik")
+    return _bag(deger, kaynak)
 
 
 def baglayicilik_uyusmazlik() -> Dict[str, Any]:
-    """Uyuşmazlık Mahkemesi kararı: ``UYUSMAZLIK_BAGLAYICILIGI`` (bugün belirsiz ve BU uyarısı)."""
+    """Uyuşmazlık Mahkemesi kararı: ``UYUSMAZLIK_BAGLAYICILIGI`` (bağlayıcı, başka işlerde yol gösterici notu)."""
     return _uyusmazlik_alani("Uyuşmazlık Mahkemesi kaynağı")
 
 

@@ -253,20 +253,52 @@ class Bulgu7AlanAdlari(unittest.TestCase):
 
 
 class Bulgu8Uyusmazlik(unittest.TestCase):
-    def test_etiket_degismez_gerekce_dogru(self):
+    """Ertuğ'un kararı (28.12.2026): verildiği uyuşmazlıkta bağlayıcı, benzer başka işlerde yol gösterici notu;
+    dayanak 2247 m. 28/2 ve m. 29, Anayasa m. 158/1 (28.12.2026'da canlı çekildi). Belirsiz ve BU kalktı."""
+    ATIF = "2247 sayılı Kanun m. 28/2 ve m. 29; Anayasa m. 158/1"
+
+    def _getir(self):
         with mock.patch.object(uyusmazlik._http, "get", lambda url, **k: (b"<p>Karar</p>", {}, None)):
-            out = uyusmazlik.get({"document_url": uyusmazlik.BASE + "/x"})
-        self.assertEqual(out["baglayicilik"], "belirsiz")
-        self.assertEqual([u["kod"] for u in out["uyarilar"]], ["BU"])
-        self.assertNotIn("çıkarılamadı", out["uyari"])
-        self.assertIn("bilinçli", out["uyari"])
+            return uyusmazlik.get({"document_url": uyusmazlik.BASE + "/x"})
+
+    def test_getir_baglayici_dayanakli_notlu(self):
+        out = self._getir()
+        self.assertEqual(out["baglayicilik"], "bağlayıcı")
+        self.assertEqual(out["baglayicilik_atfi"], self.ATIF)
+        for parca in ("mahkeme kararlarına uymak, geciktirmeksizin onları uygulamakla ödevlidirler",
+                      "Uyuşmazlık Mahkemesinin kararları kesindir.",
+                      "görev ve hüküm uyuşmazlıklarını kesin olarak çözümlemeye yetkilidir"):
+            self.assertIn(parca, out["baglayicilik_dayanagi"])
+        self.assertNotIn("[101]", out["baglayicilik_dayanagi"])
+        notu = out["baglayicilik_notu"]
+        self.assertEqual(set(notu), {"tr", "az", "en"})
+        self.assertIn("yol gösterici", notu["tr"])
+        self.assertIn("istiqamətverici", notu["az"])
+        self.assertIn("persuasive", notu["en"])
+        self.assertNotIn("uyarilar", out)
+        self.assertNotIn("uyari_kodlari", out)
+
+    def test_liste_ve_rg_baglayici_uyarisiz(self):
+        satirlar = [{"esas": "2025/1"}, {"esas": "2025/2"}]
+        out = normlar.liste_baglayiciligi({}, satirlar, normlar.baglayicilik_uyusmazlik(), uyusmazlik.BASE)
+        self.assertEqual({r["baglayicilik"] for r in satirlar}, {"bağlayıcı"})
+        self.assertEqual({r["baglayicilik_atfi"] for r in satirlar}, {self.ATIF})
+        self.assertIn(self.ATIF, out["baglayicilik_dayanaklari"])
+        self.assertIn("yol gösterici", out["baglayicilik_notlari"][0]["tr"])
+        self.assertNotIn("uyarilar", out)
+        rg_k = normlar.baglayicilik_rg("UYUŞMAZLIK MAHKEMESİ KARARI", "x")
+        self.assertEqual((rg_k["baglayicilik"], rg_k["baglayicilik_atfi"]), ("bağlayıcı", self.ATIF))
+        self.assertNotIn("uyari_kodlari", rg_k)
+
+    def test_bu_uyarisi_kalkti(self):
+        self.assertNotIn("BU", normlar.UYARILAR)
 
     def test_etiket_tek_yerden_degisir(self):
         with mock.patch.object(normlar, "UYUSMAZLIK_BAGLAYICILIGI", "yol_gosterici"):
             self.assertEqual(normlar.baglayicilik_uyusmazlik()["baglayicilik"], "yol gösterici")
             rg_k = normlar.baglayicilik_rg("UYUŞMAZLIK MAHKEMESİ KARARI", "x")
             self.assertEqual(rg_k["baglayicilik"], "yol gösterici")
-        self.assertEqual(normlar.baglayicilik_rg("UYUŞMAZLIK MAHKEMESİ KARARI", "x")["uyari_kodlari"], ["BU"])
+        self.assertEqual(normlar.baglayicilik_rg("UYUŞMAZLIK MAHKEMESİ KARARI", "x")["baglayicilik"], "bağlayıcı")
 
 
 class Bulgu9DayanakHizi(unittest.TestCase):

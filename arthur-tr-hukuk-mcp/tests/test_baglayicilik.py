@@ -122,12 +122,13 @@ class AymVeUyusmazlik(unittest.TestCase):
         self.assertNotIn("uyarilar", ara)
         self.assertIn("yasama, yürütme ve yargı organlarını", getir["baglayicilik_dayanagi"])
 
-    def test_uyusmazlik_belirsiz_bilincli(self):
-        # Etiket Ertuğ'un kararını bekliyor; uyarı okuma hatası demez (T064 denetimi, bulgu 8).
+    def test_uyusmazlik_baglayici(self):
+        # Ertuğ'un kararı (28.12.2026): verildiği uyuşmazlıkta bağlayıcı, başka işlerde yol gösterici notu.
         with mock.patch.object(uyusmazlik._http, "get", lambda url, **k: (b"<p>Karar</p>", {}, None)):
             out = uyusmazlik.get({"document_url": uyusmazlik.BASE + "/x"})
-        self.assertEqual(out["baglayicilik"], "belirsiz")
-        self.assertEqual(out["uyarilar"][0]["kod"], "BU")
+        self.assertEqual(out["baglayicilik"], "bağlayıcı")
+        self.assertEqual(out["baglayicilik_atfi"], "2247 sayılı Kanun m. 28/2 ve m. 29; Anayasa m. 158/1")
+        self.assertNotIn("uyarilar", out)
 
 
 class ResmiGazeteYargiKalemleri(unittest.TestCase):
@@ -146,10 +147,10 @@ class ResmiGazeteYargiKalemleri(unittest.TestCase):
         rg._kademe_yaz(items)
         return items
 
-    def test_ibk_ve_aym_baglayici_uyusmazlik_belirsiz_mevzuat_kademeli(self):
+    def test_ibk_aym_ve_uyusmazlik_baglayici_mevzuat_kademeli(self):
         i = self.kalemler()
         self.assertEqual([x.get("baglayicilik") for x in i],
-                         ["bağlayıcı", "bağlayıcı", "bağlayıcı", "belirsiz", None])
+                         ["bağlayıcı", "bağlayıcı", "bağlayıcı", "bağlayıcı", None])
         self.assertEqual(i[0]["baglayicilik_atfi"], "2797 sayılı Yargıtay Kanunu m. 45/5")
         self.assertEqual(i[1]["baglayicilik_atfi"], "2575 sayılı Danıştay Kanunu m. 40/4")
         self.assertEqual(i[2]["baglayicilik_atfi"], "Anayasa m. 153/6")
@@ -166,8 +167,8 @@ class ResmiGazeteYargiKalemleri(unittest.TestCase):
         self.assertIn(("YARGITAY KARARI", True), tutulan)
         self.assertIn(("ANAYASA MAHKEMESİ KARARI", True), tutulan)
         self.assertIn(("YÖNETMELİKLER", None), tutulan)
-        self.assertNotIn("UYUŞMAZLIK MAHKEMESİ KARARI", [x[0] for x in tutulan])
-        self.assertEqual(suz["elenen"], 1)
+        self.assertIn(("UYUŞMAZLIK MAHKEMESİ KARARI", True), tutulan)   # 28.12.2026'dan beri bağlayıcı
+        self.assertEqual(suz["elenen"], 0)
 
     def test_belge_sayfasi_ibk(self):
         metin = ("Resmî Gazete\nSayı : 32773\nYARGITAY KARARI\nYargıtay İçtihatları Birleştirme Büyük Genel "
@@ -330,7 +331,7 @@ class Iptal(unittest.TestCase):
 
 class UcDil(unittest.TestCase):
     def test_yeni_uyarilar_uc_dilde_tiresiz(self):
-        for kod in ("IP", "IE", "IT", "IA", "BB", "BU"):
+        for kod in ("IP", "IE", "IT", "IA", "BB"):
             self.assertEqual(set(normlar.UYARILAR[kod]), {"tr", "az", "en"})
             for metin in normlar.UYARILAR[kod].values():
                 self.assertNotRegex(metin, "[\u2010-\u2015-]", kod)

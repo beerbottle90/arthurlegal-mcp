@@ -100,6 +100,17 @@ class IkiUc(unittest.TestCase):
         veri = a if isinstance(a, dict) else json.loads(a)
         self.assertEqual(veri["results"][0]["baglayicilik_atfi"], "Anayasa m. 153/6")
 
+    def test_uyusmazlik_baglayiciligi_ayni(self):
+        uy = TR.uyusmazlik
+        with mock.patch.object(uy._http, "get", lambda url, **k: (b"<p>Karar</p>", {}, None)):
+            a, b = self._iki("tr_uyusmazlik_getir", {"document_url": uy.BASE + "/x"})
+        a, b = (x if isinstance(x, dict) else json.loads(x) for x in (a, b))
+        self.assertEqual(a, b)
+        self.assertEqual(a["baglayicilik"], "bağlayıcı")
+        self.assertEqual(a["baglayicilik_atfi"], "2247 sayılı Kanun m. 28/2 ve m. 29; Anayasa m. 158/1")
+        self.assertIn("yol gösterici", a["baglayicilik_notu"]["tr"])
+        self.assertNotIn("uyarilar", a)
+
     def test_madde_iptali_ayni(self):
         fx = json.load(open(os.path.join(ROOT, "arthur-tr-hukuk-mcp", "tests", "fixtures", "normlar",
                                          "iptal_iik_287.json"), encoding="utf-8"))
@@ -130,6 +141,7 @@ class IkiUc(unittest.TestCase):
             self.assertIn("aykırılık şüphesi", metin)
             self.assertIn("yürürlükten kalkacağı tarih", metin)
             self.assertIn("2797 m. 45/5", metin)
+            self.assertIn("2247 m. 28/2 ve m. 29", metin)
 
 
 if __name__ == "__main__":
