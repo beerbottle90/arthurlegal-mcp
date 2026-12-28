@@ -19,7 +19,7 @@ from urllib.parse import urljoin
 
 from net import Http, HttpError
 from textx import html_to_text, paginate, pdf_to_text, strip_tags
-from sources import Source
+from sources import Source, normlar
 
 BASE = "https://kararlar.uyusmazlik.gov.tr"
 _http = Http(BASE, {"Accept": "text/html,*/*", "Origin": BASE, "Referer": BASE + "/"})
@@ -79,9 +79,10 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
     items = _parse(html)
     m = re.search(r"(\d+)\s*(?:adet\s*)?(?:kayıt|sonuç|karar)\b", html, re.I)
     pages = len(re.findall(r"Page\$\d+", html))
-    return {"query": q, "page": page, "total": int(m.group(1)) if m else None,
-            "more_pages": pages > 0, "results": items,
-            "note": "Metin: uyusmazlik_getir(document_url). Sayfalama: page=2,3…"}
+    out = {"query": q, "page": page, "total": int(m.group(1)) if m else None,
+           "more_pages": pages > 0, "results": items,
+           "note": "Metin: uyusmazlik_getir(document_url). Sayfalama: page=2,3…"}
+    return normlar.liste_baglayiciligi(out, items, normlar.baglayicilik_uyusmazlik(), BASE)
 
 
 def get(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -99,7 +100,7 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
         text = html_to_text(body.decode("utf-8", "replace"))
     out = paginate(text, args.get("page") or 1, 8000)
     out["source_url"] = url
-    return out
+    return normlar.karar_alanlari(out, normlar.baglayicilik_uyusmazlik(), url)
 
 
 SEARCH_SCHEMA = {

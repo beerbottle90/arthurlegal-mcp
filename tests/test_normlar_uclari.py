@@ -77,10 +77,71 @@ class IkiUc(unittest.TestCase):
         veri = a if isinstance(a, dict) else json.loads(a)
         self.assertEqual(set(veri["normlar_uyarilari"]["AS"]), {"tr", "az", "en"})
 
+    def test_ictihat_baglayiciligi_ayni(self):
+        bic = TR.bedesten_ictihat
+        satirlar = [{"document_id": "1", "court_type": "YARGITAYKARARI", "court": "Yargıtay Kararı",
+                     "chamber": "Yargıtay İçtihadı Birleştirme Büyük Genel Kurulu"},
+                    {"document_id": "2", "court_type": "YARGITAYKARARI", "court": "Yargıtay Kararı",
+                     "chamber": "9. Hukuk Dairesi"}]
+        with mock.patch.dict(os.environ, {"ICTIHAT_ONBELLEK_PATH": "off"}), \
+                mock.patch.object(bic, "_search_onbellekli", lambda a: {"total": 2, "results": [dict(r) for r in satirlar]}):
+            a, b = self._iki("tr_ictihat_ara", {"query": "x"})
+        a, b = (x if isinstance(x, dict) else json.loads(x) for x in (a, b))
+        a.pop("bedesten_butce", None)
+        b.pop("bedesten_butce", None)
+        self.assertEqual(a, b)
+        self.assertEqual([r["baglayicilik"] for r in a["results"]], ["bağlayıcı", "yol gösterici"])
+
+    def test_aym_baglayiciligi_ayni(self):
+        satir = {"id": "u1", "kararNo": "2023/188", "esasNo": "2020/75", "kararTarihi": "2023-11-08"}
+        with mock.patch.object(TR.anayasa._http, "post_json", lambda url, body: {"data": [satir], "total": 1}):
+            a, b = self._iki("tr_aym_ara", {"query": "4857"})
+        self.assertEqual(a, b)
+        veri = a if isinstance(a, dict) else json.loads(a)
+        self.assertEqual(veri["results"][0]["baglayicilik_atfi"], "Anayasa m. 153/6")
+
+    def test_uyusmazlik_baglayiciligi_ayni(self):
+        uy = TR.uyusmazlik
+        with mock.patch.object(uy._http, "get", lambda url, **k: (b"<p>Karar</p>", {}, None)):
+            a, b = self._iki("tr_uyusmazlik_getir", {"document_url": uy.BASE + "/x"})
+        a, b = (x if isinstance(x, dict) else json.loads(x) for x in (a, b))
+        self.assertEqual(a, b)
+        self.assertEqual(a["baglayicilik"], "bağlayıcı")
+        self.assertEqual(a["baglayicilik_atfi"], "2247 sayılı Kanun m. 28/2 ve m. 29; Anayasa m. 158/1")
+        self.assertIn("yol gösterici", a["baglayicilik_notu"]["tr"])
+        self.assertNotIn("uyarilar", a)
+
+    def test_madde_iptali_ayni(self):
+        fx = json.load(open(os.path.join(ROOT, "arthur-tr-hukuk-mcp", "tests", "fixtures", "normlar",
+                                         "iptal_iik_287.json"), encoding="utf-8"))
+
+        def call(path, data, paging=False):
+            if path == "/searchDocuments":
+                return fx["search"]
+            if path == "/mevzuatMaddeTree":
+                return fx["tree"]
+            if path == "/getDocumentContent" and data.get("documentType") == "MADDE":
+                return fx["madde_%s" % data["id"]]
+            raise MV.HttpError(404, "sahte" + path, b"Record not found")
+        MV._call = call
+        a, b = self._iki("tr_mevzuat_madde_getir", {"number": "2004", "madde_no": "287"})
+        a, b = (x if isinstance(x, dict) else json.loads(x) for x in (a, b))
+        for x in (a, b):
+            x.pop("fetched_at", None)
+            x.pop("requests", None)
+            for it in x["items"]:
+                it.pop("fetched_at", None)
+                it.pop("cache_age_s", None)
+        self.assertEqual(a, b)
+        self.assertEqual(a["items"][0]["iptal"][0]["dipnot"], "88")
+
     def test_talimat_iki_ucta(self):
         for metin in (OPENAI_TEXT, server.INSTRUCTIONS_HEADER + "\n\n" + "\n\n".join(server._instructions)):
             self.assertIn("NORMLAR HİYERARŞİSİ", metin)
             self.assertIn("aykırılık şüphesi", metin)
+            self.assertIn("yürürlükten kalkacağı tarih", metin)
+            self.assertIn("2797 m. 45/5", metin)
+            self.assertIn("2247 m. 28/2 ve m. 29", metin)
 
 
 if __name__ == "__main__":

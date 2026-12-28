@@ -10,7 +10,7 @@
   işlem, birel işlem, or `belirsiz` with a UYARI line. Read from the Bedesten type field, the official title or the
   Gazette section heading; Gazette before Bedesten when they disagree.
 - Ordinary CBK records carry Art. 104/17's two rules, bylaws the note that Art. 115 is repealed, treaties Art. 90/5;
-  `temel_hak_niteligi` stays `belirsiz` until the list of fundamental rights treaties is approved.
+  `temel_hak_niteligi` marks the 19 listed fundamental rights treaties (list opened 2026-12-28, see below).
 - Lower tier records carry `dayanak` read from their own text (Dayanak article, a bylaw's header line, or a basis
   sentence) with `dayanak_normlar`; when it cannot be read, `dayanak_notu: dayanak okunamadı`.
 - Same tier records in one list: the newest by Gazette date carries `sonraki_hukum`. The special provision rule is
@@ -20,6 +20,58 @@
   çatışma. Research guide and server instructions tell the model to start from the top tier and show the lower norm
   with its basis.
 - Accuracy items `kademe-anayasa-2709`, `kademe-olagan-cbk-104-17`, `kademe-yonetmelik-dayanak`.
+
+### Binding force of case law and Constitutional Court annulments (T064, second part)
+
+- `ictihat_ara`, `ictihat_getir`, `ictihat_semantik_ara`, `semantik_ara(kaynak="ictihat_onbellek")`, `aym_ara`,
+  `aym_getir`, `uyusmazlik_ara`, `uyusmazlik_getir` and the Gazette's Yargı items write `baglayicilik`:
+  `bağlayıcı` for AYM decisions (Anayasa Art. 153/6), Court of Cassation and Council of State unification decisions
+  (2797 Art. 45/5, 2575 Art. 40/4; articles fetched live on 2026-12-28), Court of Jurisdictional Disputes decisions
+  in the dispute they decide (2247 Art. 28/2 and Art. 29, Anayasa Art. 158/1; fetched live on 2026-12-28) with a
+  note in TR, AZ and EN that they are persuasive in other similar matters, `yol gösterici` for other chambers and
+  boards, `belirsiz` with a UYARI line when the source fields do not say (the Court of Cassation's Grand General
+  Assembly).
+- A binding decision never drops out of a shortened, threshold filtered or semantically narrowed list: the
+  semantic shortlist reads it first and keeps it after ranking, the cache search keeps it below the limit, the
+  Gazette topic filter keeps it below the threshold (`baglayici_korundu`).
+- `mevzuat_madde_getir` reads Constitutional Court annulments from the article's footnotes (`iptal`):
+  an annulment in effect means the annulled part is not in force; a deferred one says "iptal edildi, yürürlükten
+  kalkacağı tarih X" until that date, then switches; a deferred date that cannot be read is never guessed.
+  `mevzuat_guncellik` AYM candidates carry the same line (`iptal_durumu`).
+- New warnings in TR, AZ and EN: iptal (IP), deferred iptal with its date (IE), iptal date unread (IT), binding
+  force undetermined (BB).
+- Accuracy items `baglayicilik-ibk-rg`, `iptal-edilmis-hukum-4857`.
+
+### T064 second round: independent review findings and the fundamental rights list
+
+- Fundamental rights treaties list open (decision of 2026-12-28): 19 records, 13 from the Assembly's law pages and
+  6 older ones from the Gazette archive, each with approval law, Gazette date and number, and source. The ECHR's
+  1954 and current names match; protocols and similarly named treaties not on the list do not.
+- Annulments (findings 1 and 2): only a realised annulment counts; requests, dismissals, "iptal edilmesi" and
+  "iptali istemi" do not, and a cited decision with no clear annulment answers the new IA warning. A deferral whose
+  date cannot be read with certainty answers IT, and so does a decision of the last 13 months whose footnote says
+  nothing about deferral. Dates in "30/8/2027 tarihinde yürürlüğe" and "30/8/2027 tarihinden itibaren yürürlüğe"
+  are read; an implausible date (before the decision or two years after it) is not.
+- Field names (finding 7): the article's annulment row says `hukum_bugun_yururlukte` (is the annulled part in force);
+  `mevzuat_guncellik` says `iptal_bugun_yururlukte` (is the annulment in force) and keeps the published
+  `bugun_yururlukte` with the same value. The duplicate `iptal_notu` line is gone.
+- AYM decisions carry the source's outcome label in `karar_sonucu` ("Esas - Ret", "Esas (İhlal)"); without it a note
+  says the effect of a dismissal and of an individual application is assessed separately (finding 3). Gazette
+  unification items note that the title does not state the outcome (finding 4).
+- The court is read from the deciding board, not from another court named earlier in the text; when both appear
+  and neither tells, `belirsiz` (finding 5).
+- `dayanak_normlar`: one and two digit CBK numbers, and only norms attached to the basis phrase (finding 6). The
+  Constitution article pattern now reads "Anayasanın 104 üncü maddesinin".
+- Court of Jurisdictional Disputes (finding 8): `bağlayıcı` by Ertuğ's decision of 2026-12-28, with the 2247 and
+  Constitution articles as basis and the persuasive note; the interim BU warning is removed.
+  `normlar.UYUSMAZLIK_BAGLAYICILIGI` stays the single place to change it.
+- The basis sentence search is linear: the review's three synthetic texts (27 s and 43 s before) take under a
+  second together (finding 9).
+- Smaller answers (finding 11): a `baglayicilik_kaynagi` shared by every row is written once per answer,
+  `baglayicilik_dayanaklari` lists only the cited articles, the binding force and tier guides are shorter (the rules
+  stay in the server instructions). Measured offline: `ictihat_ara` with 10 rows 8.7 KB to 7.7 KB, `mevzuat_ara`
+  with one statute 1.9 KB to 1.5 KB, `mevzuat_madde_getir` İİK Art. 287 7.3 KB to 7.2 KB.
+- `arama_dogrulugu`: a number in a dotted `liste` path is a list index (`items.0.iptal`).
 
 ### Bedesten budget: refusals counted, unsent requests cost nothing
 
