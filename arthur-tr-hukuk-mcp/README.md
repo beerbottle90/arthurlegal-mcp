@@ -132,6 +132,79 @@ Zamanlanmış taramada (`ek_tarama.py`) her kaynak art arda 3 hatada durur ve UY
 900 sn, bütün plan için 100 dk bütçe vardır ve her kaynağın süresi ile istek sayısı yazılır. İBK dizini T099 ile
 taramadan çıktı; İBK kararları `resmi_gazete_tara(tur="ibk")` ile Resmî Gazete'den canlı okunur.
 
+### Normlar hiyerarşisi: kademe ve dayanak (T064)
+
+`mevzuat_ara`, `mevzuat_getir`, `mevzuat_madde_getir` (künye bloğu `law`), `mevzuat_icindekiler` ve Resmî Gazete
+araçları (`resmi_gazete_fihrist`, `resmi_gazete_tara`, `resmi_gazete_getir`) her mevzuat kaydına `kademe` ve
+`kademe_sira` yazar:
+
+| Sıra | `kademe` | Kapsam | Anayasa |
+| ---: | --- | --- | --- |
+| 1 | Anayasa | Anayasa (Bedesten'de KANUN türünde, 2709) | m. 11 |
+| 2 | milletlerarası andlaşma | usulüne göre yürürlüğe konulmuş andlaşma (kanun hükmünde) | m. 90/5 |
+| 3 | kanun | kanun, KHK, olağanüstü hal CBK'sı | m. 119 |
+| 4 | olağan CBK | Cumhurbaşkanlığı kararnamesi | m. 104/17 |
+| 5 | tüzük | 2017 öncesi tüzükler (yeni tüzük çıkmaz) | m. 115 (mülga) |
+| 6 | yönetmelik | Cumhurbaşkanlığı, kurum ve üniversite yönetmeliği | m. 124 |
+| 7 | adsız düzenleyici işlem | tebliğ, genelge, yönerge, Cumhurbaşkanı kararı | |
+| 8 | birel işlem | atama kararları | |
+| | belirsiz | resmî kaynak kademeyi söylemiyor (KB uyarısı) | |
+
+Kademe tahmin edilmez: Bedesten tür alanı, kaydın resmî adı ya da RG fihristinin bölüm başlığı okunur
+(`kademe_kaynagi`). Kaynaklar çelişirse önce RG, sonra Bedesten (`kademe_celiskisi`). Yargı ve İlân Bölümü
+kalemleri mevzuat kaydı değildir, kademe almaz. Olağan CBK'nın `kademe_notu` Anayasa m. 104/17'nin iki kuralını,
+tüzüğün notu m. 115'in mülga olduğunu taşır. Andlaşmada `temel_hak_niteligi` yalnız resmî künyesiyle listelenmiş
+andlaşmalardan gelir: 19 kayıt (28.12.2026'da açıldı), künyesi onay kanunu ve Resmî Gazete'den. AİHS'in 1954'teki
+adı ("İnsan Haklarını ve Ana Hürriyetleri Koruma Sözleşmesi") ve bugünkü adı tutar; listede olmayan protokol ya da
+benzer adlı andlaşma tutmaz ve "temel hak niteliği: belirsiz" (TH) döner.
+
+Alt kademedeki kayıtta (olağan CBK, tüzük, yönetmelik, düzenleyici ve birel işlem) `dayanak` kaydın kendi metninden
+okunur: önce "Dayanak" başlıklı madde, sonra künyedeki "Dayandığı Kanun" satırı (tüzük), sonra "... dayanılarak
+hazırlanmıştır" ya da "... gereğince karar verilmiştir" cümlesi; `dayanak_normlar` yalnız dayanak ifadesine
+("dayanılarak", "uyarınca", "gereğince") bağlanan üst normlardır, tek ve iki haneli CBK numaraları dahil ("657 sayılı
+Kanuna tabi personel için 5018 sayılı Kanunun 60 ıncı maddesine dayanılarak": yalnız 5018).
+Okunamazsa `dayanak` boş, `dayanak_notu` "dayanak okunamadı" ve DO uyarısı. `mevzuat_madde_getir` dayanağı ek istek
+açmadan okur (istenen maddeler, önbellekteki tam metin ya da Dayanak düğümü); okuyamazsa hangi maddeyle okunacağını
+yazar. Liste yanıtlarında üç dilli kademe adları ve notlar yanıtın başında bir kez durur (`kademe_sozlugu`,
+`kademe_notlari`); aynı kademedeki kayıtlardan en yeni RG tarihlisi `sonraki_hukum` taşır. Uyarılar (KB, YD, TH, DO,
+AS, LG, AK, IP, IE, IT, IA, BB) TR, AZ ve EN; metinleri `sources/normlar.py` ve `hukuk_arastirma_rehberi` yanıtında
+(`normlar_uyarilari`).
+
+### İçtihadın bağlayıcılığı ve AYM iptali (T064)
+
+İçtihat araçları (`ictihat_ara`, `ictihat_getir`, `ictihat_semantik_ara`, önbellek araması), `aym_ara`, `aym_getir`,
+`uyusmazlik_ara`, `uyusmazlik_getir` ve Resmî Gazete Yargı Bölümü kalemleri her karara `baglayicilik` yazar:
+
+| `baglayicilik` | Ne zaman | Dayanak |
+| --- | --- | --- |
+| bağlayıcı | AYM kararı | Anayasa m. 153/6 |
+| bağlayıcı | Yargıtay içtihadı birleştirme kararı | 2797 sayılı Kanun m. 45/5 |
+| bağlayıcı | Danıştay içtihadı birleştirme kararı | 2575 sayılı Kanun m. 40/4 |
+| bağlayıcı | Uyuşmazlık Mahkemesi kararı, verildiği uyuşmazlıkta; not (TR, AZ, EN): benzer başka işlerde yol gösterici (`normlar.UYUSMAZLIK_BAGLAYICILIGI` tek yer) | 2247 sayılı Kanun m. 28/2 ve m. 29; Anayasa m. 158/1 |
+| yol gösterici | öteki daire ve kurul kararları | |
+| belirsiz | kaynak alanı söylemiyor (BB); Yargıtay Büyük Genel Kurulu (İBK dışında da karar verir) | |
+
+Bağlayıcılık Bedesten mahkeme ve daire alanından, karar metninin ilk satırından, Resmî Gazete bölüm ve fihrist
+başlığından okunur (`baglayicilik_kaynagi`; listede bütün satırlarda aynıysa yanıtın başında bir kez); dayanak
+maddenin metni `baglayicilik_dayanagi`'ndadır (28.12.2026'da canlı çekildi; listede yalnız atfedilenler,
+`baglayicilik_dayanaklari`). Mahkeme metnin başında önce geçen kurul adından değil, kararı veren kuruldan okunur;
+ayrılamıyorsa belirsiz. AYM kararında kaynak sonucu veriyorsa (norm denetiminde "Esas - Ret", bireysel başvuruda
+"Esas (İhlal)") `karar_sonucu` alanı, vermiyorsa ret ve bireysel başvuru kararlarının etkisinin ayrıca
+değerlendirileceği notu. Resmî Gazete fihristindeki İBK kaleminde sonuç başlıktan bilinmez: kararın içtihadı
+birleştirmeye yer olmadığı kararı olabileceği, metinden teyit edilmesi notu. Bağlayıcı karar kısaltılmış, eşikle süzülmüş ya da anlamca daraltılmış listeden düşmez
+(`baglayici_korundu`): `ictihat_semantik_ara` onu önce okur ve sıralamadan sonra korur, önbellek araması sınırın
+altında kalanı ekler, Resmî Gazete konu süzgeci eşiğin altında kalanı tutar.
+
+`mevzuat_madde_getir` maddenin dipnotundaki AYM iptalini `iptal` alanında verir (künye, dipnot, durum,
+`hukum_bugun_yururlukte`: iptal edilen kısım bugün yürürlükte mi). İptal yalnız gerçekleşmiş iptal ifadesinden okunur
+("iptal edilmiştir", "iptal edilmiş olup", "iptaline karar verilmiştir", "(İptal: ...)"); "iptal edilmesi talebi
+reddedilmiştir" gibi talep ve ret iptal değildir, künyeli karar anılıp iptal açıkça yazmıyorsa IA uyarısı. İptal
+yürürlüğe girdiyse iptal edilen kısım yürürlükte değildir (IP); ertelenmiş iptalde tarih dipnottan ya da RG tarihi
+ve süreden okunur ve "iptal edildi, yürürlükten kalkacağı tarih X" yazılır (IE). Belirsizde temkinli taraf: dipnotta
+"yürürlüğe gir" ya da "ertelen" geçip tarih kesin okunamıyorsa, ya da karar son 13 ayda verilmiş ve erteleme bilgisi
+yoksa IT; tarih uydurulmaz. `mevzuat_guncellik` AYM adayında aynı satır `iptal_durumu`'ndadır; orada
+`yururluk.iptal_bugun_yururlukte` iptalin kendisi içindir (eski adı `bugun_yururlukte` aynı değerle durur).
+
 ### Mevzuatta konu taraması — `mevzuat_ara(konu=…)`
 
 ```

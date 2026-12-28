@@ -1,8 +1,8 @@
 {
- "ozet": "22c6156ad3f50286bb52c0d523f1eebeea306868a6f5adf1a0be85b0ab54139e",
+ "ozet": "e5701fff2655b31eb98434f52e60e8c70ed91bd08528f1ea89c370a282d0652f",
  "uclar": {
   "http:/directory/mcp": {
-   "__talimat__": "1a6c270120815fa6577beaff406afa1af5104987f4e0a89161a4a2322be0663a",
+   "__talimat__": "0d87be47e6294f697cdf52235216c08993d9bf564318c6560e31017176cf656b",
    "al_masasi": "da1745ea0fd8754bf8d68b64666ed72964d447c2497ae40b813c307f0f00fb27",
    "at_fetch_document": "ed52d7847294c3f099cbe622fbd35a98e3669943694d704e7d9bda2681fb05c1",
    "at_get_decision": "3cbcb7b3a37b2adcfd59336c10e0d79d2e418b643ae9673e6ac5514f79a2b59e",
@@ -67,7 +67,7 @@
    "us_search_uscode": "7a75d19f570d6ee859d19fca69313b117e96f087a15ebd1723f031f34ba0a795"
   },
   "http:/mcp": {
-   "__talimat__": "a08895f98963868aa748f54401827d1206cc9790f1224a7e5e61234a08692d68",
+   "__talimat__": "840655f5c35bdcc02039480dbaee6fa43ba36ebe7147f5ff4ee622f53a1fb1a6",
    "al_dosya": "350e8d3e662fe5ca58e4eb09e030b880663f0a6aeede58464f5e0b15bca3f09c",
    "al_masada_basla": "5651cfdd2d21d3318724c4194dc09d5a852073520410246542a6013622f9ca2e",
    "al_masasi": "5151ba0c8c4a5e10a3882330382eaafa59cd0b3d79c20469b73868a898b1c757",
@@ -158,7 +158,7 @@
    "us_search_uscode": "7a75d19f570d6ee859d19fca69313b117e96f087a15ebd1723f031f34ba0a795"
   },
   "http:/openai/mcp": {
-   "__talimat__": "91f79f69e9e70d451d99f5dd0f7f2793a04050bbba5f7a0b62c3732bea649168",
+   "__talimat__": "12296dee24e6b986d2400b3e8438d03e44eca2aa82e63439d69525d26d007205",
    "al_dosya": "350e8d3e662fe5ca58e4eb09e030b880663f0a6aeede58464f5e0b15bca3f09c",
    "al_masada_basla": "1751a8697a4fd24cc8019f9d7dd11a4f18c0f3ca5021f5fe4ff5083f6ab61dee",
    "al_masasi": "a80018d3c4327dbb7b8480058f277c021ebf99636a601853f8498966414b063d",
@@ -243,7 +243,7 @@
    "us_search_uscode": "7a75d19f570d6ee859d19fca69313b117e96f087a15ebd1723f031f34ba0a795"
   },
   "stdio:/directory/mcp": {
-   "__talimat__": "1a6c270120815fa6577beaff406afa1af5104987f4e0a89161a4a2322be0663a",
+   "__talimat__": "0d87be47e6294f697cdf52235216c08993d9bf564318c6560e31017176cf656b",
    "al_masasi": "da1745ea0fd8754bf8d68b64666ed72964d447c2497ae40b813c307f0f00fb27",
    "at_fetch_document": "ed52d7847294c3f099cbe622fbd35a98e3669943694d704e7d9bda2681fb05c1",
    "at_get_decision": "3cbcb7b3a37b2adcfd59336c10e0d79d2e418b643ae9673e6ac5514f79a2b59e",
@@ -308,7 +308,7 @@
    "us_search_uscode": "7a75d19f570d6ee859d19fca69313b117e96f087a15ebd1723f031f34ba0a795"
   },
   "stdio:/mcp": {
-   "__talimat__": "9a2b233ede9f31270984776d9d49c773204ba1617f1a4a490d7d61740f43698e",
+   "__talimat__": "a39570ab8392f2020a0ff7a29674cf47d7fbd19af3fc4aa84613681ac71be0b6",
    "al_dosya": "350e8d3e662fe5ca58e4eb09e030b880663f0a6aeede58464f5e0b15bca3f09c",
    "al_masada_basla": "5651cfdd2d21d3318724c4194dc09d5a852073520410246542a6013622f9ca2e",
    "al_masasi": "5151ba0c8c4a5e10a3882330382eaafa59cd0b3d79c20469b73868a898b1c757",
@@ -403,7 +403,7 @@
    "us_search_uscode": "7a75d19f570d6ee859d19fca69313b117e96f087a15ebd1723f031f34ba0a795"
   },
   "stdio:/openai/mcp": {
-   "__talimat__": "0d3ad888d81d086f1dbdc5eddff782c351ef4b982b20deee307ba1359619d938",
+   "__talimat__": "290a71beb0fd81a414577cefc9af21d9f181b0b003c39156e695a9240768ca82",
    "al_dosya": "350e8d3e662fe5ca58e4eb09e030b880663f0a6aeede58464f5e0b15bca3f09c",
    "al_masada_basla": "1751a8697a4fd24cc8019f9d7dd11a4f18c0f3ca5021f5fe4ff5083f6ab61dee",
    "al_masasi": "a80018d3c4327dbb7b8480058f277c021ebf99636a601853f8498966414b063d",

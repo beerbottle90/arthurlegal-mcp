@@ -1,0 +1,256 @@
+{
+ "anayasa": {
+  "istek": {
+   "pageSize": 5,
+   "pageNumber": 1,
+   "mevzuatNo": "2709",
+   "mevzuatTurList": [
+    "KANUN"
+   ]
+  },
+  "kayit": {
+   "mevzuatId": "103165",
+   "mevzuatNo": 2709,
+   "mevzuatAdi": "TÜRKİYE CUMHURİYETİ ANAYASASI",
+   "mevzuatTur": {
+    "id": 1,
+    "name": "KANUN",
+    "description": "Kanunlar",
+    "maddeSonuRegex": ".*Bu.*Kanun.*hükümlerini.*yürütür\\."
+   },
+   "mevzuatTertip": 5,
+   "kayitTarihi": "2025-02-06T14:36:04.113",
+   "guncellemeTarihi": null,
+   "resmiGazeteTarihi": null,
+   "resmiGazeteSayisi": "17863 (Mükerrer)",
+   "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=2709&MevzuatTur=1&MevzuatTertip=5",
+   "mukerrer": "EVET1",
+   "ekler": null,
+   "gerekceId": null
+  }
+ },
+ "kanun": {
+  "istek": {
+   "pageSize": 5,
+   "pageNumber": 1,
+   "mevzuatNo": "6098",
+   "mevzuatTurList": [
+    "KANUN"
+   ]
+  },
+  "kayit": {
+   "mevzuatId": "103273",
+   "mevzuatNo": 6098,
+   "mevzuatAdi": "TÜRK BORÇLAR KANUNU",
+   "mevzuatTur": {
+    "id": 1,
+    "name": "KANUN",
+    "description": "Kanunlar",
+    "maddeSonuRegex": ".*Bu.*Kanun.*hükümlerini.*yürütür\\."
+   },
+   "mevzuatTertip": 5,
+   "kayitTarihi": "2026-07-31T09:58:12.037",
+   "guncellemeTarihi": null,
+   "resmiGazeteTarihi": null,
+   "resmiGazeteSayisi": "27836",
+   "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6098&MevzuatTur=1&MevzuatTertip=5",
+   "mukerrer": "HAYIR",
+   "ekler": null,
+   "gerekceId": null
+  }
+ },
+ "khk": {
+  "istek": {
+   "pageSize": 5,
+   "pageNumber": 1,
+   "mevzuatNo": "375",
+   "mevzuatTurList": [
+    "KHK"
+   ]
+  },
+  "kayit": {
+   "mevzuatId": "103277",
+   "mevzuatNo": 375,
+   "mevzuatAdi": "657 SAYILI DEVLET MEMURLARI KANUNU, 926 SAYILI TÜRK SİLAHLI KUVVETLERİ PERSONEL KANUNU, 2802 SAYILI HAKİMLER VE SAVCILAR KANUNU, 2914 SAYILI YÜKSEKÖĞRETİM PERSONEL KANUNU, 5434 SAYILI T.C. EMEKLİ SANDIĞI KANUNU İLE DİĞER BAZI KANUN VE KANUN HÜKMÜNDE KARARNAMELERDE DEĞİŞİKLİK YAPILMASI, DEVLET MEMURLARI VE DİĞER KAMU GÖREVLİLERİNE MEMURİYET TABAN AYLIĞI VE KIDEM AYLIĞI İLE EK TAZMİNAT ÖDENMESİ HAKKINDA KANUN HÜKMÜNDE KARARNAME",
+   "mevzuatTur": {
+    "id": 4,
+    "name": "KHK",
+    "description": "Kanun Hükmünde Kararnameler",
+    "maddeSonuRegex": ".*Bu Kanun Hükmünde Kararname hükümlerini.*yürütür\\."
+   },
+   "mevzuatTertip": 5,
+   "kayitTarihi": "2026-07-31T11:10:43.017",
+   "guncellemeTarihi": null,
+   "resmiGazeteTarihi": null,
+   "resmiGazeteSayisi": "20211 (Mükerrer)",
+   "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=375&MevzuatTur=4&MevzuatTertip=5",
+   "mukerrer": "EVET1",
+   "ekler": null,
+   "gerekceId": null
+  }
+ },
+ "olagan_cbk": {
+  "istek": {
+   "pageSize": 5,
+   "pageNumber": 1,
+   "mevzuatNo": "1",
+   "mevzuatTurList": [
+    "CB_KARARNAME"
+   ]
+  },
+  "kayit": {
+   "mevzuatId": "114832",
+   "mevzuatNo": 1,
+   "mevzuatAdi": "CUMHURBAŞKANLIĞI TEŞKİLATI HAKKINDA CUMHURBAŞKANLIĞI KARARNAMESİ (KARARNAME NUMARASI: 1)",
+   "mevzuatTur": {
+    "id": 19,
+    "name": "CB_KARARNAME",
+    "description": "Cumhurbaşkanı Kararnameleri",
+    "maddeSonuRegex": ".*Bu Cumhurbaşkanlığı Kararnamesi hükümlerini.*yürütür\\."
+   },
+   "mevzuatTertip": 5,
+   "kayitTarihi": "2026-07-28T17:08:38.083",
+   "guncellemeTarihi": null,
+   "resmiGazeteTarihi": null,
+   "resmiGazeteSayisi": "30474",
+   "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=1&MevzuatTur=19&MevzuatTertip=5",
+   "mukerrer": "HAYIR",
+   "ekler": null,
+   "gerekceId": null
+  },
+  "metin": "CUMHURBAŞKANLIĞI TEŞKİLATI HAKKINDA\n\nCUMHURBAŞKANLIĞI KARARNAMESİ\n\nCumhurbaşkanlığı Kararnamesinin Sayısı : 1\n\nYayımlandığı Resmî Gazetenin Tarihi – Sayısı : 10/7/2018 – 30474\n\nBİRİNCİ KISIM\n\nCUMHURBAŞKANLIĞI MAKAMI\n\nCumhurbaşkanı\n\nMADDE 1- (1) Cumhurbaşkanı Devletin başıdır. Yürütme yetkisi Cumhurbaşkanına aittir.\n\n(2) Cumhurbaşkanı, Devlet başkanı sıfatıyla Türkiye Cumhuriyetini ve Türk Milletinin birliğini temsil eder; Anayasanın uygulanmasını, Devlet organlarının düzenli ve uyumlu çalışmasını temin eder.\n\n(3) Cumhurbaşkanı, yetkilerinden bir kısmını gerektiğinde sınırlarını yazılı olarak belirterek astlarına devredebilir. Ancak devrettiği yetkiyi, gerek gördüğünde kendisi de doğrudan kullanabilir.\n\nCumhurbaşkanı Özel Kalem Müdürlüğü\n\nMADDE 2- (1) Cumhurbaşkanı Özel Kalem Müdürlüğünün görevleri şunlardır:\n\na) Cumhurbaşkanı makamına ilişkin hizmetleri yürütmek,\n\nb) Cumhurbaşkanının resmi ve özel yazışmalarını yürütmek,\n\nc) Cumhurbaşkanının tören, yurtiçi ve yurtdışı gezi işlerini düzenlemek ve yürütmek,\n\nç) Cumhurbaşkanlığı makamının protokol, halkla ilişkiler ve kurumsal iletişim hizmetlerini bünyesindeki birimler aracılığıyla yürütmek,\n\nd) Cumhurbaşkanının Milli Saraylar ve Devlet Arşivlerine ilişkin talimat, iş ve işlemlerini yürütmek,\n\ne) Cumhurbaşkanı tarafından verilen diğer görevleri yapmak.\n\n(2) Cumhurbaşkanı Özel Kalem Müdürüne yardımcı olmak üzere Cumhurbaşkanı Özel Kalem Müdür Yardımcıları görevlendirilebilir. Bunlar Cumhurbaşkanı Özel Kalem Müdürü tarafından verilen görevleri yaparlar.\n\n(3) İhtiyaç duyulan yerlerde Cumhurbaşkanlığı çalışma büroları açılabilir. Bu büroların faaliyetleri Cumhurbaşkanı Özel Kalem Müdürünün sorumluluğu altında yürütülür.\n\n(4) Cumhurbaşkanı Özel Kalem Müdürüne büyükelçi unvanı verilir.\n\nCumhurbaşkanı Başdanışmanı ve Danışmanı\n\nMADDE 3- (1) Cumhurbaşkanı, kendisine danışmanlık ve verdiği diğer görevleri yapmak üzere Cumhurbaşkanı Başdanışmanı ve Cumhurbaşkanı Danışmanı atayabilir.\n\nÖzel temsilci\n\nMADDE 4- (1) Cumhurbaşkanı, özel bilgi ve uzmanlık gerektiren konularda, dış ülkelerde veya uluslararası kuruluşlar nezdinde özel bir görevi ifa etmek üzere özel temsilci görevlendirebilir. Bu şekilde görevlendirileceklere Büyükelçi unvanı verilebilir. Büyükelçilik unvanı özel temsilcilik görevi müddetince devam eder.\n\n(2) Özel temsilcilerin giderleri Cumhurbaşkanlığı bütçesinden karşılanır. Bunlara ödenecek harcırah hakkında Cumhurbaşkanı Başdanışmanlarına ilişkin hükümler uygulanır.\n\nCumhurbaşkanlığı Yüksek İstişare Kurulu\n\nMADDE 4/A- (Ek:RG-15/5/2019-30775- CK- 36 / 1 md.)\n\n(1) Millete ve devlete hizmeti geçmiş, bilgi ve birikim sahibi kişilerin bu kazanımlarından istifade edilebilmesi amacıyla Cumhurbaşkanlığı Yüksek İstişare Kurulu oluşturulmuştur. Kurul üyeleri Cumhurbaşkanınca belirlenir. Kurulun çalışma usul ve esasları ile Kurul üyelerine yapılabilecek ödemeler Cumhurbaşkanınca belirlenir.\n\nİKİNCİ KISIM\n\nCUMHURBAŞKANLIĞI GENEL SEKRETERLİĞİ[1]\n\nGenel Sekreter[2]\n\nMADDE 5 - (1) En yüksek Devlet memuru olan Genel Sekreter, Cumhurbaşkanlığı Genel Sekreterliğinin en üst amiridir.\n\n(2) Genel Sekreterliğin görevleri şunlardır:\n\na) Mevzuatla verilen görevleri yapmak,\n\nb) Cumhurbaşkanı tarafından verilen diğer görevleri yapmak.\n\n(3) Genel Sekreter bütün birimlerin faaliyetlerini, işlemlerini ve hesaplarını denetlemekle görevli ve yetkili olup yukarıda belirtilen hizmetlerin mevzuata, Cumhurbaşkanının politika ve talimatlarına uygun olarak yürütülmesinde Cumhurbaşkanına karşı sorumludur.\n\nGörevler ve birimler[3]\n\nMADDE 6 - (1) Genel Sekreter Cumhurbaşkanı adına aşağıdaki görevleri yapar.\n\na) Anayasada belirtilen görevlerinin yerine getirilmesinde ve yetkilerinin kullanılmasında Cumhurbaşkanına gerekli olan hizmetleri sunmak.\n\nb) Türkiye Büyük Millet Meclisi ile olan münasebetlerin yürütülmesi ve kamu kurum ve kuruluşları arasında koordinasyonun sağlanması için gerekli çalışmaları yapmak.\n\nc) Devlet Teşkilatının düzenli ve etkin bir şekilde işlemesini temin edecek prensiplerin tespiti için gerekli çalışmaları yapmak.\n\nç) İç güvenlik, dış güvenlik ve terörle mücadele konusunda koordinasyonun sağlanması için gerekli çalışmaları yapmak.\n\nd) Yapılan çalışmaların kamuoyundaki tesirlerini izleme ve değerlendirme çalışmalarını yapmak.\n\n(2) Genel Sekreterliğin birimleri aşağıda gösterilmiştir.\n\na) Hukuk ve Mevzuat Genel Müdürlüğü\n\nb) Personel ve Prensipler Genel Müdürlüğü\n\nc) Güvenlik İşleri Genel Müdürlüğü\n\nç) Destek ve Mali Hizmetler Genel Müdürlüğü\n\nd) (Ek: RG-10/1/2019-30651-CK-27/1 md.) Koruma Hizmetleri Genel Müdürlüğü\n\nHukuk ve Mevzuat Genel Müdürlüğü\n\nMADDE 7 - (1) Hukuk ve Mevzuat Genel Müdürlüğünün görevleri şunlardır:\n\na) TBMM tarafından kabul edilen kanunların şekil ve esas bakımından Anayasa ve hukukun genel ilkelerine uygunluğunu incelemek, verilecek talimata göre onaya hazırlanması veya bir daha görüşülmek üzere Türkiye Büyük Millet Meclisine geri gönderilmesi için gerekli çalışmaları yapmak,\n\nb) Kanunların, TBMM İçtüzüğünün tümünün veya belirli hükümlerinin Anayasaya şekil ve esas bakımından aykırı olmaları durumunda, bunlarla ilgili olarak Anayasa Mahkemesi nezdinde açılacak iptal davası hazırlıklarını yapmak,\n\nc) Anayasa değişikliğine ilişkin kanunların, Cumhurbaşkanınca halkoyuna sunulmasına ilişkin işlemlerin yapılmasını sağlamak,\n\nç) Kanun ve Cumhurbaşkanlığı kararnamelerinin yayımlanmasına ilişkin işlemleri yapmak,\n\nd) Milletlerarası anlaşmaların kanunla uygun bulunması için TBMM Başkanlığına gönderilmesine ilişkin işlemleri yapmak,\n\ne) Bakanlıklar ile kamu kurum ve kuruluşlarınca hazırlanan mevzuat taslaklarını; Anayasaya, kanunlara, Cumhurbaşkanlığı kararnamelerine, genel hukuk kurallarına, Cumhurbaşkanı Programına uygunluğu açısından incelemek,\n\nf) Mevzuat hazırlama usul ve esaslarının belirlenmesi için gerekli çalışmaları yapmak,\n\ng) Mevzuatı bilgi işlem sistemi içinde takip etmek,\n\nğ) Resmi Gazete'nin yayımlanmasını sağlamak,\n\nh) Türk Ceza Kanununun 299 uncu maddesi kapsamına girmeyen ancak yargı mercilerince Cumhurbaşkanlığına gönderile",
+  "metin_uzunlugu": 878290,
+  "dayanak_yeri": -1
+ },
+ "tuzuk": {
+  "istek": {
+   "pageSize": 5,
+   "pageNumber": 1,
+   "mevzuatAdi": "Tüzüğü",
+   "mevzuatTurList": [
+    "TUZUK"
+   ]
+  },
+  "kayit": {
+   "mevzuatId": "102992",
+   "mevzuatNo": 859034,
+   "mevzuatAdi": "TÜRK BAYRAĞI TÜZÜĞÜ",
+   "mevzuatTur": {
+    "id": 2,
+    "name": "TUZUK",
+    "description": "Tüzükler",
+    "maddeSonuRegex": ".*Bu Tüzük.*hükümlerini.*yürütür\\."
+   },
+   "mevzuatTertip": 5,
+   "kayitTarihi": "2026-07-28T10:30:31.863",
+   "guncellemeTarihi": null,
+   "resmiGazeteTarihi": null,
+   "resmiGazeteSayisi": "18697",
+   "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=859034&MevzuatTur=2&MevzuatTertip=5",
+   "mukerrer": "HAYIR",
+   "ekler": null,
+   "gerekceId": null
+  },
+  "metin": "TÜRK BAYRAĞI TÜZÜĞÜ\n\nBakanlar Kurulu Kararının Tarihi : 25/1/1985 No : 85/9034\n\nDayandığı Kanunun Tarihi : 22/9/1983 No : 2893\n\nYayımlandığı Resmî Gazetenin Tarihi : 17/3/1985 No : 18697\n\nYayımlandığı Düsturun Tertibi : 5 Cildi : 24 Sayfa : 2095\n\nBİRİNCİ BÖLÜM\n\nKapsam ve Deyimler\n\nKapsam\n\nMadde 1 – (Değişik: 22/2/2001 - 2001/2130 K.)\n\nBu Tüzük: Türk Bayrağının ve özel bayrakların standartlarını bayrağın hangi kumaşlardan yapılacağını, hangi kapalı yerlere konulacağını, nerelere fon olarak takılacağı veya asılacağını, kamu kurum ve kuruluşlarında ve bunlar dışındaki yerlerde ne zaman ve nasıl çekileceğini, nasıl katlanacağını, Türk Silahlı Kuvvetleri yüzer birliklerinde ve Türk bandıralı ticaret gemilerinde Bayrak çekme ve indirme zamanlarını, Bayrak çekilirken ve indirilirken yapılacak törenlere dair hususları, kimlerin tabutlarına Bayrak örtülebileceğini ulusal geleneklere göre Bayrağın diğer kullanılma şekli ve yerleri ile Türk Bayrağı Kanununun uygulanmasına dair diğer esasları kapsar.\n\nDeyimler\n\nMadde 2 – Bu Tüzükte geçen deyimlerden:\n\nA) Bayrak, Türk Bayrağı,\n\nB) Uçkurluk, Bayrağın, ipin geçeceği, beyaz kumaştan, Bayrak enince yapılmış bölümü,\n\nC) Uçum kenarı, Bayrağın uçkurluk karşısına gelen kenarı,\n\nD) Üst kenar, çekildiği zaman Bayrağın üste gelen kenarı,\n\nE) Alt kenar, çekildiği zaman Bayrağın alta gelen kenarı,\n\nF) Uçkurluk dış kenarı, uçkurluğun direğe gelen kenarı,\n\nG) Uçkurluk iç kenarı, uçkurluğun kumaşa dikilen kenarı,\n\nH) En, Bayrağın üst ve alt kenarları arasındaki uzaklık,\n\nİ) Boy, uçkurluk dış kenarıyla uçum kenarı arasındaki uzaklık,\n\nJ) Bayrak merkezi, Bayrak dikdörtgeninin köşegenlerinin kesiştiği nokta,\n\nK) Bayrak ekseni, Bayrak merkezinden üst ve alt kenarlara paralel olarak geçtiği farz edilen çizgi, anlamına gelir.\n\nİKİNCİ BÖLÜM\n\nBayrağın Kumaşı, Standartları ve Direği\n\nBayrağın kumaşı\n\nMadde 3 – (Değişik: 17/7/1995 - 95/7075 K.)\n\nA) Bayrak, 4 üncü maddede belirtilen standartlarda, al zemin üzerine beyaz ay yıldız konmak suretiyle aşağıda gösterilen kumaşlardan yapılır.\n\n1 - % 100 naylon,\n\n2 - % 100 poliyester,\n\n3 - % 50 ipek + % 50 yün,\n\n4 - % 50 ipek + % 50 naylon veya poliyester,\n\n3 ve 4 numaralarda belirtilen kumaşlardan yapılan bayraklar özel hallere münhasırdır.\n\nB) Al ve beyaz renklerin kodları aşağıda gösterilmiştir.\n\n1) Al rengin koordinatları;\n\nParlaklık (aydınlık) = 27,5\n\nKırmızılık-yeşillik = 44,8\n\nSarılık-mavilik = 15,6\n\nolarak alınır ve en çok 3 NBS renk farkı kabul edilir.\n\n2) Ay yıldızın beyazlığı, 460 nanometre dalga boyundaki yansıma yüzdesinin iki katıyla 620 nanometre dalga boyundaki yansıma yüzdesinin farkı ipek ve sentetik karışımı kumaşlarda en az % 15, diğerlerinde en az % 60 olmalıdır.\n\nBayrağın yapımında kullanılacak kumaş ve maddelerle ilgili ayrıntılar mecburi Türk Standardında gösterilir.\n\nBayrak üreten işletmeler T.S.E. belgesi almak zorundadır.”\n\nBayrağın standartları\n\nMadde 4 – Bayrak, aşağıda gösterilen standartlara göre yapılır : (Ek:1)\n\nA) Bayrağın boyu, eninin bir buçuk katıdır,\n\nB) Ay ve yıldızın meydana getirilmesi için çizilen çemberlerin merkezleri eksen üzerinde bulunur.\n\nC) Ay, iç ve dış çemberlerinin birbirini kesmesinden meydana gelir,\n\nD) Ayın dış çemberinin çapı, Bayrak eninin yarısına eşittir, merkezi, uç- kurluğun iç kenarından Bayrak eninin yarısına eşit uzaklıktadır,\n\nE) Ayın iç çemberinin çapı, Bayrak eninin onda dördüne eşittir, merkezi, dış çember merkezinden uçum yönüne doğru Bayrak eninin 0,0625 katı uzaklıktadır,\n\nF) Ayın ağzı uçum yönüne bakar,\n\nG) Yıldız, çapı Bayrak eninin dörtte birine eşit olan ve beş eşit parçaya bölündüğü farzedilen bir çemberin bölüşme noktaları birer atlanarak meydana getirilir, yıldızın uçlarından biri, Bayrak ekseniyle ayın iki ucundan geçtiği farzedilen çizginin kesiştikleri nokta üzerindedir, bu noktaya iç çemberin ekseni kestiği nokta arasındaki uzaklık, Bayrak eninin üçte birine eşittir,\n\nH) Uçkurluğun genişliği, Bayrak eninin otuzda biridir.\n\nBayrağın ebadı\n\nMadde 5 – Bayrağın eni, 50 santimetre veya katlarıdır.\n\nEni, 750 santimetreye kadar olan Bayrakların standartları, Tüzüğe ekli çizelgede gösterilmiştir. (Ek: 2)\n\nBinek taşıtlarına çekilecek Bayrağın ebadı 20x30 santimetredir.\n\nBayrağın büyüklüğü, çekileceği binaların ve deniz taşıtlarının büyüklüğüyle mütenasip olacaktır. Şiddetli rüzgarlı ve yağmurlu günlerde daha küçük ebatta Bayrak çekilebilir.\n\nBayrak direği\n\nMadde 6 - Bayrak, ağaç veya madenden yapılmış, yuvarlak bir direğe çekilir. Direğin üst ucunda, içinde Bayrak ipinin geçmesine yarayan bir makara olan, yassı, yuvarlak ve direğin kalınlığıyla orantılı bir tepelik bulunur. (Ek: 3)\n\nDirek, çekilecek Bayrak eninin en az iki katı boyunda ve en sert havalarda, kırılmayacak ve bükülmeyecek sağlamlıkta olacaktır.\n\nYere dikilecek direğin yüksekliği, en az üç metre olacak ve Bayrak uçum altucunun yere sürünmesine imkan vermeyecektir.\n\nAğaçtan yapılmış direkler, kendi renginde cilalı veya beyaz yahut cevizi renkte boyalı, madenden yapılmış direkler, beyaz yahut bronz renkte veya ağaç rengine boyalı yahut galvanize edilmiş olacaktır.\n\n(Ek: 22/2/2001 - 2001/2130 K.) Deniz Kuvvetleri Komutanlığı ve Sahil Güvenlik Komutanlığı bağlısı kıt’a karargah ve kurumlar ile denizcilikle ilgili kamu kuruluşlarındaki Bayrak direkleri gemi direği şeklinde olabilir.\n\n(Ek: 22/2/2001 - 2001/2130 K.) Standartlara uygun Bayrak direğinin bulunmadığı durumlarda ve açık havada yapılan izci, gençlik kampı gibi etkinliklerde Bayrak, saygıda kusur oluşturulmayacak bir biçimde mevcut malzemeden yararlanılarak yüksek bir yere çekilebilir.\n\nBayrak direğinin konulması\n\nMadde 7 – Bayrak direğinin nerelere ve nasıl konulacağı ve Bayrağa bunlara nasıl çekileceği aşağıda gösterilmiştir:\n\nA – Binalarda, en yüksek yere veya binanın ön yüzünün veya bu yüzdeki balkonun yahut benzer çıkıntılı yerin tam ortasına dikey olarak konulacak direğe, bu mümkün değilse, alt ucu yoldan geçenlere dokunmayacak yükseklikte, ön yüzün ortasına veya binanın en gösterişli yerine, bina yüzüyle direk arasında en çok 45 derecelik a",
+  "metin_uzunlugu": 30382,
+  "dayanak_yeri": -1
+ },
+ "yonetmelik": {
+  "istek": {
+   "pageSize": 5,
+   "pageNumber": 1,
+   "mevzuatAdi": "Kişisel Verilerin Silinmesi, Yok Edilmesi veya Anonim Hale Getirilmesi",
+   "mevzuatTurList": [
+    "KKY"
+   ]
+  },
+  "kayit": {
+   "mevzuatId": "106248",
+   "mevzuatNo": 24038,
+   "mevzuatAdi": "KİŞİSEL VERİLERİN SİLİNMESİ, YOK EDİLMESİ VEYA ANONİM HALE GETİRİLMESİ HAKKINDA YÖNETMELİK",
+   "mevzuatTur": {
+    "id": 7,
+    "name": "KKY",
+    "description": "Kurum ve Kuruluş Yönetmelikleri",
+    "maddeSonuRegex": ".*Bu Yönetmelik hükümlerini.*yürütür\\."
+   },
+   "mevzuatTertip": 5,
+   "kayitTarihi": "2017-10-30T10:21:00",
+   "guncellemeTarihi": null,
+   "resmiGazeteTarihi": "2017-10-28T00:00:00",
+   "resmiGazeteSayisi": "30224",
+   "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=24038&MevzuatTur=7&MevzuatTertip=5",
+   "mukerrer": null,
+   "ekler": null,
+   "gerekceId": null
+  },
+  "metin": "KİŞİSEL VERİLERİN SİLİNMESİ, YOK EDİLMESİ VEYA ANONİM\n\nHALE GETİRİLMESİ HAKKINDA YÖNETMELİK\n\nBİRİNCİ BÖLÜM\n\nAmaç, Kapsam, Dayanak ve Tanımlar\n\nAmaç\n\nMADDE 1 – (1) Bu Yönetmeliğin amacı, tamamen veya kısmen otomatik olan ya da herhangi bir veri kayıt sisteminin parçası olmak kaydıyla otomatik olmayan yollarla işlenen kişisel verilerin silinmesi, yok edilmesi veya anonim hale getirilmesine ilişkin usul ve esasları belirlemektir.\n\nKapsam\n\nMADDE 2 – (1) Bu Yönetmelik hükümleri; 24/3/2016 tarihli ve 6698 sayılı Kişisel Verilerin Korunması Kanununun 7 nci maddesi uyarınca veri sorumluları hakkında uygulanır.\n\nDayanak\n\nMADDE 3 – (1) Bu Yönetmelik, 6698 sayılı Kanunun 7 nci maddesinin üçüncü fıkrası ile 22 nci maddesinin birinci fıkrasının (e) bendine dayanılarak hazırlanmıştır.\n\nTanımlar\n\nMADDE 4 – (1) Bu Yönetmeliğin uygulanmasında;\n\na) Alıcı grubu: Veri sorumlusu tarafından kişisel verilerin aktarıldığı gerçek veya tüzel kişi kategorisini,\n\nb) İlgili kullanıcı: Verilerin teknik olarak depolanması, korunması ve yedeklenmesinden sorumlu olan kişi ya da birim hariç olmak üzere veri sorumlusu organizasyonu içerisinde veya veri sorumlusundan aldığı yetki ve talimat doğrultusunda kişisel verileri işleyen kişileri,\n\nc) İmha: Kişisel verilerin silinmesi, yok edilmesi veya anonim hale getirilmesini,\n\nç) Kanun: 24/3/2016 tarihli ve 6698 Sayılı Kişisel Verilerin Korunması Kanununu,\n\nd) Kayıt ortamı: Tamamen veya kısmen otomatik olan ya da herhangi bir veri kayıt sisteminin parçası olmak kaydıyla otomatik olmayan yollarla işlenen kişisel verilerin bulunduğu her türlü ortamı,\n\ne) (Değişik:RG-28/4/2019-30758) Kişisel veri işleme envanteri: Veri sorumlularının iş süreçlerine bağlı olarak gerçekleştirmekte oldukları kişisel veri işleme faaliyetlerini; kişisel veri işleme amaçları ve hukuki sebebi, veri kategorisi, aktarılan alıcı grubu ve veri konusu kişi grubuyla ilişkilendirerek oluşturdukları ve kişisel verilerin işlendikleri amaçlar için gerekli olan azami muhafaza edilme süresini, yabancı ülkelere aktarımı öngörülen kişisel verileri ve veri güvenliğine ilişkin alınan tedbirleri açıklayarak detaylandırdıkları envanteri,\n\nf) Kişisel veri saklama ve imha politikası: Veri sorumlularının, kişisel verilerin işlendikleri amaç için gerekli olan azami süreyi belirleme işlemi ile silme, yok etme ve anonim hale getirme işlemi için dayanak yaptıkları politikayı,\n\ng) Kurul: Kişisel Verileri Koruma Kurulunu,\n\nğ) Periyodik imha: Kanunda yer alan kişisel verilerin işlenme şartlarının tamamının ortadan kalkması durumunda kişisel verileri saklama ve imha politikasında belirtilen ve tekrar eden aralıklarla resen gerçekleştirilecek silme, yok etme veya anonim hale getirme işlemini,\n\nh) Sicil: Kişisel Verileri Koruma Kurumu Başkanlığı tarafından tutulan veri sorumluları sicilini,\n\nı) Veri kayıt sistemi: Kişisel verilerin belirli kriterlere göre yapılandırılarak işlendiği kayıt sistemini,\n\ni) Veri sorumlusu: Kişisel verilerin işleme amaçlarını ve vasıtalarını belirleyen, veri kayıt sisteminin kurulmasından ve yönetilmesinden sorumlu olan gerçek veya tüzel kişiyi,\n\nifade eder.\n\n(2) Bu Yönetmelikte yer almayan tanımlar için Kanundaki tanımlar geçerlidir.\n\nİKİNCİ BÖLÜM\n\nKişisel Veri Saklama ve İmha Politikası\n\nKişisel veri saklama ve imha politikasına ilişkin esaslar\n\nMADDE 5 – (1) Kanunun 16 ncı maddesi gereğince Veri Sorumluları Siciline kayıt olmakla yükümlü olan veri sorumluları, kişisel veri işleme envanterine uygun olarak kişisel veri saklama ve imha politikası hazırlamakla yükümlüdür.\n\n(2) Kişisel veri saklama ve imha politikası hazırlanmış olması; kişisel verilerin Kanuna ve Yönetmeliğe uygun biçimde saklandığı, silindiği, yok edildiği veya anonim hale getirildiği anlamına gelmez.\n\n(3) Kişisel veri saklama ve imha politikası hazırlama yükümlülüğü altında bulunmayan veri sorumlularının, Kanun ve bu Yönetmelik uyarınca kişisel verileri saklama, silme, yok etme veya anonim hale getirme yükümlülükleri devam eder.\n\nKişisel veri saklama ve imha politikasının kapsamı\n\nMADDE 6 – (1) Kişisel veri saklama ve imha politikası asgari olarak;\n\na) Kişisel veri saklama ve imha politikasının hazırlanma amacına,\n\nb) Kişisel veri saklama ve imha politikası ile düzenlenen kayıt ortamlarına,\n\nc) Kişisel veri saklama ve imha politikasında yer verilen hukuki ve teknik terimlerin tanımlarına,\n\nç) Kişisel verilerin saklanmasını ve imhasını gerektiren hukuki, teknik ya da diğer sebeplere ilişkin açıklamaya,\n\nd) Kişisel verilerin güvenli bir şekilde saklanması ile hukuka aykırı olarak işlenmesi ve erişilmesinin önlenmesi için alınmış teknik ve idari tedbirlere,\n\ne) Kişisel verilerin hukuka uygun olarak imha edilmesi için alınmış teknik ve idari tedbirlere,\n\nf) Kişisel verileri saklama ve imha süreçlerinde yer alanların unvanlarına, birimlerine ve görev tanımlarına,\n\ng) Saklama ve imha sürelerini gösteren tabloya,\n\nğ) Periyodik imha sürelerine,\n\nh) Mevcut kişisel veri saklama ve imha politikasında güncelleme yapılmış ise söz konusu değişikliğe,\n\nilişkin bilgileri kapsar.\n\nÜÇÜNCÜ BÖLÜM\n\nKişisel Verilerin Silinmesi, Yok Edilmesi veya Anonim Hale Getirilmesi\n\nİlkeler\n\nMADDE 7 – (1) Kanunun 5 inci ve 6 ncı maddelerinde yer alan kişisel verilerin işlenme şartlarının tamamının ortadan kalkması halinde, kişisel verilerin veri sorumlusu tarafından resen veya ilgili kişinin talebi üzerine silinmesi, yok edilmesi veya anonim hâle getirilmesi gerekir.\n\n(2) Kişisel verilerin silinmesi, yok edilmesi veya anonim hale getirilmesinde Kanunun 4 üncü maddesindeki genel ilkeler ile 12 nci maddesi kapsamında alınması gereken teknik ve idari tedbirlere, ilgili mevzuat hükümlerine, Kurul kararlarına ve kişisel veri saklama ve imha politikasına uygun hareket edilmesi zorunludur.\n\n(3) Kişisel verilerin silinmesi, yok edilmesi ve anonim hale getirilmesiyle ilgili yapılan bütün işlemler kayıt altına alınır ve söz konusu kayıtlar, diğer hukuki yükümlülükler hariç olmak üzere en az üç yıl süreyle saklanır.\n\n(4) (Değişik:RG-28/4/2019-30758) Veri sorumlusu, kişisel verilerin s",
+  "metin_uzunlugu": 10782,
+  "dayanak_yeri": 122
+ },
+ "teblig": {
+  "istek": {
+   "pageSize": 5,
+   "pageNumber": 1,
+   "mevzuatAdi": "Aydınlatma Yükümlülüğünün Yerine Getirilmesinde",
+   "mevzuatTurList": [
+    "TEBLIGLER"
+   ]
+  },
+  "kayit": {
+   "mevzuatId": "108729",
+   "mevzuatNo": 24454,
+   "mevzuatAdi": "AYDINLATMA YÜKÜMLÜLÜĞÜNÜN YERİNE GETİRİLMESİNDE\r\nUYULACAK USUL VE ESASLAR HAKKINDA TEBLİĞ",
+   "mevzuatTur": {
+    "id": 9,
+    "name": "TEBLIGLER",
+    "description": "Tebliğler ",
+    "maddeSonuRegex": ".*Bu Tebliğ hükümlerini.*yürütür\\."
+   },
+   "mevzuatTertip": 5,
+   "kayitTarihi": "2018-03-12T09:02:00",
+   "guncellemeTarihi": null,
+   "resmiGazeteTarihi": "2018-03-10T00:00:00",
+   "resmiGazeteSayisi": "30356",
+   "url": "https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=24454&MevzuatTur=9&MevzuatTertip=5",
+   "mukerrer": null,
+   "ekler": null,
+   "gerekceId": null
+  },
+  "metin": "AYDINLATMA YÜKÜMLÜLÜĞÜNÜN YERİNE GETİRİLMESİNDE\n\nUYULACAK USUL VE ESASLAR HAKKINDA TEBLİĞ\n\nAmaç ve kapsam\n\nMADDE 1 – (1) Bu Tebliğin amacı, 24/3/2016 tarihli ve 6698 sayılı Kişisel Verilerin Korunması Kanununun 10 uncu maddesi uyarınca veri sorumluları veya yetkilendirdiği kişilerce yerine getirilmesi gereken aydınlatma yükümlülüğü kapsamında uyulacak usul ve esasları belirlemektir.\n\nDayanak\n\nMADDE 2 – (1) Bu Tebliğ, 6698 sayılı Kişisel Verilerin Korunması Kanununun 22 nci maddesinin birinci fıkrasının (e) ve (g) bentlerine dayanılarak hazırlanmıştır.\n\nTanımlar\n\nMADDE 3 – (1) Bu Tebliğde geçen;\n\na) Alıcı grubu: Veri sorumlusu tarafından kişisel verilerin aktarıldığı gerçek veya tüzel kişi kategorisini,\n\nb) İlgili kişi: Kişisel verisi işlenen gerçek kişiyi,\n\nc) Kanun: 24/3/2016 tarihli ve 6698 sayılı Kişisel Verilerin Korunması Kanununu,\n\nç) Kurul: Kişisel Verileri Koruma Kurulunu,\n\nd) Kurum: Kişisel Verileri Koruma Kurumunu,\n\ne) Sicil: Başkanlık tarafından tutulan Veri Sorumluları Sicilini,\n\nf) (Değişik:RG-28/4/2019-30758) Veri kayıt sistemi: Kişisel verilerin belirli kriterlere göre yapılandırılarak işlendiği kayıt sistemini,\n\ng) Veri sorumlusu: Kişisel verilerin işleme amaçlarını ve vasıtalarını belirleyen, veri kayıt sisteminin kurulmasından ve yönetilmesinden sorumlu olan gerçek veya tüzel kişiyi,\n\nğ) (Değişik:RG-28/4/2019-30758) Veri sorumlusu temsilcisi: Türkiye’de yerleşik olmayan veri sorumlularını 30/12/2017 tarihli ve 30286 sayılı Resmî Gazete’de yayımlanan Veri Sorumluları Sicili Hakkında Yönetmeliğin 11 inci maddesinin üçüncü fıkrasında belirtilen konularda asgari temsile yetkili Türkiye’de yerleşik tüzel kişi ya da Türkiye Cumhuriyeti vatandaşı gerçek kişiyi,\n\nifade eder.\n\n(2) Bu Tebliğde yer almayan tanımlar için Kanundaki tanımlar geçerli olacaktır.\n\nAydınlatma yükümlülüğünün kapsamı\n\nMADDE 4 – (1) Kanunun 10 uncu maddesine göre; kişisel verilerin elde edilmesi sırasında veri sorumluları veya yetkilendirdiği kişilerce, ilgili kişilerin bilgilendirilmesi gerekmektedir. Bu yükümlülük yerine getirilirken veri sorumluları veya yetkilendirdiği kişilerce yapılacak bilgilendirmenin asgari olarak aşağıdaki konuları içermesi gerekmektedir:\n\na) Veri sorumlusunun ve varsa temsilcisinin kimliği,\n\nb) Kişisel verilerin hangi amaçla işleneceği,\n\nc) Kişisel verilerin kimlere ve hangi amaçla aktarılabileceği,\n\nç) Kişisel veri toplamanın yöntemi ve hukuki sebebi,\n\nd) İlgili kişinin Kanunun 11 inci maddesinde sayılan diğer hakları.\n\nUsul ve esaslar\n\nMADDE 5 – (1) Veri sorumlusu ya da yetkilendirdiği kişi tarafından sözlü, yazılı, ses kaydı, çağrı merkezi gibi fiziksel veya elektronik ortam kullanılmak suretiyle aydınlatma yükümlülüğünün yerine getirilmesi esnasında aşağıda sayılan usul ve esaslara uyulması gerekmektedir:\n\na) İlgili kişinin açık rızasına veya Kanundaki diğer işleme şartlarına bağlı olarak kişisel veri işlendiği her durumda aydınlatma yükümlülüğü yerine getirilmelidir.\n\nb) Kişisel veri işleme amacı değiştiğinde, veri işleme faaliyetinden önce bu amaç için aydınlatma yükümlülüğü ayrıca yerine getirilmelidir.\n\nc) (Mülga:RG-28/4/2019-30758)\n\nç) Sicile kayıt yükümlülüğünün bulunması durumunda, aydınlatma yükümlülüğü çerçevesinde ilgili kişiye verilecek bilgiler, Sicile açıklanan bilgilerle uyumlu olmalıdır.\n\nd) Aydınlatma yükümlülüğünün yerine getirilmesi, ilgili kişinin talebine bağlı değildir.\n\ne) Aydınlatma yükümlülüğünün yerine getirildiğinin ispatı veri sorumlusuna aittir.\n\nf) Kişisel veri işleme faaliyetinin açık rıza şartına dayalı olarak gerçekleştirilmesi halinde, aydınlatma yükümlülüğü ve açık rızanın alınması işlemlerinin ayrı ayrı yerine getirilmesi gerekmektedir.\n\ng) Aydınlatma yükümlülüğü kapsamında açıklanacak kişisel veri işleme amacının belirli, açık ve meşru olması gerekir. Aydınlatma yükümlülüğü yerine getirilirken, genel nitelikte ve muğlak ifadelere yer verilmemelidir. Gündeme gelmesi muhtemel başka amaçlar için kişisel verilerin işlenebileceği kanaatini uyandıran ifadeler kullanılmamalıdır.\n\nğ) Aydınlatma yükümlülüğü kapsamında ilgili kişiye yapılacak bildirimin anlaşılır, açık ve sade bir dil kullanılarak gerçekleştirilmesi gerekmektedir.\n\nh) Kanunun 10 uncu maddesinin birinci fıkrasının (ç) bendinde yer alan “hukuki sebep” ten kasıt, aydınlatma yükümlülüğü kapsamında kişisel verilerin Kanunun 5 ve 6 ncı maddelerinde belirtilen işleme şartlarından hangisine dayanılarak işlendiğidir. Aydınlatma yükümlülüğünün yerine getirilmesi esnasında hukuki sebebin açıkça belirtilmesi gerekmektedir.\n\nı) Aydınlatma yükümlülüğü kapsamında, kişisel verilerin aktarılma amacı ve aktarılacak alıcı grupları belirtilmelidir.\n\ni) Aydınlatma yükümlülüğü kapsamında kişisel verilerin, tamamen veya kısmen otomatik yollarla ya da veri kayıt sisteminin parçası olmak kaydıyla otomatik olmayan yöntemlerden hangisiyle elde edildiği açık bir şekilde belirtilmelidir.\n\nj) Aydınlatma yükümlülüğü yerine getirilirken eksik, ilgili kişileri yanıltıcı ve yanlış bilgilere yer verilmemelidir.\n\nKişisel verilerin ilgili kişiden elde edilmemesi halinde aydınlatma yükümlülüğü\n\nMADDE 6 – (1) Kişisel verilerin ilgili kişiden elde edilmemesi halinde;\n\na) Kişisel verilerin elde edilmesinden itibaren makul bir süre içerisinde,\n\nb) Kişisel verilerin ilgili kişi ile iletişim amacıyla kullanılacak olması durumunda, ilk iletişim kurulması esnasında,\n\nc) Kişisel verilerin aktarılacak olması halinde, en geç kişisel verilerin ilk kez aktarımının yapılacağı esnada\n\nilgili kişiyi aydınlatma yükümlülüğünün yerine getirilmesi gerekir.\n\nYürürlük\n\nMADDE 7 – (1) Bu Tebliğ yayımı tarihinde yürürlüğe girer.\n\nYürütme\n\nMADDE 8 – (1) Bu Tebliğ hükümlerini Kişisel Verileri Koruma Kurumu Başkanı yürütür.\n\nTebliğin Yayımlandığı Resmî Gazete’nin\n\nTarihi\n\nSayısı\n\n10/3/2018\n\n30356\n\nTebliğde Değişiklik Yapan Tebliğlerin Yayımlandığı Resmî Gazetelerin\n\nTarihi\n\nSayısı\n\n1.\n\n28/4/2019\n\n30758\n\n2.\n\n3.",
+  "metin_uzunlugu": 5859,
+  "dayanak_yeri": 387
+ },
+ "cb_karar": {
+  "istek": {
+   "pageSize": 5,
+   "pageNumber": 1,
+   "mevzuatTurList": [
+    "CB_KARAR"
+   ]
+  },
+  "kayit": {
+   "mevzuatId": "117306",
+   "mevzuatNo": 3350,
+   "mevzuatAdi": "İTHALAT REJİMİ KARARI (KARAR SAYISI: 3350)",
+   "mevzuatTur": {
+    "id": 20,
+    "name": "CB_KARAR",
+    "description": "Cumhurbaşkanı Kararları",
+    "maddeSonuRegex": ".*Bu Kararı.*yürütür\\."
+   },
+   "mevzuatTertip": 5,
+   "kayitTarihi": "2026-09-11T14:27:21.763",
+   "guncellemeTarihi": null,
+   "resmiGazeteTarihi": null,
+   "resmiGazeteSayisi": "31351 (Mükerrer)",
+   "url": "https://www.mevzuat.gov.tr/MevzuatMetin/20.5.3350.pdf",
+   "mukerrer": "EVET3",
+   "ekler": null,
+   "gerekceId": null
+  },
+  "metin": "İTHALAT REJİMİ KARARI(4)\n\nBİRİNCİ BÖLÜM\n\nAmaç, Kapsam, Yetki\n\nAmaç\n\nMADDE 1- (1) Bu Kararın amacı, ithalatın ülke ekonomisi yararına ve uluslararası ticaretin gereklerine uygun olarak düzenlenmesini sağlamaktır.\n\nKapsam\n\nMADDE 2- (Değişik:RG-31/12/2021-31706 3. Mükerrer-C.K-5052/1 md.)(3)\n\n(1) Bu Karar; ithalata ilişkin genel yetkiyi, ithalatın esaslarını, ithalat işlemlerini yürütme koşullarını, ithal eşyaya uygulanacak gümrük vergisi, ek mali yükümlülük ile eş etkili vergi ve mali yükleri, ithalatta takip edilecek madde politikalarını ve ithalatla ilgili izinleri kapsar.\n\nYetki\n\nMADDE 3- (1) Bu Kararda yer alan hususlara ilişkin tebliğler çıkarmaya, izin ve talimatları vermeye, ithalatın her aşamasında gerekli görülecek değişiklikleri yapmaya ve önlemleri almaya, ithal eşya fiyatlarının gerektiğinde kontrolünü yapmaya veya yaptırmaya, özel ve zorunlu durumları inceleyip sonuçlandırmaya Ticaret Bakanlığı (Bakanlık) yetkilidir.\n\n(2) İthalat izinlerinin verilmesi, ithalat ile ilgili önlem ve kısıtlamaların uygulanması, ithal eşya fiyatlarının gerektiğinde kontrolünün yapılması ile ilgili görev ve yetkiler Bakanlıkça kullanılabileceği gibi, bu Karara istinaden yayımlanacak tebliğ veya verilecek talimatla, diğer kamu kurumları ve/veya ihracatçı birlikleri genel sekreterliklerine de kısmen veya tamamen devredilebilir.\n\nİKİNCİ BÖLÜM\n\nİthalata İlişkin Genel Esaslar\n\nİthalatın yürütülmesi\n\nMADDE 4- (1) İthalat; bu Karar ile bu Karara dayanılarak çıkarılacak tebliğler, ilgili kuruluşlara verilecek talimatlar, ikili ve çok taraflı anlaşmalar hükümleri çerçevesinde yürütülür.\n\n(2) Türkiye ile ticari ilişkilerinde ticaret ve ödemeler dengemizi bozacak nitelikte kayıtlar koyan veya uygulama yapan, anlaşmalar ile kararlaştırılan yükümlülüklerini yerine getirmeyen, ithalat rejimimizin genellik ilkesi ile bağdaşmayacak şekilde ayırıcı işlemler uygulayan ülkeler, kuruluşlar ve firmalar hakkında taraf olunan uluslararası anlaşmalar çerçevesinde uygun görülecek gerekli önlemler alınır.\n\n(3) Ticaret politikası önlemleri; ithalatta haksız rekabetin önlenmesi hakkında mevzuat, ithalatta korunma önlemleri hakkında mevzuat, ithalatta kota ve tarife kontenjanı idaresi hakkında mevzuat, ithalatta gözetim uygulanması hakkında mevzuat, belirli tekstil ürünleri ithalatında gözetim ve korunma önlemleri hakkında mevzuat, ikili anlaşmalar ve protokoller veya diğer düzenlemeler kapsamı dışında belirli ülkeler menşeli tekstil ürünleri ithalatında gözetim ve korunma önlemleri hakkında mevzuat ile Türkiye’nin ticari haklarının korunması hakkında mevzuat hükümleri çerçevesinde yürütülür.\n\nİthalat yasak ve kısıtlamaları\n\nMADDE 5- (1) Kamu ahlakı, kamu düzeni veya kamu güvenliği, insan, hayvan ve bitki sağlığının korunması, sınai ve ticari mülkiyetin korunması amaçlarıyla ilgili mevzuat hükümleri çerçevesinde alınan önlemlerin kapsamı dışındaki eşyanın ithali serbesttir.\n\n(2) İthalatı kanunlarla belirli kurum ve kuruluşlara bırakılmış eşya ithali ancak, bu kurum ve kuruluşlar tarafından veya bu kurum ve kuruluşlar tarafından yetkilendirilenler tarafından yapılabilir.\n\n(3) Yurda sokulmaları yürürlükteki mevzuat ile kayıt ve şarta bağlanan veya özel izne tabi bulunan eşya hakkındaki hükümler saklıdır.\n\nİthalatta kambiyo işlemleri\n\nMADDE 6- (1) İthalat bedellerinin ödenmesi, kambiyo mevzuatı hükümlerine tabidir.\n\nÖzel nitelikli eşya\n\nMADDE 7- (1) Eski, kullanılmış, yenileştirilmiş, kusurlu (defolu) ve yatık (zamanla dayanıklılığını yitirmiş) eşyanın ithali izne tabidir.\n\nİthalat işlemlerini yürütme\n\nMADDE 8- (1) 4/1/1961 tarihli ve 213 sayılı Vergi Usul Kanunu hükümleri uyarınca vergi kimlik numarası verilen her gerçek ve tüzel kişi ile tüzel kişilik statüsüne sahip olmamakla birlikte yürürlükteki mevzuat hükümlerine istinaden hukuki tasarruf yapma yetkisi tanınan kişi ortaklıkları ithalat işlemlerini yürütebilir.\n\n(2) Ancak;\n\na) Özel anlaşmalara dayanan ithalatta,\n\nb) Kitap ve diğer yayınların ithalatında,\n\nc) Ülkemizde açılan uluslararası fuar ve sergilerde Bakanlıkça perakende satışına izin verilen eşyanın ithalatında,\n\nvergi kimlik numarasına sahip olma şartı aranmaz.\n\n(3) İthalatta gözetim uygulamaları ve tarife kontenjanları ve kota uygulamaları kapsamında gerçekleştirilecek ithalat işlemlerini yapmaya hakkı olacak kişilere ilişkin olarak, gerektiğinde ilgili mevzuatında özel şartlar belirlenebilir.\n\n(4) Kambiyo mevzuatı hükümleri saklı kalmak kaydıyla, ithalat yapmak isteyen kişiler, ilgili mevzuat hükümleri çerçevesinde almaları gereken belgeler veya bu belgeler yerine geçen bilgilerle birlikte doğrudan gümrük idarelerine başvururlar.\n\nÜÇÜNCÜ BÖLÜM\n\nİthal Eşyaya Uygulanacak Mali Mükellefiyetler\n\nİthalatta uygulanacak gümrük vergisi oranları ile toplu konut fonu\n\nMADDE 9- (1) İthalatta uygulanacak gümrük vergisi oranları ile ödenecek toplu konut fonunu gösterir listeler (ekli I, II, III, IV, V,VI ve VII sayılı listeler) kapsamındaki eşyaya ait gümrük vergileri ve toplu konut fonları, ilgili listelerde gösterildiği şekilde belirlenmiştir. Ancak, II sayılı liste kapsamında yer alan eşyanın, aynı zamanda V veya VI sayılı listede yer alması durumunda, II, V ve VI sayılı listelerde belirtilen gümrük vergisi oranlarından daha düşük olanı uygulanır.\n\n(2) I sayılı liste kapsamı eşyadan, VII sayılı listede gümrük tarife istatistik pozisyonu ve tanımları belirtilenlerin, “Üretimi Gerçekleştirilecek Nihai Ürün” sütununda ilgili eşyanın karşısında gösterilen ürünlerin imalinde kullanılmak kaydıyla ithal edilmesi halinde gümrük vergileri karşısında gösterilen oranda uygulanır ve bu halde gümrük mevzuatının nihai kullanıma ilişkin hükümlerine tabidir.\n\n(3) EK-1’de yer alan gelişme yolundaki ülkeler, özel teşvik düzenlemesinden yararlanacak ülkeler ile en az gelişmiş ülkelere yönelik Türkiye’nin tek taraflı tercihli tarifeleri II sayılı listenin “GTS Ülkeleri” (Genelleştirilmiş Tercihler Sistemi Ülkeleri) bölümünde yer alan sütunlarda düzenlenmiştir. Genelleştirilmiş tercihler sisteminden yararlanacak ülkelerin “Hariç Sektörler” kapsam",
+  "metin_uzunlugu": 15432,
+  "dayanak_yeri": -1
+ }
+}

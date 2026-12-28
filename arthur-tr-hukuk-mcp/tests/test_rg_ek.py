@@ -77,7 +77,10 @@ class EkBaglantilariTest(_Temel):
         html = "<html><body><p>MADDE 1 – Yürürlük.</p></body></html>".encode("windows-1254")
         self.sahte.yanitlar[SAYFA_URL] = (html, "text/html; charset=windows-1254")
         out = rg.get({"url": SAYFA_URL})
-        self.assertEqual(sorted(out), ["chars", "has_more", "page", "source_url", "text", "total_pages"])
+        # T064: kademe alanları (ve tür başlığı okunamayınca KB uyarısı) eklenir; ek alanları gelmez.
+        temel = sorted(k for k in out if not k.startswith(("kademe", "uyari")))
+        self.assertEqual(temel, ["chars", "has_more", "page", "source_url", "text", "total_pages"])
+        self.assertEqual(out["kademe"], "belirsiz")
 
 
 @unittest.skipUnless(HAS_PYPDF, "pypdf yok")

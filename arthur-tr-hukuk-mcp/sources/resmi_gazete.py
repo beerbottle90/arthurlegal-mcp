@@ -35,7 +35,7 @@ from mcpcore import ContentResult
 from net import Http, HttpError
 from textx import (HAS_PYPDF, PdfReader, clean_ws, count_hits, html_to_text, paginate, pdf_to_text,
                    strip_tags, tr_fold)
-from sources import Source
+from sources import Source, normlar
 
 try:                                   # İsteğe bağlı: pypdf'in çözemediği taramaları (JBIG2,
     import pypdfium2 as _pdfium         # CCITT) sayfa görüntüsüne çevirir. Yalnız tam imajda var.
@@ -78,6 +78,8 @@ def _konu_suz(items: List[Dict[str, Any]], konu: str, esik: Any
         p = motor.p(konu, (it.get("section") or "") + " " + (it.get("title") or ""))
         if p >= e:
             tutulan.append(dict(it, konu_skoru=round(p, 4)))
+        elif normlar.baglayici_mi(it):          # T064: bağlayıcı karar eşikte düşmez
+            tutulan.append(dict(it, konu_skoru=round(p, 4), baglayici_korundu=True))
     return {"items": tutulan, "elenen": len(items) - len(tutulan), "esik": e,
             "konu": konu}
 
@@ -194,8 +196,43 @@ def gun_sayfasi(d: _date, url: str, indir: Callable[[], str]) -> rg_onbellek.Say
             kilit.release()
 
 
+def _kademe_yaz(items: List[Dict[str, Any]]) -> None:
+    """Her mevzuat kalemine kademe (T064), bölüm başlığından; andlaşmaya temel hak niteliği. Yargı ve İlân
+    Bölümü kalemleri mevzuat kaydı değildir, kademe almaz; yargı kalemi bağlayıcılık alır (İBK ve AYM kararı
+    bağlayıcı)."""
+    for it in items:
+        alan = normlar.kademe_rg(it.get("section"), it.get("title"))
+        if alan is None:
+            bag = normlar.baglayicilik_rg(it.get("section"), it.get("title"), ibk_alanlari(it))
+            if bag:
+                it.update(bag)
+            continue
+        if alan["kademe"] == normlar.KADEMELER[1]["tr"]:
+            th = normlar.temel_hak_niteligi(it.get("title"))
+            alan["uyari_kodlari"] = list(alan.get("uyari_kodlari") or []) + list(th.pop("uyari_kodlari", []))
+            alan.update(th)
+        it.update(alan)
+
+
+KADEME_REHBERI = ("Mevzuat kalemlerinde 'kademe' fihristin bölüm başlığından okunur (normlar hiyerarşisi: 1 Anayasa "
+                  "... 8 birel işlem); Yargı ve İlân Bölümü kalemleri mevzuat değildir. Cevaba üst kademeden "
+                  "başlayın; dayanak resmi_gazete_getir yanıtında.")
+
+
+def _kademe_ozeti(out: Dict[str, Any], kayitlar: List[Dict[str, Any]]) -> None:
+    normlar.baglayicilik_ozeti(out, kayitlar)
+    if not any("kademe" in r for r in kayitlar):
+        normlar.uc_dil_ekle(out, normlar.kayit_uyari_kodlari(kayitlar), BASE + "/")
+        return
+    out["kademe_rehberi"] = KADEME_REHBERI
+    out.update(normlar.liste_ozeti(kayitlar))
+    normlar.uc_dil_ekle(out, normlar.kayit_uyari_kodlari(kayitlar), BASE + "/")
+
+
 def fihrist(args: Dict[str, Any]) -> Dict[str, Any]:
-    return _fihrist(args)
+    out = _fihrist(args)
+    _kademe_ozeti(out, out.get("items") or [])
+    return out
 
 
 def _fihrist(args: Dict[str, Any], sure_s: Optional[float] = None) -> Dict[str, Any]:
@@ -223,6 +260,7 @@ def _fihrist(args: Dict[str, Any], sure_s: Optional[float] = None) -> Dict[str, 
     q = (args.get("query") or "").strip()
     if q:
         items = [i for i in items if all(count_hits(i["title"] + " " + i["section"], t) for t in q.split())]
+    _kademe_yaz(items)
     rg_citation = "RG %s, S. %s" % (d.strftime("%d.%m.%Y"), number or "?")
     if tur == "ibk":
         ibkler = []
@@ -278,7 +316,34 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     out = paginate(text, args.get("page") or 1, int(args.get("page_chars") or 8000))
     out["source_url"] = url
     out.update(ek)
+    _belge_kademesi(out, text)
     return out
+
+
+def _belge_kademesi(out: Dict[str, Any], text: str) -> None:
+    """Belgenin kendi tür başlığından kademe (T064); alt kademede dayanak belgenin metninden. Yargı Bölümü
+    belgesi (karar) kademe almaz. Uyarılar üç dilde."""
+    alan = normlar.kademe_rg_metin(text)
+    if alan is None:
+        baslik = normlar.rg_belge_basligi(text)
+        i = text.find(baslik) if baslik else -1
+        govde = " ".join(text[i + len(baslik):i + len(baslik) + 250].split()) if i >= 0 else ""
+        bag = normlar.baglayicilik_rg(baslik, govde, ibk_alanlari({"section": baslik, "title": govde}))
+        if bag:
+            bag["baglayicilik_kaynagi"] = "RG belgesinin tür başlığı: %s" % baslik
+            normlar.karar_alanlari(out, bag, out.get("source_url") or BASE + "/")
+        return
+    kodlar = list(alan.pop("uyari_kodlari", []))
+    out.update(alan)
+    if normlar.dayanak_gerekli(alan):
+        d = normlar.dayanak_oku(text)
+        kodlar += d.pop("uyari_kodlari", [])
+        out.update(d)
+    if alan["kademe"] == normlar.KADEMELER[1]["tr"]:
+        th = normlar.temel_hak_niteligi(" ".join(text[:3000].split()))
+        kodlar += th.pop("uyari_kodlari", [])
+        out.update(th)
+    normlar.uc_dil_ekle(out, kodlar, out.get("source_url") or BASE + "/")
 
 
 # --------------------------------------------------------------------------- #
@@ -717,6 +782,7 @@ def scan(args: Dict[str, Any], _saat: Callable[[], float] = time.monotonic) -> D
                 "unavailable": True, "retry": True, "source_url": BASE, "uyari": son_hata["uyari"], **eksik}
     out = {"query": q, "from": start.isoformat(), "to": end.isoformat(),
            "days_scanned": days, "total": len(hits), "results": hits}
+    _kademe_ozeti(out, hits)
     if kayitli:
         out["kayitli_gun"] = kayitli    # days_scanned içinde kayıttan okunan gün sayısı
     if okunamayan:

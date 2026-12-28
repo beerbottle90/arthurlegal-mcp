@@ -59,7 +59,7 @@ from mcpcore import McpError
 from net import Http, HttpError, decode
 from textx import (count_hits, excerpt, fold_same_len, html_to_text, paginate, pdf_to_text,
                    tr_fold, tr_lower)
-from sources import Source
+from sources import Source, normlar
 from sources.bedesten_ictihat import BUCKET, HEADERS, ButceDoldu, butce_cevabi
 
 try:                                    # Konu süzgeci isteğe bağlıdır.
@@ -495,6 +495,18 @@ def _citation(m: Dict[str, Any], tur: Optional[Dict[str, Any]] = None, rg_date: 
     return _atif_tabani(m)[0]
 
 
+def _kademe(m: Dict[str, Any]) -> Dict[str, Any]:
+    """Kaydın normlar hiyerarşisindeki kademesi (T064): Bedesten tür alanından ya da resmî addan, tahminsiz.
+    Andlaşma onay kanununda onaylanan andlaşmanın kademesi ve temel hak niteliği ayrıca yazılır."""
+    out = normlar.kademe_bedesten(_tur(m), m.get("mevzuatAdi"), m.get("mevzuatNo"))
+    if out.get("kademe") == "kanun" and normlar.andlasma_onay_kanunu_mu(m.get("mevzuatAdi")):
+        th = normlar.temel_hak_niteligi(m.get("mevzuatAdi"))
+        out["onaylanan_andlasma"] = dict({k: v for k, v in th.items() if k != "uyari_kodlari"},
+                                         kademe=normlar.KADEMELER[1]["tr"], kademe_atfi="Anayasa m. 90/5")
+        out["uyari_kodlari"] = list(out.get("uyari_kodlari") or []) + list(th.get("uyari_kodlari") or [])
+    return out
+
+
 def _kanun_blogu(m: Dict[str, Any]) -> Dict[str, Any]:
     base, eksik = _atif_tabani(m)
     out = {
@@ -510,6 +522,11 @@ def _kanun_blogu(m: Dict[str, Any]) -> Dict[str, Any]:
         "citation_missing": eksik,
         "source_url": m.get("url") or "",
     }
+    if m.get("_kunyesiz"):
+        # Tür alanı yok: kademe yalnız ağaç kökündeki resmî addan.
+        out.update(normlar.kademe_bedesten("", m.get("mevzuatAdi")))
+    else:
+        out.update(_kademe(m))
     if m.get("_kunyesiz"):
         out["warning"] = ("Bu mevzuat_id için Bedesten aramasında künye kaydı bulunamadı; ad ve numara "
                           "madde ağacının kökünden alındı. Tür ve RG künyesi bilinmiyor — uydurmayın.")
@@ -545,6 +562,7 @@ def _satir(m: Dict[str, Any]) -> Dict[str, Any]:
     }
     if eksik:
         out["citation_missing"] = eksik
+    out.update(_kademe(m))
     return out
 
 
@@ -1059,7 +1077,23 @@ def search(args: Dict[str, Any]) -> Dict[str, Any]:
                    pages_scanned=taranan, konu_notu=_KONU_NOT)
         if sayfa_hatasi:
             out["pages_error"] = sayfa_hatasi
+    _kademe_ozeti(out, out.get("results") or [])
     return out
+
+
+KADEME_REHBERI = ("'kademe' ve 'kademe_sira' (1 Anayasa ... 8 birel işlem) resmî kaynaktan; cevaba üst kademeden "
+                  "başlayın, alt normu dayanağıyla gösterin (kurallar: sunucu talimatı, NORMLAR HİYERARŞİSİ). "
+                  "'sonraki_hukum' yalnız RG tarihinden, çatışma demek değildir.")
+
+
+def _kademe_ozeti(out: Dict[str, Any], kayitlar: List[Dict[str, Any]]) -> None:
+    """Liste yanıtına kademe notu, aynı kademede sonraki hüküm işareti ve kayıtların üç dilli uyarıları."""
+    if not kayitlar:
+        return
+    out["kademe_rehberi"] = KADEME_REHBERI
+    out.update(normlar.liste_ozeti(kayitlar))
+    normlar.sonraki_hukum_isaretle(kayitlar)
+    normlar.uc_dil_ekle(out, normlar.kayit_uyari_kodlari(kayitlar), BULUNAMADI_TEYIT)
 
 
 # --------------------------------------------------------------------------- #
@@ -1115,11 +1149,49 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     rec = _kayit_onbellekte(mid)
     if rec:
         out["citation"] = _atif_tabani(rec)[0]
+        kademe = _kademe(rec)
+    else:
+        # Künye kaydı bu süreçte görülmedi: kademe metnin başındaki resmî addan (tür alanı yok).
+        kademe = normlar.kademe_bedesten("", _metin_adi(c["text"]))
+    _kademe_ve_dayanak(out, kademe, c["text"])
     out["last_applied_change"] = _son_degisiklik_alani(c["text"], "")
     oneri = guncellik_onerisi(out["last_applied_change"])
     if oneri:
         out["guncellik_onerisi"] = oneri
     return out
+
+
+def _metin_adi(text: str) -> str:
+    """Bedesten metninin başındaki büyük harfli başlık satırları (en çok 4): kaydın resmî adı. Başlık çoğu zaman
+    iki satıra bölünür ("KİŞİSEL VERİLERİN ... ANONİM" / "HALE GETİRİLMESİ HAKKINDA YÖNETMELİK"); künye satırı
+    ("Kanun Numarası : 6098") ya da küçük harfli ilk satırda durulur."""
+    parcalar: List[str] = []
+    for satir in (text or "").splitlines()[:12]:
+        satir = satir.strip()
+        if not satir:
+            continue
+        if not satir.isupper() or ":" in satir or len(parcalar) >= 4:
+            break
+        parcalar.append(satir)
+    return " ".join(parcalar)
+
+
+def _kademe_ve_dayanak(out: Dict[str, Any], kademe: Dict[str, Any], text: Optional[str],
+                       dayanak_yolu: str = "") -> None:
+    """Yanıta kademe alanları ve alt kademedeki kayıtta dayanak (kendi metninden); uyarılar üç dilde."""
+    kodlar = list(kademe.get("uyari_kodlari") or [])
+    out.update({k: v for k, v in kademe.items() if k != "uyari_kodlari"})
+    if normlar.dayanak_gerekli(kademe):
+        if text:
+            d = normlar.dayanak_oku(text)
+        else:
+            d = {"dayanak": "", "dayanak_notu": "dayanak okunamadı", "uyari_kodlari": ["DO"]}
+        if not d.get("dayanak") and dayanak_yolu:
+            d["dayanak_notu"] = "dayanak okunamadı: " + dayanak_yolu
+        kodlar += d.pop("uyari_kodlari", [])
+        out.update(d)
+    if kodlar:
+        normlar.uc_dil_ekle(out, kodlar, out.get("source_url") or BULUNAMADI_TEYIT)
 
 
 def gerekce(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -2335,6 +2407,10 @@ def _kalem(k: Dict[str, Any], kaynak: Dict[str, Any], i: int, kaynak_turu: str, 
     for n in sorted(set(re.findall(r"\[(\d{1,4})\]", (b["on_baslik"] or "") + metin)) | set(refs), key=int):
         if n in kaynak["dipnotlar"]:
             item["footnotes"][n] = kaynak["dipnotlar"][n]
+    iptal = normlar.iptaller(item["footnotes"]) + [
+        dict(ip, serh=s) for s in item["annotations"] for ip in [normlar.iptal_dipnotu(s)] if ip]
+    if iptal:
+        item["iptal"] = iptal
     ek = " " + ("m." if b["kind"] == "madde" else _KIND_TR[b["kind"]].strip() + " m.") + " " + str(k["no"])
     if b["harf"]:
         ek += "/" + (b["harf_ham"] or b["harf"])
@@ -2539,6 +2615,7 @@ def _dugum_icinde(aid: str, kalemler: List[Dict[str, Any]], azami: int,
     if law is None:
         out["citation_note"] = ("Bu çağrı kanun künyesini bilmiyor; citation boş. Atıf için "
                                 "tr_mevzuat_madde_getir(number=…, madde_no=…) kullanın.")
+    _iptal_uyarisi(out, items)
     return out
 
 
@@ -2582,6 +2659,59 @@ def _yonerge(kod: Any, retry: Any, retry_after_s: Any = None) -> Dict[str, Any]:
     if retry_after_s:
         out["retry_after_s"] = retry_after_s
     return out
+
+
+def _madde_dayanagi(out: Dict[str, Any], rec: Dict[str, Any], agac: Dict[str, Any], items: List[Dict[str, Any]],
+                    tam_metin: Optional[str]) -> None:
+    """Alt kademedeki kaydın dayanağı, ek istek açmadan: istenen maddeler arasında "Dayanak" başlıklı madde,
+    önbellekteki tam metin ya da önbellekteki Dayanak düğümü. Hiçbiri yoksa dayanak boş, okuma yolu yazılır."""
+    law = out.get("law") or {}
+    kademe = {k: law[k] for k in ("kademe", "uyari_kodlari") if k in law}
+    if not normlar.dayanak_gerekli(kademe):
+        if law.get("uyari_kodlari"):
+            normlar.uc_dil_ekle(out, law["uyari_kodlari"], law.get("source_url") or BULUNAMADI_TEYIT)
+        return
+    metin: Optional[str] = None
+    for it in items:
+        if it.get("ok") and _norm_baslik(it.get("heading")) == "dayanak" and it.get("text"):
+            metin = "Dayanak\n" + str(it["text"])
+            break
+    yol = ""
+    if metin is None and tam_metin:
+        metin = tam_metin
+    if metin is None:
+        dugum = next((m for m in agac["idx"]["ana"] if _norm_baslik(m.get("heading")) == "dayanak"), None)
+        hit = _CACHE.peek(("ICERIK", "MADDE", dugum["madde_id"])) if dugum and dugum.get("madde_id") else None
+        if hit:
+            metin = "Dayanak\n" + str((hit[0] or {}).get("text") or "")
+        elif dugum:
+            yol = ("Dayanak maddesi (m. %s) bu çağrıda alınmadı; tr_mevzuat_madde_getir(mevzuat_id=\"%s\", "
+                   "madde_no=\"%s\") ile okunur." % (dugum["no"], rec.get("mevzuatId"), dugum["no"]))
+        else:
+            yol = ("madde ağacında Dayanak başlıklı madde yok; dayanak cümlesi için tr_mevzuat_getir(mevzuat_id="
+                   "\"%s\")." % rec.get("mevzuatId"))
+    yanit: Dict[str, Any] = {"source_url": law.get("source_url")}
+    _kademe_ve_dayanak(yanit, kademe, metin, yol)
+    for k in ("dayanak", "dayanak_kaynagi", "dayanak_normlar", "dayanak_notu"):
+        if k in yanit:
+            law[k] = yanit[k]
+    for k in ("uyarilar", "uyari", "uyari_diller"):
+        if k in yanit:
+            out[k] = yanit[k]
+
+
+def _iptal_uyarisi(out: Dict[str, Any], items: List[Dict[str, Any]]) -> None:
+    """T064: maddelerde AYM iptali varsa IP, IE (yürürlükten kalkacağı tarihle) ya da IT uyarısı, üç dilde. Madde
+    durumu "annulled" ise (gövde yalnız iptal şerhi) IP her durumda."""
+    kodlar: List[str] = []
+    for it in items:
+        for ip in it.get("iptal") or []:
+            kodlar.extend(ip.get("uyari_kodlari") or [])
+        if it.get("status") == "annulled":
+            kodlar.append("IP")
+    if kodlar:
+        normlar.uc_dil_ekle(out, kodlar, (out.get("law") or {}).get("source_url") or BULUNAMADI_TEYIT,
+                            normlar.iptal_adresleri(items))
 
 
 def article(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -2642,6 +2772,8 @@ def article(args: Dict[str, Any]) -> Dict[str, Any]:
         oneri = guncellik_onerisi(out["last_applied_change"])
         if oneri:
             out["guncellik_onerisi"] = oneri
+        _madde_dayanagi(out, rec, agac, items, (tam[0] or {}).get("text") if tam else None)
+        _iptal_uyarisi(out, items)
         if not tamam:
             out["incomplete_note"] = ("Bazı maddeler getirilemedi (items[].error_code). retry=true olanları "
                                       "birkaç saniye sonra yalnız onlarla yineleyin.")

@@ -52,15 +52,24 @@ def _norm(deger: Any) -> str:
     return " ".join(metin.split())
 
 
+def _adim(deger: Any, parca: str) -> Any:
+    """Noktalı yolun bir adımı: sözlükte anahtar, listede sıra (``items.0.iptal``)."""
+    if isinstance(deger, dict):
+        return deger.get(parca)
+    if isinstance(deger, list) and parca.isdigit() and int(parca) < len(deger):
+        return deger[int(parca)]
+    return None
+
+
 def _liste(sonuc: Dict[str, Any], yol: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
     """Sonuç listesi: kalem ``liste`` verdiyse o alan (noktalı yol, ör. ``taranan.aym.metinde_anilan``), yoksa
-    results, items ya da adaylar (tr_mevzuat_guncellik)."""
+    results, items ya da adaylar (tr_mevzuat_guncellik). Yolda sayı listede sıradır (``items.0.iptal``)."""
     if yol:
         deger: Any = sonuc
         if yol == ".":                       # tek kayıt dönen araç (uk get_provision): satır yanıtın kendisi
             return [sonuc]
         for parca in yol.split("."):
-            deger = deger.get(parca) if isinstance(deger, dict) else None
+            deger = _adim(deger, parca)
         return [s for s in deger if isinstance(s, dict)] if isinstance(deger, list) else None
     for anahtar in ("results", "items", "adaylar"):
         liste = sonuc.get(anahtar)
@@ -77,7 +86,7 @@ def _hata_yeri(sonuc: Dict[str, Any], yol: Optional[str] = None) -> Optional[Dic
     if yol:
         deger: Any = sonuc
         for parca in yol.split(".")[:-1]:
-            deger = deger.get(parca) if isinstance(deger, dict) else None
+            deger = _adim(deger, parca)
             adaylar.append(deger)
     for parca in adaylar:
         if isinstance(parca, dict) and (parca.get("error") or parca.get("unavailable")):

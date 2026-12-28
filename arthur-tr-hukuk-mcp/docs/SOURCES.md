@@ -264,6 +264,72 @@ GitHub (run 47654400619); mevzuat.gov.tr answers 200 from the second workstation
 `robots.txt` but times out on the front page (run 47654081671). The text of legislation is read from Bedesten,
 not from mevzuat.gov.tr.
 
+## Hierarchy of norms: tier and legal basis (T064)
+
+Every legislation record from Bedesten and every legislation item of the Resmî Gazete carries `kademe` (tier) and
+`kademe_sira` (1 Anayasa ... 8 birel işlem). The tier is read, never guessed, from one of three official places:
+
+- **Bedesten type field** (`mevzuatTur.name`): KANUN and KHK are tier 3, CB_KARARNAME tier 4, TUZUK tier 5,
+  CB_YONETMELIK, YONETMELIK, KKY and UY tier 6, TEBLIGLER, CB_GENELGE and CB_KARAR tier 7 (CB kararı: A54). Bedesten
+  has no treaty type; treaties come from the Gazette.
+- **Official title**: the Constitution is filed as KANUN under 2709 "TÜRKİYE CUMHURİYETİ ANAYASASI" and is tier 1; a
+  law amending the Constitution is tier 1 with a note. MULGA records and records without a type take the tier from
+  the type word at the end of the title ("... Yönetmelik", "... Tebliği (Seri No: 1)"); a title that names no type
+  is `belirsiz`. A CB_KARARNAME whose title mentions a state of emergency is `belirsiz` with a note (Art. 119): the
+  source does not separate ordinary and emergency decrees.
+- **Resmî Gazete section heading** (`KANUNLAR`, `MİLLETLERARASI ANDLAŞMA`, `CUMHURBAŞKANI KARARLARI`,
+  `ATAMA KARARLARI`, `YÖNETMELİKLER`, `GENELGE`, `TEBLİĞ` ...). The Yargı and İlân sections are not legislation and
+  get no tier. `resmi_gazete_getir` reads the document's own type heading after "Sayı : N"; PDF documents whose text
+  layer is garbled come back `belirsiz`.
+
+When two sources disagree the Gazette wins over Bedesten (`kademe_celiskisi`). Treaties carry
+`temel_hak_niteligi`: only treaties listed with their official reference (approval law and Gazette) are marked as
+concerning fundamental rights (Art. 90/5, last sentence). The list is open since 2026-12-28 with 19 records: 13 read
+from the Assembly's law pages, 6 older ones from the Gazette archive PDFs (`TEMEL_HAK_ANDLASMALARI`, each with its
+approval law, Gazette date and number, and source). Matching is on the folded title: the ECHR's 1954 and current
+names both match, a protocol or a similarly named treaty that is not listed does not and answers "belirsiz". The Constitution articles quoted in the notes (Art. 11, 90/5, 104/17, 115 repealed, 119, 124)
+were fetched live with `tr_mevzuat_madde_getir(number="2709")` on 2026-12-28.
+
+`dayanak` (legal basis) is read from the record's own text for tiers 4 to 8: the "Dayanak" article, the "Dayandığı
+Kanunun Tarihi ... No" line of a bylaw's header, or a basis sentence that names a higher norm and says "dayanılarak
+hazırlanmıştır" or "gereğince karar verilmiştir". A sentence about norms issued under the record ("bu Karara
+dayanılarak çıkarılacak tebliğler") is not a basis. `dayanak_normlar` keeps only the norms the basis phrase attaches
+to (walking back from "dayanılarak" over article, paragraph and item words and "ile", "ve"), one and two digit CBK
+numbers included. The basis sentence is found by first locating the phrase and then reading its sentence, so the
+time grows linearly with the text (the old single pattern took 43 s on 20,000 characters of dense text). `mevzuat_madde_getir` opens no extra Bedesten request for it.
+
+### Binding force of decisions and annulments (T064)
+
+`baglayicilik` is read from the source's own fields, never guessed:
+
+- **Bedesten case law**: the chamber field (`birimAdi`). A chamber naming an İçtihat(ları) Birleştirme board is
+  binding (Court of Cassation: 2797 Art. 45/5; Council of State: 2575 Art. 40/4). Probed on 2026-12-28: Bedesten's
+  chamber filters `IBK` (both courts) and `DBGK` returned no decisions, and the two decisions filed under the Court of
+  Cassation's "Büyük Genel Kurulu" were not unification decisions; that chamber is therefore `belirsiz`, to be
+  checked in the text. Other chambers are persuasive (`yol gösterici`). `ictihat_getir` reads the chamber from the
+  saved citation or the first line of the decision text ("22. Hukuk Dairesi 2013/2801 E. , 2013/3617 K."); a body
+  that only cites a unification decision does not count. When the court is read from the text, it comes from the
+  deciding board's name or the upper case heading line, not from another court named earlier; when both courts
+  appear and neither tells, `belirsiz`.
+- **Constitutional Court**: every decision is binding (Art. 153/6). The outcome is the source's own label
+  (`kararTuruDosyaSonucuLabel` "Esas - Ret", `kararTuruBasvuruSonucuLabel` "Esas (İhlal)", probed 2026-12-28) in
+  `karar_sonucu`; without it a note says the effect of a dismissal and of an individual application is assessed
+  separately.
+- **Resmî Gazete Yargı section**: unification decisions (read by `ibk_alanlari` from the fihrist title) and AYM
+  decisions are binding (the unification item notes that the title does not state the outcome, which may be "no
+  ground to unify"); Court of Jurisdictional Disputes decisions are binding in the dispute they settle (2247 Art. 28/2
+  and Art. 29; Constitution Art. 158/1), with a note that they are persuasive in other similar cases;
+  `normlar.UYUSMAZLIK_BAGLAYICILIGI` is the single place to change it.
+- **Annulments**: Bedesten writes AYM annulments as footnotes ("Anayasa Mahkemesinin 25/6/2026 tarihli ve E.: 2026/48,
+  K.: 2026/149 sayılı Kararı ile ... iptal edilmiştir. ... dokuz ay sonra (30/8/2027) yürürlüğe gireceği ...").
+  Only a realised annulment counts ("iptal edilmiştir", "iptal edilmiş olup", "iptaline karar verilmiştir", the
+  "(İptal: ...)" note); a request, a dismissal or "iptal edilmesi" is not one, and a cited decision with no clear
+  annulment answers IA. The deferral date is taken from the footnote ("(30/8/2027) yürürlüğe", "30/8/2027 tarihinde
+  yürürlüğe", "30/8/2027 tarihinden itibaren yürürlüğe"), or computed from the Gazette date and period it states.
+  When "yürürlüğe gir" or "ertelen" appears but no single plausible date is read, or the decision is less than 13
+  months old and the footnote says nothing about deferral (Bedesten's TMK Art. 187 note omits it), the answer is IT;
+  the date is never guessed.
+
 ## Company identity and the trade registry (T089, 2026-12-07)
 
 The Turkish Trade Registry Gazette (TTSG, TOBB) is not the Official Gazette: registry notices are not searched with

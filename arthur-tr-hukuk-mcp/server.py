@@ -49,6 +49,7 @@ from mcpcore import McpError, Tool, run  # noqa: E402
 import retrieval  # noqa: E402
 import sources  # noqa: E402
 from sources import bedesten_ictihat, bedesten_mevzuat, anayasa, uyusmazlik, resmi_gazete, spk  # noqa: E402
+from sources import normlar  # noqa: E402
 from sources import aihm_ceviri  # noqa: E402
 from sources import sirket  # noqa: E402
 from sources import mevzuat_guncellik  # noqa: E402
@@ -510,6 +511,21 @@ def _onbellek_uyarisi(out: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def _onbellek_baglayiciligi(on, out: Dict[str, Any], limit: int) -> None:
+    """T064: önbellek aramasında her karara bağlayıcılık (künyedeki mahkeme ve daireden). Arama sınırın üç katı
+    genişlikte yapılır; sınırın altında kalan bağlayıcı karar (soruya uyan İBK) listeye eklenir, düşmez."""
+    satirlar = out.get("results") or []
+    for r in satirlar:
+        k = on.kunye(r.get("document_id")) if r.get("document_id") else {}
+        alan = normlar.baglayicilik_ictihat(k.get("court_type") or r.get("court_type"), k.get("court") or r.get("court"),
+                                            k.get("chamber") or r.get("chamber"))
+        alan.pop("uyari_kodlari", None)
+        r.update(alan)
+    out["results"] = normlar.baglayicilari_koru(satirlar, satirlar[:limit])
+    out["total"] = len(out["results"])
+    normlar.baglayicilik_ozeti(out, out["results"])   # uyari_diller kapsam uyarısının; belirsiz satır rehberde
+
+
 def _onbellekte_ara(q: str, args: Dict[str, Any]) -> Any:
     """semantik_ara(kaynak="ictihat_onbellek"): hybrid search over the decisions Arthur has read from Bedesten.
     No Bedesten request; embedding tokens only for the query and for decisions still without a vector."""
@@ -522,8 +538,9 @@ def _onbellekte_ara(q: str, args: Dict[str, Any]) -> Any:
     if mode not in ("hybrid", "lexical", "semantic", "fuzzy"):
         mode = "hybrid"
     limit = max(1, min(int(args.get("limit") or 10), 50))
-    out = on.ara(q, mode=mode, limit=limit, date_from=args.get("date_from") or "", date_to=args.get("date_to") or "",
-                 snippet_chars=int(args.get("snippet_chars") or 400))
+    out = on.ara(q, mode=mode, limit=min(limit * 3, 150), date_from=args.get("date_from") or "",
+                 date_to=args.get("date_to") or "", snippet_chars=int(args.get("snippet_chars") or 400))
+    _onbellek_baglayiciligi(on, out, limit)
     out["kaynak"] = ictihat_onbellek.KONU
     out["onbellek"] = on.ozet()
     out["gomme"] = dict(sayac)
@@ -608,6 +625,7 @@ def t_ictihat_getir(args: Dict[str, Any]) -> Any:
         out.update({"document_id": doc_id, "mime_type": k["meta"].get("mime_type", ""), "source_url": k["source_url"]})
         if k["citation"]:
             out["citation"] = k["citation"]
+        bedesten_ictihat.karar_baglayiciligi(out, k["text"], {**(k.get("meta") or {}), **on.kunye(doc_id)})
         out["onbellek"] = True
         out["onbellek_notu"] = ("Bu metin daha önce Bedesten'den okunup Arthur'un yerel önbelleğine alındı; "
                                 "Bedesten'e yeniden gidilmedi.")
@@ -624,9 +642,10 @@ def t_ictihat_getir(args: Dict[str, Any]) -> Any:
     out = paginate(g.get("text") or "", page, page_chars)
     out.update({"document_id": doc_id, "mime_type": g.get("mime_type") or "",
                 "source_url": g.get("source_url") or "https://mevzuat.adalet.gov.tr/ictihat/%s" % doc_id})
-    citation = on.kunye(doc_id).get("citation")
-    if citation:
-        out["citation"] = citation
+    kunye = on.kunye(doc_id)
+    if kunye.get("citation"):
+        out["citation"] = kunye["citation"]
+    bedesten_ictihat.karar_baglayiciligi(out, g.get("text") or "", kunye)
     return out
 
 
@@ -707,6 +726,8 @@ def t_ictihat_semantik(args: Dict[str, Any]) -> Any:
             return ilk_hata
         return {**ilk_hata, "aramalar": aramalar, "bedesten_istek": istek}
     adaylar = _harmanla(listeler)
+    # T064: bağlayıcı karar (İBK) okuma sırasında öne alınır, max_docs kesiminde düşmez.
+    adaylar = [r for r in adaylar if normlar.baglayici_mi(r)] + [r for r in adaylar if not normlar.baglayici_mi(r)]
     docs, fetched, onbellekten, okunamayan, butce_hatasi = [], 0, 0, [], None
     for row in adaylar:
         did = str(row.get("document_id"))
@@ -716,8 +737,8 @@ def t_ictihat_semantik(args: Dict[str, Any]) -> Any:
                          "onbellekten": True})
             onbellekten += 1
             continue
-        if len(docs) >= max_docs or butce_hatasi:  # a repeated question reads its cached head and fetches nothing
-            continue
+        if (len(docs) >= max_docs and not normlar.baglayici_mi(row)) or butce_hatasi:
+            continue                      # a repeated question reads its cached head and fetches nothing
         g = bedesten_ictihat.get({"document_id": did, "page_chars": ictihat_onbellek.TAM_METIN if on is not None
                                   else 12000})
         if bedesten_ictihat.butce_dolu_mu(g):  # T113: budget full; nothing was sent, cached candidates still rank
@@ -736,6 +757,7 @@ def t_ictihat_semantik(args: Dict[str, Any]) -> Any:
     else:
         ranked = retrieval.semantic_rerank(q, docs, fields=("title", "body"), limit=limit)
     results = ranked.get("results") if isinstance(ranked, dict) else ranked
+    results = normlar.baglayicilari_koru(docs, list(results or []))
     for r in results or []:
         body = r.pop("body", "")
         r.pop("_onbellek_id", None)
@@ -750,6 +772,8 @@ def t_ictihat_semantik(args: Dict[str, Any]) -> Any:
            "gomme": dict(sayac),
            "note": "Adaylar Bedesten anahtar kelime aramasının ilgiye göre ilk sayfasından; anlamsal sıralama yalnız "
                    "okunan metinler üzerinde. Daha önce okunmuş kararlar önbellekten gelir (Bedesten isteği yok)."}
+    normlar.baglayicilik_ozeti(out, results or [])
+    normlar.belirsiz_baglayicilik_uyarisi(out, results or [], "https://mevzuat.adalet.gov.tr/")
     if len(ifadeler) > 1:
         out["aramalar"] = aramalar
     if kesilen:
@@ -948,12 +972,49 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      SINIR: ön elemedir, duyarlılık %92-100. YAYIM TEYİDİNDE KULLANMAYIN — orada
      eksiksizlik gerekir; query kullanın ya da esik=0 ile tam listeyi alın.
 
-4. SEMANTİK / ARŞİV
+4. NORMLAR HİYERARŞİSİ (mevzuat_ara, mevzuat_getir, mevzuat_madde_getir, resmi_gazete_fihrist/tara/getir)
+   Her mevzuat kaydı 'kademe' ve 'kademe_sira' taşır: 1 Anayasa (m. 11) · 2 milletlerarası andlaşma (m. 90/5)
+     · 3 kanun ve kanun hükmündeki normlar (kanun, KHK, olağanüstü hal CBK'sı; m. 119) · 4 olağan CBK (m. 104/17)
+     · 5 tüzük (2017 öncesi, m. 115 mülga) · 6 yönetmelik (m. 124) · 7 adsız düzenleyici işlem (tebliğ, genelge,
+     yönerge, Cumhurbaşkanı kararı) · 8 birel işlem · çıkarılamazsa "belirsiz" (KB uyarısı).
+   Kademe resmî kaynaktan okunur: Bedesten tür alanı, kaydın resmî adı (Anayasa KANUN türünde 2709), RG bölüm
+     başlığı ('kademe_kaynagi'). Kaynaklar çelişirse önce RG, sonra Bedesten ('kademe_celiskisi').
+   Cevap üst kademeden başlar; alt norm (CBK, tüzük, yönetmelik, düzenleyici işlem) 'dayanak' alanındaki üst
+     normla birlikte gösterilir. 'dayanak' boşsa "dayanak okunamadı" yazın (DO); madde_getir dayanağı ek istek
+     açmadan okur, okuyamazsa 'dayanak_notu' hangi maddeyle okunacağını söyler.
+   Alt norm üst normu daraltıyor ya da genişletiyor görünürse kesin hüküm değil "aykırılık şüphesi" (AS); alt norm
+     kişi lehine ek güvence getiriyorsa ayrıca not edin (LG), norm kendiliğinden geçersiz sayılmaz.
+   Aynı kademede çatışma: 'sonraki_hukum' işareti yalnız RG tarihindendir. "Özel hüküm" kodda belirlenmez: kendi
+     değerlendirmeniz diye işaretleyin. İki ölçüt ters yöne gidiyorsa seçim yapmayın, iki hükmü yan yana koyun ve
+     "karar avukatındır" deyin (AK).
+   Olağan CBK: 'kademe_notu' m. 104/17'nin iki kuralını taşır (kanunla farklı hüküm varsa kanun uygulanır; aynı
+     konuda kanun çıkınca CBK hükümsüz hale gelir); cevapta aktarın.
+   Andlaşma: temel hak ve özgürlüklere ilişkin olduğu resmî künyesiyle listelenmiş andlaşmalardan gelir
+     ('temel_hak_niteligi', 19 kayıt, künyesi 'temel_hak_andlasmasi'nda); listede yoksa "temel hak niteliği:
+     belirsiz" (TH). Onay kanunu kanun kademesindedir,
+     onayladığı andlaşma 'onaylanan_andlasma' alanında.
+   Mülga kayıt "yürürlükte değil" (YD) ile döner. Uyarı metinleri üç dilde bu rehberin 'normlar_uyarilari'
+     alanında (kod: tr, az, en); kullanıcının dilindeki metni aynen kullanın.
+   İçtihat (ictihat_ara/getir/semantik_ara, aym_ara/getir, uyusmazlik_ara/getir, RG Yargı Bölümü kalemleri):
+     her karar 'baglayicilik' taşır: "bağlayıcı" (AYM, Anayasa m. 153/6; Yargıtay İBK, 2797 m. 45/5; Danıştay
+     İBK, 2575 m. 40/4; Uyuşmazlık Mahkemesi, 2247 m. 28/2 ve m. 29, Anayasa m. 158/1: verildiği uyuşmazlıkta
+     bağlayıcı, 'baglayicilik_notu' benzer başka işlerde yol gösterici olduğunu söyler, aktarın;
+     'baglayicilik_atfi' ve 'baglayicilik_dayanagi'), "yol gösterici" (öteki daire ve kurullar) ya da
+     "belirsiz" (BB; Yargıtay Büyük Genel Kurulu İBK dışında da karar verir). AYM kararında 'karar_sonucu' (ret, iptal, ihlal)
+     varsa aktarın; ret kararını uygunluk kararı gibi sunmayın. Bağlayıcı karar kısaltılmış, eşikle süzülmüş ya da anlamca daraltılmış
+     listeden düşmez ('baglayici_korundu'). Cevapta bağlayıcı kararı yol gösterici kararların önüne koyun.
+   AYM iptali: madde_getir maddenin dipnotundaki iptali 'iptal' alanında verir. İptal yürürlüğe girdiyse
+     iptal edilen kısım yürürlükte değildir (IP); ertelenmiş iptalde "iptal edildi, yürürlükten kalkacağı
+     tarih X" (IE), tarih okunamazsa ya da karar yeni ve erteleme bilgisi yoksa IT; dipnot AYM kararını anıp
+     iptali açıkça yazmıyorsa IA. mevzuat_guncellik AYM adayında aynı satır 'iptal_durumu'nda.
+     İptal edilmiş hükmü yürürlükteki hüküm gibi göstermeyin.
+
+5. SEMANTİK / ARŞİV
    semantik_ara(query, kurum=?): yerel indeks (crawl edilmiş kurum kararları, SPK bültenleri, Sigorta Tahkim dergileri,
      Reklam Kurulu bültenleri)
    status → hangi kurum kaç belge, vektör var mı. Boş indeks ≠ karar yok.
 
-5. ŞİRKET
+6. ŞİRKET
    sirket_ara(unvan, mersis_no, lei, il): GLEIF kimliği ve MERSİS no,
      TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları. TTSG Resmî Gazete değildir: resmi_gazete_* ile aranmaz.
      İlanı, ortağı ve yetkiliyi avukat kendi girişiyle açtığı sayfadan okur (yerel tr_ticaret_sicili_*).
@@ -990,7 +1051,13 @@ def t_gerekce(args: Dict[str, Any]) -> Any:
 
 
 def t_rehber(args: Dict[str, Any]) -> Any:
-    return {"guide": GUIDE}
+    from sources import normlar
+    return {"guide": GUIDE, "normlar_uyarilari": normlar.UYARILAR,
+            "baglayicilik": {"degerler": normlar.BAGLAYICILIK_DEGERLERI, "dayanaklar": normlar.BAGLAYICILIK_DAYANAGI,
+                             "notlar": normlar.BAGLAYICILIK_NOTU},
+            "kademeler": [{"kademe": k["tr"], "kademe_sira": k["sira"], "kademe_atfi": k["atif"],
+                           "diller": {d: k[d] for d in normlar.DILLER}, "aciklama": k["aciklama"]}
+                          for k in normlar.KADEMELER]}
 
 
 # --------------------------------------------------------------------------- #
@@ -1228,6 +1295,23 @@ RG, sonra Bedesten; çelişki cevapta söylenir. Sonuca bağlanan
 cevapta (görüş, dilekçe, "güncel mi" sorusu ya da `last_applied_change` 180 günden yeniyse) `mevzuat_guncellik`
 çağrılır; adaylar "metne henüz işlenmemiş olabilir" diye, RG künyesi ve yürürlük tarihiyle yazılır. `eksik` alanı
 doluysa "değişiklik yok" denmez.
+
+NORMLAR HİYERARŞİSİ. Mevzuat ve Resmî Gazete yanıtlarındaki her mevzuat kaydı `kademe` taşır (1 Anayasa, 2 milletlerarası
+andlaşma, 3 kanun ve kanun hükmündeki normlar, 4 olağan CBK, 5 tüzük, 6 yönetmelik, 7 adsız düzenleyici işlem, 8 birel
+işlem; çıkarılamazsa "belirsiz"); kademe resmî kaynaktan okunur, tahmin edilmez. Birden çok kademeden norm dönen soruda
+cevap üst kademeden başlar; alt norm `dayanak` alanındaki üst normla birlikte gösterilir. Alt norm üst normu daraltıyor ya
+da genişletiyor görünürse bunu kesin hüküm olarak değil "aykırılık şüphesi" uyarısıyla yazın; alt norm kişi lehine ek
+güvence getiriyorsa ayrıca not edin, norm kendiliğinden geçersiz sayılmaz. Aynı kademedeki çatışmada `sonraki_hukum`
+işareti yalnız RG tarihindendir; "özel hüküm" değerlendirmesini kendi değerlendirmeniz diye işaretleyin; iki ölçüt ters
+yöne gidiyorsa seçim yapmayın, iki hükmü yan yana koyup "karar avukatındır" deyin. Olağan CBK'da `kademe_notu`ndaki
+m. 104/17 kurallarını, temel hak andlaşmasında m. 90/5 son cümlesini aktarın; `temel_hak_niteligi: belirsiz` ise bunu
+söyleyin. Uyarıların üç dilli metni `hukuk_arastirma_rehberi` yanıtında (`normlar_uyarilari`); kullanıcının dilinde aynen
+kullanın. Her karar `baglayicilik` taşır: AYM kararı (Anayasa m. 153/6) ile Yargıtay ve Danıştay içtihadı birleştirme
+kararları (2797 m. 45/5, 2575 m. 40/4) bağlayıcıdır; Uyuşmazlık Mahkemesi kararı verildiği uyuşmazlıkta bağlayıcı,
+benzer başka işlerde yol göstericidir (2247 m. 28/2 ve m. 29, Anayasa m. 158/1); öteki kararlar yol göstericidir,
+çıkarılamazsa "belirsiz"; bağlayıcı kararı öne koyun, kısaltılmış listede de düşmez. Madde dipnotundaki AYM iptali `iptal` alanındadır: iptal yürürlüğe
+girdiyse o kısım yürürlükte değildir; ertelenmişse "iptal edildi, yürürlükten kalkacağı tarih X" yazın; iptal edilmiş
+hükmü yürürlükte gibi göstermeyin.
 
 ŞİRKET VE TİCARET SİCİLİ. `sirket_ara` şirket kimliğini (GLEIF LEI, MERSİS no) ve
 TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantılarını verir. Ticaret Sicili Gazetesi (TTSG) Resmî Gazete değildir:

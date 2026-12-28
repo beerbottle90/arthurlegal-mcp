@@ -28,6 +28,7 @@ from sources import Source
 from sources import anayasa as ay
 from sources import bedesten_mevzuat as bm
 from sources import resmi_gazete as rg
+from sources import normlar
 
 class _Atla(Exception):
     """Devam çağrısında atlanan adım."""
@@ -385,7 +386,9 @@ def _ay_ekle(g: _date, ay_: int) -> _date:
 
 def iptal_yururlugu(erteleme: str, rg_gun: Optional[_date], bugun: Optional[_date] = None) -> Dict[str, Any]:
     """'Kararın RG'de yayımlanmasından başlayarak dokuz ay sonra yürürlüğe girmesine' → RG tarihi + süre.
-    Süre ya da RG tarihi okunamazsa tarih yazılmaz."""
+    Süre ya da RG tarihi okunamazsa tarih yazılmaz. ``iptal_bugun_yururlukte``: İPTALİN bugün yürürlükte olup
+    olmadığı (madde getirdeki ``hukum_bugun_yururlukte`` hükmün kendisi içindir, ters anlamdadır);
+    ``bugun_yururlukte`` aynı değeri taşıyan eski ad, yayımlanmış yanıtlar kırılmasın diye durur."""
     bugun = bugun or _bugun()
     m = _ERTELEME_SURESI.search(erteleme or "")
     n = None
@@ -401,7 +404,7 @@ def iptal_yururlugu(erteleme: str, rg_gun: Optional[_date], bugun: Optional[_dat
     durum += ("bugün yürürlükte değil: iptal edilen hüküm o tarihe kadar uygulanır" if tarih > bugun
               else "iptal yürürlüğe girdi")
     return {"okundu": True, "durum": durum, "iptal_yururluk_tarihi": tarih.isoformat(),
-            "bugun_yururlukte": tarih <= bugun, "erteleme": erteleme}
+            "iptal_bugun_yururlukte": tarih <= bugun, "bugun_yururlukte": tarih <= bugun, "erteleme": erteleme}
 
 
 def aym_hukmu(metin: str) -> Dict[str, Any]:
@@ -503,8 +506,10 @@ def _aym_adaylari(number: str, taban_sayi: Optional[int], taban_gun: Optional[_d
             if h.get("erteleme"):
                 a["yururluk"] = iptal_yururlugu(h["erteleme"], rgun)
             else:
-                a["yururluk"] = {"okundu": True, "bugun_yururlukte": True,
+                a["yururluk"] = {"okundu": True, "iptal_bugun_yururlukte": True, "bugun_yururlukte": True,
                                  "durum": "iptal, kararın RG'de yayımlandığı gün yürürlüğe girdi (%s)" % a["rg"]}
+            # T064: aynı satır madde dipnotundaki iptalle: "iptal edildi, yürürlükten kalkacağı tarih X".
+            a.update(normlar.iptal_satiri(a["yururluk"], _bugun()))
     for a in adaylar:
         a.pop("_id", None)
     metni_degistirmez = [a for a in adaylar if (a.get("hukum") or {}).get("sonuc") in
@@ -517,6 +522,21 @@ def _aym_adaylari(number: str, taban_sayi: Optional[int], taban_gun: Optional[_d
     if len(sonuclar) < toplam:
         out["eksik"] = "%d kararın %d tanesi okundu" % (toplam, len(sonuclar))
     return out
+
+
+def _iptal_uyarisi(out: Dict[str, Any], adaylar: List[Dict[str, Any]]) -> None:
+    """T064: AYM iptali olan adaylar için IP, IE (yürürlükten kalkacağı tarihle) ya da IT uyarısı, üç dilde."""
+    kodlar: List[str] = []
+    tarihler: List[str] = []
+    for a in adaylar:
+        kod = a.pop("uyari_kodlari", None) or []
+        kodlar.extend(kod)
+        if "IE" in kod and a.get("iptal_yururluk_tarihi"):
+            g = _date.fromisoformat(a["iptal_yururluk_tarihi"]).strftime("%d.%m.%Y")
+            if g not in tarihler:
+                tarihler.append(g)
+    if kodlar:
+        normlar.uc_dil_ekle(out, kodlar, ay.NORM_HOST + "/", {"IE": ", ".join(tarihler)} if tarihler else None)
 
 
 def guncellik(args: Dict[str, Any], _saat: Callable[[], float] = time.monotonic) -> Dict[str, Any]:
@@ -722,6 +742,7 @@ def guncellik(args: Dict[str, Any], _saat: Callable[[], float] = time.monotonic)
                                 else "https://www.mevzuat.gov.tr/")
     if isinstance(taranan.get("rg_fihristi"), dict) and taranan["rg_fihristi"].get("devam"):
         out["devam"] = dict(taranan["rg_fihristi"]["devam"], number=number, type=tur)
+    _iptal_uyarisi(out, adaylar)
     out["sure_s"] = round(_saat() - baslangic, 1)
     return out
 
