@@ -400,23 +400,95 @@ def birlestir(rg: Optional[Dict[str, Any]], bedesten: Optional[Dict[str, Any]]) 
 # --------------------------------------------------------------------------- #
 # Andlaşmalar                                                                  #
 # --------------------------------------------------------------------------- #
-# Temel hak ve özgürlüklere ilişkin andlaşmalar: yalnız resmî künyesiyle listelenenler. Liste Ertuğ'un
-# onayına sunuldu (T064 Hand-off); onaylanana kadar ``TEMEL_HAK_LISTESI_ONAYLI`` False kalır ve her andlaşma
-# "temel hak niteliği: belirsiz" ile döner. Her kayıt: ``ad`` (resmî ad), ``esler`` (tr_fold edilmiş adda
-# aranan ayırt edici ifadeler, hepsi geçmeli), ``kunye`` (onay kanunu ve RG), ``kaynak`` (teyit adresi).
-TEMEL_HAK_LISTESI_ONAYLI = False
-TEMEL_HAK_ANDLASMALARI: Tuple[Dict[str, Any], ...] = ()
+# Temel hak ve özgürlüklere ilişkin andlaşmalar: yalnız resmî künyesiyle listelenenler (Ertuğ'un kararı,
+# 28.12.2026: liste açık). Künye onay kanunundur (sayı, RG tarihi ve sayısı); kayıtlar ve kaynakları T064 yapım
+# raporundan birebir: 13 kayıt TBMM kanun sayfasından, 1995 öncesi 6 kayıt Resmî Gazete arşiv PDF'inden.
+# Her kayıt: ``ad`` (raporun adı; 1995 öncesi 6 kayıtta RG'deki resmî ad), ``desen`` (tr_fold edilmiş adda aranır; eski ve yeni adlar), ``haric`` (tutarsa
+# kayıt tutmaz: listede olmayan protokol ya da benzer adlı andlaşma), ``kunye``, ``kaynak``.
+TEMEL_HAK_LISTESI_ONAYLI = True
+_TBMM_KAYNAK = "TBMM kanun sayfası (onay kanununun RG tarihi ve sayısıyla)"
+_NOLU = r"\s*(?:no\s*\.?\s*'?\s*l[iu]|nolu|numarali|sayili)\s+(?:ek\s+)?protokol"
+_NUMARALI_PROTOKOL = r"(?<![\d/.])\d{1,2}" + _NOLU + r"|protokol\s*(?:no\s*\.?|numara)\s*\d"
+_EK_PROTOKOL = r"protokol"
+_AIHS = (r"(?:insan\s+haklarini\s+ve\s+ana\s+hurriyetleri\s+koruma|insan\s+haklarinin\s+ve\s+temel\s+ozgurluklerin\s+"
+         r"korunmas|avrupa\s+insan\s+haklari\s+sozlesme|\baihs\b)")
+_COCUK = r"cocuk\s+haklarina\s+dair\s+sozlesme"
+_SECMELI = r"(?:ihtiyari|secmeli)\s+protokol"
+_ISKENCE_BM = r"iskenceye\s+ve\s+diger\s+zalimane"
+_ISKENCE_AVRUPA = r"iskencenin\s+ve\s+gayri\s*insani\s+ya\s+da\s+kucultucu\s+ceza\s+veya\s+muamelenin\s+onlenmesine"
+_CEDAW = r"(?:kadinlara\s+karsi\s+her\s+turlu\s+ayi?rimcilig|\bcedaw\b)"
+
+
+def _protokol_no(n: str, soz: str) -> str:
+    return r"(?:(?<![\d/.])%s|\b%s)%s|protokol\s*(?:no\s*\.?|numara)\s*%s(?!\d)" % (n, soz, _NOLU, n)
+
+
+def _thk(ad: str, desen: str, haric: Optional[str], kunye: str, kaynak: str = _TBMM_KAYNAK) -> Dict[str, Any]:
+    return {"ad": ad, "desen": re.compile(desen), "haric": re.compile(haric) if haric else None, "kunye": kunye,
+            "kaynak": kaynak}
+
+
+TEMEL_HAK_ANDLASMALARI: Tuple[Dict[str, Any], ...] = (
+    _thk("Medeni ve Siyasi Haklar Sözleşmesi", r"medeni\s+ve\s+siyasi\s+haklar", _EK_PROTOKOL,
+         "4868 sayılı onay kanunu, RG 18.06.2003, sayı 25142"),
+    _thk("Ekonomik, Sosyal ve Kültürel Haklar Sözleşmesi", r"ekonomik\s*,?\s+sosyal\s+ve\s+kulturel\s+haklar",
+         _EK_PROTOKOL, "4867 sayılı onay kanunu, RG 18.06.2003, sayı 25142"),
+    _thk("Irk Ayrımcılığının Ortadan Kaldırılması Sözleşmesi", r"irk\s+ayi?rimcilig", _EK_PROTOKOL,
+         "4750 sayılı onay kanunu, RG 09.04.2002, sayı 24721"),
+    _thk("Engellilerin Haklarına İlişkin Sözleşme", r"engellilerin\s+haklarina", _EK_PROTOKOL,
+         "5825 sayılı onay kanunu, RG 18.12.2008, sayı 27084"),
+    _thk("Gözden Geçirilmiş Avrupa Sosyal Şartı", r"gozden\s+gecirilmis\s+avrupa\s+sosyal\s+sart", _EK_PROTOKOL,
+         "5547 sayılı onay kanunu, RG 03.10.2006, sayı 26308"),
+    _thk("Kişisel Verilerin Otomatik İşlenmesi Karşısında Bireylerin Korunması Sözleşmesi (108)",
+         r"kisisel\s+verilerin\s+otomatik\s+isle\w*(?:\s+tabi\s+tutulmasi)?\s+karsisinda\s+bireylerin\s+korunmasi",
+         _EK_PROTOKOL, "6669 sayılı onay kanunu, RG 18.02.2016, sayı 29628"),
+    _thk("CEDAW İhtiyari Protokolü", _CEDAW + r".*" + _SECMELI, None,
+         "4770 sayılı onay kanunu, RG 02.08.2002, sayı 24834"),
+    _thk("Çocuk Hakları, silahlı çatışma İhtiyari Protokolü", _COCUK + r".*silahli\s+catisma", None,
+         "4991 sayılı onay kanunu, RG 21.10.2003, sayı 25266"),
+    _thk("Çocuk Hakları, çocuk satışı İhtiyari Protokolü", _COCUK + r".*cocuk\s+satis", None,
+         "4755 sayılı onay kanunu, RG 14.05.2002, sayı 24755"),
+    _thk("Çocuk Hakları, başvuru usulü İhtiyari Protokolü",
+         _COCUK + r".*(?:basvuru|bildirim|iletisim)\w*\s+(?:usul|prosedur)", None,
+         "6976 sayılı onay kanunu, RG 03.04.2017, sayı 30027"),
+    _thk("BM İşkence Sözleşmesi İhtiyari Protokolü", _ISKENCE_BM + r".*" + _SECMELI, r"avrupa",
+         "6167 sayılı onay kanunu, RG 12.03.2011, sayı 27872"),
+    _thk("AİHS 15 No.lu Protokol", _AIHS + r".*(?:" + _protokol_no("15", r"on\s+bes") + ")", None,
+         "6668 sayılı onay kanunu, RG 18.02.2016, sayı 29628"),
+    _thk("AİHS 7 No.lu Protokol", _AIHS + r".*(?:" + _protokol_no("7", "yedi") + ")", None,
+         "6684 sayılı onay kanunu, RG 25.03.2016, sayı 29664"),
+    _thk("İnsan Haklarını ve Ana Hürriyetleri Koruma Sözleşmesi (AİHS) ve buna Ek Protokol", _AIHS,
+         _NUMARALI_PROTOKOL + r"|" + _SECMELI, "6366 sayılı onay kanunu, RG 19.03.1954, sayı 8662",
+         "https://www.resmigazete.gov.tr/arsiv/8662.pdf (kanun metni)"),
+    _thk("Mültecilerin Hukuki Durumuna Dair Sözleşme (1951)", r"multecilerin\s+hukuki\s+durumuna", _EK_PROTOKOL,
+         "359 sayılı onay kanunu, RG 05.09.1961, sayı 10898",
+         "https://www.resmigazete.gov.tr/arsiv/10898.pdf (içindekiler)"),
+    _thk("Kadınlara Karşı Her Türlü Ayırımcılığın Önlenmesi Sözleşmesi (CEDAW)", _CEDAW, _EK_PROTOKOL,
+         "3232 sayılı onay kanunu, RG 25.06.1985, sayı 18792",
+         "https://www.resmigazete.gov.tr/arsiv/18792.pdf (fihrist)"),
+    _thk("İşkencenin ve Gayriinsanî ya da Küçültücü Ceza veya Muamelenin Önlenmesine Dair Avrupa Sözleşmesi",
+         _ISKENCE_AVRUPA, _EK_PROTOKOL, "3411 sayılı onay kanunu, RG 26.02.1988, sayı 19737 (mükerrer)",
+         "https://www.resmigazete.gov.tr/arsiv/19737_1.pdf (kanun metni)"),
+    _thk("İşkenceye ve Diğer Zalimane, Gayriinsanî veya Küçültücü Muamele veya Cezaya Karşı BM Sözleşmesi",
+         _ISKENCE_BM, _EK_PROTOKOL + r"|avrupa", "3441 sayılı onay kanunu, RG 29.04.1988, sayı 19799",
+         "https://www.resmigazete.gov.tr/arsiv/19799.pdf (kanun metni)"),
+    _thk("Çocuk Haklarına Dair Sözleşme", _COCUK, _EK_PROTOKOL, "4058 sayılı onay kanunu, RG 11.12.1994, sayı 22138",
+         "https://www.resmigazete.gov.tr/arsiv/22138.pdf (içindekiler)"),
+)
 
 
 def temel_hak_niteligi(ad: Any) -> Dict[str, Any]:
-    """Andlaşmanın temel hak niteliği: onaylı listedeyse işaret ve m. 90/5 son cümle notu; değilse belirsiz."""
+    """Andlaşmanın temel hak niteliği: onaylı listedeki tek bir kayıtla tutuyorsa işaret ve m. 90/5 son cümle notu;
+    tutmuyorsa ya da birden çok kayıtla tutuyorsa (ayırt edilemiyor) belirsiz."""
     k = " ".join(tr_fold(str(ad or "")).split())
-    if TEMEL_HAK_LISTESI_ONAYLI:
-        for a in TEMEL_HAK_ANDLASMALARI:
-            if all(e in k for e in a["esler"]):
-                return {"temel_hak_niteligi": "temel hak ve özgürlüklere ilişkin",
-                        "temel_hak_andlasmasi": {"ad": a["ad"], "kunye": a["kunye"], "kaynak": a["kaynak"]},
-                        "temel_hak_notu": dict(KADEME_NOTU["temel_hak"])}
+    if TEMEL_HAK_LISTESI_ONAYLI and k:
+        tutan = [a for a in TEMEL_HAK_ANDLASMALARI
+                 if a["desen"].search(k) and not (a["haric"] and a["haric"].search(k))]
+        if len(tutan) == 1:
+            a = tutan[0]
+            return {"temel_hak_niteligi": "temel hak ve özgürlüklere ilişkin",
+                    "temel_hak_andlasmasi": {"ad": a["ad"], "kunye": a["kunye"], "kaynak": a["kaynak"]},
+                    "temel_hak_notu": dict(KADEME_NOTU["temel_hak"])}
     return {"temel_hak_niteligi": BELIRSIZ["tr"], "uyari_kodlari": ["TH"]}
 
 

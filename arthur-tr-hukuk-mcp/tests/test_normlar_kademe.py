@@ -355,18 +355,18 @@ class UcDil(unittest.TestCase):
             for d in normlar.DILLER:
                 self.assertFalse(any(t in n[d] for t in TIRELER), (kod, d))
 
-    def test_temel_hak_listesi_onaysiz_kapali(self):
-        # Liste Ertuğ'un onayına sunuldu: onaylanana kadar hiçbir andlaşma işaretlenmez.
-        self.assertFalse(normlar.TEMEL_HAK_LISTESI_ONAYLI)
-        self.assertEqual(normlar.temel_hak_niteligi("İnsan Haklarını ve Ana Hürriyetleri Korumaya Dair Sözleşme")
-                         ["temel_hak_niteligi"], "belirsiz")
+    def test_temel_hak_listesi_kapatilirsa_isaretlemez(self):
+        # Liste 28.12.2026'da açıldı (Ertuğ'un kararı); kapatılırsa hiçbir andlaşma işaretlenmez.
+        ad = "İnsan Haklarını ve Ana Hürriyetleri Korumaya Dair Sözleşme"
+        self.assertTrue(normlar.TEMEL_HAK_LISTESI_ONAYLI)
+        self.assertEqual(normlar.temel_hak_niteligi(ad)["temel_hak_niteligi"], "temel hak ve özgürlüklere ilişkin")
+        with mock.patch.object(normlar, "TEMEL_HAK_LISTESI_ONAYLI", False):
+            self.assertEqual(normlar.temel_hak_niteligi(ad)["temel_hak_niteligi"], "belirsiz")
 
-    def test_temel_hak_listesi_onaylanirsa_isaretler(self):
-        aday = ({"ad": "Örnek Sözleşme", "esler": ["ornek sozlesme"], "kunye": "RG örnek", "kaynak": "x"},)
-        with mock.patch.object(normlar, "TEMEL_HAK_LISTESI_ONAYLI", True), \
-                mock.patch.object(normlar, "TEMEL_HAK_ANDLASMALARI", aday):
-            t = normlar.temel_hak_niteligi("Örnek Sözleşmenin Onaylanması Hakkında Karar")
+    def test_temel_hak_listesi_isaretler(self):
+        t = normlar.temel_hak_niteligi("Çocuk Haklarına Dair Sözleşmenin Onaylanmasının Uygun Bulunduğuna Dair Kanun")
         self.assertEqual(t["temel_hak_niteligi"], "temel hak ve özgürlüklere ilişkin")
+        self.assertEqual(t["temel_hak_andlasmasi"]["kunye"], "4058 sayılı onay kanunu, RG 11.12.1994, sayı 22138")
         self.assertIn("esas alınır", t["temel_hak_notu"]["tr"])
         self.assertNotIn("uyari_kodlari", t)
 
