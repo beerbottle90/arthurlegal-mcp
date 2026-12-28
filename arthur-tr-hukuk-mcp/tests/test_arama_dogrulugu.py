@@ -169,7 +169,8 @@ class KalemDosyasi(unittest.TestCase):
                            "kurum_karari_ara", "resmi_gazete_tara", "mevzuat_guncellik",
                            # T071: spor kaynaklarında arama toplantının ya da kararın içinde yapılır.
                            "kurum_karari_getir",
-                           "sirket_ara"),  # T089: şirket kimliği
+                           "sirket_ara",   # T089: şirket kimliği
+                           "mevzuat_getir"),  # T064: kademe ve dayanak tek kayıtta
                     "ch": ("search_laws",                                     # T090, ch-fedlex-mcp
                            "search_articles", "get_article", "search_decisions"),  # T115: madde ve içtihat
                     "us": ("search_federal_register", "search_cfr"),          # T090, us-federal-mcp

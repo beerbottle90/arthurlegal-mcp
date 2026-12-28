@@ -2,6 +2,25 @@
 
 ## Yayımlanmamış
 
+### Hierarchy of norms: tier and legal basis on every legislation record (T064)
+
+- `mevzuat_ara`, `mevzuat_getir`, `mevzuat_madde_getir` (`law`), `mevzuat_icindekiler`, `resmi_gazete_fihrist`,
+  `resmi_gazete_tara` and `resmi_gazete_getir` write `kademe`, `kademe_sira` and `kademe_kaynagi` on each
+  legislation record: Anayasa, milletlerarası andlaşma, kanun, olağan CBK, tüzük, yönetmelik, adsız düzenleyici
+  işlem, birel işlem, or `belirsiz` with a UYARI line. Read from the Bedesten type field, the official title or the
+  Gazette section heading; Gazette before Bedesten when they disagree.
+- Ordinary CBK records carry Art. 104/17's two rules, bylaws the note that Art. 115 is repealed, treaties Art. 90/5;
+  `temel_hak_niteligi` stays `belirsiz` until the list of fundamental rights treaties is approved.
+- Lower tier records carry `dayanak` read from their own text (Dayanak article, a bylaw's header line, or a basis
+  sentence) with `dayanak_normlar`; when it cannot be read, `dayanak_notu: dayanak okunamadı`.
+- Same tier records in one list: the newest by Gazette date carries `sonraki_hukum`. The special provision rule is
+  not decided in code.
+- Warnings in TR, AZ and EN (`sources/normlar.py`, `hukuk_arastirma_rehberi.normlar_uyarilari`): kademe belirsiz,
+  yürürlükte değil, temel hak niteliği belirsiz, dayanak okunamadı, aykırılık şüphesi, lehe güvence, aynı kademede
+  çatışma. Research guide and server instructions tell the model to start from the top tier and show the lower norm
+  with its basis.
+- Accuracy items `kademe-anayasa-2709`, `kademe-olagan-cbk-104-17`, `kademe-yonetmelik-dayanak`.
+
 ### Bedesten budget: refusals counted, unsent requests cost nothing
 
 - Every refusal writes one stderr line

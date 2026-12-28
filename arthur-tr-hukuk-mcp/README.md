@@ -132,6 +132,40 @@ Zamanlanmış taramada (`ek_tarama.py`) her kaynak art arda 3 hatada durur ve UY
 900 sn, bütün plan için 100 dk bütçe vardır ve her kaynağın süresi ile istek sayısı yazılır. İBK dizini T099 ile
 taramadan çıktı; İBK kararları `resmi_gazete_tara(tur="ibk")` ile Resmî Gazete'den canlı okunur.
 
+### Normlar hiyerarşisi: kademe ve dayanak (T064)
+
+`mevzuat_ara`, `mevzuat_getir`, `mevzuat_madde_getir` (künye bloğu `law`), `mevzuat_icindekiler` ve Resmî Gazete
+araçları (`resmi_gazete_fihrist`, `resmi_gazete_tara`, `resmi_gazete_getir`) her mevzuat kaydına `kademe` ve
+`kademe_sira` yazar:
+
+| Sıra | `kademe` | Kapsam | Anayasa |
+| ---: | --- | --- | --- |
+| 1 | Anayasa | Anayasa (Bedesten'de KANUN türünde, 2709) | m. 11 |
+| 2 | milletlerarası andlaşma | usulüne göre yürürlüğe konulmuş andlaşma (kanun hükmünde) | m. 90/5 |
+| 3 | kanun | kanun, KHK, olağanüstü hal CBK'sı | m. 119 |
+| 4 | olağan CBK | Cumhurbaşkanlığı kararnamesi | m. 104/17 |
+| 5 | tüzük | 2017 öncesi tüzükler (yeni tüzük çıkmaz) | m. 115 (mülga) |
+| 6 | yönetmelik | Cumhurbaşkanlığı, kurum ve üniversite yönetmeliği | m. 124 |
+| 7 | adsız düzenleyici işlem | tebliğ, genelge, yönerge, Cumhurbaşkanı kararı | |
+| 8 | birel işlem | atama kararları | |
+| | belirsiz | resmî kaynak kademeyi söylemiyor (KB uyarısı) | |
+
+Kademe tahmin edilmez: Bedesten tür alanı, kaydın resmî adı ya da RG fihristinin bölüm başlığı okunur
+(`kademe_kaynagi`). Kaynaklar çelişirse önce RG, sonra Bedesten (`kademe_celiskisi`). Yargı ve İlân Bölümü
+kalemleri mevzuat kaydı değildir, kademe almaz. Olağan CBK'nın `kademe_notu` Anayasa m. 104/17'nin iki kuralını,
+tüzüğün notu m. 115'in mülga olduğunu taşır. Andlaşmada `temel_hak_niteligi` yalnız resmî künyesiyle listelenmiş
+andlaşmalardan gelir; liste onaylanana kadar her andlaşma "temel hak niteliği: belirsiz" (TH) döner.
+
+Alt kademedeki kayıtta (olağan CBK, tüzük, yönetmelik, düzenleyici ve birel işlem) `dayanak` kaydın kendi metninden
+okunur: önce "Dayanak" başlıklı madde, sonra künyedeki "Dayandığı Kanun" satırı (tüzük), sonra "... dayanılarak
+hazırlanmıştır" ya da "... gereğince karar verilmiştir" cümlesi; `dayanak_normlar` cümlenin andığı üst normlardır.
+Okunamazsa `dayanak` boş, `dayanak_notu` "dayanak okunamadı" ve DO uyarısı. `mevzuat_madde_getir` dayanağı ek istek
+açmadan okur (istenen maddeler, önbellekteki tam metin ya da Dayanak düğümü); okuyamazsa hangi maddeyle okunacağını
+yazar. Liste yanıtlarında üç dilli kademe adları ve notlar yanıtın başında bir kez durur (`kademe_sozlugu`,
+`kademe_notlari`); aynı kademedeki kayıtlardan en yeni RG tarihlisi `sonraki_hukum` taşır. Uyarılar (KB, YD, TH, DO,
+AS, LG, AK) TR, AZ ve EN; metinleri `sources/normlar.py` ve `hukuk_arastirma_rehberi` yanıtında
+(`normlar_uyarilari`).
+
 ### Mevzuatta konu taraması — `mevzuat_ara(konu=…)`
 
 ```

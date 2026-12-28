@@ -948,12 +948,35 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      SINIR: ön elemedir, duyarlılık %92-100. YAYIM TEYİDİNDE KULLANMAYIN — orada
      eksiksizlik gerekir; query kullanın ya da esik=0 ile tam listeyi alın.
 
-4. SEMANTİK / ARŞİV
+4. NORMLAR HİYERARŞİSİ (mevzuat_ara, mevzuat_getir, mevzuat_madde_getir, resmi_gazete_fihrist/tara/getir)
+   Her mevzuat kaydı 'kademe' ve 'kademe_sira' taşır: 1 Anayasa (m. 11) · 2 milletlerarası andlaşma (m. 90/5)
+     · 3 kanun ve kanun hükmündeki normlar (kanun, KHK, olağanüstü hal CBK'sı; m. 119) · 4 olağan CBK (m. 104/17)
+     · 5 tüzük (2017 öncesi, m. 115 mülga) · 6 yönetmelik (m. 124) · 7 adsız düzenleyici işlem (tebliğ, genelge,
+     yönerge, Cumhurbaşkanı kararı) · 8 birel işlem · çıkarılamazsa "belirsiz" (KB uyarısı).
+   Kademe resmî kaynaktan okunur: Bedesten tür alanı, kaydın resmî adı (Anayasa KANUN türünde 2709), RG bölüm
+     başlığı ('kademe_kaynagi'). Kaynaklar çelişirse önce RG, sonra Bedesten ('kademe_celiskisi').
+   Cevap üst kademeden başlar; alt norm (CBK, tüzük, yönetmelik, düzenleyici işlem) 'dayanak' alanındaki üst
+     normla birlikte gösterilir. 'dayanak' boşsa "dayanak okunamadı" yazın (DO); madde_getir dayanağı ek istek
+     açmadan okur, okuyamazsa 'dayanak_notu' hangi maddeyle okunacağını söyler.
+   Alt norm üst normu daraltıyor ya da genişletiyor görünürse kesin hüküm değil "aykırılık şüphesi" (AS); alt norm
+     kişi lehine ek güvence getiriyorsa ayrıca not edin (LG), norm kendiliğinden geçersiz sayılmaz.
+   Aynı kademede çatışma: 'sonraki_hukum' işareti yalnız RG tarihindendir. "Özel hüküm" kodda belirlenmez: kendi
+     değerlendirmeniz diye işaretleyin. İki ölçüt ters yöne gidiyorsa seçim yapmayın, iki hükmü yan yana koyun ve
+     "karar avukatındır" deyin (AK).
+   Olağan CBK: 'kademe_notu' m. 104/17'nin iki kuralını taşır (kanunla farklı hüküm varsa kanun uygulanır; aynı
+     konuda kanun çıkınca CBK hükümsüz hale gelir); cevapta aktarın.
+   Andlaşma: temel hak ve özgürlüklere ilişkin olduğu resmî künyesiyle listelenmiş andlaşmalardan gelir
+     ('temel_hak_niteligi'); listede yoksa "temel hak niteliği: belirsiz" (TH). Onay kanunu kanun kademesindedir,
+     onayladığı andlaşma 'onaylanan_andlasma' alanında.
+   Mülga kayıt "yürürlükte değil" (YD) ile döner. Uyarı metinleri üç dilde bu rehberin 'normlar_uyarilari'
+     alanında (kod: tr, az, en); kullanıcının dilindeki metni aynen kullanın.
+
+5. SEMANTİK / ARŞİV
    semantik_ara(query, kurum=?): yerel indeks (crawl edilmiş kurum kararları, SPK bültenleri, Sigorta Tahkim dergileri,
      Reklam Kurulu bültenleri)
    status → hangi kurum kaç belge, vektör var mı. Boş indeks ≠ karar yok.
 
-5. ŞİRKET
+6. ŞİRKET
    sirket_ara(unvan, mersis_no, lei, il): GLEIF kimliği ve MERSİS no,
      TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantıları. TTSG Resmî Gazete değildir: resmi_gazete_* ile aranmaz.
      İlanı, ortağı ve yetkiliyi avukat kendi girişiyle açtığı sayfadan okur (yerel tr_ticaret_sicili_*).
@@ -990,7 +1013,11 @@ def t_gerekce(args: Dict[str, Any]) -> Any:
 
 
 def t_rehber(args: Dict[str, Any]) -> Any:
-    return {"guide": GUIDE}
+    from sources import normlar
+    return {"guide": GUIDE, "normlar_uyarilari": normlar.UYARILAR,
+            "kademeler": [{"kademe": k["tr"], "kademe_sira": k["sira"], "kademe_atfi": k["atif"],
+                           "diller": {d: k[d] for d in normlar.DILLER}, "aciklama": k["aciklama"]}
+                          for k in normlar.KADEMELER]}
 
 
 # --------------------------------------------------------------------------- #
@@ -1228,6 +1255,18 @@ RG, sonra Bedesten; çelişki cevapta söylenir. Sonuca bağlanan
 cevapta (görüş, dilekçe, "güncel mi" sorusu ya da `last_applied_change` 180 günden yeniyse) `mevzuat_guncellik`
 çağrılır; adaylar "metne henüz işlenmemiş olabilir" diye, RG künyesi ve yürürlük tarihiyle yazılır. `eksik` alanı
 doluysa "değişiklik yok" denmez.
+
+NORMLAR HİYERARŞİSİ. Mevzuat ve Resmî Gazete yanıtlarındaki her mevzuat kaydı `kademe` taşır (1 Anayasa, 2 milletlerarası
+andlaşma, 3 kanun ve kanun hükmündeki normlar, 4 olağan CBK, 5 tüzük, 6 yönetmelik, 7 adsız düzenleyici işlem, 8 birel
+işlem; çıkarılamazsa "belirsiz"); kademe resmî kaynaktan okunur, tahmin edilmez. Birden çok kademeden norm dönen soruda
+cevap üst kademeden başlar; alt norm `dayanak` alanındaki üst normla birlikte gösterilir. Alt norm üst normu daraltıyor ya
+da genişletiyor görünürse bunu kesin hüküm olarak değil "aykırılık şüphesi" uyarısıyla yazın; alt norm kişi lehine ek
+güvence getiriyorsa ayrıca not edin, norm kendiliğinden geçersiz sayılmaz. Aynı kademedeki çatışmada `sonraki_hukum`
+işareti yalnız RG tarihindendir; "özel hüküm" değerlendirmesini kendi değerlendirmeniz diye işaretleyin; iki ölçüt ters
+yöne gidiyorsa seçim yapmayın, iki hükmü yan yana koyup "karar avukatındır" deyin. Olağan CBK'da `kademe_notu`ndaki
+m. 104/17 kurallarını, temel hak andlaşmasında m. 90/5 son cümlesini aktarın; `temel_hak_niteligi: belirsiz` ise bunu
+söyleyin. Uyarıların üç dilli metni `hukuk_arastirma_rehberi` yanıtında (`normlar_uyarilari`); kullanıcının dilinde aynen
+kullanın.
 
 ŞİRKET VE TİCARET SİCİLİ. `sirket_ara` şirket kimliğini (GLEIF LEI, MERSİS no) ve
 TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantılarını verir. Ticaret Sicili Gazetesi (TTSG) Resmî Gazete değildir:

@@ -264,6 +264,35 @@ GitHub (run 47654400619); mevzuat.gov.tr answers 200 from the second workstation
 `robots.txt` but times out on the front page (run 47654081671). The text of legislation is read from Bedesten,
 not from mevzuat.gov.tr.
 
+## Hierarchy of norms: tier and legal basis (T064)
+
+Every legislation record from Bedesten and every legislation item of the Resmî Gazete carries `kademe` (tier) and
+`kademe_sira` (1 Anayasa ... 8 birel işlem). The tier is read, never guessed, from one of three official places:
+
+- **Bedesten type field** (`mevzuatTur.name`): KANUN and KHK are tier 3, CB_KARARNAME tier 4, TUZUK tier 5,
+  CB_YONETMELIK, YONETMELIK, KKY and UY tier 6, TEBLIGLER, CB_GENELGE and CB_KARAR tier 7 (CB kararı: A54). Bedesten
+  has no treaty type; treaties come from the Gazette.
+- **Official title**: the Constitution is filed as KANUN under 2709 "TÜRKİYE CUMHURİYETİ ANAYASASI" and is tier 1; a
+  law amending the Constitution is tier 1 with a note. MULGA records and records without a type take the tier from
+  the type word at the end of the title ("... Yönetmelik", "... Tebliği (Seri No: 1)"); a title that names no type
+  is `belirsiz`. A CB_KARARNAME whose title mentions a state of emergency is `belirsiz` with a note (Art. 119): the
+  source does not separate ordinary and emergency decrees.
+- **Resmî Gazete section heading** (`KANUNLAR`, `MİLLETLERARASI ANDLAŞMA`, `CUMHURBAŞKANI KARARLARI`,
+  `ATAMA KARARLARI`, `YÖNETMELİKLER`, `GENELGE`, `TEBLİĞ` ...). The Yargı and İlân sections are not legislation and
+  get no tier. `resmi_gazete_getir` reads the document's own type heading after "Sayı : N"; PDF documents whose text
+  layer is garbled come back `belirsiz`.
+
+When two sources disagree the Gazette wins over Bedesten (`kademe_celiskisi`). Treaties carry
+`temel_hak_niteligi`: only treaties listed with their official reference (approval law and Gazette) are marked as
+concerning fundamental rights (Art. 90/5, last sentence); the list waits for approval, so every treaty answers
+"belirsiz" for now. The Constitution articles quoted in the notes (Art. 11, 90/5, 104/17, 115 repealed, 119, 124)
+were fetched live with `tr_mevzuat_madde_getir(number="2709")` on 2026-12-28.
+
+`dayanak` (legal basis) is read from the record's own text for tiers 4 to 8: the "Dayanak" article, the "Dayandığı
+Kanunun Tarihi ... No" line of a bylaw's header, or a basis sentence that names a higher norm and says "dayanılarak
+hazırlanmıştır" or "gereğince karar verilmiştir". A sentence about norms issued under the record ("bu Karara
+dayanılarak çıkarılacak tebliğler") is not a basis. `mevzuat_madde_getir` opens no extra Bedesten request for it.
+
 ## Company identity and the trade registry (T089, 2026-12-07)
 
 The Turkish Trade Registry Gazette (TTSG, TOBB) is not the Official Gazette: registry notices are not searched with
