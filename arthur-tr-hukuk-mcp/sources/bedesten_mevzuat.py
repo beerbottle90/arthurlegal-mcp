@@ -55,11 +55,12 @@ from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import mevzuat_onbellek
 from mcpcore import McpError
 from net import Http, HttpError, decode
 from textx import (count_hits, excerpt, fold_same_len, html_to_text, paginate, pdf_to_text,
                    tr_fold, tr_lower)
-from sources import Source, normlar
+from sources import Source, normlar, rg_izi, uc_dil
 from sources.bedesten_ictihat import BUCKET, HEADERS, ButceDoldu, butce_cevabi
 
 try:                                    # Konu süzgeci isteğe bağlıdır.
@@ -147,6 +148,7 @@ SURE_S = float(os.environ.get("MEVZUAT_MADDE_DEADLINE_S", "75"))   # istemci ~10
 _ASGARI_KALAN_S = 8.0            # bundan az süre kaldıysa yeni istek açılmaz
 TTL_METIN = float(os.environ.get("MEVZUAT_TEXT_TTL_S", str(6 * 3600)))
 TTL_KUNYE = float(os.environ.get("MEVZUAT_META_TTL_S", str(24 * 3600)))
+DISK_BELLEK_S = 3600.0           # diskten gelen kayıt bellekte bu kadar durur; sonra denetim yeniden sorulur
 DOGRULANMADI = ("Madde doğrulanamadı — metni görmeden atıf yapmayın; atıf gerekiyorsa yanına açıkça "
                 "\"UYARI: veri çekilemedi, teyidiniz gerekli: https://www.mevzuat.gov.tr/\" yazın.")
 KOMSU_UYARI = "EN YAKIN MADDEYİ ATIF OLARAK KULLANMAYIN."
@@ -205,9 +207,15 @@ class _Onbellek:
                 old, _ = next(iter(self._d.items()))
                 self._drop(old)
 
-    def get_or_load(self, key: Any, ttl: float, loader: Callable[[], Any],
+    def drop(self, sec: Callable[[Any], bool]) -> None:
+        with self._lock:
+            for key in [k for k in self._d if sec(k)]:
+                self._drop(key)
+
+    def get_or_load(self, key: Any, ttl: Any, loader: Callable[[], Any],
                     size_of: Callable[[Any], int], wait_s: float = 60.0) -> Tuple[Any, float, bool]:
-        """(value, stored_at_wall, from_cache). Concurrent callers of one key share one load."""
+        """(value, stored_at_wall, from_cache). Concurrent callers of one key share one load.
+        ``ttl``: seconds, or a function of the loaded value."""
         waited = False
         while True:
             with self._lock:
@@ -228,7 +236,7 @@ class _Onbellek:
             waited = True
         try:
             value = loader()
-            self.put(key, value, ttl, size_of(value))
+            self.put(key, value, ttl(value) if callable(ttl) else ttl, size_of(value))
             return value, time.time(), False
         finally:
             if leader:
@@ -242,6 +250,42 @@ _CACHE = _Onbellek(int(float(os.environ.get("MEVZUAT_CACHE_MB", "48")) * 1024 * 
 # madde_id → mevzuat_id (ağaç indekslenince dolar; eski madde_id çağrısına künye bağlamı verir)
 _MADDE_KANUN: Dict[str, str] = {}
 _MADDE_KANUN_KILIT = threading.Lock()
+
+
+# --------------------------------------------------------------------------- #
+# Kalıcı kayıt (mevzuat_onbellek): yalnız türü KANUN olan mevzuat              #
+# --------------------------------------------------------------------------- #
+def _kanunlari_unut(numaralar: Any) -> None:
+    """Resmî Gazete'de bu kanunları anan yayın çıktı: bellekteki metin, düğüm, ağaç ve künye de düşer."""
+    nolar = set(numaralar)
+    with _CACHE._lock:
+        kayitlar = [(k[1], e[3]) for k, e in _CACHE._d.items() if k[0] == "KAYIT"]
+    midler = {mid for mid, m in kayitlar if str(m.get("mevzuatNo") or "").strip() in nolar}
+    with _MADDE_KANUN_KILIT:
+        dugumler = {a for a, m in _MADDE_KANUN.items() if m in midler} if midler else set()
+    _CACHE.drop(lambda k: (k[0] == "NUMARA" and k[1] in nolar) or (k[0] in ("KAYIT", "AGAC") and k[1] in midler)
+                or (k[0] == "ICERIK" and k[2] in (midler if k[1] == "MEVZUAT" else dugumler)))
+
+
+def _diskten(tur: str, anahtar: str, kisa_omur_s: float, mid: str = "") -> Optional[Tuple[Any, float]]:
+    """Diskteki geçerli kayıt: (değer, Bedesten'den alındığı an). Kayıt yalnız Resmî Gazete denetimini bekliyorsa
+    denetim kısa süre beklenir; süre bütçesi azsa beklenmez, Bedesten'den okunur."""
+    kayit, bekler = mevzuat_onbellek.oku(tur, anahtar, kisa_omur_s, mid)
+    if kayit is None and bekler:
+        b = _butce()
+        if b is None or (not b.rg_beklendi and b.kalan() > rg_izi.BEKLE_S + 45.0):
+            if b is not None:
+                b.rg_beklendi = True
+            rg_izi.tetikle(_kanunlari_unut, rg_izi.BEKLE_S)
+            kayit, _ = mevzuat_onbellek.oku(tur, anahtar, kisa_omur_s, mid)
+    return kayit
+
+
+def _kanun_no(rec: Optional[Dict[str, Any]]) -> str:
+    """Kalıcı kaydı tutulan kanunun numarası; başka türde ya da künyesi bilinmeyen kayıtta ""."""
+    if not rec or rec.get("_kunyesiz") or _tur(rec) != "KANUN":
+        return ""
+    return str(rec.get("mevzuatNo") or "").strip()
 
 
 def _simdi_iso() -> str:
@@ -267,6 +311,7 @@ class _Butce:
     def __init__(self, saniye: float) -> None:
         self.bitis = time.monotonic() + saniye
         self.istek = 0
+        self.rg_beklendi = False         # Resmî Gazete denetimi bir çağrıda bir kez beklenir
 
     def kalan(self) -> float:
         return self.bitis - time.monotonic()
@@ -541,7 +586,13 @@ def _kayit_hatirla(m: Dict[str, Any]) -> None:
 
 def _kayit_onbellekte(mid: str) -> Optional[Dict[str, Any]]:
     hit = _CACHE.peek(("KAYIT", str(mid)))
-    return hit[0] if hit else None
+    if hit:
+        return hit[0]
+    kayit, _ = mevzuat_onbellek.oku("KUNYE", "", TTL_KUNYE, str(mid))
+    if kayit is None:
+        return None
+    _CACHE.put(("KAYIT", str(mid)), kayit[0], DISK_BELLEK_S, 2048)
+    return kayit[0]
 
 
 def _satir(m: Dict[str, Any]) -> Dict[str, Any]:
@@ -1114,12 +1165,55 @@ def _icerik_yukle(doc_type: str, doc_id: str) -> Dict[str, Any]:
     return {"text": text, "mime": mime, "fetched_at": _simdi_iso()}
 
 
+def _tam_metin_yukle(mid: str) -> Dict[str, Any]:
+    """Kanunun tam metni: geçerli disk kaydı varsa oradan, yoksa Bedesten'den (ve diske)."""
+    kayit = _diskten("METIN", mid, TTL_METIN)
+    if kayit:
+        return dict(kayit[0], _alindi=kayit[1])
+    c = _icerik_yukle("MEVZUAT", mid)
+    rec = _kayit_onbellekte(mid)
+    no = _kanun_no(rec)
+    if no and mevzuat_onbellek.yol() and _cozumle(c)["basliklar"]:      # maddesi olmayan metin kanun metni değildir
+        mevzuat_onbellek.yaz("KUNYE", "mid:" + mid, mid, no, rec)       # mevzuat_id ile gelen çağrılar için
+        mevzuat_onbellek.yaz("METIN", mid, mid, no, {k: c[k] for k in ("text", "mime", "fetched_at")})
+    return c
+
+
 def _icerik(doc_type: str, doc_id: str) -> Tuple[Dict[str, Any], float]:
-    """(içerik, önbellek_yaşı_sn). Boş metin önbelleğe girmez; hata önbelleğe girmez."""
+    """(içerik, Bedesten'den alınalı kaç sn). Boş metin önbelleğe girmez; hata önbelleğe girmez."""
     v, stored, _ = _CACHE.get_or_load(
-        ("ICERIK", doc_type, str(doc_id)), TTL_METIN, lambda: _icerik_yukle(doc_type, str(doc_id)),
+        ("ICERIK", doc_type, str(doc_id)), lambda c: DISK_BELLEK_S if "_alindi" in c else TTL_METIN,
+        lambda: _tam_metin_yukle(str(doc_id)) if doc_type == "MEVZUAT" else _icerik_yukle(doc_type, str(doc_id)),
         size_of=lambda c: 4 * len(c.get("text") or "") + 512 if (c.get("text") or "").strip() else 0)
-    return v, round(max(0.0, time.time() - stored), 1)
+    return v, round(max(0.0, time.time() - v.get("_alindi", stored)), 1)
+
+
+def _tazelik(out: Dict[str, Any], yas_s: float, no: str = "", mid: str = "", text: Optional[str] = None) -> None:
+    """Cevaba metnin çekildiği tarih; kanunda ayrıca Resmî Gazete denetiminin aralığı ve metne işlenmemiş yayın
+    uyarısı (üç dilde)."""
+    out["metin_cekildi"] = ("Metin Bedesten'den %s (Türkiye saati) tarihinde çekildi; cevapta bu tarihi yazın."
+                            % mevzuat_onbellek.tarih_saat(time.time() - yas_s))
+    if not no or not mevzuat_onbellek.yol():
+        return
+    ozet = mevzuat_onbellek.denetim_ozeti()
+    if ozet["aralik"]:
+        out["rg_denetimi"] = ("Resmî Gazete'nin %s ile %s arası sayıları bu kanunu değiştiren kanun ve AYM iptali için "
+                              "okundu." % tuple(g.strftime("%d.%m.%Y") for g in ozet["aralik"]))
+    else:
+        out["rg_denetimi"] = ("Resmî Gazete denetimi henüz yapılmadı ya da yapılamadı; metne işlenmemiş değişiklik "
+                              "olup olmadığı bilinmiyor (tr_mevzuat_guncellik).")
+    if ozet["okunamayan"]:
+        out["rg_denetimi"] += " Metni okunamayan yayınlar: " + "; ".join(
+            "%s, %s (%s)" % (y["rg"], y["baslik"][:160], y["baglanti"]) for y in ozet["okunamayan"][:5]) + "."
+    yayin = mevzuat_onbellek.yayinlar(no)
+    if yayin and text is None:
+        tam = _CACHE.peek(("ICERIK", "MEVZUAT", mid))
+        text = tam[0].get("text") if tam else None
+    yayin = mevzuat_onbellek.islenmemis(yayin, text)
+    if yayin:
+        out["islenmemis_degisiklik"] = [dict({k: y[k] for k in ("tur", "baslik", "rg", "rg_date", "baglanti")},
+                                             **{"not": "metne henüz işlenmemiş olabilir"}) for y in yayin]
+        uc_dil.ekle(out, rg_izi.UYARI, ["RI"], "; ".join("%s, %s" % (y["rg"], y["baglanti"]) for y in yayin[:5]))
 
 
 def _content(doc_type: str, doc_id: str) -> Dict[str, Any]:
@@ -1138,6 +1232,7 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     mid = str(args.get("mevzuat_id") or "").strip()
     if not mid:
         return {"error": "mevzuat_id gerekli (tr_mevzuat_ara sonucundan)."}
+    rg_izi.tetikle(_kanunlari_unut)
     try:
         c, yas = _icerik("MEVZUAT", mid)
     except (HttpError, _SureDoldu, _BosIcerik) as exc:
@@ -1158,6 +1253,7 @@ def get(args: Dict[str, Any]) -> Dict[str, Any]:
     oneri = guncellik_onerisi(out["last_applied_change"])
     if oneri:
         out["guncellik_onerisi"] = oneri
+    _tazelik(out, yas, _kanun_no(rec), mid, c["text"])
     return out
 
 
@@ -1970,14 +2066,27 @@ def _indeks_kur(raw: Any, mid: str) -> Dict[str, Any]:
 
 
 def _agac(mid: str) -> Dict[str, Any]:
+    mid = str(mid)
+
     def yukle() -> Dict[str, Any]:
-        raw = _fetch("/mevzuatMaddeTree", {"mevzuatId": mid})
+        kayit = _diskten("AGAC", mid, TTL_KUNYE)
+        if kayit:
+            raw, zaman = kayit[0]["raw"], kayit[0]["fetched_at"]
+        else:
+            raw, zaman = _fetch("/mevzuatMaddeTree", {"mevzuatId": mid}), _simdi_iso()
         if not raw:
             raise _BosIcerik("madde ağacı boş")
         boy = len(json.dumps(raw, ensure_ascii=False))
-        return {"raw": raw, "idx": _indeks_kur(raw, mid), "fetched_at": _simdi_iso(), "_boy": boy}
+        a = {"raw": raw, "idx": _indeks_kur(raw, mid), "fetched_at": zaman, "_boy": boy}
+        if kayit:
+            a["_alindi"] = kayit[1]
+        else:
+            no = _kanun_no(_kayit_onbellekte(mid))
+            if no and a["idx"]["ana"]:
+                mevzuat_onbellek.yaz("AGAC", mid, mid, no, {"raw": raw, "fetched_at": zaman})
+        return a
 
-    v, _, _ = _CACHE.get_or_load(("AGAC", str(mid)), TTL_KUNYE, yukle,
+    v, _, _ = _CACHE.get_or_load(("AGAC", mid), lambda a: DISK_BELLEK_S if "_alindi" in a else TTL_KUNYE, yukle,
                                  size_of=lambda a: 3 * a["_boy"] + 4096)
     return v
 
@@ -2058,9 +2167,17 @@ def _turler(v: Any, number: str) -> Optional[List[str]]:
 
 
 def _numara_ara(number: str, types: Optional[List[str]], tertip: Any) -> List[Dict[str, Any]]:
-    key = ("NUMARA", number, tuple(types or ()), str(tertip if tertip not in (None, "") else ""))
+    tertip_s = str(tertip if tertip not in (None, "") else "")
+    key = ("NUMARA", number, tuple(types or ()), tertip_s)
+    kalici = types == ["KANUN"]
+    diskten: List[bool] = []
 
     def yukle() -> List[Dict[str, Any]]:
+        kayit = _diskten("KUNYE", number + "|" + tertip_s, TTL_KUNYE) if kalici else None
+        if kayit:
+            diskten.append(True)
+            _CACHE.put(("KAYIT", str(kayit[0].get("mevzuatId"))), kayit[0], DISK_BELLEK_S, 2048)
+            return [kayit[0]]
         data: Dict[str, Any] = {"pageSize": PAGE_MAX, "pageNumber": 1, "mevzuatNo": number,
                                 "sortFields": ["RESMI_GAZETE_TARIHI"], "sortDirection": "desc"}
         if types:
@@ -2076,9 +2193,11 @@ def _numara_ara(number: str, types: Optional[List[str]], tertip: Any) -> List[Di
                 continue
             _kayit_hatirla(r)
             rows.append(r)
+        if kalici and len(rows) == 1:           # belirsiz numara saklanmaz: her seferinde sorulur
+            mevzuat_onbellek.yaz("KUNYE", number + "|" + tertip_s, str(rows[0].get("mevzuatId") or ""), number, rows[0])
         return rows
 
-    v, _, _ = _CACHE.get_or_load(key, TTL_KUNYE, yukle, size_of=lambda rows: 2048 * len(rows))
+    v, _, _ = _CACHE.get_or_load(key, lambda _r: DISK_BELLEK_S if diskten else TTL_KUNYE, yukle, size_of=lambda rows: 2048 * len(rows))
     return v
 
 
@@ -2501,7 +2620,10 @@ def _kalemleri_coz(law_rec: Dict[str, Any], agac: Dict[str, Any], kalemler: List
         return _CACHE.peek(("ICERIK", doc_type, str(i))) is not None
 
     soguk = {a[0] for _, _, a in plan if a and not onbellekte("MADDE", a[0])}
-    tam_mod = onbellekte("MEVZUAT", mid) or len(soguk) >= TAM_METIN_ESIGI
+    cok_dugum = len(soguk) >= TAM_METIN_ESIGI
+    # Kalıcı kayıt açıksa kanunun tam metni ilk maddede alınır: sonraki maddeler istek göndermez.
+    kalici = bool(_kanun_no(law_rec)) and mevzuat_onbellek.acik() and _CACHE.peek(("TAM_YOK", mid)) is None
+    tam_mod = onbellekte("MEVZUAT", mid) or cok_dugum or (kalici and any(a for _, _, a in plan) and bool(soguk))
     durum: Dict[str, Any] = {"tam_hata": None, "sure_bitti": None}
 
     def tam_metin() -> Tuple[Dict[str, Any], float]:
@@ -2511,13 +2633,15 @@ def _kalemleri_coz(law_rec: Dict[str, Any], agac: Dict[str, Any], kalemler: List
             return _icerik("MEVZUAT", mid)
         except (HttpError, _SureDoldu, _BosIcerik) as exc:
             durum["tam_hata"] = exc              # tam metin bir çağrıda bir kez denenir
+            if not isinstance(exc, (ButceDoldu, _SureDoldu)):
+                _CACHE.put(("TAM_YOK", mid), True, DISK_BELLEK_S, 64)     # bir saat yine düğümden okunur
             raise
 
     for n, k, adaylar in plan:
         kaynaklar: List[Tuple[str, Optional[str]]] = []
         if tam_mod:
             # Tam metinde başlık bulunamazsa (bozuk/tiresiz başlık) maddenin kendi düğümlerine de
-            # bakılır; tam metin hiç gelemediyse düğümlere tek tek gidilmez (aşağıda break).
+            # bakılır; tam metin hiç gelemediyse çok sayıda düğüme tek tek gidilmez (aşağıda break).
             kaynaklar = [("full_text", None)] + [("node", a) for a in adaylar]
         else:
             kaynaklar = [("node", a) for a in adaylar] + [("full_text", None)]
@@ -2526,7 +2650,7 @@ def _kalemleri_coz(law_rec: Dict[str, Any], agac: Dict[str, Any], kalemler: List
         dugum_var_baslik_yok: Optional[str] = None
         tam_bakildi = False
         for tur, ident in kaynaklar:
-            if tam_mod and tur == "node" and durum["tam_hata"] is not None:
+            if tam_mod and cok_dugum and tur == "node" and durum["tam_hata"] is not None:
                 break
             if durum["sure_bitti"] is not None:
                 cached = onbellekte("MADDE", ident) if tur == "node" else onbellekte("MEVZUAT", mid)
@@ -2616,6 +2740,7 @@ def _dugum_icinde(aid: str, kalemler: List[Dict[str, Any]], azami: int,
         out["citation_note"] = ("Bu çağrı kanun künyesini bilmiyor; citation boş. Atıf için "
                                 "tr_mevzuat_madde_getir(number=…, madde_no=…) kullanın.")
     _iptal_uyarisi(out, items)
+    _tazelik(out, yas, _kanun_no(law_rec or (_kayit_onbellekte(mid) if mid else None)), str(mid or ""))
     return out
 
 
@@ -2649,6 +2774,7 @@ def _eski_madde(aid: str) -> Dict[str, Any]:
     if "citation" not in out:
         out["citation_note"] = ("Bu çağrı kanun künyesini bilmez: atıf için tr_mevzuat_madde_getir"
                                 "(number=…, madde_no=…) kullanın; kanun adını/RG'yi ezberden eklemeyin.")
+    _tazelik(out, yas, _kanun_no(rec), str(mid or ""))
     return out
 
 
@@ -2738,6 +2864,7 @@ def article(args: Dict[str, Any]) -> Dict[str, Any]:
     except _KanunHatasi as e:
         raise McpError(e.metin(), yonerge=_yonerge(e.kod, False)) from None
     azami = _azami_karakter(args.get("max_chars_per_article"))
+    rg_izi.tetikle(_kanunlari_unut)
     with _ButceBaglami(SURE_S) as butce:
         try:
             if aid:
@@ -2774,6 +2901,10 @@ def article(args: Dict[str, Any]) -> Dict[str, Any]:
             out["guncellik_onerisi"] = oneri
         _madde_dayanagi(out, rec, agac, items, (tam[0] or {}).get("text") if tam else None)
         _iptal_uyarisi(out, items)
+        yaslar = [(x["cache_age_s"], x["fetched_at"]) for x in items if x.get("ok")]
+        if yaslar:                                # üst alan en eski metnin çekildiği an; cevabın saati değil
+            yas, out["fetched_at"] = max(yaslar, key=lambda y: y[0])
+            _tazelik(out, yas, _kanun_no(rec), str(rec.get("mevzuatId")), (tam[0] or {}).get("text") if tam else None)
         if not tamam:
             out["incomplete_note"] = ("Bazı maddeler getirilemedi (items[].error_code). retry=true olanları "
                                       "birkaç saniye sonra yalnız onlarla yineleyin.")
@@ -2807,6 +2938,7 @@ def toc(args: Dict[str, Any]) -> Dict[str, Any]:
         types = _turler(args.get("types"), number)
     except _KanunHatasi as e:
         return e.sozluk()
+    rg_izi.tetikle(_kanunlari_unut)
     rec: Optional[Dict[str, Any]] = None
     with _ButceBaglami(SURE_S):
         try:
@@ -2942,6 +3074,7 @@ def search_within(args: Dict[str, Any]) -> Dict[str, Any]:
         return e.sozluk()
     if not (mid or number) or not q:
         return {"error": "mevzuat_id (ya da number) ve query gerekli."}
+    rg_izi.tetikle(_kanunlari_unut)
     with _ButceBaglami(SURE_S):
         try:
             if not mid:
@@ -3011,6 +3144,7 @@ def search_within(args: Dict[str, Any]) -> Dict[str, Any]:
     rec = _kayit_onbellekte(mid)
     if rec:
         out["citation_base"] = _atif_tabani(rec)[0]
+    _tazelik(out, yas, _kanun_no(rec), mid, text)
     return out
 
 

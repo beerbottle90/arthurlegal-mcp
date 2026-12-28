@@ -22,6 +22,7 @@ python crawl.py --source kvkk,bddk --embed        # build data/index.db
   arthurlegal-mcp's `tests/test_retrieval.py` carry it byte for byte (that test checks), so edit it here first.
 - `mcpcore.py` — vendored JSON-RPC MCP core. Do not edit; upstream is arthurlegal-mcp.
 - `ictihat_onbellek.py`: learning cache of decisions read through Bedesten (T113): text, citation, vector; never re-fetched.
+- `mevzuat_onbellek.py`, `sources/rg_izi.py`: statute texts kept on disk up to 7 days, and the Gazette check that allows it.
 - `crawl.py` — builds the local index; stamps `subject = <kurum key>` so `semantik_ara` can filter.
 
 ## Rules that are not style

@@ -233,6 +233,38 @@ Not in scope: `retrieval.py` calls the embedding provider's API (not a public in
 calls our own MCP endpoint. Sources added by later work get the limit without any change of their own, because
 they use `net.Http`.
 
+## Statute store (`mevzuat_onbellek.py`, `sources/rg_izi.py`)
+
+All users share one narrow Bedesten budget, and statute articles are the most used tool. The full text, article tree
+and record of a statute (type KANUN) are therefore fetched once and kept in `mevzuat.db` next to the case law cache (one
+file per machine), for at most 7 days. Every answer states when the text was fetched (`metin_cekildi`).
+
+Legal accuracy comes before saving requests, so age alone does not decide:
+
+| Situation | What happens |
+|---|---|
+| Copy younger than 6 h (tree and record 24 h) | served, as the memory cache always did |
+| Older, and the Gazette was read for every day since the fetch and the 45 days before | served, up to 7 days |
+| Older, and one of those days could not be read | not served; fetched live (the call waits up to 15 s for a running check) |
+| A new statute or AYM annulment names the law | all its copies are deleted at once, on disk and in memory |
+| The published change is not in the text yet | warning `RI` with the Gazette reference; the text lives 6 h |
+| Bedesten and the Gazette both fail | error as before; an unverified old copy is never served |
+
+The 45 days cover Bedesten's delay (39 days measured on 26.10.2026): without them a change published before the fetch
+could enter Bedesten the next day and be missed for a week. Until a new machine has read them, the 6 hour limit applies.
+
+What is read: contents pages, main and mükerrer issues (today every 3 h, the two days before every 12 h, older days
+once, from the `rg_onbellek` record when there), each statute's text once, and each AYM norm review decision by its
+number in AYM's own database, because the decision PDFs in the Gazette are scans without text (seen on RG 02.12.2026,
+S. 33448). Reading runs in one background thread, only when a statute is asked for, at most 80 Gazette requests a day per
+machine (of 750); after an error it pauses 30 minutes. An act whose text cannot be read is tried 4 times, 12 h apart,
+and named in `rg_denetimi`. A Presidential decision that names a statute in its title drops the copy without a warning.
+
+Limits: a change the Gazette titles do not reveal (a correction made in Bedesten itself, a Presidential decision that
+does not name the statute in its title) can take up to 7 days to show. Kept: official texts and records, references
+of Gazette acts, and read times; no search text, user or session data. The file is capped at 100 MB
+(`MEVZUAT_ONBELLEK_MB`), oldest first. `MEVZUAT_ONBELLEK_PATH=off` switches it off. If it cannot be opened, tools read live.
+
 ## Currency check (`mevzuat_guncellik`, T063)
 
 Reading order: the text comes from Bedesten; the tools `mevzuat_getir` and `mevzuat_madde_getir` show the last

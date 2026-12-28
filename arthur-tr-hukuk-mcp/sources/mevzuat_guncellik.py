@@ -574,7 +574,7 @@ def guncellik(args: Dict[str, Any], _saat: Callable[[], float] = time.monotonic)
                 "uyari": bm.BULUNAMADI_UYARI, "uyari_diller": dict(bm.BULUNAMADI_UYARI_DILLER)}
     mid = str(kanun.get("mevzuat_id"))
     try:
-        c, _ = bm._icerik("MEVZUAT", mid)
+        c, metin_yasi = bm._icerik("MEVZUAT", mid)
         metin = c.get("text") or ""
     except Exception as exc:  # noqa: BLE001
         return dict(bm._hata(exc, "kanun metni"), number=number)
@@ -727,6 +727,7 @@ def guncellik(args: Dict[str, Any], _saat: Callable[[], float] = time.monotonic)
         "number": number, "type": tur, "title": kanun.get("title"), "mevzuat_id": mid,
         "citation": kanun.get("citation"), "last_applied_change": son, "taban": taban_notu,
         "bugun": bugun.isoformat(), "taranan": taranan, "adaylar": adaylar, "kural": KURAL}
+    bm._tazelik(out, metin_yasi)
     if adaylar:
         out["sonuc"] = ("%d aday bulundu (%s). Her aday %s: cevapta RG metnini esas alın, yürürlük durumunu "
                         "adayın yürürlük alanından yazın." % (len(adaylar), ozet_aralik, NOT_ISLENMEMIS))
