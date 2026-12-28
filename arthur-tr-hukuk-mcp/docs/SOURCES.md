@@ -317,8 +317,9 @@ time grows linearly with the text (the old single pattern took 43 s on 20,000 ch
   separately.
 - **Resmî Gazete Yargı section**: unification decisions (read by `ibk_alanlari` from the fihrist title) and AYM
   decisions are binding (the unification item notes that the title does not state the outcome, which may be "no
-  ground to unify"); Court of Jurisdictional Disputes decisions are `belirsiz` on purpose, label pending a decision,
-  with the BU warning (not a reading error); `normlar.UYUSMAZLIK_BAGLAYICILIGI` is the single place to change it.
+  ground to unify"); Court of Jurisdictional Disputes decisions are binding in the dispute they settle (2247 Art. 28/2
+  and Art. 29; Constitution Art. 158/1), with a note that they are persuasive in other similar cases;
+  `normlar.UYUSMAZLIK_BAGLAYICILIGI` is the single place to change it.
 - **Annulments**: Bedesten writes AYM annulments as footnotes ("Anayasa Mahkemesinin 25/6/2026 tarihli ve E.: 2026/48,
   K.: 2026/149 sayılı Kararı ile ... iptal edilmiştir. ... dokuz ay sonra (30/8/2027) yürürlüğe gireceği ...").
   Only a realised annulment counts ("iptal edilmiştir", "iptal edilmiş olup", "iptaline karar verilmiştir", the
