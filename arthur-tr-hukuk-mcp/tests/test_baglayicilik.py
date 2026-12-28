@@ -330,7 +330,7 @@ class Iptal(unittest.TestCase):
 
 class UcDil(unittest.TestCase):
     def test_yeni_uyarilar_uc_dilde_tiresiz(self):
-        for kod in ("IP", "IE", "IT", "BB"):
+        for kod in ("IP", "IE", "IT", "IA", "BB", "BU"):
             self.assertEqual(set(normlar.UYARILAR[kod]), {"tr", "az", "en"})
             for metin in normlar.UYARILAR[kod].values():
                 self.assertNotRegex(metin, "[\u2010-\u2015-]", kod)
