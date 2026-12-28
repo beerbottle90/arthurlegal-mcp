@@ -994,6 +994,16 @@ GUIDE = """arthur-tr-hukuk-mcp — hangi soru için hangi araç
      onayladığı andlaşma 'onaylanan_andlasma' alanında.
    Mülga kayıt "yürürlükte değil" (YD) ile döner. Uyarı metinleri üç dilde bu rehberin 'normlar_uyarilari'
      alanında (kod: tr, az, en); kullanıcının dilindeki metni aynen kullanın.
+   İçtihat (ictihat_ara/getir/semantik_ara, aym_ara/getir, uyusmazlik_ara/getir, RG Yargı Bölümü kalemleri):
+     her karar 'baglayicilik' taşır: "bağlayıcı" (AYM, Anayasa m. 153/6; Yargıtay İBK, 2797 m. 45/5; Danıştay
+     İBK, 2575 m. 40/4; 'baglayicilik_atfi' ve 'baglayicilik_dayanagi'), "yol gösterici" (öteki daire ve
+     kurullar) ya da "belirsiz" (BB; Yargıtay Büyük Genel Kurulu İBK dışında da karar verir, Uyuşmazlık
+     Mahkemesi sınıflandırılmaz). Bağlayıcı karar kısaltılmış, eşikle süzülmüş ya da anlamca daraltılmış
+     listeden düşmez ('baglayici_korundu'). Cevapta bağlayıcı kararı yol gösterici kararların önüne koyun.
+   AYM iptali: madde_getir maddenin dipnotundaki iptali 'iptal' alanında verir. İptal yürürlüğe girdiyse
+     iptal edilen kısım yürürlükte değildir (IP); ertelenmiş iptalde "iptal edildi, yürürlükten kalkacağı
+     tarih X" (IE), tarih okunamazsa IT. mevzuat_guncellik AYM adayında aynı satır 'iptal_durumu'nda.
+     İptal edilmiş hükmü yürürlükteki hüküm gibi göstermeyin.
 
 5. SEMANTİK / ARŞİV
    semantik_ara(query, kurum=?): yerel indeks (crawl edilmiş kurum kararları, SPK bültenleri, Sigorta Tahkim dergileri,
@@ -1039,6 +1049,8 @@ def t_gerekce(args: Dict[str, Any]) -> Any:
 def t_rehber(args: Dict[str, Any]) -> Any:
     from sources import normlar
     return {"guide": GUIDE, "normlar_uyarilari": normlar.UYARILAR,
+            "baglayicilik": {"degerler": normlar.BAGLAYICILIK_DEGERLERI, "dayanaklar": normlar.BAGLAYICILIK_DAYANAGI,
+                             "notlar": normlar.BAGLAYICILIK_NOTU},
             "kademeler": [{"kademe": k["tr"], "kademe_sira": k["sira"], "kademe_atfi": k["atif"],
                            "diller": {d: k[d] for d in normlar.DILLER}, "aciklama": k["aciklama"]}
                           for k in normlar.KADEMELER]}
@@ -1290,7 +1302,11 @@ işareti yalnız RG tarihindendir; "özel hüküm" değerlendirmesini kendi değ
 yöne gidiyorsa seçim yapmayın, iki hükmü yan yana koyup "karar avukatındır" deyin. Olağan CBK'da `kademe_notu`ndaki
 m. 104/17 kurallarını, temel hak andlaşmasında m. 90/5 son cümlesini aktarın; `temel_hak_niteligi: belirsiz` ise bunu
 söyleyin. Uyarıların üç dilli metni `hukuk_arastirma_rehberi` yanıtında (`normlar_uyarilari`); kullanıcının dilinde aynen
-kullanın.
+kullanın. Her karar `baglayicilik` taşır: AYM kararı (Anayasa m. 153/6) ile Yargıtay ve Danıştay içtihadı birleştirme
+kararları (2797 m. 45/5, 2575 m. 40/4) bağlayıcıdır, öteki kararlar yol göstericidir, çıkarılamazsa "belirsiz"; bağlayıcı
+kararı öne koyun, kısaltılmış listede de düşmez. Madde dipnotundaki AYM iptali `iptal` alanındadır: iptal yürürlüğe
+girdiyse o kısım yürürlükte değildir; ertelenmişse "iptal edildi, yürürlükten kalkacağı tarih X" yazın; iptal edilmiş
+hükmü yürürlükte gibi göstermeyin.
 
 ŞİRKET VE TİCARET SİCİLİ. `sirket_ara` şirket kimliğini (GLEIF LEI, MERSİS no) ve
 TTSG, MERSİS, İTO, İZTO resmî sorgu bağlantılarını verir. Ticaret Sicili Gazetesi (TTSG) Resmî Gazete değildir:

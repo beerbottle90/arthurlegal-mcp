@@ -19,6 +19,7 @@ Anayasa atıfları 28.12.2026'da ``tr_mevzuat_madde_getir(number="2709")`` ile c
 from __future__ import annotations
 
 import re
+from datetime import date, timedelta
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from textx import tr_fold
@@ -774,12 +775,17 @@ _ERTELEME_RG = re.compile(r"yayimlandigi\s+(\d{1,2}/\d{1,2}/\d{4})\s+tarihinden\
                           r"(\d{1,3}|[a-z]+(?:\s+[a-z]+)?)\s+(ay|yil|gun)\s+sonra\s+yururluge\s+gir")
 _ERTELEME_VAR = re.compile(r"(?:ay|yil|gun)\s+sonra\s*(?:\([^)]*\)\s*)?yururluge\s+gir")
 IPTAL_YURURLUKTE_DEGIL = "iptal edildi, yürürlükte değil"
+
+
+def bugun_tarihi() -> date:
+    """Bugün (testler sabitler)."""
+    return date.today()
+
 _SOZ_SAYI = {"bir": 1, "iki": 2, "uc": 3, "dort": 4, "bes": 5, "alti": 6, "yedi": 7, "sekiz": 8, "dokuz": 9,
              "on": 10, "on bir": 11, "on iki": 12}
 
 
 def _tarih(s: str):
-    from datetime import date
     g, a, y = (int(x) for x in s.split("/"))
     try:
         return date(y, a, g)
@@ -788,7 +794,6 @@ def _tarih(s: str):
 
 
 def _sure_ekle(bas, n: int, birim: str):
-    from datetime import date, timedelta
     if birim == "gun":
         return bas + timedelta(days=n)
     aylar = n * 12 if birim == "yil" else n
@@ -807,12 +812,11 @@ def iptal_dipnotu(metin: Any, bugun=None) -> Optional[Dict[str, Any]]:
     ``durum``: "iptal edildi, yürürlükte değil" (iptal yürürlüğe girdi, iptal edilen kısım yürürlükte değil; IP), "iptal edildi,
     yürürlükten kalkacağı tarih GG.AA.YYYY" (ertelenmiş, tarih gelmedi; IE) ya da "iptal edildi, iptalin yürürlüğe
     gireceği tarih okunamadı" (IT)."""
-    from datetime import date
     f = tr_fold(str(metin or ""))
     m = _AYM_IPTAL.search(f) or _SERH_IPTAL.search(f)
     if not m:
         return None
-    bugun = bugun or date.today()
+    bugun = bugun or bugun_tarihi()
     out: Dict[str, Any] = {"aym_karar_tarihi": m.group(1).replace("/", "."), "esas_no": m.group(2),
                            "karar_no": m.group(3),
                            "kunye": "AYM, E. %s, K. %s, %s" % (m.group(2), m.group(3), m.group(1).replace("/", "."))}
@@ -872,14 +876,13 @@ def iptal_adresleri(kayitlar: Iterable[Dict[str, Any]]) -> Dict[str, str]:
 def iptal_satiri(yururluk: Dict[str, Any], bugun=None) -> Optional[Dict[str, Any]]:
     """mevzuat_guncellik AYM adayı için aynı satır: ``iptal_yururlugu`` sonucundan "iptal edildi, yürürlükten
     kalkacağı tarih X" ya da "iptal edildi, yürürlükte değil"."""
-    from datetime import date
     t = yururluk.get("iptal_yururluk_tarihi")
     if not yururluk.get("okundu"):
         return {"iptal_durumu": "iptal edildi, iptalin yürürlüğe gireceği tarih okunamadı", "uyari_kodlari": ["IT"]}
     if not t:
         return {"iptal_durumu": IPTAL_YURURLUKTE_DEGIL, "uyari_kodlari": ["IP"]}
     g = date.fromisoformat(t)
-    if g > (bugun or date.today()):
+    if g > (bugun or bugun_tarihi()):
         return {"iptal_durumu": "iptal edildi, yürürlükten kalkacağı tarih %s" % g.strftime("%d.%m.%Y"),
                 "iptal_yururluk_tarihi": t, "uyari_kodlari": ["IE"]}
     return {"iptal_durumu": "%s (iptal %s tarihinde yürürlüğe girdi)" % (IPTAL_YURURLUKTE_DEGIL, g.strftime("%d.%m.%Y")),

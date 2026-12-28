@@ -21,6 +21,25 @@
   with its basis.
 - Accuracy items `kademe-anayasa-2709`, `kademe-olagan-cbk-104-17`, `kademe-yonetmelik-dayanak`.
 
+### Binding force of case law and Constitutional Court annulments (T064, second part)
+
+- `ictihat_ara`, `ictihat_getir`, `ictihat_semantik_ara`, `semantik_ara(kaynak="ictihat_onbellek")`, `aym_ara`,
+  `aym_getir`, `uyusmazlik_ara`, `uyusmazlik_getir` and the Gazette's Yargı items write `baglayicilik`:
+  `bağlayıcı` for AYM decisions (Anayasa Art. 153/6), Court of Cassation and Council of State unification decisions
+  (2797 Art. 45/5, 2575 Art. 40/4; articles fetched live on 2026-12-28), `yol gösterici` for other chambers and
+  boards, `belirsiz` with a UYARI line when the source fields do not say (the Court of Cassation's Grand General
+  Assembly, the Court of Jurisdictional Disputes).
+- A binding decision never drops out of a shortened, threshold filtered or semantically narrowed list: the
+  semantic shortlist reads it first and keeps it after ranking, the cache search keeps it below the limit, the
+  Gazette topic filter keeps it below the threshold (`baglayici_korundu`).
+- `mevzuat_madde_getir` reads Constitutional Court annulments from the article's footnotes (`iptal`, `iptal_notu`):
+  an annulment in effect means the annulled part is not in force; a deferred one says "iptal edildi, yürürlükten
+  kalkacağı tarih X" until that date, then switches; a deferred date that cannot be read is never guessed.
+  `mevzuat_guncellik` AYM candidates carry the same line (`iptal_durumu`).
+- New warnings in TR, AZ and EN: iptal (IP), deferred iptal with its date (IE), iptal date unread (IT), binding
+  force undetermined (BB).
+- Accuracy items `baglayicilik-ibk-rg`, `iptal-edilmis-hukum-4857`.
+
 ### Bedesten budget: refusals counted, unsent requests cost nothing
 
 - Every refusal writes one stderr line

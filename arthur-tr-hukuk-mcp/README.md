@@ -166,6 +166,30 @@ yazar. Liste yanıtlarında üç dilli kademe adları ve notlar yanıtın başı
 AS, LG, AK) TR, AZ ve EN; metinleri `sources/normlar.py` ve `hukuk_arastirma_rehberi` yanıtında
 (`normlar_uyarilari`).
 
+### İçtihadın bağlayıcılığı ve AYM iptali (T064)
+
+İçtihat araçları (`ictihat_ara`, `ictihat_getir`, `ictihat_semantik_ara`, önbellek araması), `aym_ara`, `aym_getir`,
+`uyusmazlik_ara`, `uyusmazlik_getir` ve Resmî Gazete Yargı Bölümü kalemleri her karara `baglayicilik` yazar:
+
+| `baglayicilik` | Ne zaman | Dayanak |
+| --- | --- | --- |
+| bağlayıcı | AYM kararı | Anayasa m. 153/6 |
+| bağlayıcı | Yargıtay içtihadı birleştirme kararı | 2797 sayılı Kanun m. 45/5 |
+| bağlayıcı | Danıştay içtihadı birleştirme kararı | 2575 sayılı Kanun m. 40/4 |
+| yol gösterici | öteki daire ve kurul kararları | |
+| belirsiz | kaynak alanı söylemiyor; Yargıtay Büyük Genel Kurulu (İBK dışında da karar verir), Uyuşmazlık Mahkemesi (BB uyarısı) | |
+
+Bağlayıcılık Bedesten mahkeme ve daire alanından, karar metninin ilk satırından, Resmî Gazete bölüm ve fihrist
+başlığından okunur (`baglayicilik_kaynagi`); dayanak maddenin metni `baglayicilik_dayanagi`'ndadır (28.12.2026'da
+canlı çekildi). Bağlayıcı karar kısaltılmış, eşikle süzülmüş ya da anlamca daraltılmış listeden düşmez
+(`baglayici_korundu`): `ictihat_semantik_ara` onu önce okur ve sıralamadan sonra korur, önbellek araması sınırın
+altında kalanı ekler, Resmî Gazete konu süzgeci eşiğin altında kalanı tutar.
+
+`mevzuat_madde_getir` maddenin dipnotundaki AYM iptalini `iptal` alanında verir (künye, dipnot, durum). İptal
+yürürlüğe girdiyse iptal edilen kısım yürürlükte değildir (IP); ertelenmiş iptalde tarih dipnottan ya da RG tarihi
+ve süreden okunur ve "iptal edildi, yürürlükten kalkacağı tarih X" yazılır (IE); tarih okunamazsa uydurulmaz (IT).
+`mevzuat_guncellik` AYM adayında aynı satır `iptal_durumu`'ndadır.
+
 ### Mevzuatta konu taraması — `mevzuat_ara(konu=…)`
 
 ```

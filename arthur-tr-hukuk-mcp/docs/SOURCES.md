@@ -293,6 +293,25 @@ Kanunun Tarihi ... No" line of a bylaw's header, or a basis sentence that names 
 hazırlanmıştır" or "gereğince karar verilmiştir". A sentence about norms issued under the record ("bu Karara
 dayanılarak çıkarılacak tebliğler") is not a basis. `mevzuat_madde_getir` opens no extra Bedesten request for it.
 
+### Binding force of decisions and annulments (T064)
+
+`baglayicilik` is read from the source's own fields, never guessed:
+
+- **Bedesten case law**: the chamber field (`birimAdi`). A chamber naming an İçtihat(ları) Birleştirme board is
+  binding (Court of Cassation: 2797 Art. 45/5; Council of State: 2575 Art. 40/4). Probed on 2026-12-28: Bedesten's
+  chamber filters `IBK` (both courts) and `DBGK` returned no decisions, and the two decisions filed under the Court of
+  Cassation's "Büyük Genel Kurulu" were not unification decisions; that chamber is therefore `belirsiz`, to be
+  checked in the text. Other chambers are persuasive (`yol gösterici`). `ictihat_getir` reads the chamber from the
+  saved citation or the first line of the decision text ("22. Hukuk Dairesi 2013/2801 E. , 2013/3617 K."); a body
+  that only cites a unification decision does not count.
+- **Constitutional Court**: every decision is binding (Art. 153/6).
+- **Resmî Gazete Yargı section**: unification decisions (read by `ibk_alanlari` from the fihrist title) and AYM
+  decisions are binding; Court of Jurisdictional Disputes decisions are `belirsiz` with a note.
+- **Annulments**: Bedesten writes AYM annulments as footnotes ("Anayasa Mahkemesinin 25/6/2026 tarihli ve E.: 2026/48,
+  K.: 2026/149 sayılı Kararı ile ... iptal edilmiştir. ... dokuz ay sonra (30/8/2027) yürürlüğe gireceği ...").
+  The deferral date is taken from the footnote, or computed from the Gazette date and period it states; when
+  neither is written the date is not computed.
+
 ## Company identity and the trade registry (T089, 2026-12-07)
 
 The Turkish Trade Registry Gazette (TTSG, TOBB) is not the Official Gazette: registry notices are not searched with
