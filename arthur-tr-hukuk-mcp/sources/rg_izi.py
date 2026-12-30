@@ -45,10 +45,12 @@ _MADDE_BASI = re.compile(r"(?:^|\n)\s*(?:GE[ÇC][İI]C[İI]\s+)?MADDE\s+\d+\s*[-
 _HUKUM = re.compile(r"(?m)^\s*[IVX]+\.\s*H[ÜU]K[ÜU]M\s*$")
 _HUKUM_SONU = re.compile(r"KAR[ŞS]I\s*OY|AYRI[ŞS]IK\s+G[ÖO]R[ÜU][ŞS]|EK\s+GEREK[ÇC]E|FARKLI\s+GEREK[ÇC]E")
 _IPTAL = re.compile(r"[İI]PTAL(?:LER)?[İI]NE|DURDURULMASINA")
-# İptal edilen kanun olmayan anmalar: ertelemenin dayanağı (6216 m. 66) ve kuralı getiren değişiklik kanunu
-# ("6487 sayılı Kanun'un 21. maddesiyle ... değiştirilen").
-_USUL = re.compile(r"(?:6216\s+say[ıi]l[ıi]%s66\.|\d{3,5}\s+say[ıi]l[ıi]%s\d+\.\s+maddesiyle)"
-                   % ((r"(?:(?!say[ıi]l[ıi])[^.;]){0,160}?",) * 2), re.I)
+# İptal edilen kanun olmayan anmalar: 6216'nın dayanak gösterilmesi (m. 66 erteleme; "43. maddesinin (4) numaralı
+# fıkrası gereğince", K. 2026/149) ve kuralı getiren değişiklik kanunu ("6487 sayılı Kanun'un 21. maddesiyle ...
+# değiştirilen"). 6216'nın kendi kuralı iptal edilirse anma düşmez.
+_ARA = r"(?:(?!say[ıi]l[ıi])[^.;]){0,160}?"
+_USUL = re.compile(r"6216\s+say[ıi]l[ıi]" + _ARA + r"(?:66\.|\d+\.\s+madde" + _ARA + r"(?:gere[ğg]ince|uyar[ıi]nca))"
+                   r"|\d{3,5}\s+say[ıi]l[ıi]" + _ARA + r"\d+\.\s+maddesiyle", re.I)
 
 UYARI: Dict[str, Dict[str, str]] = {
     "RI": {"tr": "UYARI: Resmî Gazete'de bu kanunu değiştiren ya da iptal eden, metne henüz işlenmemiş olabilecek yayın "

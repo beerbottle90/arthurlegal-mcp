@@ -410,6 +410,29 @@ class AymIptali(Temel):
         with self.banka(self.KONU):
             self.assertIsNone(rg_izi._aym_oku("2026/105"))      # etiket iptal diyor, metin doğrulamıyor
 
+    def test_6216_dayanak_olarak_anilinca_degismis_sayilmaz(self):
+        usul = "30/3/2011 tarihli ve 6216 sayılı Anayasa Mahkemesinin Kuruluşu ve Yargılama Usulleri Hakkında Kanun’un "
+        # K. 2026/149 ve K. 2024/80: ibare 6216 m. 43/4 gereğince iptal ediliyor
+        hukum = ("V. HÜKÜM\n\n9/6/1932 tarihli ve 2004 sayılı Kanun’un 288. maddesinin altıncı fıkrasında yer alan;\n"
+                 "A. “…tedbirlere…” ibaresinin Anayasa’ya aykırı olduğuna ve İPTALİNE,\nB. “…ve…” ibaresinin " + usul
+                 + "43. maddesinin (4) numaralı fıkrası %s İPTALİNE, iptal hükümlerinin Anayasa’nın 153. maddesinin üçüncü "
+                   "fıkrası ile 6216 sayılı Kanun’un 66. maddesinin (3) numaralı fıkrası gereğince DOKUZ AY SONRA "
+                   "YÜRÜRLÜĞE GİRMESİNE")
+        for bag in ("gereğince", "uyarınca"):
+            self.assertEqual(rg_izi.aym_dokunan(hukum % bag), ({"2004", "6216"}, {"2004"}))
+        # 6216'nın kendi kuralı iptal edilirse değişmiş sayılır
+        kendi = "V. HÜKÜM\n\n" + usul + ("50. maddesinin (1) numaralı fıkrasının birinci cümlesinin Anayasa’ya aykırı "
+                                         "olduğuna ve İPTALİNE, ikinci cümlesinin 6216 sayılı Kanun’un 43. maddesinin (4) "
+                                         "numaralı fıkrası gereğince İPTALİNE")
+        self.assertEqual(rg_izi.aym_dokunan(kendi), ({"6216"}, {"6216"}))
+
+    def test_esas_numarasi_karar_numarasi_sayilmaz(self):
+        y = [{"isaret": "2026/48"}]
+        for metin in ("E.: 2026/48, K.: 2026/90 sayılı Kararı", "E.:2026/48; K.:2026/90", "E: 2026/48, K: 2026/90"):
+            self.assertEqual(mo.islenmemis(y, metin), y, metin)
+        for metin in ("E.: 2025/7, K.: 2026/48 sayılı Kararı", "E.:2025/7; K.:2026/48 sayılı", "E: 2025/7, K: 2026/48"):
+            self.assertEqual(mo.islenmemis(y, metin), [], metin)
+
     def test_ret_ve_bankada_olmayan_karar(self):
         with self.banka(dict(self.KONU, kararTuruDosyaSonucuLabel="Esas - Ret")):
             self.oku_gazete([BUGUN])

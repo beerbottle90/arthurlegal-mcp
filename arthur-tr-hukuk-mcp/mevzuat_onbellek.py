@@ -267,7 +267,8 @@ def islenmemis(yayin: List[Dict[str, Any]], text: Optional[str]) -> List[Dict[st
     for y in yayin:
         i = y.get("isaret") or ""
         if "/" in i:
-            desen = r"(?<![\d/])%s(?![\d/])" % r"\s*/\s*".join(re.escape(p) for p in i.split("/"))
+            # yalnız "K.:" sonrası: aynı sayı başka bir kararın esas numarası olabilir ("E.: 2026/48")
+            desen = r"(?<!\w)K\s*[.:]+\s*%s(?![\d/])" % r"\s*/\s*".join(re.escape(p) for p in i.split("/"))
         else:
             desen = r"(?<!\d)%s(?:\s*/|\s+say[ıi]l[ıi]|[ \t]*$)" % re.escape(i)
         if not i or not text or not re.search(desen, text, re.M | re.I):
