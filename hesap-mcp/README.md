@@ -59,9 +59,9 @@ Kayıtlı tarife sessizce eskiyebilir. Her hesap sonucu bu yüzden `tazelik` ta�
   istek; aynı anda tek tarama; başarısız denemeden sonra 30 dk beklenir. Hesap girdileri hiçbir yere gönderilmez.
 - **Desenler ve bilinen yayımlar:** `veri/tarife_2026.json` → `izlenen`. Hangi kartın hangi yayımdan etkilendiği
   (`kartlar`) orada: yeni bir AAÜT vekâlet ve icra kapak kartlarını, harç tebliği harç ve icra kapak kartlarını,
-  TCMB reeskont/avans tebliği ya da kanuni faiz kararı faiz ve icra kapak kartlarını, KDV ve GVK stopaj ya da VUK
-  genel tebliğleri e-SMM kartını, İş Kanunu değişikliği ya da Kamu Görevlileri Hakem Kurulu kararı işçilik kartını
-  kilitler.
+  TCMB reeskont/avans tebliği ya da kanuni faiz kararı faiz ve icra kapak kartlarını, KDV ve GVK stopaj
+  düzenlemeleri e-SMM kartını, İş Kanunu değişikliği ya da Kamu Görevlileri Hakem Kurulu kararı işçilik kartını
+  kilitler (VUK m. 232 tevkifat alt sınırı yıl sonu takvim kilidiyle izlenir).
 - **Geçerlilik tarihi (takvim kilidi):** `izlenen.gecerlilik`. Kıdem tavanı Resmî Gazete'de yayımlanmaz (Hazine ve
   Maliye Bakanlığı genelgesi), yeni dönem faiz oranı 30 Haziran ve 31 Aralık TCMB oranına bağlıdır, VUK m. 232
   tevkifat sınırı yıl sonunda yenilenir. İlgili kartlar geçerlilik tarihinden sonra yeni dönem verisi işlenene kadar

@@ -253,11 +253,15 @@ def icra_kapak(asil_alacak: Optional[float], takip_tarihi: Optional[date], hesap
         "Cezaevi harcı (%s TL, %s) borçluya yükletilemez; icra veznesinden tahsilatta alacaklıdan kesilir."
         % (_bicim(_tl(cezaevi_harci)), cezaevi_kurali["citation"]),
         "Haricen vazgeçme harcı: %s: %s" % (vazgecme_kurali["citation"], vazgecme_kurali["alinti"]),
-        "Kısmi ödeme mahsubu (%s): önce takip giderleri, sonra işlemiş faiz, kalanı asıl alacaktan düşüldü."
-        % mahsup_kurali["citation"],
         "İcraya başvurma harcı (B-I-1) güncel tutarı %s TL; takip masrafları toplamına kullanıcı girdisi olarak eklenir."
         % _bicim(basvurma["tutar_tl"]),
     ]
+    if odemeler:
+        notlar.insert(
+            4,
+            "Kısmi ödeme mahsubu (%s): önce takip giderleri, sonra işlemiş faiz, kalanı asıl alacaktan düşüldü."
+            % mahsup_kurali["citation"],
+        )
 
     teyit = [x for x in hesap.dogrulanamayanlar() if x.startswith("İcra kapak:")]
     if faiz_turu != "yok":
