@@ -52,9 +52,17 @@ class Veri(unittest.TestCase):
         self.assertEqual((k["AAUT2026"]["rg_tarih"], k["AAUT2026"]["rg_sayi"]), ("2026-11-03", "33419"))
         self.assertEqual(k["AAUT2026"]["url"], "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3.htm")
         self.assertEqual((k["HKGT98"]["rg_tarih"], k["HKGT98"]["rg_sayi"], k["HKGT98"]["mukerrer"]), ("2025-12-31", "33124", "5"))
+        self.assertEqual((k["HKGT100"]["rg_tarih"], k["HKGT100"]["rg_sayi"], k["HKGT100"]["mukerrer"]),
+                         ("2026-12-31", "33477", "5"))
         self.assertEqual((k["HMKGAT"]["rg_tarih"], k["HMKGAT"]["rg_sayi"]), ("2025-10-28", "33061"))
         self.assertEqual((k["HMKGAT2027"]["rg_tarih"], k["HMKGAT2027"]["rg_sayi"], k["HMKGAT2027"]["yururluk"]),
                          ("2026-12-26", "33472", "2027-01-01"))
+        self.assertEqual((k["VUK602"]["rg_tarih"], k["VUK602"]["rg_sayi"], k["VUK602"]["mukerrer"]),
+                         ("2026-12-31", "33477", "5"))
+        self.assertEqual((k["BKK2009_14592"]["rg_tarih"], k["BKK2009_14592"]["rg_sayi"]), ("2009-02-03", "27130"))
+        self.assertEqual((k["CBK7346"]["rg_tarih"], k["CBK7346"]["rg_sayi"]), ("2023-07-07", "32241"))
+        self.assertEqual((k["CBK1594"]["rg_tarih"], k["CBK1594"]["rg_sayi"]), ("2019-10-02", "30906"))
+        self.assertEqual((k["KDVGUT50"]["rg_tarih"], k["KDVGUT50"]["rg_sayi"]), ("2024-02-10", "32456"))
         # Resmî Gazete ya da mevzuat.gov.tr; iki bilinçli istisna: TCMB'nin oran tarihçesi (yalnız tamlık dizini, oranlar
         # RG'den) ve ÇSGB'nin kıdem tavanı tablosu (tavan Resmî Gazete'de yayımlanmaz). İstisnaların RG künyesi yoktur.
         istisna = {"TCMBTABLO": "https://www.tcmb.gov.tr/", "CSGBKT": "https://csgb.gov.tr/",
@@ -110,11 +118,13 @@ class Veri(unittest.TestCase):
     def test_harc_tutarlari_sabit(self):
         h = {r["kod"]: r for r in VERI["harc"]["kalemler"]}
         self.assertEqual({k: r["tutar_tl"] for k, r in h.items() if r.get("tutar_tl") is not None}, {
-            "A-I-1": 335.2, "A-I-2": 732.0, "A-I-3": 1124.5, "A-I-4": 6024.1, "A-II-1-b": 411.6,
-            "A-III-1-asgari": 732.0, "A-III-2-a": 732.0, "A-III-2-b": 1526.2, "A-III-2-c": 1206.0,
-            "A-III-2-d": 1206.0, "A-III-2-e": 732.0, "A-IV-a": 3608.5, "A-IV-c": 3608.5, "A-IV-d": 2002.0,
-            "A-IV-e": 2002.0, "A-V": 5188.0, "B-I-1": 732.0, "B-I-2": 732.0})
+            "A-I-1": 428.4, "A-I-2": 935.7, "A-I-3": 1437.4, "A-I-4": 7700.6, "A-II-1-b": 526.1,
+            "A-III-1-asgari": 935.7, "A-III-2-a": 935.7, "A-III-2-b": 1950.9, "A-III-2-c": 1541.6,
+            "A-III-2-d": 1541.6, "A-III-2-e": 935.7, "A-IV-a": 4612.7, "A-IV-c": 4612.7, "A-IV-d": 2559.1,
+            "A-IV-e": 2559.1, "A-V": 6631.8, "B-I-1": 935.7, "B-I-2": 935.7})
         self.assertEqual(h["A-III-1-a"]["oran_binde"], 68.31)
+        self.assertEqual(h["B-I-3-d"]["oran_yuzde"], 4.55)
+        self.assertEqual(h["B-I-3-e"]["oran_yuzde"], 2.27)
         self.assertEqual(VERI["gider_avansi"]["diger_islemler_tl"], 530.0)
         self.assertEqual(VERI["gider_avansi"]["tebligat_kati"], 5)
         yeni = VERI["gider_avansi"]["sonraki"]
@@ -206,9 +216,10 @@ class Vekalet(unittest.TestCase):
 
 class Harc(unittest.TestCase):
     def test_dava_acilis_nispi(self):
-        o = hesap.harc("dava_acilis", mahkeme="asliye", deger=1_000_000, taraf_sayisi=2, tebligat_ucreti=150)
-        self.assertEqual([k["tutar_tl"] for k in o["kalemler"]], [732.0, 17077.5, 2030.0])
-        self.assertEqual(o["toplam_tl"], 19839.5)
+        with mock.patch.object(hesap, "bugun", return_value=date(2027, 1, 1)):
+            o = hesap.harc("dava_acilis", mahkeme="asliye", deger=1_000_000, taraf_sayisi=2, tebligat_ucreti=150)
+        self.assertEqual([k["tutar_tl"] for k in o["kalemler"]], [935.7, 17077.5, 2200.0])
+        self.assertEqual(o["toplam_tl"], 20213.2)
         self.assertNotIn("ayrica", o)
 
     def test_dava_acilis_olum_cismani(self):
@@ -217,34 +228,34 @@ class Harc(unittest.TestCase):
 
     def test_dava_acilis_alt_sinir(self):
         o = hesap.harc("dava_acilis", mahkeme="sulh", deger=5_000)
-        self.assertEqual(o["kalemler"][0]["tutar_tl"], 335.2)
-        self.assertEqual(o["kalemler"][1]["tutar_tl"], 183.0)           # 732 / 4
+        self.assertEqual(o["kalemler"][0]["tutar_tl"], 428.4)
+        self.assertEqual(o["kalemler"][1]["tutar_tl"], 233.93)          # 935,70 / 4
         self.assertTrue(any("peşin harca" in t for t in o["teyit_edin"]))  # alt sınırın sırası teyit bekler
 
     def test_dava_acilis_degersiz_ve_tebligatsiz(self):
         o = hesap.harc("dava_acilis", mahkeme="asliye", taraf_sayisi=3)
-        self.assertEqual(o["toplam_tl"], 732.0)
-        self.assertEqual([a["tutar_tl"] for a in o["ayrica"]], [732.0])   # maktu karar harcı toplama girmez
+        self.assertEqual(o["toplam_tl"], 935.7)
+        self.assertEqual([a["tutar_tl"] for a in o["ayrica"]], [935.7])   # maktu karar harcı toplama girmez
         self.assertEqual(o["gider_avansi"]["eksik"], "tebligat_ucreti")
 
     def test_karar_harci(self):
         o = hesap.harc("karar_harci", deger=1_000_000, pesin_odenen=17077.5)
         self.assertEqual((o["toplam_tl"], o["kalan_tl"]), (68310.0, 51232.5))
-        self.assertEqual(hesap.harc("karar_harci", deger=100_000, karar_turu="taksim")["toplam_tl"], 732.0)
+        self.assertEqual(hesap.harc("karar_harci", deger=100_000, karar_turu="taksim")["toplam_tl"], 935.7)
         self.assertEqual(hesap.harc("karar_harci", deger=1_000_000, karar_turu="izale_satis")["toplam_tl"], 11380.0)
 
     def test_kanun_yollari(self):
-        self.assertEqual(hesap.harc("istinaf", yargi="adli")["toplam_tl"], 2002.0)
-        self.assertEqual(hesap.harc("istinaf", yargi="idari")["toplam_tl"], 2002.0)
-        self.assertEqual(hesap.harc("temyiz", yargi="adli")["toplam_tl"], 3608.5)
+        self.assertEqual(hesap.harc("istinaf", yargi="adli")["toplam_tl"], 2559.1)
+        self.assertEqual(hesap.harc("istinaf", yargi="idari")["toplam_tl"], 2559.1)
+        self.assertEqual(hesap.harc("temyiz", yargi="adli")["toplam_tl"], 4612.7)
         o = hesap.harc("temyiz", yargi="idari")
-        self.assertEqual(o["toplam_tl"], 3608.5)
+        self.assertEqual(o["toplam_tl"], 4612.7)
         self.assertEqual(o["ayrica"][0]["kod"], "A-I-3")
 
     def test_digerleri(self):
-        self.assertEqual(hesap.harc("ihtiyati", mahkeme="sulh")["toplam_tl"], 335.2)
-        self.assertEqual(hesap.harc("kesif")["toplam_tl"], 5188.0)
-        self.assertEqual(hesap.harc("aym")["toplam_tl"], 6024.1)
+        self.assertEqual(hesap.harc("ihtiyati", mahkeme="sulh")["toplam_tl"], 428.4)
+        self.assertEqual(hesap.harc("kesif")["toplam_tl"], 6631.8)
+        self.assertEqual(hesap.harc("aym")["toplam_tl"], 7700.6)
 
     def test_gider_avansi_dayanak(self):
         girdi = {"islem": "dava_acilis", "mahkeme": "asliye", "taraf_sayisi": "4", "tebligat_ucreti": "200,00"}

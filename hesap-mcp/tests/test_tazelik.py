@@ -233,22 +233,36 @@ class Durumlar(unittest.TestCase):
         self.assertEqual(n.tazelik("vekalet")["durum"], "guncel")
         self.assertEqual(n._gunler[g]["kalemler"][0]["desenler"], ["aaut"])   # desene uydu, bilinen olduğu için elendi
 
-    def test_2027_gider_avansi_tarifesi(self):
-        """Yeni tarife bilinen yayımdır, harç kartını kilitlemez; künye yürürlük gününde değişir. Yeni yılın harç tebliği
-        ise kartı yine kilitler: 2027 harç tutarları veride yok."""
+    def test_2027_gider_avansi_ve_harc_tarifesi(self):
+        """2027 HMK gider avansı ve 100 Seri No'lu harç tebliği bilinen yayımdır, kartı kilitlemez; künye yürürlük
+        gününde (01.01.2027) değişir. Bilinmeyen yeni bir harç tebliği ise kartı kilitler."""
         g, h = date(2026, 12, 26), date(2026, 12, 31)
-        ga = {tazelik.gun_url(g): (200, sayfa(g, [("TEBLİĞLER", "Hukuk Muhakemeleri Kanunu Gider Avansı Tarifesi",
-                                                  "20261226-7.htm")], sayi="33472"))}
+        ga = {
+            tazelik.gun_url(g): (200, sayfa(g, [("TEBLİĞLER", "Hukuk Muhakemeleri Kanunu Gider Avansı Tarifesi",
+                                                "20261226-7.htm")], sayi="33472")),
+            tazelik.gun_url(h): (200, sayfa(h, [SIRADAN[0]], mukerrerler=[5], sayi="33477")),
+            tazelik.gun_url(h, 5): (200, sayfa(h, [("TEBLİĞLER", "Harçlar Kanunu Genel Tebliği (Seri No: 100)",
+                                                   "20261231M5-18.pdf")], mukerrer=5, sayi="33477")),
+        }
         n, _ = kur(SahteRG(ga), an=datetime(2026, 12, 26, 10, 0, tzinfo=tazelik.TR))
         t = n.tazelik("harc")
         self.assertEqual(t["durum"], "guncel")
         self.assertEqual(n._gunler[g]["kalemler"][0]["desenler"], ["gider_avansi"])
-        self.assertEqual(t["veri_kaynaklari"][1:], ["HMK Gider Avansı Tarifesi, RG 28.10.2025, S. 33061"])
+        self.assertEqual(t["veri_kaynaklari"], [
+            "Harçlar Kanunu Genel Tebliği (Seri No: 98), RG 31.12.2025, S. 33124 (5. Mükerrer)",
+            "HMK Gider Avansı Tarifesi, RG 28.10.2025, S. 33061",
+        ])
         n, _ = kur(SahteRG(ga), an=datetime(2027, 1, 1, 10, 0, tzinfo=tazelik.TR))
-        self.assertEqual(n.tazelik("harc")["veri_kaynaklari"][1:], ["HMK Gider Avansı Tarifesi, RG 26.12.2026, S. 33472"])
-        teblig = {tazelik.gun_url(h): (200, sayfa(h, [("TEBLİĞLER", "Harçlar Kanunu Genel Tebliği (Seri No: 100)",
-                                                      "20261231-9.pdf")], sayi="33477"))}
-        n, _ = kur(SahteRG(dict(ga, **teblig)), an=datetime(2027, 1, 1, 10, 0, tzinfo=tazelik.TR))
+        t2027 = n.tazelik("harc")
+        self.assertEqual(t2027["durum"], "guncel")
+        self.assertEqual(t2027["veri_kaynaklari"], [
+            "Harçlar Kanunu Genel Tebliği (Seri No: 100), RG 31.12.2026, S. 33477 (5. Mükerrer)",
+            "HMK Gider Avansı Tarifesi, RG 26.12.2026, S. 33472",
+        ])
+        yeni_gun = date(2027, 1, 2)
+        teblig = {tazelik.gun_url(yeni_gun): (200, sayfa(yeni_gun, [
+            ("TEBLİĞLER", "Harçlar Kanunu Genel Tebliği (Seri No: 102)", "20270102-9.pdf")], sayi="33479"))}
+        n, _ = kur(SahteRG(dict(ga, **teblig)), an=datetime(2027, 1, 2, 10, 0, tzinfo=tazelik.TR))
         self.assertEqual(n.tazelik("harc")["durum"], "yeni_duzenleme")
 
     def test_kontrol_edilemedi_ve_yeniden_deneme(self):
@@ -290,8 +304,10 @@ class Durumlar(unittest.TestCase):
 
 class Onbellek(unittest.TestCase):
     def test_24_saat_ve_gun_donumu(self):
+        veri = copy.deepcopy(VERI)
+        veri["derlenme_tarihi"] = "2026-11-07"
         rg = SahteRG()
-        n, saat = kur(rg)
+        n, saat = kur(rg, veri=veri)
         n.tazelik("vekalet")
         self.assertEqual(len(rg.istenen), 1)
         for _ in range(5):                         # aynı gün, 24 saat içinde: yeni istek yok
@@ -309,8 +325,10 @@ class Onbellek(unittest.TestCase):
         self.assertEqual(rg.istenen[3:], [tazelik.gun_url(date(2026, 11, 8)), tazelik.gun_url(date(2026, 11, 9))])
 
     def test_24_saatten_eski_basari(self):
+        veri = copy.deepcopy(VERI)
+        veri["derlenme_tarihi"] = "2026-11-07"
         rg = SahteRG()
-        n, saat = kur(rg)
+        n, saat = kur(rg, veri=veri)
         n.tazelik("vekalet")
         n._gunler[date(2026, 11, 8)] = {"durum": "tamam", "kesin": False, "kalemler": [], "sayi": "1"}
         saat.ilerle(hours=24)                      # bugünkü sayı önbellekte, ama son başarı 24 saat önce
@@ -383,7 +401,7 @@ class Kilit(unittest.TestCase):
     def test_yeni_duzenlemede_toplam_null(self):
         g = date(2026, 11, 7)
         tazelik.kur(kur(SahteRG({tazelik.gun_url(g): (200, sayfa(g, [
-            ("TEBLİĞLER", "Harçlar Kanunu Genel Tebliği (Seri No: 100)", "20261107-9.pdf")]))}))[0])
+            ("TEBLİĞLER", "Harçlar Kanunu Genel Tebliği (Seri No: 102)", "20261107-9.pdf")]))}))[0])
         h = json.loads(server._t_harc({"islem": "karar_harci", "deger": "100000"}))
         self.assertEqual(list(h)[:2], ["UYARI", "tazelik"])
         self.assertTrue(h["UYARI"].startswith("UYARI: 07.11.2026 tarihli Resmî Gazete'de"))

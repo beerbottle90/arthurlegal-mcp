@@ -319,7 +319,8 @@ def vekalet(islem: str, **g: Any) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- yargı harcı
 def _harc_dayanak(kod: str) -> str:
     k = kaynak(_VERI["harc"]["kaynak"])
-    return "492 s. K. (1) sayılı tarife %s; tutar: 98 Seri No'lu Harçlar Kanunu Genel Tebliği eki (%s)" % (kod, k["rg"])
+    ad = (k["ad"] or "Harçlar Kanunu Genel Tebliği").split(" ve eki")[0]
+    return "492 s. K. (1) sayılı tarife %s; tutar: %s eki (%s)" % (kod, ad, k["rg"])
 
 
 def _harc_kalemi(kod: str, etiket: Optional[str] = None, tutar: Optional[Decimal] = None,
