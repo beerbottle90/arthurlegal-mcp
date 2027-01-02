@@ -19,8 +19,8 @@ The service is operated by DATS Web3 Solutions, Inc. Contact details are at the 
 - It uses those arguments to query official legal sources and returns the result. Except for the
   German tools described below, it writes no request logs and does not store your
   search text after answering. To avoid repeating requests to official sources, it keeps recently
-  fetched public documents in memory under their official identifiers (such as a law and article
-  number) until they expire or the server restarts. Case law search answers (lists of public decisions) are kept in
+  fetched public documents in memory (Turkish statutes also on disk, see the table below)
+  under their official identifiers (such as a law and article number) until they expire or the server restarts. Case law search answers (lists of public decisions) are kept in
   memory for up to seven days under a one way key made with a secret that changes at every restart, so the search
   text itself is not kept; another user who makes the same search may get the same list without its age. Each
   connection gets a random session label when it starts; the label is kept in memory for ten minutes only to share
@@ -87,7 +87,8 @@ service.
 | --- | --- |
 | Free-text search words | Not stored by the service, except by the German tools (next row). |
 | German tools (`de_`) | The German backend caches official responses on the server's disk, keyed by the request address and its parameters (which include the search words): up to 1 hour for searches, 24 hours for single documents, 7 days for reference lists. It also keeps an audit line per call: time, tool name, a SHA-256 hash of the input (not the text), result size and status. Both sit on the server's temporary disk; the service uses no persistent storage, so they are erased when the server is redeployed. |
-| Official identifiers of fetched public documents (law and article numbers, decision ids) | Kept in memory as cache keys, with the public document, until the entry expires or the server restarts; not written to disk or to logs (German tools: previous row; Resmî Gazete contents pages: next row). |
+| Official identifiers of fetched public documents (law and article numbers, decision ids) | Kept in memory as cache keys, with the public document, until the entry expires or the server restarts; not written to disk or to logs (German tools: previous row; Turkish statutes and Resmî Gazete contents pages: next two rows). |
+| Texts of Turkish statutes (`tr_`) | The official text, article tree and record of a statute that was asked for, and the time each was fetched, are kept on the server's disk for up to seven days, with references of Resmî Gazete acts that amend statutes (120 days), so that the same text is not requested again. No search text, article number asked for, user or session information is written. |
 | Resmî Gazete contents pages of past days (`tr_`) | The official page and the time it was read are kept on the server's disk, so that the same page is not requested again; a page is refreshed after 30 days. No search text, user or session information is written. |
 | Parcel identifiers and parcel data (land-registry tools, `/mcp` only) | Kept in memory for up to 24 hours, to avoid repeat requests to TKGM and to enforce its rate limits; never written to disk or to logs. |
 | Request logs | The service writes none, apart from the German tools' audit line (see that row). Its host, Fly.io (primary region: Frankfurt, Germany), processes connection data such as IP addresses and timestamps to run its network, under the [Fly.io Privacy Statement](https://fly.io/legal/privacy-policy). |

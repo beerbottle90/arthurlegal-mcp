@@ -2,6 +2,25 @@
 
 ## Yayımlanmamış
 
+### Statute texts are fetched once and kept on disk for up to seven days (28.12.2026, arthurlegal-ofis #38 step 2)
+
+- The first article of a statute cost 3 to 4 Bedesten requests and the in-memory copy was lost at every deploy. With
+  the store on, the first call fetches the whole text (search, article tree, full text: 3 requests) and
+  `mevzuat_onbellek.py` keeps all three on disk; later articles, also after a restart, cost none. Measured on Labour
+  Act 4857 (Art. 17, 18, provisional Art. 1): 6 requests before, 3 after, 0 in a new process; texts identical.
+- A copy older than 6 hours is served only when the Gazette was read for every day since the fetch and for the 45 days
+  before it. `sources/rg_izi.py` does this in the background (contents pages through `rg_onbellek`, statutes from the
+  Gazette, annulments from the Constitutional Court's own database), at most 80 Gazette requests a day per machine. If
+  the Gazette cannot be read, the old 6 hour (text) and 24 hour (tree, record) limits apply.
+- A new statute or annulment that names the law drops its copies on disk and in memory. While the change is not yet in
+  the text the answer carries `islenmemis_degisiklik` and a warning in TR, AZ and EN (`RI`), and the text is refetched
+  after 6 hours.
+- `mevzuat_getir`, `mevzuat_madde_getir`, `mevzuat_icinde_ara` and `mevzuat_guncellik` write `metin_cekildi`; for
+  statutes `rg_denetimi` states the Gazette range read and any act whose text could not be read. The top level
+  `fetched_at` of `mevzuat_madde_getir` is now the time the text was fetched, not the time of the answer.
+- Only records of type KANUN are kept. `MEVZUAT_ONBELLEK_PATH=off` switches the store and the Gazette reading off;
+  `MEVZUAT_ONBELLEK_MB` (100) caps the file. `status`: `mevzuat_kaydi`.
+
 ### Hierarchy of norms: tier and legal basis on every legislation record (T064)
 
 - `mevzuat_ara`, `mevzuat_getir`, `mevzuat_madde_getir` (`law`), `mevzuat_icindekiler`, `resmi_gazete_fihrist`,
