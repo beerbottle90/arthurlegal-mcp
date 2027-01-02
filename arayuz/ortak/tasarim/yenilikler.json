@@ -5,21 +5,21 @@
    "Yeni hesap araçları: icra dosya kapak hesabı ve serbest meslek makbuzu (e-SMM) eklendi; harç, vekâlet ücreti, faiz ve işçilik tarifeleri 2027 Resmî Gazete tebliğleriyle güncellendi.",
    "UYAP Dashboard 2.6.0 (Windows): giriş yaptıktan sonra dosya, duruşma, bildirim ve evrak listelerini köprü kendisi okur; duruşma takvimi, seçerek ya da toplu indirme, UETS sekmesinde delil kaydına göre süre önerisi (son günü siz belirlersiniz) ve isteğe bağlı yerel şifreli giriş desteği eklendi.",
    "Normlar hiyerarşisi kuralı bütün Arthur paketlerinde tek metinle birleştirildi; Türk kanun metinleri sunucuda en çok 7 gün saklanıp Resmî Gazete değişikliği ya da AYM iptali gelince yenilenir, çoğul iptal hükümleri de tanınır.",
-   "Düzeltildi: macOS'ta güncelleme artık yarıda kalmıyor, kurulum kısayolları temizlikte silinmiyor, masa ArthurMask'in gerçekten açılıp açılmadığını söylüyor (Windows'ta sürümlü kısayolu da bulur) ve araç sonuçlarının veri zarfı ile kaynak bağlantıları tutarlı gösteriliyor."
+   "Düzeltildi: macOS'ta güncelleme artık yarıda kalmıyor, kurulum kısayolları temizlikte silinmiyor, masa ArthurMask'in gerçekten açılıp açılmadığını söylüyor (Windows'ta sürümlü kısayolu da bulur), sol paneldeki Model ve effort sekmesi kaldırıldı ve araç sonuçlarının veri zarfı ile kaynak bağlantıları tutarlı gösteriliyor."
   ],
   "az": [
    "Türk Dövlətləri hüquq çərçivəsi (turkic_) ilk ölkə Qırğızıstan ilə əlavə olundu. Arthur qanunları cbd.minjust.gov.kg üzərindən, Konstitusiya Məhkəməsi, Mərkəzi Bank (NBKR), Erkin-Too Rəsmi Qəzeti və Aİİ Məhkəməsi mətnlərini rəsmi mənbələrindən canlı oxuyur; ümumi məhkəmələr (portal.sot.kg) alətdə yoxdur, Arthur bunu bildirir və rəsmi axtarış keçidini verir.",
    "Yeni hesablama alətləri: icra işinin yekun hesabı və sərbəst peşə qəbzi (e-SMM) əlavə olundu; rüsum, vəkillik haqqı, faiz və əmək tarifləri 2027-ci il Rəsmi Qəzet bildirişləri ilə yeniləndi.",
    "UYAP Dashboard 2.6.0 (Windows): daxil olduqdan sonra iş, məhkəmə iclası, bildiriş və sənəd siyahılarını körpü özü oxuyur; iclas təqvimi, seçərək və ya toplu yükləmə, UETS bölməsində sübut qeydinə görə müddət təklifi (son günü siz müəyyən edirsiniz) və istəyə bağlı yerli şifrəli giriş dəstəyi əlavə olundu.",
    "Normalar iyerarxiyası qaydası bütün Arthur paketlərində vahid mətnlə birləşdirildi; Türk qanun mətnləri serverdə ən çox 7 gün saxlanılır, Rəsmi Qəzet dəyişikliyi və ya Konstitusiya Məhkəməsinin ləğvi çıxanda yenilənir, cəm halda ləğv hökmləri də tanınır.",
-   "Düzəldildi: macOS-da yeniləmə artıq yarımçıq qalmır, quraşdırma qısayolları təmizləmədə silinmir, masa ArthurMask-ın həqiqətən açılıb açılmadığını bildirir (Windows-da versiyalı qısayolu da tapır) və alət nəticələrinin məlumat zərfi ilə mənbə keçidləri ardıcıl göstərilir."
+   "Düzəldildi: macOS-da yeniləmə artıq yarımçıq qalmır, quraşdırma qısayolları təmizləmədə silinmir, masa ArthurMask-ın həqiqətən açılıb açılmadığını bildirir (Windows-da versiyalı qısayolu da tapır), sol paneldəki Model və effort bölməsi çıxarıldı və alət nəticələrinin məlumat zərfi ilə mənbə keçidləri ardıcıl göstərilir."
   ],
   "en": [
    "Turkic States law framework (turkic_) added, starting with Kyrgyzstan. Arthur reads legislation from cbd.minjust.gov.kg along with live official texts from the Constitutional Court, the National Bank (NBKR), the Erkin-Too official gazette and the EAEU Court; general courts (portal.sot.kg) are not in the tool, and Arthur says so and provides the official search link.",
    "New calculators added for Turkish enforcement payoff sheets and lawyer self-employment receipts (e-SMM); court fee, attorney tariff, interest and labour tables are updated with the 2027 Official Gazette tariffs.",
    "UYAP Dashboard 2.6.0 (Windows): once you sign in, the bridge reads case, hearing, notification and document lists on its own; added a hearing calendar, selective and bulk downloads, UETS deadline suggestions from the delivery record (you confirm the final date) and optional local encrypted sign-in.",
    "The hierarchy of norms rule is now unified across all Arthur packages; Turkish statute texts are cached on the server for up to 7 days and refreshed on Official Gazette amendments or Constitutional Court annulments, including plural annulment rulings.",
-   "Fixed: macOS updates no longer stall, setup shortcuts survive cleanup, the desk reports whether ArthurMask actually opened (and finds versioned shortcuts on Windows), and tool result envelopes and source links display consistently."
+   "Fixed: macOS updates no longer stall, setup shortcuts survive cleanup, the desk reports whether ArthurMask actually opened (and finds versioned shortcuts on Windows), the Claude-only Model and effort tab was removed from the sidebar, and tool result envelopes and source links display consistently."
   ]
  },
  "3.9.0": {

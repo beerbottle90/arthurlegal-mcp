@@ -710,8 +710,9 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
   // (eski kurulum, uzak uç) avukat davranışı.
   const AVUKAT_OLMAYAN = new Set(["profesyonel", "bireysel"]);
   const AVUKATA_OZEL_EKRANLAR = new Set(["uyap"]);
+  const GIZLI_EKRANLAR = new Set(["model"]);
   const avukatOlmayan = () => AVUKAT_OLMAYAN.has(DURUM.kimlik);
-  const ekranGorunur = (id) => !(avukatOlmayan() && AVUKATA_OZEL_EKRANLAR.has(id));
+  const ekranGorunur = (id) => !GIZLI_EKRANLAR.has(id) && !(avukatOlmayan() && AVUKATA_OZEL_EKRANLAR.has(id));
   // Ekranın alt yazısı: avukat olmayan kimlikte ekranın kendi karşılığı varsa o (İş akışları hazır iş akışlarını değil
   // kullanıcının kendi kaydettiklerini anlatır, T051 r6); yoksa herkes için aynı alt yazı.
   const ekranAlti = (e) => (avukatOlmayan() && e.altKendi) || e.alt;
@@ -1049,11 +1050,7 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
       b.onclick = () => AL.tema.sec(deger);
       seg.append(b);
     }
-    const mg = ogesi("button", "model-gosterge");
-    mg.type = "button";
-    mg.id = "model-gosterge";
-    mg.onclick = () => git("model");
-    alt.append(mg, seg, ogesi("div", "surum", `Arthur ${DURUM.surum}`));
+    alt.append(seg, ogesi("div", "surum", `Arthur ${DURUM.surum}`));
     panel.append(ust, sohbetlerKur(), nav, alt);
 
     const icerik = ogesi("main", "icerik");
@@ -1994,8 +1991,6 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
   CIZIM.sohbet = (ekran) => {
     const yerelNot = yerelMasaNotu("sohbet");
     if (yerelNot) ekran.append(yerelNot);
-    const ms = DURUM.model && DURUM.model.duzey === "dusuk" ? modelSeridi() : null;
-    if (ms) ekran.append(ms);
     const c = gosterilenCevap();
     // Akan sohbet: bu sohbetin önceki turları üstte (kart), süren iş ya da son cevap altta (23.11.2026, 3.5.3).
     const akis = ogesi("div", "sohbet-akisi");
@@ -2029,8 +2024,6 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
       ekle.setAttribute("aria-expanded", String(!panel.hidden));
       if (!panel.hidden) dosyaPaneliCiz(panel);
     };
-    const model = ogesi("span", "model-satiri");
-    model.id = "model-satiri";
     // Kaynak anahtarı (T016): sohbet başına; varsayılan kapalı (yalnız resmî kaynaklar).
     const web = ogesi("button", "kucuk kaynak-anahtari");
     web.type = "button";
@@ -2051,10 +2044,9 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
     };
     webCiz();
     kaynakAnahtariCiz = () => { if (web.isConnected) webCiz(); };
-    alt.append(ekle, web, model);
+    alt.append(ekle, web);
     const kap = ogesi("div", "sohbet-alt-kap");
     kap.append(alt, panel);
-    requestAnimationFrame(modelSatiriYenile);
     return kap;
   }
   function dosyaPaneliCiz(panel) {
@@ -6690,7 +6682,6 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
     if (masaKuruldu) { git(acilisUygulandi ? aktif : acilisEkrani()); acilisUygulandi = true; sohbetListesiYenile(); }
     else { ciz(); bildir(CEVAP ? "Sohbet ekranında, cevap açık." : "masa açıldı."); }   // yetenekler artık belli: not kuralla yinelenir
     cevapKaydet();   // teslim: geçmiş, sunucunun bildirdiği yerde (bu bilgisayar ya da oturum) tutulur
-    if (ROL === "masa") modelPenceresi();
     ustSeritBaslat();
     if (canliTakip()) canliBaslat();
   };
