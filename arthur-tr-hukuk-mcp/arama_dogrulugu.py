@@ -105,9 +105,10 @@ def degerlendir(kalem: Dict[str, Any], sonuc: Dict[str, Any]) -> Dict[str, Any]:
     if hata_yeri is not None:
         hata = str(hata_yeri.get("error") or hata_yeri.get("unavailable"))
         sinif = _sinif(hata)
-        # RATE_LIMITED: Bedesten 429 ya da bütçe dolu (16.12.2026); UPSTREAM_REFUSED: bulut IP erişim engeli (403).
+        # RATE_LIMITED: Bedesten 429; UPSTREAM_REFUSED: 403; UPSTREAM_RATE_LIMIT: canli_kaynak/sinir 3 hata durmasi.
         if hata_yeri.get("unavailable") or hata_yeri.get("error_code") in ("unavailable", "upstream_blocked",
-                                                                            "RATE_LIMITED", "UPSTREAM_REFUSED"):
+                                                                            "RATE_LIMITED", "UPSTREAM_REFUSED",
+                                                                            "UPSTREAM_RATE_LIMIT"):
             sinif = "ERISIM"
         if hata_yeri.get("error_code") == "UPSTREAM_FORMAT":
             # Kaynak cevap verdi ama sayfa yapısı değişti: ölçülemedi değil, araç bozuk. Kapıyı kapatır.

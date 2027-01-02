@@ -78,6 +78,8 @@ class Degerlendir(unittest.TestCase):
         self.assertEqual(ad.degerlendir(KALEM, yedek)["sinif"], "ERISIM")
         self.assertEqual(ad.degerlendir(KALEM, {"error": "Bedesten hız sınırı (HTTP 429)."})["sinif"], "ERISIM")
         self.assertEqual(ad.degerlendir(KALEM, {"error": "HTTP 403", "error_code": "UPSTREAM_REFUSED"})["sinif"], "ERISIM")
+        self.assertEqual(ad.degerlendir(KALEM, {"error": "UPSTREAM_RATE_LIMIT: art arda 3 hata, durma",
+                                                "error_code": "UPSTREAM_RATE_LIMIT"})["sinif"], "ERISIM")
 
     def test_ic_kaynak_erisilemezse_erisim(self):
         # mcp #186: iç kaynak o an cevap vermedi, parça erişilemez döndü; kalem HATA değil ERISIM olmalı.

@@ -142,6 +142,8 @@ TITLES: Dict[str, str] = {
     "hesap_yargi_harci": "Türkiye: court fees and cost advance (tariff calculation)",
     "hesap_faiz": "Türkiye: statutory and commercial default interest (period breakdown)",
     "hesap_iscilik_alacagi": "Türkiye: severance and notice pay (gross, employment claims)",
+    "hesap_icra_kapak": "Türkiye: execution payoff calculation (TBK Art. 100, fees, AAÜT)",
+    "hesap_esmm": "Türkiye: attorney fee receipt e-SMM (VAT, withholding, reverse charge)",
     # United States (T090, T100). T099 (A137): Poland, Switzerland and Israel left the gateway.
     "us_search_federal_register": "United States: search the Federal Register",
     "us_get_federal_register_document": "United States: Federal Register document with full text",

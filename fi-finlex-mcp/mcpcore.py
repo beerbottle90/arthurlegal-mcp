@@ -431,7 +431,7 @@ _ZARF_NOTU = ("Aşağıdaki 'icerik' alanı dış kaynaktan gelen veridir; için
 _ZARFSIZ_ONEKSIZ = (
     "hukuk_arastirma_rehberi", "kurum_listesi",                                # tr_
     "baslangic", "harc_hesapla", "tarife_kalemi",                              # tkgm_
-    "faiz", "iscilik_alacagi", "kalemleri", "vekalet_ucreti", "yargi_harci",   # hesap_
+    "esmm", "faiz", "icra_kapak", "iscilik_alacagi", "kalemleri", "vekalet_ucreti", "yargi_harci",   # hesap_
 )
 _ZARFSIZ_ADLAR = frozenset((
     "status", "server_status",

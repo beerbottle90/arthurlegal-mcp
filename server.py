@@ -136,7 +136,7 @@ STDLIB_BACKENDS = [
     # (hesap-mcp/tazelik.py): about once a day it reads the Official Gazette's daily index pages; a new
     # tariff publication, or an index it could not read, is reported on the result instead of a firm total.
     ("hesap", os.path.join(ROOT, "hesap-mcp"), "srv_hesap",
-     "🇹🇷 Hesap kartları — avukatlık asgari ücreti, yargı harcı, gider avansı, faiz, kıdem ve ihbar (hesabı kod yapar)"),
+     "🇹🇷 Hesap kartları: avukatlık asgari ücreti, yargı harcı, gider avansı, faiz, kıdem, ihbar, icra kapak ve e-SMM (hesabı kod yapar)"),
     # T105 (A150, 10.12.2026): at-ris-mcp (back with T115, below), fi-finlex-mcp, es-boe-mcp, uk-legislation-mcp (back with T112, below), eu-cellar-mcp, jp-egov-mcp,
     # de-gii-mcp and eqanun-api (az) are out of these tables: the text came back, but in the 10.12 live probe their
     # search did not bring the lawyer's question to the relevant act (title-only search, a narrow index, repealed
@@ -928,7 +928,7 @@ except ImportError:
 MASA_TOOLS = ("tr_mevzuat_madde_getir", "tr_mevzuat_ara", "tr_mevzuat_icindekiler", "tr_ictihat_ara", "tr_ictihat_getir",
               "tr_kurum_karari_ara", "tr_kurum_karari_getir", "tr_semantik_ara", "tr_belge_getir",
               "tr_spk_bulten_icinde_ara", "status", "hesap_kalemleri", "hesap_vekalet_ucreti", "hesap_yargi_harci",
-              "hesap_faiz", "hesap_iscilik_alacagi", "tr_resmi_gazete_fihrist")
+              "hesap_faiz", "hesap_iscilik_alacagi", "hesap_icra_kapak", "hesap_esmm", "tr_resmi_gazete_fihrist")
 REMOTE_MODULES = {
     "tapu": {"durum": "claude"}, "beyin": {"durum": "masaustu"}, "mask": {"durum": "masaustu"},
     "uyap": {"durum": "masaustu"}, "donna": {"durum": "hazir"},
@@ -1051,8 +1051,8 @@ resmî metinden, https://www.gesetze-im-internet.de/, bağlanmazsa https://dejur
 `tkgm_` tapu-kadastro: parseli TKGM Parsel Sorgu'dan canlı getirir (il/ilçe/mahalle + ada/parsel,
 koordinat ya da yer adı; dosya İSTEMEYİN), rapor, ölçü, kroki; ilk canlı çağrıda onay kartı döner,
 önce `tkgm_baslangic`. `hesap_` hesap kartları: avukatlık asgari ücreti, yargı harcı, gider avansı, faiz dökümü
-(kanuni, ticari temerrüt), kıdem ve ihbar tazminatı (brüt); hesabı kod yapar, tutarı ve oranı kendiniz
-hesaplamayın; cevapta aracın tazelik satırını aynen yazın.
+(kanuni, ticari temerrüt), kıdem ve ihbar tazminatı (brüt), icra kapak hesabı ve Serbest Meslek Makbuzu (e-SMM);
+hesabı kod yapar, tutarı ve oranı kendiniz hesaplamayın; cevapta aracın tazelik satırını aynen yazın.
 `status` ve `al_` Arthur Masası araçları bu uca aittir, bir yargı çevresine değil.
 
 TÜRKİYE İÇİN GİRİŞ NOKTASI: karmaşık Türk hukuku sorusunda önce `tr_hukuk_arastirma_rehberi`
@@ -1174,7 +1174,7 @@ OPENAI_INSTRUCTIONS_HEADER = """Arthur: legal research for lawyers in Türkiye, 
 DESK. <ILK_ARAC> Then research and deliver the full answer with al_masaya_yaz; then write a two or three sentence summary in the chat and say the full answer is on the desk (if al_masaya_yaz fails, write the full answer in the chat). The desk checks the article citations of the answer against the official text itself. If the user asks for a file (Word, Excel, CSV), put its content in the dosyalar field of al_masaya_yaz: the desk offers it for download; do not also build it with code execution.
 
 TOOL PREFIXES. Each tool name starts with the jurisdiction or source it answers for:
-`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee and interest calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `ch_` Switzerland (Fedlex official article text, OpenCaseLaw case law) · `at_` Austria (RIS: official provision text in force today; OGH, VwGH, VfGH judgments) · `nl_` Netherlands (wetten.overheid.nl text search in the statute's own Dutch words, official article text in force today; rechtspraak.nl decisions by relevance) · `uk_` United Kingdom (legislation.gov.uk text search in the statute's own words, official section text with the amendments not yet in it; case law: Supreme Court, Employment Appeal Tribunal, Upper Tribunal; NOT the Court of Appeal or High Court) · `echr_` European Court of Human Rights (HUDOC).
+`tr_` Türkiye (case law, legislation, Constitutional Court, Official Gazette, <TR_KURUM_EN>, a local semantic archive) · `fr_` France · `de_` Germany (case law only; no statute text tool: quote a German statutory provision from the official text at https://www.gesetze-im-internet.de/, or https://dejure.org/ when that site cannot be reached; never from memory) · `us_` United States (Federal Register and United States Code: search in the source's own words, then the full text of the best two or three hits, with the date of the text; case law not checked) · `tkgm_` Turkish land registry (parcel by province, district, neighbourhood, block and parcel; the first live call returns a consent card) · `hesap_` Turkish fee, interest, execution payoff and e-SMM receipt calculators (the code computes; quote the freshness line as returned) · `it_` Italy · `ch_` Switzerland (Fedlex official article text, OpenCaseLaw case law) · `at_` Austria (RIS: official provision text in force today; OGH, VwGH, VfGH judgments) · `nl_` Netherlands (wetten.overheid.nl text search in the statute's own Dutch words, official article text in force today; rechtspraak.nl decisions by relevance) · `uk_` United Kingdom (legislation.gov.uk text search in the statute's own words, official section text with the amendments not yet in it; case law: Supreme Court, Employment Appeal Tribunal, Upper Tribunal; NOT the Court of Appeal or High Court) · `echr_` European Court of Human Rights (HUDOC).
 The prefix is part of the meaning: `get_act` is a different operation in different jurisdictions.
 
 UNAVAILABLE SOURCES. An error (`error`, `error_code`) or a result marked `unavailable` / `upstream_blocked` means the answer is missing, not that no such law or decision exists. `status` shows which jurisdictions are loaded.
