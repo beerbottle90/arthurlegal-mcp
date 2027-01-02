@@ -74,7 +74,8 @@ def ara(query: str, date_from: str = "", date_to: str = "", limit: int = 10) -> 
         baslik = " ".join(ck.html_metne(str((p.get("title") or {}).get("rendered") or "")).split())
         ozet = " ".join(ck.html_metne(str((p.get("excerpt") or {}).get("rendered") or "")).split())[:300]
         tarih = str(p.get("date") or "")[:10]
-        link = str(p.get("link") or "%s/?p=%s" % (BASE, pid))
+        ham_link = str(p.get("link") or "")
+        link = ham_link if ham_link.startswith(BASE + "/") else "%s/?p=%s" % (BASE, pid)
         sonuclar.append({
             "document_id": "erkintoo:%s" % pid,
             "source": "erkintoo",

@@ -111,7 +111,10 @@ GİB and the Insurance Arbitration Commission; `tr_kurum_listesi` lists them all
 govinfo (United States); Normattiva (Italy); Fedlex, and OpenCaseLaw, an open case law database
 that is not an official publication (Switzerland); RIS, the Federal Chancellery's legal information
 system (Austria); wetten.overheid.nl and rechtspraak.nl (Netherlands);
-legislation.gov.uk, the UK Supreme Court and GOV.UK (United Kingdom); HUDOC (European Court of Human
+legislation.gov.uk, the UK Supreme Court and GOV.UK (United Kingdom); the Centralized Bank of Legal
+Information of the Ministry of Justice (`cbd.minjust.gov.kg`), the National Bank (`www.nbkr.kg`),
+Erkin-Too (`erkin-too.kg`), the Constitutional Court (`constsot.kg`) and the Court of the Eurasian
+Economic Union (`courteurasian.org`) (Turkic States, Kyrgyzstan); HUDOC (European Court of Human
 Rights); and GLEIF (legal entity identifiers, for the Turkish company lookup).
 
 Only on `/mcp`, not on `/directory/mcp`: the land-registry (`tkgm_`) tools send parcel

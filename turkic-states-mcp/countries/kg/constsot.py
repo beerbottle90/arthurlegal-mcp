@@ -93,7 +93,8 @@ def ara(query: str, kind: str = "all", lang: str = "ru", date_from: str = "", da
         pid = p.get("id")
         baslik = _baslik_temiz(p)
         tarih = str(p.get("date") or "")[:10]
-        link = str(p.get("link") or "%s/%s/?p=%s" % (BASE, dil, pid))
+        ham_link = str(p.get("link") or "")
+        link = ham_link if ham_link.startswith(BASE + "/") else "%s/%s/?p=%s" % (BASE, dil, pid)
         pdfs = _pdf_bul(p)
         sonuclar.append({
             "decision_id": "constsot:%s:%s" % (dil, pid),

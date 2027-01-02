@@ -354,6 +354,69 @@ class KyrgyzstanOtherSourcesTest(unittest.TestCase):
         self.assertIn("Консультативное заключение", karar["selected_document"]["name"])
         self.assertIn("Кыргызская Республика", karar["text"])
 
+    def test_qa_security_and_ranking_hardening(self):
+        # 1. Hata yolunda kullanici girdisi source_url/uyari icine yansimaz ve dogru kaynak ana sayfasi doner
+        def patla(method, url, *_a, **_k):
+            raise ck.KaynakHatasi("UPSTREAM_ERROR", "HTTP 503", url, 503)
+
+        with mock.patch.object(ck, "GONDERICI", patla):
+            e_eaeu = _cagir("search_caselaw", country="kg", query="ZEHIR sorgu", court="eaeu_court")
+            e_erkin = _cagir("search_legislation", country="kg", query="салык", source="erkintoo")
+            e_plenum = _cagir("search_caselaw", country="kg", query="Пленум", court="cbd_plenum")
+        self.assertEqual(e_eaeu["source_url"], "https://courteurasian.org/court_cases/eaeu/")
+        self.assertNotIn("ZEHIR", e_eaeu["uyari"])
+        self.assertEqual(e_erkin["source_url"], "https://erkin-too.kg/")
+        self.assertEqual(e_plenum["source_url"], "https://cbd.minjust.gov.kg/")
+
+        # 2. EAEU tarih dogrulamasi
+        bad_date = _cagir("search_caselaw", country="kg", query="КР", court="eaeu_court", date_from="bad-date")
+        self.assertEqual(bad_date["error_code"], "BAD_REQUEST")
+
+        # 3. WP arama sonuclarinda yabanci alan adi kilidi
+        zehirli_wp = [dict(CONSTSOT_LIST[0], link="https://evil.example/phish?x=ZEHIR")]
+        zehirli_erkin = [dict(ERKINTOO_LIST[0], link="https://evil.example/phish?x=ZEHIR")]
+        def wp_gonder(method, url, *_a, **_k):
+            if "constsot.kg" in url:
+                return 200, {"content-type": "application/json", "x-wp-total": "1"}, json.dumps(zehirli_wp).encode("utf-8")
+            return 200, {"content-type": "application/json", "x-wp-total": "1"}, json.dumps(zehirli_erkin).encode("utf-8")
+        with mock.patch.object(ck, "GONDERICI", wp_gonder):
+            c_res = _cagir("search_caselaw", country="kg", query="ГК", court="constsot")
+            e_res = _cagir("search_legislation", country="kg", query="салык", source="erkintoo")
+        self.assertTrue(c_res["results"][0]["source_url"].startswith("https://constsot.kg/"))
+        self.assertTrue(e_res["results"][0]["source_url"].startswith("https://erkin-too.kg/"))
+
+        # 4. CBD siralama: yeni tarih once, Kirgizca baslik tam eslesmesi onde
+        iki_kod = {
+            "totalResultsCount": 2,
+            "filteredResultsCount": 2,
+            "data": [
+                {"documentCode": "3-10", "nameRu": "Трудовой кодекс КР", "nameKg": "Эски эмгек кодекси",
+                 "dateAdopted": "2004-08-04T00:00:00", "status": "Действует", "refTypeId": {"nameRus": "Кодекс"}},
+                {"documentCode": "3-45", "nameRu": "Трудовой кодекс КР", "nameKg": "Эмгек кодекси",
+                 "dateAdopted": "2025-01-23T00:00:00", "status": "Действует", "refTypeId": {"nameRus": "Кодекс"}},
+            ],
+        }
+        with mock.patch.object(ck, "GONDERICI", lambda *a, **k: (200, {}, json.dumps(iki_kod).encode("utf-8"))):
+            s_ru = _cagir("search_legislation", country="kg", query="Трудовой кодекс", source="cbd", search_in="title")
+            s_kg = _cagir("search_legislation", country="kg", query="Эмгек кодекси", source="cbd", lang="kg", search_in="title")
+        self.assertEqual(s_ru["results"][0]["document_id"], "cbd:3-45")
+        self.assertEqual(s_kg["results"][0]["document_id"], "cbd:3-45")
+
+        # 5. CBD Plenum mulga kararda in_force=False ve MULGA uyarisi korunur
+        mulga_plenum = {
+            "totalResultsCount": 1,
+            "filteredResultsCount": 1,
+            "data": [
+                {"documentCode": "9-99", "nameRu": "Постановление Пленума ВС КР", "dateAdopted": "1998-01-01T00:00:00",
+                 "status": "Утратил силу"},
+            ],
+        }
+        with mock.patch.object(ck, "GONDERICI", lambda *a, **k: (200, {}, json.dumps(mulga_plenum).encode("utf-8"))):
+            pl = _cagir("search_caselaw", country="kg", query="Пленум", court="cbd_plenum")
+        self.assertFalse(pl["results"][0]["in_force"])
+        self.assertIn("mülga", pl["results"][0]["baglayicilik"])
+        self.assertTrue(any(n["kod"] == "MULGA" for n in pl["results"][0].get("notes") or []))
+
 
 if __name__ == "__main__":
     unittest.main()

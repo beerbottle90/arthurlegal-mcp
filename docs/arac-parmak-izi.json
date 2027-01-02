@@ -1,8 +1,8 @@
 {
- "ozet": "c9ae720a00385f0f4a23724829f96f44ecc6bc22b2f878332c6dc067aeb94c03",
+ "ozet": "4c083be1a9f0d542425cedb9ba8cbc01c197491d916fc95a67074ce25f79b91a",
  "uclar": {
   "http:/directory/mcp": {
-   "__talimat__": "5aad8cc8f2ebcaeefcfc8358237d8192ad2a230159453d99d0f67f892f418d78",
+   "__talimat__": "9627b6fd6dbe6a65732c40ab95ee7284b19a919827dcdde7f28d7f787ebb1188",
    "al_masasi": "da1745ea0fd8754bf8d68b64666ed72964d447c2497ae40b813c307f0f00fb27",
    "at_fetch_document": "ed52d7847294c3f099cbe622fbd35a98e3669943694d704e7d9bda2681fb05c1",
    "at_get_decision": "3cbcb7b3a37b2adcfd59336c10e0d79d2e418b643ae9673e6ac5514f79a2b59e",
@@ -56,7 +56,7 @@
    "tr_spk_bulten_icinde_ara": "dd17fdddaff4aba103b22869bea588dc63ca29403292bea9b007ca06247da7fc",
    "tr_uyusmazlik_ara": "1106246433cdadda93808a25b96542797e6177fe000a30c5573356a82e25fbab",
    "tr_uyusmazlik_getir": "681659c8328383b45f61052c634a3a287fa859c38aed67a43688268abb8ee4c3",
-   "turkic_get_decision": "456147c897fd81da1c6ce5e190ad86f658e116004014188a8ede2b1ce4e1da2f",
+   "turkic_get_decision": "0024f8d7ce0a78f26c133c363e681329ee512609a86a197f415084a59ffcc2f6",
    "turkic_get_provision": "95a8bea34bbf2c610e0c9a3d40f8544bd8735721f6a0e04f9c21b7412d27f93f",
    "turkic_guide": "fecda3f989f276a278aecff2753961df1a2bad3b7381a51b8007e1794721f636",
    "turkic_search_caselaw": "a7041c85e5ff19c50b3f7bc74e76fd2841f6240284fe1b4e11d1b930647e8478",
@@ -72,7 +72,7 @@
    "us_search_uscode": "7a75d19f570d6ee859d19fca69313b117e96f087a15ebd1723f031f34ba0a795"
   },
   "http:/mcp": {
-   "__talimat__": "ac63fd75545c82fab685580db82440311017b436e7317e5d36d520ae992a6dbb",
+   "__talimat__": "70da4ecfeee25410693e1e0352bc86a3f10edcd5082cc96b471f984f94047b45",
    "al_dosya": "350e8d3e662fe5ca58e4eb09e030b880663f0a6aeede58464f5e0b15bca3f09c",
    "al_masada_basla": "5651cfdd2d21d3318724c4194dc09d5a852073520410246542a6013622f9ca2e",
    "al_masasi": "5151ba0c8c4a5e10a3882330382eaafa59cd0b3d79c20469b73868a898b1c757",
@@ -154,7 +154,7 @@
    "tr_spk_bulten_icinde_ara": "dd17fdddaff4aba103b22869bea588dc63ca29403292bea9b007ca06247da7fc",
    "tr_uyusmazlik_ara": "1106246433cdadda93808a25b96542797e6177fe000a30c5573356a82e25fbab",
    "tr_uyusmazlik_getir": "681659c8328383b45f61052c634a3a287fa859c38aed67a43688268abb8ee4c3",
-   "turkic_get_decision": "456147c897fd81da1c6ce5e190ad86f658e116004014188a8ede2b1ce4e1da2f",
+   "turkic_get_decision": "0024f8d7ce0a78f26c133c363e681329ee512609a86a197f415084a59ffcc2f6",
    "turkic_get_provision": "95a8bea34bbf2c610e0c9a3d40f8544bd8735721f6a0e04f9c21b7412d27f93f",
    "turkic_guide": "fecda3f989f276a278aecff2753961df1a2bad3b7381a51b8007e1794721f636",
    "turkic_search_caselaw": "a7041c85e5ff19c50b3f7bc74e76fd2841f6240284fe1b4e11d1b930647e8478",
@@ -170,7 +170,7 @@
    "us_search_uscode": "7a75d19f570d6ee859d19fca69313b117e96f087a15ebd1723f031f34ba0a795"
   },
   "http:/openai/mcp": {
-   "__talimat__": "2d47098bae150d63a2ca6ab9894b164766fde55a16cfe33de857c3d0269d2dc6",
+   "__talimat__": "a77ca5464ca7600ebf23082f1384a8666a1e3b2a20af22b471eac4e6dd0c4849",
    "al_dosya": "350e8d3e662fe5ca58e4eb09e030b880663f0a6aeede58464f5e0b15bca3f09c",
    "al_masada_basla": "1751a8697a4fd24cc8019f9d7dd11a4f18c0f3ca5021f5fe4ff5083f6ab61dee",
    "al_masasi": "a80018d3c4327dbb7b8480058f277c021ebf99636a601853f8498966414b063d",
@@ -246,7 +246,7 @@
    "tr_spk_bulten_icinde_ara": "dd17fdddaff4aba103b22869bea588dc63ca29403292bea9b007ca06247da7fc",
    "tr_uyusmazlik_ara": "1106246433cdadda93808a25b96542797e6177fe000a30c5573356a82e25fbab",
    "tr_uyusmazlik_getir": "681659c8328383b45f61052c634a3a287fa859c38aed67a43688268abb8ee4c3",
-   "turkic_get_decision": "456147c897fd81da1c6ce5e190ad86f658e116004014188a8ede2b1ce4e1da2f",
+   "turkic_get_decision": "0024f8d7ce0a78f26c133c363e681329ee512609a86a197f415084a59ffcc2f6",
    "turkic_get_provision": "95a8bea34bbf2c610e0c9a3d40f8544bd8735721f6a0e04f9c21b7412d27f93f",
    "turkic_guide": "fecda3f989f276a278aecff2753961df1a2bad3b7381a51b8007e1794721f636",
    "turkic_search_caselaw": "a7041c85e5ff19c50b3f7bc74e76fd2841f6240284fe1b4e11d1b930647e8478",
@@ -262,7 +262,7 @@
    "us_search_uscode": "7a75d19f570d6ee859d19fca69313b117e96f087a15ebd1723f031f34ba0a795"
   },
   "stdio:/directory/mcp": {
-   "__talimat__": "5aad8cc8f2ebcaeefcfc8358237d8192ad2a230159453d99d0f67f892f418d78",
+   "__talimat__": "9627b6fd6dbe6a65732c40ab95ee7284b19a919827dcdde7f28d7f787ebb1188",
    "al_masasi": "da1745ea0fd8754bf8d68b64666ed72964d447c2497ae40b813c307f0f00fb27",
    "at_fetch_document": "ed52d7847294c3f099cbe622fbd35a98e3669943694d704e7d9bda2681fb05c1",
    "at_get_decision": "3cbcb7b3a37b2adcfd59336c10e0d79d2e418b643ae9673e6ac5514f79a2b59e",
@@ -316,7 +316,7 @@
    "tr_spk_bulten_icinde_ara": "dd17fdddaff4aba103b22869bea588dc63ca29403292bea9b007ca06247da7fc",
    "tr_uyusmazlik_ara": "1106246433cdadda93808a25b96542797e6177fe000a30c5573356a82e25fbab",
    "tr_uyusmazlik_getir": "681659c8328383b45f61052c634a3a287fa859c38aed67a43688268abb8ee4c3",
-   "turkic_get_decision": "456147c897fd81da1c6ce5e190ad86f658e116004014188a8ede2b1ce4e1da2f",
+   "turkic_get_decision": "0024f8d7ce0a78f26c133c363e681329ee512609a86a197f415084a59ffcc2f6",
    "turkic_get_provision": "95a8bea34bbf2c610e0c9a3d40f8544bd8735721f6a0e04f9c21b7412d27f93f",
    "turkic_guide": "fecda3f989f276a278aecff2753961df1a2bad3b7381a51b8007e1794721f636",
    "turkic_search_caselaw": "a7041c85e5ff19c50b3f7bc74e76fd2841f6240284fe1b4e11d1b930647e8478",
@@ -332,7 +332,7 @@
    "us_search_uscode": "7a75d19f570d6ee859d19fca69313b117e96f087a15ebd1723f031f34ba0a795"
   },
   "stdio:/mcp": {
-   "__talimat__": "2fb90c8d8df84ccdbf2c13bdfa21caaa7426ee0d44144882338c33a24b051791",
+   "__talimat__": "877438ee5e3e935412b602508f4156907c6b6a27c23c7593172423ba5df656a0",
    "al_dosya": "350e8d3e662fe5ca58e4eb09e030b880663f0a6aeede58464f5e0b15bca3f09c",
    "al_masada_basla": "5651cfdd2d21d3318724c4194dc09d5a852073520410246542a6013622f9ca2e",
    "al_masasi": "5151ba0c8c4a5e10a3882330382eaafa59cd0b3d79c20469b73868a898b1c757",
@@ -418,7 +418,7 @@
    "tr_spk_bulten_icinde_ara": "dd17fdddaff4aba103b22869bea588dc63ca29403292bea9b007ca06247da7fc",
    "tr_uyusmazlik_ara": "1106246433cdadda93808a25b96542797e6177fe000a30c5573356a82e25fbab",
    "tr_uyusmazlik_getir": "681659c8328383b45f61052c634a3a287fa859c38aed67a43688268abb8ee4c3",
-   "turkic_get_decision": "456147c897fd81da1c6ce5e190ad86f658e116004014188a8ede2b1ce4e1da2f",
+   "turkic_get_decision": "0024f8d7ce0a78f26c133c363e681329ee512609a86a197f415084a59ffcc2f6",
    "turkic_get_provision": "95a8bea34bbf2c610e0c9a3d40f8544bd8735721f6a0e04f9c21b7412d27f93f",
    "turkic_guide": "fecda3f989f276a278aecff2753961df1a2bad3b7381a51b8007e1794721f636",
    "turkic_search_caselaw": "a7041c85e5ff19c50b3f7bc74e76fd2841f6240284fe1b4e11d1b930647e8478",
@@ -434,7 +434,7 @@
    "us_search_uscode": "7a75d19f570d6ee859d19fca69313b117e96f087a15ebd1723f031f34ba0a795"
   },
   "stdio:/openai/mcp": {
-   "__talimat__": "dd830967efb3b6153b223330500ac5ca27c971ab3247e10b28cd772f3c3d32e7",
+   "__talimat__": "aa936214c0e29f0eca3e5fd4388b71d96a8b73754832dc537640fa816148174c",
    "al_dosya": "350e8d3e662fe5ca58e4eb09e030b880663f0a6aeede58464f5e0b15bca3f09c",
    "al_masada_basla": "1751a8697a4fd24cc8019f9d7dd11a4f18c0f3ca5021f5fe4ff5083f6ab61dee",
    "al_masasi": "a80018d3c4327dbb7b8480058f277c021ebf99636a601853f8498966414b063d",
@@ -514,7 +514,7 @@
    "tr_spk_bulten_icinde_ara": "dd17fdddaff4aba103b22869bea588dc63ca29403292bea9b007ca06247da7fc",
    "tr_uyusmazlik_ara": "1106246433cdadda93808a25b96542797e6177fe000a30c5573356a82e25fbab",
    "tr_uyusmazlik_getir": "681659c8328383b45f61052c634a3a287fa859c38aed67a43688268abb8ee4c3",
-   "turkic_get_decision": "456147c897fd81da1c6ce5e190ad86f658e116004014188a8ede2b1ce4e1da2f",
+   "turkic_get_decision": "0024f8d7ce0a78f26c133c363e681329ee512609a86a197f415084a59ffcc2f6",
    "turkic_get_provision": "95a8bea34bbf2c610e0c9a3d40f8544bd8735721f6a0e04f9c21b7412d27f93f",
    "turkic_guide": "fecda3f989f276a278aecff2753961df1a2bad3b7381a51b8007e1794721f636",
    "turkic_search_caselaw": "a7041c85e5ff19c50b3f7bc74e76fd2841f6240284fe1b4e11d1b930647e8478",

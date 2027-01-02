@@ -38,16 +38,24 @@ class KopyaTest(unittest.TestCase):
     def test_ag_yalniz_canli_kaynaktan(self) -> None:
         for ad in ARKA_UCLAR:
             dizin = os.path.join(ROOT, ad)
-            for dosya in sorted(os.listdir(dizin)):
-                if not dosya.endswith(".py") or dosya in ("canli_kaynak.py", "mcpcore.py"):
-                    continue
-                with open(os.path.join(dizin, dosya), encoding="utf-8") as fh:
-                    kod = fh.read()
-                if (ad, dosya) in KOLEKSIYON_YAPICILARI:
-                    continue
-                self.assertIsNone(_AG.search(kod), "%s/%s ağa canli_kaynak dışından çıkıyor" % (ad, dosya))
-                if dosya not in ("server.py",) + AGSIZ.get(ad, ()):
-                    self.assertIn("import canli_kaynak as ck", kod, "%s/%s" % (ad, dosya))
+            for kok, alt, dosyalar in os.walk(dizin):
+                alt[:] = [d for d in sorted(alt) if d not in ("tests", "__pycache__") and not d.startswith(".")]
+                for dosya in sorted(dosyalar):
+                    if not dosya.endswith(".py") or dosya in ("canli_kaynak.py", "mcpcore.py"):
+                        continue
+                    tam = os.path.join(kok, dosya)
+                    goreli = os.path.relpath(tam, dizin).replace("\\", "/")
+                    with open(tam, encoding="utf-8") as fh:
+                        kod = fh.read()
+                    if (ad, goreli) in KOLEKSIYON_YAPICILARI:
+                        continue
+                    self.assertIsNone(_AG.search(kod), "%s/%s ağa canli_kaynak dışından çıkıyor" % (ad, goreli))
+                    if dosya == "__init__.py" and not any(
+                        s.strip() and not s.strip().startswith(("#", '"""', "'''")) for s in kod.splitlines()
+                    ):
+                        continue
+                    if goreli not in ("server.py",) + AGSIZ.get(ad, ()):
+                        self.assertIn("import canli_kaynak as ck", kod, "%s/%s" % (ad, goreli))
 
     def test_koleksiyon_yapicisi_ayni_kapidan_gecer(self) -> None:
         """T101: it_koleksiyon.py sunucuda değil, koşucuda çalışır; 10 MB arşivi diske akıtır ve yönlendirme

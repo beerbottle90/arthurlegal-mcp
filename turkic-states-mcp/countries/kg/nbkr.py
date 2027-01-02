@@ -20,7 +20,6 @@ DIL_KODU = {"ru": "RUS", "kg": "KGZ", "en": "ENG"}
 LISTE_OGELERI = ("101", "103", "105")  # Normatif aktlar, bankacilik duzenlemesi, banka disi finansal kurumlar
 
 _LINK_RE = re.compile(r'<a[^>]+href="(contout\.jsp\?[^"]+)"[^>]*>(.*?)</a>', re.I | re.S)
-_PARAM_RE = re.compile(r"(?:^|&)item=(\d+).*?(?:^|&)material=(\d+)", re.I)
 _ID_RE = re.compile(r"^(?:nbkr:)?(RUS|KGZ|ENG|ru|kg|en):(\d{1,6}):(\d{1,9})$", re.I)
 
 ATIF_NOTU = ck.not_({
@@ -88,7 +87,7 @@ def _eslesme_puani(baslik: str, kelimeler: List[str], tam_sorgu: str) -> int:
 
 
 def ara(query: str, lang: str = "ru", limit: int = 10) -> Dict[str, Any]:
-    """NBKR bankacilik ve finans duzenlemelerinde baslik aramasi yapar (RU, KY veya EN)."""
+    """NBKR bankacilik ve finans duzenlemelerinde baslik aramasi yapar (RU, KG veya EN)."""
     q = " ".join((query or "").split())
     if not q:
         raise ck.KaynakHatasi("BAD_REQUEST", "query is required for NBKR search", BASE + "/")
@@ -153,7 +152,7 @@ def getir(document_id: str, find: str = "", offset: int = 0, max_chars: int = 20
         "found": bool(metin),
         "source": "nbkr",
         "document_id": "nbkr:%s:%s:%s" % (nbkr_lang, item, material),
-        "lang": nbkr_lang,
+        "lang": "kg" if nbkr_lang == "KGZ" else nbkr_lang.lower()[:2],
         "title": baslik,
         "kademe": "ulusal banka işlemi",
         "source_url": url,

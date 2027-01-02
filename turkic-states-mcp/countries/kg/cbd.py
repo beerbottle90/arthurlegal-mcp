@@ -73,9 +73,10 @@ MULGA_NOTU = ck.not_({
 ATIF_NOTU = ck.not_({
     "tr": "Kaynak: Kırgız Cumhuriyeti Adalet Bakanlığı Merkezi Hukuki Bilgi Bankası (cbd.minjust.gov.kg, resmî). "
           "Türkiye hukukunda bağlayıcı değildir; karşılaştırmalı hukuk veya Kırgızistan hukuku kapsamında kullanılır.",
-    "az": "Mənbə: Qırğız Respublikası Ədliyyə Nazirliyinin Mərkəzi Hüquqi Məlumat Bankı (cbd.minjust.gov.kg, rəsmi).",
+    "az": "Mənbə: Qırğız Respublikası Ədliyyə Nazirliyinin Mərkəzi Hüquqi Məlumat Bankı (cbd.minjust.gov.kg, rəsmi). "
+          "Türkiyə hüququnda məcburi deyil; müqayisəli hüquq və ya Qırğızıstan hüququ çərçivəsində istifadə olunur.",
     "en": "Source: Centralized Bank of Legal Information of the Ministry of Justice of the Kyrgyz Republic "
-          "(cbd.minjust.gov.kg, official).",
+          "(cbd.minjust.gov.kg, official). Not binding in Türkiye; for Kyrgyz or comparative law reference only.",
 }, "ATIF")
 
 _KOD_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z\-_]{0,39}$")
@@ -172,17 +173,20 @@ def _tarih_kisa(val: Any) -> str:
     return s[:10] if len(s) >= 10 else s
 
 
-def _sira_puani(row: Dict[str, Any], sorgu: str) -> Tuple[int, int, int, int, str]:
-    """Soru odakli siralama: tam baslik eslesmesi > yuksek norm kademesi > asil kanun (degisiklik degil) > yeni tarih."""
+def _sira_puani(row: Dict[str, Any], sorgu: str) -> Tuple[int, int, int, int, int]:
+    """Soru odakli siralama: yururluk > asil kanun > tam baslik eslesmesi (RU/KG) > norm kademesi > yeni tarih."""
     q = " ".join((sorgu or "").lower().split())
-    ad = " ".join((row.get("title_ru") or row.get("title_kg") or "").lower().split())
-    tam = 0 if (q and q in ad) else 1
-    degisiklik = 1 if _DEGISIKLIK_BASLIK.search(ad) else 0
+    ad_ru = " ".join((row.get("title_ru") or "").lower().split())
+    ad_kg = " ".join((row.get("title_kg") or "").lower().split())
+    ad_birlesik = ad_ru + " " + ad_kg
+    tam = 0 if (q and (q in ad_ru or q in ad_kg)) else 1
+    degisiklik = 1 if _DEGISIKLIK_BASLIK.search(ad_birlesik) else 0
     kademe_no = NORM_KADEME_SIRASI.get(row.get("kademe", "belirsiz"), 99)
     yururluk = 0 if row.get("in_force", True) else 1
-    # Yeni tarih once gelsin diye ters cevirme yerine negatif yil kullanimi
     tarih = row.get("date_adopted") or ""
-    return (yururluk, degisiklik, tam, kademe_no, tarih)
+    m_t = _TARIH_ISO.match(tarih)
+    tarih_puani = -int(m_t.group(1) + m_t.group(2) + m_t.group(3)) if m_t else 0
+    return (yururluk, degisiklik, tam, kademe_no, tarih_puani)
 
 
 def _satir_bicimle(raw: Dict[str, Any], lang: str = "ru") -> Dict[str, Any]:
@@ -268,7 +272,7 @@ def ara(query: str, lang: str = "ru", search_in: str = "auto", status: str = "ac
     elif search_in == "fulltext":
         ekle(_post_arama(dict(taban, **{metin_alani: q}), page_size=havuz), "fulltext")
     else:
-        # auto: once baslik aramasi (1-2 sn); yeterli asil kanun bulunmazsa veya cok kelimeli hukuki soruysa tam metin
+        # auto: once baslik aramasi (1 ile 2 sn); yeterli asil kanun bulunmazsa veya cok kelimeli hukuki soruysa tam metin
         ekle(_post_arama(dict(taban, **{baslik_alani: q}), page_size=havuz), "title")
         asil_sayisi = sum(1 for r in ham_kayitlar if not _DEGISIKLIK_BASLIK.search(r["title"]))
         if asil_sayisi < 3 or len(q.split()) >= 4:

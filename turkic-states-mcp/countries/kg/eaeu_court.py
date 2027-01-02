@@ -25,6 +25,7 @@ _KART_LINK = re.compile(r'href="(/court_cases/eaeu/([^"/?#]+)/?)"', re.I)
 _PDF_LINK = re.compile(r'href="(/upload/iblock/[^"]+\.pdf)"', re.I)
 _H1_RE = re.compile(r"<h1[^>]*>(.*?)</h1>", re.I | re.S)
 _DAVA_NO_RE = re.compile(r"^[СCРPП]\s*[\-\u2013]?\s*\d+\s*[/\.]\s*\d{2,4}$", re.I)
+_TARIH_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _SLUG_RE = re.compile(r"^[0-9A-Za-zА-Яа-яЁё%._\-]{2,180}$")
 
 # Onemli nihai karar PDF'lerini one almak icin anahtar kelimeler
@@ -94,8 +95,12 @@ def ara(query: str, date_from: str = "", date_to: str = "", limit: int = 10) -> 
 
     taban: Dict[str, str] = {"set_filter": "Y"}
     if date_from:
+        if not _TARIH_RE.match(date_from):
+            raise ck.KaynakHatasi("BAD_REQUEST", "date_from must be YYYY-MM-DD", BASE + LISTE_YOL)
         taban["arrFilter_pf[DATE_LAST_UPDATE][LEFT]"] = date_from
     if date_to:
+        if not _TARIH_RE.match(date_to):
+            raise ck.KaynakHatasi("BAD_REQUEST", "date_to must be YYYY-MM-DD", BASE + LISTE_YOL)
         taban["arrFilter_pf[DATE_LAST_UPDATE][RIGHT]"] = date_to
 
     sonuclar: List[Dict[str, Any]] = []

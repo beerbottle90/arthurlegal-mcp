@@ -1,4 +1,4 @@
-"""Turk Devletleri ulke kayit defteri (alt-alt arac yonlendiricisi, T122).
+"""Turk Devletleri ulke kayit defteri (ulke alt modulu yonlendiricisi, T122).
 
 Her yeni Turk devleti ``countries/<iso2>/`` alt modulu olarak eklenir ve burada etkinlestirilir.
 Ag gecidindeki arac sayisi ulke eklendikce artmaz; sabit bes ``turkic_`` araci ulke koduna gore yonlenir.
@@ -15,13 +15,13 @@ ETKIN_ULKELER: Dict[str, Any] = {
 }
 
 PLANLANAN_ULKELER: List[Dict[str, str]] = [
-    {"country": "az", "name_tr": "Azerbaycan", "name_en": "Azerbaijan", "status": "planned",
+    {"country": "az", "name_tr": "Azerbaycan", "name_az": "Azərbaycan", "name_en": "Azerbaijan", "status": "planned",
      "note": "Mevcut eqanun-api ve 13.12 kanca haritası ikinci fazda bu çatıya taşınacak."},
-    {"country": "kz", "name_tr": "Kazakistan", "name_en": "Kazakhstan", "status": "planned",
+    {"country": "kz", "name_tr": "Kazakistan", "name_az": "Qazaxıstan", "name_en": "Kazakhstan", "status": "planned",
      "note": "Mevcut kz-adilet-mcp üçüncü fazda arama yeteneğiyle bu çatıya taşınacak."},
-    {"country": "uz", "name_tr": "Özbekistan", "name_en": "Uzbekistan", "status": "planned",
+    {"country": "uz", "name_tr": "Özbekistan", "name_az": "Özbəkistan", "name_en": "Uzbekistan", "status": "planned",
      "note": "lex.uz ve publication.sud.uz dördüncü faz adayı."},
-    {"country": "tm", "name_tr": "Türkmenistan", "name_en": "Turkmenistan", "status": "planned",
+    {"country": "tm", "name_tr": "Türkmenistan", "name_az": "Türkmənistan", "name_en": "Turkmenistan", "status": "planned",
      "note": "minjust.gov.tm ve mejlis.gov.tm beşinci faz adayı."},
 ]
 

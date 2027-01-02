@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""turkic-states-mcp: Turk Devletleri hukuk kaynaklari alt araci ve ulke bazli alt-alt araclar (T122).
+"""turkic-states-mcp: Turk Devletleri hukuk kaynaklari alt araci ve ulke bazli alt moduller (T122).
 
     python server.py                                 # stdio
     python server.py --transport http --port 8077    # http://127.0.0.1:8077/mcp
 
 Sabit bes MCP araci (turkic_guide, turkic_search_legislation, turkic_get_provision, turkic_search_caselaw,
-turkic_get_decision) ulke koduna gore countries/<ulke>/ alt-alt modullerine yonlenir. Ilk etkin ulke Kirgizistan (kg).
+turkic_get_decision) ulke koduna gore countries/<ulke>/ alt modullerine yonlenir. Ilk etkin ulke Kirgizistan (kg).
 Her ag istegi canli_kaynak.py uzerinden arthur-tr-hukuk-mcp/sinir.py sinir katmanindan gecer.
 """
 
 from __future__ import annotations
 
+import urllib.parse
 from typing import Any, Callable, Dict
 
 import canli_kaynak as ck
@@ -49,8 +50,24 @@ COMPARATIVE NOTE. Foreign sources are not binding in Türkiye; label the jurisdi
 reached, copy the `uyari` line verbatim and do not fill the gap from memory."""
 
 
+_ANA_SAYFA: Dict[str, str] = {
+    "cbd.minjust.gov.kg": "https://cbd.minjust.gov.kg/",
+    "www.nbkr.kg": "https://www.nbkr.kg/",
+    "nbkr.kg": "https://www.nbkr.kg/",
+    "erkin-too.kg": "https://erkin-too.kg/",
+    "constsot.kg": "https://constsot.kg/",
+    "courteurasian.org": "https://courteurasian.org/court_cases/eaeu/",
+}
+
+
 def _s(args: Dict[str, Any], ad: str) -> str:
     return str(args.get(ad) or "").strip()
+
+
+def _guvenli_hata_adresi(url: str, yedek: str) -> str:
+    """Hata sonucundaki source_url ve uyari alanini sabit resmi ana sayfaya kilitler (kullanici girdisi yansimaz)."""
+    host = (urllib.parse.urlsplit(url or "").hostname or "").lower()
+    return _ANA_SAYFA.get(host, yedek)
 
 
 def _sar(is_: Callable[[Dict[str, Any]], Any], sayfa: str) -> Callable[[Dict[str, Any]], Any]:
@@ -62,7 +79,7 @@ def _sar(is_: Callable[[Dict[str, Any]], Any], sayfa: str) -> Callable[[Dict[str
         except ck.KaynakHatasi as exc:
             if exc.kod == "BAD_REQUEST" and not exc.durum:
                 return {"error": exc.mesaj, "error_code": "BAD_REQUEST"}
-            adres = exc.url if exc.url and "/api/" not in exc.url and "/wp-json/" not in exc.url else sayfa
+            adres = _guvenli_hata_adresi(exc.url, sayfa)
             return ck.hata_sonucu(exc, adres)
     return cagir
 
@@ -250,7 +267,7 @@ TOOLS = [
         "Full text of one court decision of a Turkic State by decision_id from search_caselaw (e.g. "
         "'constsot:ru:29999', 'eaeu:C-8.24', 'cbd:9795'). Extracts full text from official PDFs or CBD records; "
         "supports find and offset pagination for long rulings. TR: Seçilen mahkeme kararının resmî PDF veya "
-        "CBD kaydından tam metnini getirir. AZ: Seçilmiş məhkəmə qərarının rəsmi PDF və ya CBD mətnini getirir.",
+        "CBD kaydından tam metnini getirir. AZ: Seçilmiş məhkəmə qərarının rəsmi PDF və ya CBD mətnini gətirir.",
         {
             "type": "object",
             "properties": {

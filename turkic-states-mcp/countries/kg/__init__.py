@@ -164,16 +164,22 @@ def _cbd_plenum_ara(query: str, lang: str = "ru", limit: int = 10) -> Dict[str, 
             kod = row.get("document_code") or ""
             if kod and kod not in gorulen:
                 gorulen.add(kod)
-                sonuclar.append({
+                yururluk = bool(row.get("in_force", True))
+                kayit: Dict[str, Any] = {
                     "decision_id": "cbd:" + kod,
                     "court": "cbd_plenum",
                     "court_name": "Верховный суд / Конституционный суд КР (ЦБД МЮ КР)",
                     "title": row["title"],
                     "date": row.get("date_adopted") or "",
-                    "baglayicilik": "bağlayıcı",
+                    "status": row.get("status") or "",
+                    "in_force": yururluk,
+                    "baglayicilik": "bağlayıcı" if yururluk else "yürürlükten kalkmış (mülga)",
                     "source_url": row["source_url"],
                     "citation": row["citation"],
-                })
+                }
+                if not yururluk:
+                    kayit["notes"] = [cbd.MULGA_NOTU]
+                sonuclar.append(kayit)
     return {
         "court": "cbd_plenum",
         "query": q,
