@@ -109,7 +109,7 @@ const AL = (() => {
   const RESMI_GIRIS = "https://www.mevzuat.gov.tr/";
   const UYARI = "UYARI: veri çekilemedi, teyidiniz gerekli: ";   // Claude'a giden metinlerde aynen (Türkçe)
   const uyari = (adres) => cev("UYARI: veri çekilemedi, teyidiniz gerekli: {0}", adres);   // ekrandaki satır, seçili dilde
-  const SURUM = "3.9.0";
+  const SURUM = "3.9.1";
   const NS = "http://www.w3.org/2000/svg";
 
   // 16x16 çizgi simgeleri; tek kalınlık, tek köşe biçimi.
@@ -246,13 +246,23 @@ const AL = (() => {
     return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(DIL.yerel(), { dateStyle: "short", timeStyle: "short" });
   }
 
-  // Araç sonucunu okur: önce structuredContent, yoksa metin bloğundaki JSON.
+  // Veri zarfı: sunucuda MCP_VERI_ZARFI=1 iken araç metni {"veri_zarfi": 1, "not", …, "icerik"} biçiminde gelir.
+  // Zarfın notu ve özeti modele yöneliktir; masa yalnız içeriği okur. Zarf bir kez açılır; zarf değilse metin aynen kalır.
+  function zarfiAc(metin) {
+    if (typeof metin !== "string" || metin.indexOf("\"veri_zarfi\"") < 0) return metin;
+    let z;
+    try { z = JSON.parse(metin); } catch { return metin; }
+    if (!z || typeof z !== "object" || Array.isArray(z) || z.veri_zarfi !== 1 || !("icerik" in z)) return metin;
+    return typeof z.icerik === "string" ? z.icerik : JSON.stringify(z.icerik);
+  }
+
+  // Araç sonucunu okur: önce structuredContent, yoksa metin bloğundaki JSON (zarflıysa zarfın içeriği).
   function veriAl(sonuc) {
     if (sonuc && sonuc.structuredContent && typeof sonuc.structuredContent === "object") {
       return { veri: sonuc.structuredContent };
     }
     const metin = sonuc && Array.isArray(sonuc.content)
-      ? sonuc.content.filter((b) => b && b.type === "text").map((b) => b.text).join("\n") : "";
+      ? sonuc.content.filter((b) => b && b.type === "text").map((b) => zarfiAc(b.text)).join("\n") : "";
     if (sonuc && sonuc.isError) return { hata: metin.replace(/^ERROR:\s*/, "") || cev("Araç hata döndürdü.") };
     try { return { veri: JSON.parse(metin) }; } catch { return { hata: metin || cev("Araç sonucu okunamadı.") }; }
   }

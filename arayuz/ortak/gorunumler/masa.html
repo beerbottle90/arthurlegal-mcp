@@ -560,6 +560,9 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
   border-radius: var(--k-kart); background: var(--zemin); color: var(--metin); box-shadow: 0 12px 40px rgb(10 20 48 / 0.28); }
 .pencere h2 { font-size: 19px; }
 .pencere p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.gonderilemedi-metin { width: 100%; box-sizing: border-box; resize: vertical; max-height: 40vh; padding: 10px 12px;
+  border-radius: var(--k-alan); border: 0.5px solid var(--cizgi); background: var(--alan); color: var(--metin);
+  font: inherit; font-size: 13.5px; line-height: 1.45; }
 @media (max-width: 760px) {
   .model-gosterge { width: auto; }
   .model-gosterge .yazi { max-width: 110px; }
@@ -851,7 +854,16 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
     // at_ (ris.bka.gv.at) ve nl_ (wetten.overheid.nl, uitspraken.rechtspraak.nl) yukarıdaki köklerle kapsanır.
     "admin.ch", "bger.ch", "opencaselaw.ch",
     // T075: TBB Disiplin Kurulu kararları ve AİHM çevirilerinin bağlayıcı metni (HUDOC).
-    "barobirlik.org.tr", "echr.coe.int"];
+    "barobirlik.org.tr", "echr.coe.int",
+    // Spor kararları (TFF, CAS, FIBA BAT) ve aracın bağlantı verdiği spor kurumları.
+    "tff.org", "tas-cas.org", "about.fiba.basketball", "assets.fiba.basketball", "inside.fifa.com", "uefa.com",
+    "wada-ama.org", "tdmk.org.tr",
+    // tr_sirket_ara: İstanbul ve İzmir ticaret odalarının üye kayıtları.
+    "bilgibankasi.ito.org.tr", "eportal.izto.org.tr",
+    // it_ araçları, fr_ araçlarının DILA açık verisi, us_ aracının teyit için gösterdiği resmî eCFR.
+    "normattiva.it", "echanges.dila.gouv.fr", "ecfr.gov",
+    // turkic_ araçları (T122, 02.01.2027): Kırgızistan resmî kaynakları ve AEB Mahkemesi (portal.sot.kg kapsam dışı bağlantısı dahil).
+    "gov.kg", "constsot.kg", "nbkr.kg", "erkin-too.kg", "courteurasian.org", "sot.kg"];
   function resmiKaynak(k) {
     if (!k.url) return true;
     try {
@@ -870,8 +882,49 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
       return true;
     } catch {
       ortam.duyuru.textContent = cev("Mesaj gönderilemedi; aynı metni aşağıdaki kutuya yazabilirsiniz.");
+      await gonderilemediPenceresi(metin);
       return false;
     }
+  }
+
+  // Ev sahibi masanın mesajını reddederse (18.12.2026: Claude Desktop'ta sohbete bağlı olmayan pencere "This app
+  // can't send Claude messages here" der) iş kaybolmasın: metin panoya kopyalanır ve görünür pencerede durur,
+  // kullanıcı yazma kutusuna yapıştırır. Gizli duyuru satırı tek başına yetmiyordu.
+  async function gonderilemediPenceresi(metin) {
+    const ev = EV.chatgpt ? "ChatGPT" : "Claude";
+    const kopyalandi = await kopyala(metin, null, null, null);
+    document.querySelector(".ortu.gonderilemedi")?.remove();
+    const ortu = ogesi("div", "ortu gonderilemedi");
+    const p = ogesi("div", "pencere");
+    p.setAttribute("role", "alertdialog");
+    p.setAttribute("aria-modal", "true");
+    p.setAttribute("aria-labelledby", "gonderilemedi-baslik");
+    const h = ogesi("h2", null, cev("{0} bu mesajı almadı", ev));
+    h.id = "gonderilemedi-baslik";
+    const alan = ogesi("textarea", "gonderilemedi-metin");
+    alan.value = metin;
+    alan.readOnly = true;
+    alan.rows = 5;
+    alan.setAttribute("aria-label", cev("Gönderilemeyen mesaj"));
+    const kapat = () => ortu.remove();
+    const kop = dugme(cev("Metni kopyala"), { sinif: "birincil", simge: "kopya" });
+    kop.onclick = () => kopyala(metin, kop, alan, ortam.duyuru);
+    const tamam = dugme(cev("Kapat"));
+    tamam.onclick = kapat;
+    const ey = ogesi("div", "eylemler sol");
+    ey.append(kop, tamam);
+    p.append(h,
+      ogesi("p", null, kopyalandi
+        ? cev("{0}, masanın mesajını bu pencerede kabul etmedi. Metin panoya kopyalandı: sohbetin yazma kutusuna yapıştırıp gönderin.", ev)
+        : cev("{0}, masanın mesajını bu pencerede kabul etmedi. Aşağıdaki metni kopyalayıp sohbetin yazma kutusuna yapıştırın.", ev)),
+      alan,
+      ogesi("p", "aciklama", cev("Masayı bir sohbetin içinde açarsanız düğmeler mesajı doğrudan gönderir.")),
+      ey);
+    ortu.append(p);
+    ortu.addEventListener("keydown", (e) => { if (e.key === "Escape") kapat(); });
+    ortu.addEventListener("click", (e) => { if (e.target === ortu) kapat(); });
+    document.body.append(ortu);
+    kop.focus();
   }
 
   // Geçmişin kalıcı olduğu tek yer bilgisayardaki kurulumun diskidir; hiçbir sunucuya yazılmaz. Depolar:
@@ -3423,7 +3476,7 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
     [/^tr_ictihat_/, cevN("Yargıtay ve Danıştay kararları")], [/^tr_aym_/, cevN("Anayasa Mahkemesi")],
     [/^tr_uyusmazlik_/, cevN("Uyuşmazlık Mahkemesi")], [/^tr_kurum_karari_|^tr_spk_/, cevN("Kurum kararları")],
     [/^tr_resmi_gazete_/, cevN("Resmî Gazete")], [/^hesap_/, cevN("Hesap kartları")], [/^tkgm_/, cevN("TKGM Parsel Sorgu")],
-    [/^(de|fr|it|us|ch|at|nl)_/, cevN("Yabancı hukuk")], [/^echr_/, cevN("AİHM kararları")],
+    [/^(de|fr|it|us|ch|at|nl|uk|turkic)_/, cevN("Yabancı hukuk")], [/^echr_/, cevN("AİHM kararları")],
   ];
   function buCevapta(c) {
     const araclar = (c.araclar || []).filter((a) => a && a.arac);
@@ -3858,11 +3911,13 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
   }
 
   // Adımın Türkçe adı ve aranan şey: "İçtihat aranıyor: “yeni malik …”".
-  // Uçta kalan önekler: Türkiye, Almanya içtihadı, Fransa, İtalya, İsviçre, Avusturya, Hollanda, Birleşik Krallık, ABD, AİHM.
+  // Uçta kalan önekler: Türkiye, Almanya içtihadı, Fransa, İtalya, İsviçre, Avusturya, Hollanda, Birleşik Krallık, Türk Devletleri (Kırgızistan), ABD, AİHM.
   // 15.12.2026 (T115 CH AT NL): İsviçre, Avusturya ve Hollanda eklendi; Bundestag DIP araçları kapandı, de_ yalnız içtihat.
   // 24.12.2026 (T112): Birleşik Krallık döndü (mevzuat ve içtihat).
+  // 02.01.2027 (T122): Türk Devletleri (turkic_, ilk ülke Kırgızistan) eklendi; T121 icra kapak ve e-SMM hesap araçları eklendi.
   const ULKE = { tr: cevN("Türkiye"), de: cevN("Almanya"), fr: cevN("Fransa"), it: cevN("İtalya"), ch: cevN("İsviçre"),
-    at: cevN("Avusturya"), nl: cevN("Hollanda"), uk: cevN("Birleşik Krallık"), us: "ABD", echr: cevN("AİHM"),
+    at: cevN("Avusturya"), nl: cevN("Hollanda"), uk: cevN("Birleşik Krallık"), turkic: cevN("Türk Devletleri"),
+    us: "ABD", echr: cevN("AİHM"),
     tkgm: cevN("Tapu"), hafiza: cevN("Hafıza"), arthurlegal: "Arthur", hesap: cevN("Hesap") };
   const ADIM_ADI = {
     tr_hukuk_arastirma_rehberi: cevN("Araştırma yolu belirleniyor"), tr_kurum_listesi: cevN("Kurumlar listeleniyor"),
@@ -3883,6 +3938,7 @@ body.kart-modu #kok { padding: calc(var(--guvenli-ust) + 4px) calc(var(--guvenli
     hesap_kalemleri: cevN("Hesap kartı açılıyor"), hesap_vekalet_ucreti: cevN("Asgari avukatlık ücreti hesaplanıyor"),
     hesap_yargi_harci: cevN("Yargı harcı hesaplanıyor"), hesap_faiz: cevN("Faiz dökümü hesaplanıyor"),
     hesap_iscilik_alacagi: cevN("Kıdem ve ihbar tazminatı hesaplanıyor"),
+    hesap_icra_kapak: cevN("İcra kapak hesabı yapılıyor"), hesap_esmm: cevN("e-SMM hesabı yapılıyor"),
   };
   // Tutar yazımı (hesap kartları): sunucunun verdiği sayı, Türkçe biçimde; masa yuvarlamaz.
   const tlYaz = (x) => `${Number(x).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
