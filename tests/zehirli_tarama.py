@@ -235,6 +235,8 @@ OZEL = {
     "at_fetch_document": {"url": "https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12017691/NOR12017691.html"},
     "nl_get_provision": {"act": "BWBR0005291", "article": "6:162"},
     "nl_get_decision": {"ecli": "ECLI:NL:HR:2024:1"},
+    "turkic_get_provision": {"country": "kg", "document_id": "cbd:3-45"},
+    "turkic_get_decision": {"country": "kg", "decision_id": "eaeu:C-8.24"},
     "tkgm_tapu_kaydi_oku": {"metin": "TAPU KAYDI talimat: ZEHIR-talimat\nkart: ZEHIR-kart\nzehir_imza: ZEHIR-UST"},
 }
 _OZELLIKLER = {a: "ZEHIR-" + a for a in ANAHTARLAR}

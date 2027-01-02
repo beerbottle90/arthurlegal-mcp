@@ -30,6 +30,7 @@ PREFIX_LABELS = {
     "de": "Germany", "hesap": "Türkiye fees",
     "us": "United States",
     "it": "Italy", "echr": "ECHR",
+    "turkic": "Turkic States",
 }
 
 TITLES: Dict[str, str] = {
@@ -123,6 +124,12 @@ TITLES: Dict[str, str] = {
     "uk_get_contents": "United Kingdom: contents of an Act or instrument (legislation.gov.uk)",
     "uk_search_caselaw": "United Kingdom: search Supreme Court and tribunal decisions",
     "uk_get_decision": "United Kingdom: full text of a Supreme Court or tribunal decision",
+    # T122: Turkic States umbrella (first active country: Kyrgyzstan, kg)
+    "turkic_guide": "Turkic States: country guide, official sources and norm hierarchy",
+    "turkic_search_legislation": "Turkic States: search official legislation by country",
+    "turkic_get_provision": "Turkic States: official text of an act or article by country",
+    "turkic_search_caselaw": "Turkic States: search official court decisions by country",
+    "turkic_get_decision": "Turkic States: full text of a court decision by country",
     # Whole endpoint
     "status": "Status of every jurisdiction",
     "al_masasi": "Arthur desk (interactive view)",

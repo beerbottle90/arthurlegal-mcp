@@ -167,9 +167,7 @@ GitHub job runs the same check and opens an issue for each new publication. Sour
 
 ## Tool naming
 
-Every research tool carries its jurisdiction or source as a prefix -- `tr_`
-`fr_` `it_` `ch_` `at_` `nl_` `uk_` `echr_` `tkgm_` `hesap_` `de_`
-`us_`. The prefixes
+Every research tool carries its jurisdiction or source as a prefix (`tr_`, `fr_`, `it_`, `ch_`, `at_`, `nl_`, `uk_`, `turkic_`, `echr_`, `tkgm_`, `hesap_`, `de_`, `us_`). The prefixes
 are kept in one table, [`docs/ONEKLER.md`](docs/ONEKLER.md), and a test fails when a tool name does not start with
 a registered prefix or two prefixes overlap (`tests/test_arac_adlari.py`). `status` and the desk
 tools (`al_masasi`, `al_masada_basla`, `al_masaya_yaz`, `al_dosya`) belong to the endpoint itself. Across the underlying servers
@@ -408,6 +406,26 @@ through `arthur-tr-hukuk-mcp/sinir.py`:
   Ireland. Every case law result says so and links to the official search.
 
 The measured items in `arthur-tr-hukuk-mcp/arama_kalemleri.json` (`arka_uc: "uk"`) run in the daily accuracy job.
+
+## Turkic States (`turkic_`): regional umbrella, starting with Kyrgyzstan (`kg`) (T122)
+
+Five fixed tools (`turkic_guide`, `turkic_search_legislation`, `turkic_get_provision`, `turkic_search_caselaw`,
+`turkic_get_decision`) route by the `country` parameter to per-country sub-modules under
+`turkic-states-mcp/countries/<iso2>/`, keeping the gateway tool count flat as more Turkic states join (`az`, `kz`,
+`uz`, `tm` planned). All live, no index, no key, every request through `arthur-tr-hukuk-mcp/sinir.py`:
+
+- **Kyrgyzstan (`country="kg"`) legislation**: Centralized Bank of Legal Information of the Ministry of Justice
+  (`cbd.minjust.gov.kg`, Russian and Kyrgyz consolidated texts, historical editions via `as_of`, single-article
+  extraction and Law No. 241 norm hierarchy), National Bank banking supervision regulations (`www.nbkr.kg`, RU/KG/EN),
+  and official state newspaper Erkin-Too (`erkin-too.kg`, laws and decrees).
+- **Kyrgyzstan (`country="kg"`) case law**: Constitutional Court of the Kyrgyz Republic (`constsot.kg`, WP REST API
+  with live PDF text extraction), Court of the Eurasian Economic Union (`courteurasian.org`, case cards and live PDF
+  judgments and advisory opinions), and Supreme Court Plenum / Constitutional Court entries indexed in CBD
+  (`court="cbd_plenum"`).
+- **Not covered**: Kyrgyzstan general court portals (`portal.sot.kg`, `act.sot.kg`, `sot.kg`) time out on TCP from
+  outside Kyrgyzstan. Every case-law response states this plainly in TR, AZ and EN with the official link.
+
+The measured items in `arthur-tr-hukuk-mcp/arama_kalemleri.json` (`arka_uc: "turkic"`) run in the daily accuracy job.
 
 ## Removed sources (T099, T103, T105, A171; 2026-12)
 
