@@ -49,6 +49,7 @@ TCMB = [
     ("2023-12-23", 43.25, 44.25, "2023-12-23", "32408"), ("2024-04-01", 50.75, 51.75, "2024-04-01", "32507"),
     ("2024-12-28", 48.25, 49.25, "2024-12-28", "32766"), ("2025-03-08", 43.25, 44.25, "2025-03-08", "32835"),
     ("2025-09-17", 41.25, 42.25, "2025-09-17", "33020"), ("2025-12-20", 38.75, 39.75, "2025-12-20", "33113"),
+    ("2026-12-17", 36.75, 37.75, "2026-12-17", "33463"),
 ]
 TAVAN = {
     "2016-01-01": 4092.53, "2016-07-01": 4297.21, "2017-01-01": 4426.16, "2017-07-01": 4732.48, "2018-01-01": 5001.76,
@@ -60,7 +61,7 @@ TAVAN = {
 
 
 def setUpModule():
-    tazelik.kur(tazelik.Nobetci(VERI, getir=None))
+    tazelik.kur(tazelik.Nobetci(VERI, getir=None, saat=lambda: datetime(2026, 12, 15, 10, 0, tzinfo=tazelik.TR)))
 
 
 def tearDownModule():
@@ -131,9 +132,11 @@ class Veri(unittest.TestCase):
 
     def test_izlenen(self):
         iz = VERI["izlenen"]
-        self.assertEqual(iz["kartlar"]["faiz"], ["K7589", "CBK8485", "TCMB20251220"])
+        self.assertEqual(iz["kartlar"]["faiz"], ["K7589", "CBK8485", "TCMB20261217"])
         self.assertEqual(iz["kartlar"]["iscilik"], ["CSGBKT"])
-        self.assertEqual({k: v["son"] for k, v in iz["gecerlilik"].items()}, {"faiz": "2026-12-31", "iscilik": "2026-12-31"})
+        self.assertEqual({k: v["son"] for k, v in iz["gecerlilik"].items()},
+                         {"faiz": "2027-06-30", "iscilik": "2026-12-31",
+                          "icra_kapak": "2027-06-30", "esmm": "2027-12-31"})
         self.assertEqual(VERI["faiz"]["kapsam"]["son"], iz["gecerlilik"]["faiz"]["son"])
         self.assertEqual(VERI["iscilik"]["kidem_tavani"][-1]["son"], iz["gecerlilik"]["iscilik"]["son"])
 
@@ -157,17 +160,19 @@ class Oranlar(unittest.TestCase):
         self.assertEqual(self.yy(2025, 2), 44.25)       # 49,25 → 44,25: tam 5 puan, "beş puan veya daha çok"
         self.assertEqual((self.yy(2026, 1), self.yy(2026, 2)), (39.75, 39.75))
         self.assertEqual(self.yy(2026, 1, "reeskont"), 38.75)
+        self.assertEqual(self.yy(2027, 1), 37.75)       # RG 17.12.2026, S. 33463; 31.12.2026'ya kadar yeni tebliğ yok
+        self.assertEqual(self.yy(2027, 1, "reeskont"), 36.75)
 
     def test_belirlenmemis_oran_yok(self):
-        # 2027 ilk yarısı 31.12.2026 oranına bağlı; veri 07.11.2026'ya kadar teyitli: eski oran kesinmiş gibi verilmez.
+        # 2027 ikinci yarısı 30.06.2027 oranına bağlı; veri 01.01.2027'ye kadar teyitli: eski oran kesinmiş gibi verilmez.
         for tur in ("avans", "reeskont"):
             with self.assertRaises(faiz.HesapHatasi):
-                faiz.yari_yil(2027, 1, tur)
+                faiz.yari_yil(2027, 2, tur)
         with self.assertRaises(faiz.HesapHatasi):
-            faiz.kanuni_orani(date(2027, 1, 1))
-        o = faiz.faiz("ticari", 1000, date(2026, 12, 1), date(2027, 1, 1))
+            faiz.kanuni_orani(date(2027, 7, 1))
+        o = faiz.faiz("ticari", 1000, date(2027, 6, 1), date(2027, 7, 1))
         self.assertNotIn("bitis_orani", o)
-        self.assertEqual(o["kalemler"][0]["oran"], 39.75)
+        self.assertEqual(o["kalemler"][0]["oran"], 37.75)
 
     def test_kanuni(self):
         k = lambda g: float(faiz.kanuni_orani(g)[0])  # noqa: E731
@@ -176,7 +181,9 @@ class Oranlar(unittest.TestCase):
         self.assertEqual(k(date(2024, 6, 1)), 24)
         self.assertEqual(k(date(2026, 7, 30)), 24)
         self.assertEqual(k(date(2026, 7, 31)), 31)      # 38,75 × %80
+        self.assertEqual(k(date(2027, 1, 1)), 29.4)     # 36,75 × %80
         self.assertIn("RG 20.12.2025, S. 33113", faiz.kanuni_orani(date(2026, 8, 1))[1])
+        self.assertIn("RG 17.12.2026, S. 33463", faiz.kanuni_orani(date(2027, 1, 1))[1])
         with self.assertRaises(faiz.HesapHatasi):
             faiz.kanuni_orani(date(2005, 12, 31))
 
@@ -225,13 +232,13 @@ class Faiz(unittest.TestCase):
         H = faiz.HesapHatasi
         for args in [("ticari", 1000, date(2025, 1, 2), date(2025, 1, 2)), ("ticari", 0, date(2025, 1, 1), date(2025, 2, 1)),
                      ("kanuni", 1000, date(2005, 12, 31), date(2006, 2, 1)),
-                     ("kanuni", 1000, date(2026, 1, 1), date(2027, 1, 2)), ("sabit", 1000, date(2026, 1, 1), date(2026, 2, 1)),
+                     ("kanuni", 1000, date(2026, 1, 1), date(2027, 7, 2)), ("sabit", 1000, date(2026, 1, 1), date(2026, 2, 1)),
                      ("uydurma", 1000, date(2026, 1, 1), date(2026, 2, 1))]:
             with self.assertRaises(H, msg=str(args)):
                 faiz.faiz(*args)
         with self.assertRaises(H):
             faiz.faiz("kanuni", 1000, date(2026, 1, 1), date(2026, 2, 1), oran=10)
-        self.assertEqual(faiz.faiz("kanuni", 1000, date(2026, 12, 1), date(2027, 1, 1))["gun"], 31)
+        self.assertEqual(faiz.faiz("kanuni", 1000, date(2027, 6, 1), date(2027, 7, 1))["gun"], 30)
 
 
 class Iscilik(unittest.TestCase):
@@ -367,7 +374,7 @@ class Tazelik(unittest.TestCase):
 
     def test_2026_aralik_tebligi_2026_hesabini_degistirmez(self):
         """RG 17.12.2026, S. 33463 bilinen yayımdır: kart kilitlenmez, 2026 oranı 31.12.2025'e bağlı kalır (3095 m. 2/2).
-        2027 yine kapalıdır: 31.12.2026 oranı işlenmedi."""
+        2027 ilk yarısı %37,75 ile işlenir; 2027 ikinci yarısı 30.06.2027 oranına kadar kapalıdır."""
         g = date(2026, 12, 17)
         fihrist = {tazelik.gun_url(g): (200, sayfa(g, [
             ("TEBLİĞLER", "Reeskont ve Avans İşlemlerinde Uygulanacak Faiz Oranlarının Tespiti", "20261217-4.pdf")]))}
@@ -378,24 +385,30 @@ class Tazelik(unittest.TestCase):
         self.assertEqual(f["tazelik"]["durum"], "guncel")
         self.assertEqual([k["oran"] for k in f["kalemler"]], [39.75])
         self.assertEqual(f["toplam_tl"], 2395.89)       # 100.000 × %39,75 × 22 / 365
+        f2027 = json.loads(server._t_faiz(dict(girdi, bitis="2027-01-15")))
+        self.assertEqual([k["oran"] for k in f2027["kalemler"]], [39.75, 37.75])
         with self.assertRaises(McpError):
-            server._t_faiz(dict(girdi, bitis="2027-01-15"))
-        n, _ = kur(SahteRG(fihrist), an=datetime(2027, 1, 1, 10, 0, tzinfo=tazelik.TR))
+            server._t_faiz(dict(girdi, bitis="2027-07-15"))
+        n, _ = kur(SahteRG(fihrist), an=datetime(2027, 7, 1, 10, 0, tzinfo=tazelik.TR))
         tazelik.kur(n)
         self.assertIsNone(json.loads(server._t_faiz(girdi))["toplam_tl"])
 
     def test_gecerlilik_sonrasi_kilit(self):
-        n, saat = kur(SahteRG(), an=datetime(2027, 1, 2, 10, 0, tzinfo=tazelik.TR))
+        n, _ = kur(SahteRG(), an=datetime(2027, 1, 2, 10, 0, tzinfo=tazelik.TR))
         tazelik.kur(n)
-        f = json.loads(server._t_faiz({"faiz_turu": "kanuni", "anapara": 1000, "baslangic": "2026-01-01", "bitis": "2026-02-01"}))
-        self.assertEqual(f["tazelik"]["durum"], "yeni_duzenleme")
-        self.assertTrue(f["UYARI"].startswith("UYARI: Faiz oranı verisi 31.12.2026 tarihine kadar"))
-        self.assertIn("tcmb.gov.tr", f["UYARI"])
-        self.assertIsNone(f["toplam_tl"])
+        f_ocak = json.loads(server._t_faiz({"faiz_turu": "kanuni", "anapara": 1000, "baslangic": "2026-01-01", "bitis": "2026-02-01"}))
+        self.assertEqual(f_ocak["tazelik"]["durum"], "guncel")
         i = json.loads(server._t_iscilik({"giris": "2020-01-01", "cikis": "2025-01-01", "brut_ucret": 30000}))
         self.assertIn("Kıdem tazminatı tavanı", i["UYARI"])
         v = json.loads(server._t_vekalet({"islem": "maktu", "kalem": "2.2.10"}))   # vekâlet kartının geçerlilik tarihi yok
         self.assertEqual(v["tazelik"]["durum"], "guncel")
+        n2, _ = kur(SahteRG(), an=datetime(2027, 7, 1, 10, 0, tzinfo=tazelik.TR))
+        tazelik.kur(n2)
+        f = json.loads(server._t_faiz({"faiz_turu": "kanuni", "anapara": 1000, "baslangic": "2026-01-01", "bitis": "2026-02-01"}))
+        self.assertEqual(f["tazelik"]["durum"], "yeni_duzenleme")
+        self.assertTrue(f["UYARI"].startswith("UYARI: Faiz oranı verisi 30.06.2027 tarihine kadar"))
+        self.assertIn("tcmb.gov.tr", f["UYARI"])
+        self.assertIsNone(f["toplam_tl"])
 
     def test_iscilik_kaynak_satiri(self):
         tazelik.kur(kur(SahteRG())[0])
@@ -406,13 +419,18 @@ class Tazelik(unittest.TestCase):
         self.assertIn("verideki resmî kaynağa göredir", i["UYARI"])
 
     def test_nobetci_donem_issue(self):
-        s = tazelik.komut(["--gun", "1"], getir=SahteRG(), saat=lambda: datetime(2027, 1, 2, 9, 0, tzinfo=tazelik.TR),
-                          uyu=lambda x: None)
+        s_ocak = tazelik.komut(["--gun", "1"], getir=SahteRG(),
+                               saat=lambda: datetime(2027, 1, 2, 9, 0, tzinfo=tazelik.TR), uyu=lambda x: None)
+        self.assertEqual(s_ocak["durum"], "yeni_duzenleme")
+        donem_ocak = [y for y in s_ocak["yeni"] if y.get("tur") == "donem"]
+        self.assertEqual(sorted(k for y in donem_ocak for k in y["kartlar"]), ["iscilik"])
+        s = tazelik.komut(["--gun", "1"], getir=SahteRG(),
+                          saat=lambda: datetime(2027, 7, 1, 9, 0, tzinfo=tazelik.TR), uyu=lambda x: None)
         self.assertEqual(s["durum"], "yeni_duzenleme")
         donem = [y for y in s["yeni"] if y.get("tur") == "donem"]
-        self.assertEqual(sorted(k for y in donem for k in y["kartlar"]), ["faiz", "iscilik"])
+        self.assertEqual(sorted(k for y in donem for k in y["kartlar"]), ["faiz", "icra_kapak", "iscilik"])
         ac, _ = nobetci.planla(s, {}, [])
-        self.assertEqual(len(ac), 2)
+        self.assertEqual(len(ac), 3)
         self.assertTrue(all("geçerlilik tarihini geçti" in i["body"] for i in ac))
         self.assertEqual(nobetci.planla(s, {}, [{"title": i["title"], "state": "CLOSED"} for i in ac])[0], [])
 

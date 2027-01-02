@@ -80,13 +80,15 @@ class DirectoryProfile(unittest.TestCase):
     def test_fee_cards_on_main_and_on_its_desk(self):
         main = {t.name: t for t in server._tools}
         for name in ("hesap_kalemleri", "hesap_vekalet_ucreti", "hesap_yargi_harci", "hesap_faiz",
-                     "hesap_iscilik_alacagi"):
+                     "hesap_iscilik_alacagi", "hesap_icra_kapak", "hesap_esmm"):
             self.assertIn(name, main)
             self.assertTrue(main[name].annotations.get("readOnlyHint"), name)
         if server.al_arayuz is None:
             self.skipTest("arayuz/ missing")
         desk = next(t for t in server._tools if t.name == "al_masasi")
         self.assertIn("hesap_vekalet_ucreti", desk.handler({})["yetenekler"])
+        self.assertIn("hesap_icra_kapak", desk.handler({})["yetenekler"])
+        self.assertIn("hesap_esmm", desk.handler({})["yetenekler"])
         directory_desk = next(t for t in DIRECTORY_TOOLS if t.name == "al_masasi")
         self.assertFalse([n for n in directory_desk.handler({})["yetenekler"] if n.startswith("hesap_")])
 
@@ -299,7 +301,8 @@ class OpenAIProfile(unittest.TestCase):
 
     def test_parcels_and_calculators_stay(self):
         names = {t.name for t in OPENAI_TOOLS}
-        for name in ("tkgm_parsel_sorgula", "tkgm_parsel_raporu", "hesap_yargi_harci", "tr_mevzuat_madde_getir", "status"):
+        for name in ("tkgm_parsel_sorgula", "tkgm_parsel_raporu", "hesap_yargi_harci",
+                     "hesap_icra_kapak", "hesap_esmm", "tr_mevzuat_madde_getir", "status"):
             self.assertIn(name, names)
 
     def test_stripped_input_is_ignored_when_sent(self):

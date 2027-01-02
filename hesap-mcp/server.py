@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""hesap-mcp — Türk avukatları için hesap kartları: avukatlık asgari ücreti, yargı harcı, gider avansı, faiz dökümü,
-kıdem ve ihbar tazminatı.
+"""hesap-mcp: Türk avukatları için hesap kartları: avukatlık asgari ücreti, yargı harcı, gider avansı, faiz dökümü,
+kıdem ve ihbar tazminatı, icra kapak hesabı ve Serbest Meslek Makbuzu (e-SMM).
 
     python server.py                                 # stdio
     python server.py --transport http --port 8070    # HTTP
 
-Hesabı model değil KOD yapar (hesap.py, faiz.py, iscilik.py); tutar ve oranlar veri/tarife_2026.json'daki resmî
-metinden gelir ve her kalem dayanağını ve kaynağını taşır. Dosya yazma yok, yalnız standart kütüphane.
+Hesabı model değil KOD yapar (hesap.py, faiz.py, iscilik.py, icra_kapak.py, esmm.py); tutar ve oranlar
+veri/tarife_2026.json'daki resmî metinden gelir ve her kalem dayanağını ve kaynağını taşır. Dosya yazma yok,
+yalnız standart kütüphane.
 
 Tek ağ erişimi tazelik denetimidir (tazelik.py): günde yaklaşık bir kez Resmî Gazete'nin günlük fihristine bakılır;
 kartları etkileyebilecek yeni bir yayım varsa ya da bakılamadıysa sonuç bunu söyler (tazelik kilidi).
@@ -19,19 +20,21 @@ import math
 import re
 from typing import Any, Dict, Optional
 
+import esmm
 import faiz
 import hesap
+import icra_kapak
 import iscilik
 import tazelik
 from mcpcore import McpError, Tool, run
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 TAZELIK_KURALI = ("Cevapta tazelik satırını (kaynak RG tarih/sayı, son kontrol) aynen yazın. Durum `guncel` "
                   "değilse toplamı kesin sonuç gibi sunmayın; UYARI satırını ve bağlantıyı verin.")
 
 INSTRUCTIONS = """Hesap kartları: avukatlık asgari ücreti (AAÜT), yargı harcı ve gider avansı, faiz dökümü (kanuni, ticari
-temerrüt, sabit oran), kıdem ve ihbar tazminatı. Hesabı KOD yapar.
+temerrüt, sabit oran), kıdem ve ihbar tazminatı, icra kapak hesabı ve Serbest Meslek Makbuzu (e-SMM). Hesabı KOD yapar.
 - Tutarı kendiniz hesaplamayın, toplamayın, yuvarlamayın: aracın döndürdüğü kalemleri, dayanaklarını ve kaynak
   bağlantısını aynen aktarın. Önce `hesap_kalemleri` (işlem menüsü ve her işlemin istediği girdiler).
 - Vekâlet ücreti çıktısı tarifenin ASGARİ tutarıdır; "önerilen" ya da "uygun" ücret diye sunmayın.
@@ -39,6 +42,10 @@ temerrüt, sabit oran), kıdem ve ihbar tazminatı. Hesabı KOD yapar.
 - Tebligat ücreti tarifede yazmaz: kullanıcıdan isteyin, tahmin etmeyin.
 - Faiz: başlangıç (temerrüt) ve bitiş tarihini, işin ticari olup olmadığını kullanıcı söyler; oranı siz önermeyin.
 - İşçilik alacağı BRÜTTÜR; hak kazanma koşullarını (fesih nedeni) ve net tutarı araç hesaplamaz.
+- İcra kapak hesabında İcra Dairesine ödenecek tutar ile Haricen Anlaşma/Vazgeçme (492 m. 23) ve borçluya
+  yükletilemeyen cezaevi harcı (2548 m. 1) ayrı ayrı döner; tamamını aktararak sunun.
+- Serbest Meslek Makbuzu (e-SMM) hesabında alıcının vergi mükellefiyeti (GVK m. 94) ve belirlenmiş alıcı niteliği
+  (KDV GUT I/C-2.1.3.1/b) ile indirimli KDV kapsamı (CB Kararı 1594) kullanıcı girdisine göre belirlenir.
 - Süre (son gün) hesabı bu araçlarda yok.
 - TAZELİK: her sonuç `tazelik` taşır (Resmî Gazete'nin günlük denetimi). Cevapta tazelik satırını (`tazelik.satir`:
   kaynak RG tarih/sayı, son kontrol) aynen yazın. Durum `guncel` değilse toplamı kesin sonuç gibi sunmayın; UYARI
@@ -74,11 +81,12 @@ def _sayi(deger: Any, ad: str) -> Optional[float]:
     return x
 
 
-KARTLAR = ("vekalet", "harc", "faiz", "iscilik")
+KARTLAR = ("vekalet", "harc", "faiz", "iscilik", "icra_kapak", "esmm")
 
 
 def _durum() -> Dict[str, Any]:
-    return dict(hesap.durum(), faiz=faiz.durum(), iscilik=iscilik.durum())
+    return dict(hesap.durum(), faiz=faiz.durum(), iscilik=iscilik.durum(),
+                icra_kapak=icra_kapak.durum(), esmm=esmm.durum())
 
 
 def _tarih(deger: Any, ad: str):
@@ -92,6 +100,8 @@ def _t_kalemler(args: Dict[str, Any]) -> Any:
     m = hesap.menu()
     m["faiz"] = faiz.menu()
     m["iscilik"] = iscilik.menu()
+    m["icra_kapak"] = icra_kapak.menu()
+    m["esmm"] = esmm.menu()
     kart = args.get("kart")
     if kart in KARTLAR:
         m = {"surum": m["surum"], kart: m[kart]}
@@ -155,14 +165,66 @@ def _t_iscilik(args: Dict[str, Any]) -> Any:
     return _kisa(tazelik.kilitle(out, "iscilik"))
 
 
-_TUTAR = {"type": ["number", "string"], "description": "TL; 1250000 ya da \"1.250.000,00\""}
-_TARIH = {"type": "string", "description": "YYYY-AA-GG ya da GG.AA.YYYY"}
+def _t_icra_kapak(args: Dict[str, Any]) -> Any:
+    asil = _sayi(args.get("asil_alacak"), "asil_alacak")
+    takip_t = _tarih(args.get("takip_tarihi"), "takip_tarihi")
+    hesap_t = _tarih(args.get("hesap_tarihi"), "hesap_tarihi")
+    faiz_orani = _sayi(args.get("faiz_orani"), "faiz_orani")
+    onceki_faiz = _sayi(args.get("takip_oncesi_faiz"), "takip_oncesi_faiz")
+    masraflar = _sayi(args.get("masraflar"), "masraflar")
+    pesin = args.get("pesin_harc_odendi")
+    if pesin is not None:
+        pesin = bool(pesin)
+    try:
+        out = icra_kapak.icra_kapak(
+            asil_alacak=asil,
+            takip_tarihi=takip_t,
+            hesap_tarihi=hesap_t,
+            takip_turu=str(args.get("takip_turu") or "ilamsiz"),
+            faiz_turu=str(args.get("faiz_turu") or "kanuni"),
+            faiz_orani=faiz_orani,
+            takip_oncesi_faiz=onceki_faiz,
+            masraflar=masraflar,
+            asama=str(args.get("asama") or "haciz_oncesi"),
+            odeme_suresinde=bool(args.get("odeme_suresinde")),
+            pesin_harc_odendi=pesin,
+            kismi_odemeler=args.get("kismi_odemeler"),
+        )
+    except hesap.HesapHatasi as exc:
+        raise McpError(str(exc)) from None
+    out["veri"] = _durum()
+    return _kisa(tazelik.kilitle(out, "icra_kapak"))
+
+
+def _t_esmm(args: Dict[str, Any]) -> Any:
+    tutar = _sayi(args.get("tutar"), "tutar")
+    tevkifat = args.get("kdv_tevkifati")
+    if tevkifat is not None:
+        tevkifat = bool(tevkifat)
+    try:
+        out = esmm.esmm(
+            tutar=tutar,
+            hesap_yonu=str(args.get("hesap_yonu") or "brutten"),
+            musteri_turu=str(args.get("musteri_turu") or "sirket"),
+            hizmet_turu=str(args.get("hizmet_turu") or "dava_icra"),
+            kdv_turu=str(args.get("kdv_turu") or "genel"),
+            kdv_tevkifati=tevkifat,
+        )
+    except hesap.HesapHatasi as exc:
+        raise McpError(str(exc)) from None
+    out["veri"] = _durum()
+    return _kisa(tazelik.kilitle(out, "esmm"))
+
+
+_TUTAR = {"type": ["number", "string"], "maxLength": 64, "description": "TL; 1250000 ya da \"1.250.000,00\""}
+_TARIH = {"type": "string", "maxLength": 32, "description": "YYYY-AA-GG ya da GG.AA.YYYY"}
 
 TOOLS = [
     Tool("kalemleri",
-         "Hesap kartlarının işlem menüsü: avukatlık asgari ücreti (AAÜT 2026), yargı harcı/gider avansı, faiz dökümü ve "
-         "işçilik alacağı (kıdem, ihbar) işlemleri, her işlemin istediği girdiler ve seçenekleri, kaynak künyeleri ve "
-         "verinin tazeliği (Resmî Gazete'nin günlük denetimi). " + TAZELIK_KURALI,
+         "Hesap kartlarının işlem menüsü: avukatlık asgari ücreti (AAÜT), yargı harcı/gider avansı (2027), faiz dökümü, "
+         "işçilik alacağı (kıdem, ihbar), icra kapak hesabı ve Serbest Meslek Makbuzu (e-SMM) işlemleri, her işlemin "
+         "istediği girdiler ve seçenekleri, kaynak künyeleri ve verinin tazeliği (Resmî Gazete günlük denetimi). "
+         + TAZELIK_KURALI,
          {"type": "object", "properties": {
              "kart": {"type": "string", "enum": list(KARTLAR), "description": "Yalnız bir kartın menüsü."}}},
          _t_kalemler),
@@ -174,18 +236,18 @@ TOOLS = [
          {"type": "object", "required": ["islem"], "properties": {
              "islem": {"type": "string", "enum": ["nispi_dava", "maktu", "icra", "arabuluculuk", "hakem_heyeti"]},
              "tutar": _TUTAR,
-             "mahkeme": {"type": "string", "description": "AAÜT mahkeme kalemi, örn. 2.2.10 (asliye)"},
-             "kalem": {"type": "string", "description": "AAÜT maktu kalem kodu, örn. 1.1.1, 2.2.13"},
-             "saat": {"type": ["integer", "string"], "description": "Danışma kalemlerinde toplam saat (tam sayı)"},
+             "mahkeme": {"type": "string", "maxLength": 32, "description": "AAÜT mahkeme kalemi, örn. 2.2.10 (asliye)"},
+             "kalem": {"type": "string", "maxLength": 32, "description": "AAÜT maktu kalem kodu, örn. 1.1.1, 2.2.13"},
+             "saat": {"type": ["integer", "string"], "maxLength": 16, "description": "Danışma kalemlerinde toplam saat (tam sayı)"},
              "takip_turu": {"type": "string", "enum": ["para", "tahliye"]},
              "odeme_suresinde": {"type": "boolean", "description": "Borçlu ödeme süresi içinde ödedi (m. 11/4)"},
              "sonuc": {"type": "string", "enum": ["anlasma", "anlasmazlik"]},
              "konu": {"type": "string", "enum": ["para", "para_disi"]}}},
          _t_vekalet),
     Tool("yargi_harci",
-         "492 sayılı Harçlar Kanunu (1) sayılı tarife (2026 tutarları: 98 Seri No'lu Tebliğ, RG 31.12.2025) ve HMK "
-         "gider avansı tarifesine göre harç ön hesabı; hesap kodla yapılır, kalemler dayanaklarıyla. islem: "
-         "dava_acilis (mahkeme [+ deger] [+ taraf_sayisi + tebligat_ucreti] [+ olum_cismani]), karar_harci "
+         "492 sayılı Harçlar Kanunu (1) sayılı tarife (2027 tutarları: 100 Seri No'lu Tebliğ, RG 31.12.2026) ve HMK "
+         "gider avansı tarifesine (2027: RG 26.12.2026) göre harç ön hesabı; hesap kodla yapılır, kalemler dayanaklarıyla. "
+         "islem: dava_acilis (mahkeme [+ deger] [+ taraf_sayisi + tebligat_ucreti] [+ olum_cismani]), karar_harci "
          "(deger [+ karar_turu] [+ pesin_odenen]), istinaf|temyiz (yargi adli|idari), ihtiyati (mahkeme), kesif, aym. "
          + TAZELIK_KURALI,
          {"type": "object", "required": ["islem"], "properties": {
@@ -193,7 +255,7 @@ TOOLS = [
              "mahkeme": {"type": "string", "enum": ["sulh", "asliye", "bolge_yuksek"]},
              "deger": _TUTAR,
              "olum_cismani": {"type": "boolean", "description": "Ölüm ya da cismani zarar tazminatı davası (peşin harç yirmide bir)"},
-             "taraf_sayisi": {"type": ["integer", "string"]},
+             "taraf_sayisi": {"type": ["integer", "string"], "maxLength": 16},
              "tebligat_ucreti": dict(_TUTAR, description="Bir tebligatın ücreti (TL); tarifede yazmaz, kullanıcı verir"),
              "karar_turu": {"type": "string", "enum": ["genel", "izale_satis", "taksim", "nafaka"]},
              "pesin_odenen": _TUTAR,
@@ -210,7 +272,7 @@ TOOLS = [
              "anapara": _TUTAR,
              "baslangic": dict(_TARIH, description="Faizin başlangıç (temerrüt) tarihi; YYYY-AA-GG ya da GG.AA.YYYY"),
              "bitis": dict(_TARIH, description="Bitiş (takip ya da ödeme) tarihi; faiz bu günden önceki güne kadar işler"),
-             "oran": {"type": ["number", "string"], "description": "Yalnız sabit: sözleşmede yazılı yıllık oran, yüzde"}}},
+             "oran": {"type": ["number", "string"], "maxLength": 32, "description": "Yalnız sabit: sözleşmede yazılı yıllık oran, yüzde"}}},
          _t_faiz),
     Tool("iscilik_alacagi",
          "İşçilik alacağı ön hesabı, BRÜT: kıdem tazminatı (1475 m. 14; 30 günlük giydirilmiş ücret, çıkış tarihindeki "
@@ -224,6 +286,59 @@ TOOLS = [
              "brut_ucret": dict(_TUTAR, description="Son aylık brüt ücret (TL)"),
              "ek_menfaat": dict(_TUTAR, description="Düzenli ek ödemeler (yol, yemek, ikramiye...), aylık toplam (TL)")}},
          _t_iscilik),
+    Tool("icra_kapak",
+         "İcra kapak hesabı: TBK m. 100 kronolojik kısmi ödeme mahsubu (önce giderler, sonra faiz, kalanı asıl alacak), "
+         "3095 s.K. faiz dökümü, AAÜT m. 11 kademeli icra vekâlet ücreti, 492 s.K. (1) sayılı tarife tahsil ve peşin "
+         "harç mahsubu (m. 29), 2548 s.K. m. 1 cezaevi harcı (borçluya yükletilemez) ile İcra Dairesi ve Haricen Anlaşma "
+         "(492 m. 23) ayrı dökümü. Oran ve tutarların tamamı Resmî Gazete verisinden okunur; hesap kodla yapılır. "
+         + TAZELIK_KURALI,
+         {"type": "object", "required": ["asil_alacak", "takip_tarihi", "hesap_tarihi"], "properties": {
+             "asil_alacak": dict(_TUTAR, description="Takibe konu asıl alacak tutarı (TL)"),
+             "takip_tarihi": dict(_TARIH, description="İcra takip tarihi; YYYY-AA-GG ya da GG.AA.YYYY"),
+             "hesap_tarihi": dict(_TARIH, description="Kapak hesap tarihi; YYYY-AA-GG ya da GG.AA.YYYY"),
+             "takip_turu": {"type": "string", "enum": ["ilamsiz", "ilamli"],
+                            "description": "ilamsiz (varsayılan, peşin harç mahsuplu) ya da ilamli"},
+             "faiz_turu": {"type": "string", "enum": ["kanuni", "ticari", "sabit", "yok"],
+                           "description": "kanuni (varsayılan), ticari, sabit ya da yok"},
+             "faiz_orani": {"type": ["number", "string"], "maxLength": 32,
+                            "description": "Yalnız faiz_turu='sabit' iken yıllık faiz oranı (yüzde)"},
+             "takip_oncesi_faiz": dict(_TUTAR, description="Takip talebindeki kesinleşmiş işlemiş faiz (TL)"),
+             "masraflar": dict(_TUTAR, description="Takip masrafları toplamı (TL)"),
+             "asama": {"type": "string", "enum": ["haciz_oncesi", "haciz_sonrasi", "satis_sonrasi", "maas_haczi"],
+                       "description": "Tahsil aşaması (492 s.K. B-I-3 tahsil harcı oranını belirler)"},
+             "odeme_suresinde": {"type": "boolean", "description": "Ödeme süresi içinde ödeme (AAÜT m. 11/4 indirimi)"},
+             "pesin_harc_odendi": {"type": "boolean", "description": "İlamsız takipte peşin harç mahsubu (varsayılan ilamsizda true)"},
+             "kismi_odemeler": {
+                 "type": "array", "maxItems": 200,
+                 "description": "Kronolojik kısmi ödemeler listesi (TBK m. 100 mahsup sırasıyla işlenir)",
+                 "items": {
+                     "type": "object", "required": ["tarih", "tutar"],
+                     "properties": {
+                         "tarih": dict(_TARIH, description="Ödeme tarihi"),
+                         "tutar": dict(_TUTAR, description="Ödenen tutar (TL)"),
+                     },
+                 },
+             }}},
+         _t_icra_kapak),
+    Tool("esmm",
+         "Serbest Meslek Makbuzu (e-SMM) hesabı: brütten nete, netten brüte ya da KDV dahilden; GVK m. 94 gelir vergisi "
+         "stopajı (BKK 2009/14592), 3065 s.K. KDV oranları (CB Kararı 7346 genel, CB Kararı 1594 aile/tüketici/çocuk/"
+         "vesayet/dava şartı iş arabuluculuk indirimli) ve KDV GUT I/C-2.1.3.2.2 danışmanlık KDV tevkifatı (belirlenmiş "
+         "alıcı ve VUK m. 232 alt sınırı kontrolüyle). Oranlar Resmî Gazete verisinden okunur; hesap kodla yapılır. "
+         + TAZELIK_KURALI,
+         {"type": "object", "required": ["tutar"], "properties": {
+             "tutar": dict(_TUTAR, description="Hesaplanacak tutar (TL)"),
+             "hesap_yonu": {"type": "string", "enum": ["brutten", "netten", "kdv_dahil"],
+                            "description": "brutten (varsayılan), netten (ele geçen) ya da kdv_dahil"},
+             "musteri_turu": {"type": "string", "enum": ["sahis", "sirket", "kurum"],
+                              "description": "sahis (stopajsız gerçek kişi), sirket (stopajlı) ya da kurum (belirlenmiş alıcı)"},
+             "hizmet_turu": {"type": "string", "enum": ["dava_icra", "danismanlik"],
+                             "description": "dava_icra (KDV tevkifatsız) ya da danismanlik (belirlenmiş alıcıda tevkifatlı)"},
+             "kdv_turu": {"type": "string", "enum": ["genel", "indirimli"],
+                          "description": "genel (varsayılan) ya da indirimli (aile, tüketici, çocuk, vesayet, iş arabuluculuk)"},
+             "kdv_tevkifati": {"type": "boolean",
+                               "description": "İsteğe bağlı: KDV tevkifatını zorunlu aç veya kapat (boşta otomatik belirlenir)"}}},
+         _t_esmm),
 ]
 
 

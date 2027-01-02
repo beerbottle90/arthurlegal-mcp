@@ -310,8 +310,8 @@ class KaynakAdresiTest(_Temel):
 SUNUCU_URETIR = ("tr_hukuk_arastirma_rehberi", "tr_kurum_listesi", "tkgm_baslangic", "tkgm_harc_hesapla",
                  "tkgm_tarife_kalemi")
 # Arka uç tek başına çalışırken (ArthurTapu yerelde, hesap ya da TR arka ucu ayrı) aynı muaf araçların öneksiz adları.
-ONEKSIZ_MUAF = ("hukuk_arastirma_rehberi", "kurum_listesi", "baslangic", "harc_hesapla", "tarife_kalemi", "faiz",
-                "iscilik_alacagi", "kalemleri", "vekalet_ucreti", "yargi_harci")
+ONEKSIZ_MUAF = ("hukuk_arastirma_rehberi", "kurum_listesi", "baslangic", "harc_hesapla", "tarife_kalemi",
+                "esmm", "faiz", "icra_kapak", "iscilik_alacagi", "kalemleri", "vekalet_ucreti", "yargi_harci")
 
 
 class MuafAracTest(_Temel):
@@ -339,7 +339,7 @@ class MuafAracTest(_Temel):
         muaf = {a for a in adlar if mcpcore._zarfsiz(a)}
         hesap = {a for a in adlar if a.startswith("hesap_")}
         self.assertEqual(muaf, set(tool_titles.CLOSED_WORLD) | hesap | set(SUNUCU_URETIR))
-        self.assertEqual(len(hesap), 5)
+        self.assertEqual(len(hesap), 7)
         self.assertGreater(len(adlar - muaf), 70)
 
 

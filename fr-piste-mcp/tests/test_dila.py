@@ -35,6 +35,8 @@ import server  # noqa: E402
 CIVIL = ("LEGITEXT000006070721", "Code civil")
 COMMERCE = ("LEGITEXT000005634379", "Code de commerce")
 TODAY = datetime.date.today().isoformat()
+UPCOMING = (datetime.date.today() + datetime.timedelta(days=365)).isoformat()
+AFTER_UPCOMING = (datetime.date.today() + datetime.timedelta(days=400)).isoformat()
 
 T_1240 = ("Tout fait quelconque de l'homme, qui cause à autrui un dommage, oblige celui par la faute duquel il "
           "est arrivé à le réparer.")
@@ -158,10 +160,10 @@ class Fixture:
             (legi_path(CIVIL[0], "LEGIARTI000006438819"),
              legi_xml("LEGIARTI000006438819", "1382", "MODIFIE", "1804-02-19", "2016-10-01", "texte ancien")),
             (legi_path(COMMERCE[0], "LEGIARTI000099999901"),
-             legi_xml("LEGIARTI000099999901", "L. 99999-1", "VIGUEUR", "2020-01-01", "2027-01-01",
+             legi_xml("LEGIARTI000099999901", "L. 99999-1", "VIGUEUR", "2020-01-01", UPCOMING,
                       "Version actuelle de l'article d'essai.", code=COMMERCE)),
             (legi_path(COMMERCE[0], "LEGIARTI000099999902"),
-             legi_xml("LEGIARTI000099999902", "L. 99999-1", "VIGUEUR_DIFF", "2027-01-01", "2999-01-01",
+             legi_xml("LEGIARTI000099999902", "L. 99999-1", "VIGUEUR_DIFF", UPCOMING, "2999-01-01",
                       "Version future de l'article d'essai.", code=COMMERCE)),
             (legi_path(CIVIL[0], "LEGIARTI000099999903"),
              legi_xml("LEGIARTI000099999903", "99999", "VIGUEUR", "2020-01-01", "2999-01-01",
@@ -359,8 +361,8 @@ class Tools(unittest.TestCase):
     def test_article_number_as_typed_and_upcoming_version(self):
         out = server._t_get_article({"code": "Code de commerce", "num": "l 99999-1"})
         self.assertEqual(out["article_id"], "LEGIARTI000099999901")
-        self.assertEqual(out["upcoming_version"]["in_force_from"], "2027-01-01")
-        later = server._t_get_article({"code": "Code de commerce", "num": "L. 99999-1", "as_of": "2027-02-01"})
+        self.assertEqual(out["upcoming_version"]["in_force_from"], UPCOMING)
+        later = server._t_get_article({"code": "Code de commerce", "num": "L. 99999-1", "as_of": AFTER_UPCOMING})
         self.assertEqual(later["article_id"], "LEGIARTI000099999902")
 
     def test_past_date_says_the_index_has_no_old_version(self):
