@@ -77,6 +77,7 @@ class Degerlendir(unittest.TestCase):
                  "error_code": "RATE_LIMITED", "retry": True}
         self.assertEqual(ad.degerlendir(KALEM, yedek)["sinif"], "ERISIM")
         self.assertEqual(ad.degerlendir(KALEM, {"error": "Bedesten hız sınırı (HTTP 429)."})["sinif"], "ERISIM")
+        self.assertEqual(ad.degerlendir(KALEM, {"error": "HTTP 403", "error_code": "UPSTREAM_REFUSED"})["sinif"], "ERISIM")
 
     def test_ic_kaynak_erisilemezse_erisim(self):
         # mcp #186: iç kaynak o an cevap vermedi, parça erişilemez döndü; kalem HATA değil ERISIM olmalı.
@@ -178,6 +179,7 @@ class KalemDosyasi(unittest.TestCase):
                     "at": ("search_legislation", "get_provision", "search_caselaw"),  # T115, at-ris-mcp
                     "nl": ("search_legislation", "get_provision", "search_caselaw"),  # T115, nl-rechtspraak-mcp
                     "uk": ("search_legislation", "get_provision", "search_caselaw", "get_decision"),  # T112
+                    "turkic": ("guide", "search_legislation", "get_provision", "search_caselaw", "get_decision"),  # T122
                 }
                 self.assertIn(ad.kalem_arka_ucu(k), araclar)
                 self.assertIn(k["arac"], araclar[ad.kalem_arka_ucu(k)])

@@ -647,14 +647,14 @@ class ServerAnahtariTest(_Temel):
 # F. mcpcore kopyaları                                                         #
 # --------------------------------------------------------------------------- #
 class KopyaTest(unittest.TestCase):
-    def test_23_mcpcore_kopyasi_ayni(self):
+    def test_24_mcpcore_kopyasi_ayni(self):
         kopyalar = []
         for kok, dizinler, dosyalar in os.walk(KOK):
             dizinler[:] = [d for d in dizinler if not d.startswith(".") and d not in ("tests", "__pycache__")]
             if "mcpcore.py" in dosyalar:
                 with open(os.path.join(kok, "mcpcore.py"), "rb") as f:
                     kopyalar.append((os.path.relpath(kok, KOK), hashlib.sha256(f.read()).hexdigest()))
-        self.assertEqual(len(kopyalar), 23, kopyalar)
+        self.assertEqual(len(kopyalar), 24, kopyalar)
         self.assertEqual(len({h for _, h in kopyalar}), 1, kopyalar)
 
     def test_gercek_arac_adlari_worker_bicimine_uyar(self):

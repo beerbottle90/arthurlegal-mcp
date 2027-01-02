@@ -72,6 +72,18 @@ SINIRLAR: Dict[str, Dict[str, Any]] = {
     "gov.uk": {"aralik_s": 2.0, "gunluk": 1500,
                "gerekce": "GOV.UK arama ve içerik uçları, kurul kararları (OGL v3.0) ve ekleri "
                           "(assets.publishing.service.gov.uk)."},
+    # T122 (02.01.2027), turkic-states-mcp (ilk etkin ülke: Kırgızistan, kg): canlı resmî kaynaklar.
+    "cbd.minjust.gov.kg": {"aralik_s": 2.0, "gunluk": 2000,
+                           "gerekce": "Kırgız Cumhuriyeti Adalet Bakanlığı Merkezi Hukuki Bilgi Bankası (CBD); "
+                                      "canlı arama, belge künyesi ve baskı tam metni."},
+    "constsot.kg": {"aralik_s": 2.0, "gunluk": 500,
+                    "gerekce": "Kırgız Cumhuriyeti Anayasa Mahkemesi; WP REST API araması ve karar PDF'leri."},
+    "nbkr.kg": {"aralik_s": 2.0, "gunluk": 500,
+                "gerekce": "Kırgız Cumhuriyeti Ulusal Bankası; bankacılık mevzuatı listeleri ve metinleri."},
+    "erkin-too.kg": {"aralik_s": 2.0, "gunluk": 500,
+                     "gerekce": "Kırgızistan Resmî Devlet Gazetesi Erkin-Too; WP REST API araması ve tam metin."},
+    "courteurasian.org": {"aralik_s": 2.0, "gunluk": 500,
+                          "gerekce": "Avrasya Ekonomik Birliği Mahkemesi; dava araması, kart ve karar PDF'leri."},
     "gleif.org": {"aralik_s": 2.0, "gunluk": 1000, "gerekce": "GLEIF LEI kayıtları (açık API, CC0); sorgu başına en çok iki istek."},
     "uyusmazlik.gov.tr": {"aralik_s": 2.0, "gunluk": 500, "gerekce": "Uyuşmazlık Mahkemesi, düşük hacim."},
     "kaysis.gov.tr": {"aralik_s": 2.0, "gunluk": 500,

@@ -177,6 +177,12 @@ STDLIB_BACKENDS = [
     # are not read; the search result says so and gives the official search link. Through sinir.py.
     ("uk", os.path.join(ROOT, "uk-legislation-mcp"), "srv_uk",
      "🇬🇧 Birleşik Krallık: mevzuat (legislation.gov.uk, resmî metin) ve içtihat (Supreme Court, EAT, Upper Tribunal)"),
+    # T122 (02.01.2027): Turkic States umbrella backend (turkic_) with per-country sub-modules (first active:
+    # Kyrgyzstan, country='kg'). Five fixed tools route by country code so adding future Turkic states (az, kz, uz,
+    # tm) keeps context size flat. Live official sources through sinir.py: cbd.minjust.gov.kg, nbkr.kg, erkin-too.kg,
+    # constsot.kg, courteurasian.org; general Kyrgyz courts (portal.sot.kg, act.sot.kg) are not covered and noted.
+    ("turkic", os.path.join(ROOT, "turkic-states-mcp"), "srv_turkic",
+     "🇰🇬 Türk Devletleri (Kırgızistan): mevzuat (CBD, NBKR, Erkin-Too) ve içtihat (Anayasa Mahkemesi, EAEU Mahkemesi)"),
     # T103 (10.12.2026): cz-esbirka-mcp is out of this table: e-Sbírka stopped serving the text of the current Civil
     # Code version and the court tool has no text search. Folder stays, see REMOVED_BACKENDS.
     # T105 (A151): kz-adilet-mcp is out of this table: no search, an act only by its registration number.

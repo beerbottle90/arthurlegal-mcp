@@ -14,10 +14,10 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASIL = os.path.join(ROOT, "it-normattiva-mcp", "canli_kaynak.py")
 ARKA_UCLAR = ("it-normattiva-mcp", "echr-hudoc-mcp", "cz-esbirka-mcp", "kz-adilet-mcp", "il-knesset-mcp",
-              "uk-legislation-mcp")
+              "uk-legislation-mcp", "turkic-states-mcp")
 # Ağa hiç çıkmayan modüller (ortak istemciyi içe aktarmaları gerekmez) ve kendi bağlantısını sınır katmanından açan
 # tek koleksiyon yapıcısı (T101).
-AGSIZ = {"it-normattiva-mcp": ("it_dizin.py",)}
+AGSIZ = {"it-normattiva-mcp": ("it_dizin.py",), "turkic-states-mcp": ("registry.py", "pdf_oku.py")}
 KOLEKSIYON_YAPICILARI = (("it-normattiva-mcp", "it_koleksiyon.py"),)
 _AG = re.compile(r"\b(urllib\.request|http\.client|requests|httpx|socket|urlopen|aiohttp)\b")
 

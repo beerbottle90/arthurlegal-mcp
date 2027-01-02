@@ -825,6 +825,121 @@
       },
       "kaynak": "T112, UK kabul seti: Employment Appeal Tribunal kararının tam metni, tarafsız atıfla (GOV.UK).",
       "olcum": "2026-12-24: GECTI, sıra 1; canlı, 2,9 sn."
+    },
+    {
+      "id": "turkic-kg-cbd-labor-code",
+      "arka_uc": "turkic",
+      "arac": "search_legislation",
+      "argumanlar": {
+        "country": "kg",
+        "query": "Трудовой кодекс",
+        "source": "cbd",
+        "search_in": "title",
+        "limit": 5
+      },
+      "ilk_n": 3,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "document_id": "cbd:3-45"
+        }
+      ],
+      "kaynak": "T122, Kırgızistan kabul seti: 23.01.2025 tarihli yeni İş Kanunu (cbd:3-45) değişiklik kanunlarının önünde ilk 3 sırada gelmeli.",
+      "olcum": "2027-01-02: GECTI, sıra 1; canlı, 1,3 sn (cbd.minjust.gov.kg)."
+    },
+    {
+      "id": "turkic-kg-cbd-constitution-art1",
+      "arka_uc": "turkic",
+      "arac": "get_provision",
+      "argumanlar": {
+        "country": "kg",
+        "document_id": "constitution",
+        "article": "1",
+        "lang": "ru",
+        "max_chars": 2000
+      },
+      "liste": ".",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "document_code": "1-2",
+          "article": "1",
+          "kademe": "Anayasa"
+        }
+      ],
+      "yanit_icerir": {
+        "text": "Кыргызская Республика"
+      },
+      "kaynak": "T122, Kırgızistan kabul seti: 05.05.2021 Anayasası m. 1 resmî metni ve Anayasa kademesi (cbd:1-2).",
+      "olcum": "2027-01-02: GECTI, sıra 1; canlı, 6,2 sn (cbd.minjust.gov.kg)."
+    },
+    {
+      "id": "turkic-kg-cbd-labor-art83-kg",
+      "arka_uc": "turkic",
+      "arac": "get_provision",
+      "argumanlar": {
+        "country": "kg",
+        "document_id": "cbd:3-45",
+        "article": "83",
+        "lang": "kg",
+        "max_chars": 2000
+      },
+      "liste": ".",
+      "ilk_n": 1,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "document_code": "3-45",
+          "article": "83"
+        }
+      ],
+      "yanit_icerir": {
+        "text": "83-берене"
+      },
+      "kaynak": "T122, Kırgızistan kabul seti: İş Kanunu m. 83 Kırgızca resmî madde ayrıştırması (kapanışsız Word HTML normalizasyonu).",
+      "olcum": "2027-01-02: GECTI, sıra 1; canlı, 5,3 sn (cbd.minjust.gov.kg)."
+    },
+    {
+      "id": "turkic-kg-constsot-gk",
+      "arka_uc": "turkic",
+      "arac": "search_caselaw",
+      "argumanlar": {
+        "country": "kg",
+        "query": "Гражданского кодекса",
+        "court": "constsot",
+        "kind": "decisions",
+        "limit": 5
+      },
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "decision_id": "constsot:ru:29999"
+        }
+      ],
+      "kaynak": "T122, Kırgızistan kabul seti: Anayasa Mahkemesi (constsot.kg) Medeni Kanun karar araması.",
+      "olcum": "2027-01-02: GECTI, sıra 1; canlı, 1,6 sn (constsot.kg)."
+    },
+    {
+      "id": "turkic-kg-eaeu-kr",
+      "arka_uc": "turkic",
+      "arac": "search_caselaw",
+      "argumanlar": {
+        "country": "kg",
+        "query": "Кыргызской Республики",
+        "court": "eaeu_court",
+        "limit": 5
+      },
+      "ilk_n": 5,
+      "en_az": 1,
+      "beklenen": [
+        {
+          "decision_id": "eaeu:P-7.25"
+        }
+      ],
+      "kaynak": "T122, Kırgızistan kabul seti: Avrasya Ekonomik Birliği Mahkemesi (courteurasian.org) Kırgız Cumhuriyeti konulu karar araması.",
+      "olcum": "2027-01-02: GECTI, sıra 1; canlı, 0,7 sn (courteurasian.org)."
     }
   ]
 }
